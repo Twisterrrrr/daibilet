@@ -4,6 +4,12 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-11-29 - Короткая post-sync SEO-проверка
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| SEO.POSTSYNC-CHECK | Подтвердить текущие sitemap/robots/offer состояния для 4 noindex URL, 8 offer-кандидатов, 4 групп и venues sitemap | Высокий | 🔄 4 noindex страницы теперь вне sitemap и API подтверждает `ENDED`; `venues.xml` HTTP 200. У 5/8 rewrite-карточек API `AVAILABLE`; одна (`art-festival-pereryv-krasnoyarsk`) всё ещё index + sitemap при `NO_UPCOMING`, требует сверки после подтверждения sync watermark. Две другие завершены и noindex. Текущая event sitemap 4 024 URL (-144 к предыдущему snapshot), причины не исследовались. Sitemap-membership четырёх conflict-пар записан в [current-state](./current-state.md); часть API-запросов ограничена HTTP 429. Никаких production изменений. Не повторять плотный crawl; следующая работа - только точечная ручная сверка одной спорной карточки и конфликтов после снижения лимита. |
+
 ## 2026-11-28 - Завершение read-only SEO-аудита
 
 | ID | Задача | Приоритет | Статус |
