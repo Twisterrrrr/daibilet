@@ -6,9 +6,9 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 
 import { SafeImage, IMAGE_SIZES } from '@/components/SafeImage.client';
 
-type SearchType = 'all' | 'events' | 'venues' | 'articles' | 'cities' | 'collections';
+type SearchType = 'all' | 'events' | 'venues' | 'articles' | 'cities' | 'collections' | 'routes';
 type SearchItem = {
-  type: 'event' | 'venue' | 'article' | 'city' | 'landing' | 'suburb';
+  type: 'event' | 'admission' | 'venue' | 'article' | 'city' | 'landing' | 'suburb' | 'route';
   label: string;
   sublabel?: string | null;
   href: string;
@@ -31,10 +31,11 @@ const TABS: Array<{ id: SearchType; label: string; section: string }> = [
   { id: 'articles', label: 'Статьи', section: 'articles' },
   { id: 'cities', label: 'Города', section: 'cities' },
   { id: 'collections', label: 'Подборки', section: 'collections' },
+  { id: 'routes', label: 'Готовые маршруты', section: 'routes' },
 ];
 
 const SECTION_LABELS: Record<string, string> = {
-  cities: 'Города', events: 'События', venues: 'Площадки и места', articles: 'Статьи', collections: 'Подборки',
+  cities: 'Города', events: 'События', venues: 'Площадки и места', articles: 'Статьи', collections: 'Подборки', routes: 'Готовые маршруты',
 };
 
 function hrefWith(params: URLSearchParams, patch: Partial<Record<'q' | 'city' | 'type' | 'page', string | null>>) {
@@ -122,7 +123,7 @@ export function GlobalSearchPage() {
               </span>
             ) : (
               <span className="grid h-[68px] w-[68px] shrink-0 place-items-center rounded-xl bg-slate-100 text-sm font-semibold text-slate-500">
-                {item.type === 'city' || item.type === 'suburb' ? 'Город' : item.type === 'venue' ? 'Место' : item.type === 'article' ? 'Статья' : item.type === 'landing' ? 'Подборка' : 'Событие'}
+                {item.type === 'city' || item.type === 'suburb' ? 'Город' : item.type === 'venue' ? 'Место' : item.type === 'article' ? 'Статья' : item.type === 'landing' ? 'Подборка' : item.type === 'admission' ? 'Билет' : item.type === 'route' ? 'Маршрут' : 'Событие'}
               </span>
             )}
             <span className="min-w-0">
@@ -148,7 +149,7 @@ export function GlobalSearchPage() {
           <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-graphite sm:text-3xl">Поиск по сайту</h1>
           <form role="search" onSubmit={submit} className="mt-5 flex max-w-3xl items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm focus-within:border-slate-400">
             <Search className="ml-2 h-5 w-5 shrink-0 text-slate-400" aria-hidden />
-            <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Событие, площадка, статья или город…" className="h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-graphite outline-none placeholder:text-slate-400" aria-label="Поиск по сайту" />
+            <input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Событие, место, статья или маршрут…" className="h-11 min-w-0 flex-1 bg-transparent px-1 text-base text-graphite outline-none placeholder:text-slate-400" aria-label="Поиск по сайту" />
             <button type="submit" className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white transition hover:bg-primary-700">Найти</button>
           </form>
           {city ? (

@@ -51,6 +51,11 @@ test('catalogHrefWithSelectedCity skips all', () => {
   assert.equal(buildCatalogHref({ date: 'weekend' }), '/events?date=weekend');
 });
 
+test('afisha participates in selected-city URL synchronization', () => {
+  assert.equal(isCityFilterPath('/afisha'), true);
+  assert.equal(pathHrefWithSelectedCity('/afisha', 'moskva'), '/afisha?city=moskva');
+});
+
 test('buildCatalogHref omits default time sort and keeps explicit popular', () => {
   assert.equal(buildCatalogHref({ sort: 'time' }), '/events');
   assert.equal(buildCatalogHref({ sort: 'popular' }), '/events?sort=popular');

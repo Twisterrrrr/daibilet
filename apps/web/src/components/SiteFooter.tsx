@@ -36,6 +36,7 @@ const catalogLinkDefs: Array<
 ];
 
 const companyLinks = [
+  { label: 'Афиша', href: '/afisha' },
   { label: 'О проекте', href: '/about' },
   { label: 'Реклама и сотрудничество', href: '/partners' },
   { label: 'Блог', href: '/blog' },

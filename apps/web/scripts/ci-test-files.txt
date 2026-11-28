@@ -9,9 +9,11 @@ src/lib/catalog-exclusions.test.ts
 src/lib/catalog-interstitials.test.ts
 src/lib/events-catalog-heading.test.ts
 src/lib/events-catalog-indexing.test.ts
+src/lib/events-v2-blocks.test.ts
 src/lib/seo-events-catalog-meta.test.ts
 src/lib/chunk-load-recovery.test.ts
 src/lib/city-declension.test.ts
+src/lib/city-change-nav.test.ts
 src/lib/city-place-href.test.ts
 src/lib/day-route-preset-order.test.ts
 src/lib/event-image-focus.test.ts
@@ -34,6 +36,7 @@ src/lib/review-rating.test.ts
 src/lib/robots-policy.test.ts
 src/lib/seo-listing-meta.test.ts
 src/lib/selected-city-alias.test.ts
+src/lib/selected-city.test.ts
 src/lib/sitemap-lastmod.test.ts
 src/lib/venue-page-sessions.test.ts
 src/lib/venue-cta.test.ts
@@ -74,3 +77,5 @@ src/lib/destination-pdp-labels.test.ts
 src/lib/city-first-route-slugs.test.ts
 src/lib/catalog-url.test.ts
 src/lib/thematic-preview.test.ts
+src/lib/unified-catalog.test.ts
+src/lib/public-route-search.test.ts

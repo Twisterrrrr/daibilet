@@ -6,15 +6,13 @@ import { formatAdmissionPriceFrom } from '@/lib/finance-projection';
 
 type Props = {
   admission: FinanceAdmissionListResult;
-  cityName: string;
   editorial?: boolean;
   nested?: boolean;
 };
 
-/** City hub museums/admission block - gated by published projection count. */
+/** City hub admission products are presented separately from scheduled events. */
 export function CityAdmissionBlock({
   admission,
-  cityName,
   editorial = false,
   nested = false,
 }: Props) {
@@ -37,10 +35,9 @@ export function CityAdmissionBlock({
             <Landmark className="h-5 w-5" />
           </div>
           <div>
-            <h2 className={headingClass}>Музеи и арт-галереи</h2>
+            <h2 className={headingClass}>Входные билеты в места города</h2>
             <p className={`mt-1 text-sm ${editorial ? 'text-zinc-600' : 'text-slate-600'}`}>
-              Входные билеты без сеанса в афише
-              {cityName ? ` - ${cityName}` : ''}.
+              Выбирайте билет для посещения места. Доступные даты и срок действия зависят от предложения.
               {priceLabel ? ` Цены ${priceLabel}.` : ''}
             </p>
           </div>

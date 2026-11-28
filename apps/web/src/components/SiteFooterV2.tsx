@@ -6,7 +6,7 @@ const LINK_COLUMNS = [
   {
     title: 'Афиша',
     links: [
-      { label: 'Афиша', href: '/events' },
+      { label: 'Афиша', href: '/afisha' },
       { label: 'Места', href: '/places' },
       { label: 'Подборки', href: '/podborki' },
     ],

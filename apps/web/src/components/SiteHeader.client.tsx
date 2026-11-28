@@ -14,14 +14,14 @@ import { MobileNavLayer, MobileNavTrigger, useMobileNavId } from '@/components/M
 import { useSelectedCityOptional } from '@/components/SelectedCityProvider.client';
 import type { PublicDestinationDto } from '@daibilet/contracts/public';
 import { useUserAuthOptional } from '@/hooks/useUserAuth';
-import { catalogHrefWithSelectedCity } from '@/lib/catalog-url';
+import { pathHrefWithSelectedCity } from '@/lib/selected-city';
 import { FAVORITES_CHANGED_EVENT, readFavoriteIds } from '@/lib/favorites';
 import { PLACE_FAVORITES_CHANGED_EVENT, readPlaceFavorites } from '@/lib/place-favorites';
 import { cityHref } from '@/lib/routes';
 
 /** Primary IA: Афиша · Город · Подборки · Блог. Места stay in footer / secondary. */
 const NAV_LINKS = [
-  { label: 'Афиша', href: '/events', catalog: true },
+  { label: 'Афиша', href: '/afisha', afisha: true },
   { label: 'Город', href: '/cities', cityHub: true },
   { label: 'Подборки', href: '/podborki' },
   { label: 'Блог', href: '/blog' },
@@ -32,7 +32,7 @@ function isNavActive(pathname: string, href: string, label?: string): boolean {
   const normalized = href.replace(/\/$/, '').split('?')[0] || '/';
   if (normalized === '/') return path === '/';
   if (label === 'Афиша') {
-    return path === '/events' || path.startsWith('/events/');
+    return path === '/afisha' || path === '/events' || path.startsWith('/events/');
   }
   if (label === 'Город') {
     return path === '/cities' || path.startsWith('/cities/');
@@ -77,8 +77,8 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
       : 'all';
   const onCityChange = selectedCity?.setCity ?? (() => undefined);
   const navLinks = NAV_LINKS.map((item) => {
-    if ('catalog' in item && item.catalog) {
-      return { ...item, href: catalogHrefWithSelectedCity(cityQuery) };
+    if ('afisha' in item && item.afisha) {
+      return { ...item, href: pathHrefWithSelectedCity('/afisha', cityQuery) };
     }
     if ('cityHub' in item && item.cityHub) {
       const dest = selectedCity?.selectedDestination;

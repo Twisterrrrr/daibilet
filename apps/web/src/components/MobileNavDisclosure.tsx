@@ -5,7 +5,7 @@ import { DaibiletLogo } from '@/components/DaibiletLogo';
 
 /** Static mobile destinations - city-aware hrefs enrich after hydration in SiteHeader. */
 export const MOBILE_NAV_LINKS = [
-  { label: 'Афиша', href: '/events' },
+  { label: 'Афиша', href: '/afisha' },
   { label: 'Город', href: '/cities' },
   { label: 'Подборки', href: '/podborki' },
   { label: 'Блог', href: '/blog' },

@@ -1,8 +1,8 @@
 import {
+  admissionValidityLabel,
   admissionTypeBadgeLabel,
   formatAdmissionPriceFrom,
   isOpenDateValidity,
-  resolveAdmissionCheckoutUrl,
   shouldShowAdmissionCta,
   type FinanceAdmissionProduct,
 } from '@/lib/finance-projection';
@@ -20,11 +20,10 @@ type Props = {
 export function AdmissionProductCard({ product, showVenue = false, className = '' }: Props) {
   const priceLabel = formatAdmissionPriceFrom(product.priceFromRub);
   const openDate = isOpenDateValidity(product.validityMode);
+  const validityLabel = admissionValidityLabel(product);
   const showCta = shouldShowAdmissionCta(product);
-  const checkoutUrl = showCta
-    ? resolveAdmissionCheckoutUrl(product.checkoutPath)
-    : null;
   const title = product.shortTitle || product.title;
+  const productHref = `/admissions/${encodeURIComponent(product.slug)}`;
   const venueSlug = product.venue?.slug;
   const venueHrefPath = venueSlug ? `/venues/${encodeURIComponent(venueSlug)}` : null;
 
@@ -42,6 +41,11 @@ export function AdmissionProductCard({ product, showVenue = false, className = '
             Открытая дата
           </span>
         ) : null}
+        {validityLabel ? (
+          <span className="inline-flex max-w-full rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium leading-5 text-slate-600">
+            {validityLabel}
+          </span>
+        ) : null}
         {priceLabel ? (
           <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
             {priceLabel}
@@ -49,7 +53,14 @@ export function AdmissionProductCard({ product, showVenue = false, className = '
         ) : null}
       </div>
 
-      <h3 className="mt-3 text-lg font-bold text-slate-950">{title}</h3>
+      <h3 className="mt-3 text-lg font-bold text-slate-950">
+        <a
+          href={productHref}
+          className="rounded-sm hover:text-primary-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+        >
+          {title}
+        </a>
+      </h3>
       {product.shortDescription ? (
         <p className="mt-2 text-sm leading-6 text-slate-600">{product.shortDescription}</p>
       ) : null}
@@ -71,17 +82,12 @@ export function AdmissionProductCard({ product, showVenue = false, className = '
         <div className="text-sm font-semibold text-slate-900">
           {priceLabel || 'Цена уточняется'}
         </div>
-        {checkoutUrl ? (
-          <a
-            href={checkoutUrl}
-            className="inline-flex min-h-10 items-center justify-center rounded-full bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
-            {...(/^https?:\/\//i.test(checkoutUrl) ? { rel: 'noopener noreferrer' } : {})}
-          >
-            Оформить
-          </a>
-        ) : (
-          <span className="text-xs font-medium text-slate-400">Скоро в продаже</span>
-        )}
+        <a
+          href={productHref}
+          className="inline-flex min-h-10 items-center justify-center rounded-full bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
+        >
+          {showCta ? 'Выбрать билет' : 'Подробнее'}
+        </a>
       </div>
     </article>
   );

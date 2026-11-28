@@ -14,8 +14,8 @@ type Props = {
 export function VenueAdmissionBlock({
   products,
   className = '',
-  title = 'Билеты',
-  description = 'Билет без сеанса в афише - покупка на Дайбилет.',
+  title = 'Входные билеты',
+  description = 'Отдельные предложения для входа. Даты и срок действия зависят от билета.',
 }: Props) {
   if (!products.length) return null;
 

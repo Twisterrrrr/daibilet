@@ -3,7 +3,7 @@ import type { PublicDestinationDto } from '@daibilet/contracts/public';
 import { buildPodborkiCityHref } from './podborki-city-seo.ts';
 import { matchDestination } from './selected-city.ts';
 
-const QUERY_CITY_SECTION_ROOTS = ['/events', '/places', '/podborki'] as const;
+const QUERY_CITY_SECTION_ROOTS = ['/afisha', '/events', '/places', '/podborki'] as const;
 
 /** Keep in sync with `catalog-intent-routes` (avoid @/ import chain in unit tests). */
 const PODBORKI_INTENT_ALIASES: Record<string, string> = {

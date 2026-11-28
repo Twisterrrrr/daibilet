@@ -36,6 +36,7 @@ import { newYearLandingSitemapProvider } from './new-year-landing-sitemap-provid
 export const SITEMAP_CHUNKS = [
   'static',
   'events',
+  'admissions',
   'cities',
   'venues',
   'landings',
@@ -243,6 +244,7 @@ export async function buildStaticSitemapEntries(): Promise<SitemapEntry[]> {
   );
   return [
     entry('/', 'hourly', 1),
+    entry('/afisha', 'hourly', 0.85),
     entry('/events', 'hourly', 0.8),
     entry('/cities', 'daily', 0.8),
     entry('/places', 'daily', 0.85),
@@ -340,6 +342,43 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     console.error('[sitemap] indexable EventPage lookup failed', error);
   }
 
+  return entries;
+}
+
+export async function buildAdmissionsSitemapEntries(): Promise<SitemapEntry[]> {
+  const now = new Date();
+  const products = await prisma.admissionProduct.findMany({
+    where: {
+      status: 'PUBLISHED',
+      isIndexable: true,
+      purchaseFlow: 'PLATFORM',
+      supplier: { is: { status: 'ACTIVE' } },
+      AND: [
+        { OR: [{ salesStartsAt: null }, { salesStartsAt: { lte: now } }] },
+        { OR: [{ salesEndsAt: null }, { salesEndsAt: { gte: now } }] },
+        { OR: [{ validFrom: null }, { validFrom: { lte: now } }] },
+        { OR: [{ validTo: null }, { validTo: { gte: now } }] },
+        { OR: [{ ticketsVacant: null }, { ticketsVacant: { gt: 0 } }] },
+        { OR: [
+          { validityMode: { not: 'VALID_DAYS_AFTER_PURCHASE' } },
+          { validDaysAfterPurchase: { gt: 0 } },
+        ] },
+        { offers: { some: { active: true, priceRub: { gte: 100 } } } },
+      ],
+    },
+    select: { slug: true, updatedAt: true },
+    orderBy: { slug: 'asc' },
+  });
+  const seen = new Set<string>();
+  const entries: SitemapEntry[] = [];
+  for (const product of products) {
+    const slug = String(product.slug || '').trim();
+    if (!slug) continue;
+    const path = `/admissions/${encodeURIComponent(slug)}`;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    entries.push(entry(path, 'weekly', 0.7, product.updatedAt));
+  }
   return entries;
 }
 
@@ -657,6 +696,9 @@ export async function buildSitemapChunkEntries(chunk: SitemapChunk): Promise<Sit
       break;
     case 'events':
       entries = await buildEventsSitemapEntries();
+      break;
+    case 'admissions':
+      entries = await buildAdmissionsSitemapEntries();
       break;
     case 'cities':
       entries = await buildCitiesSitemapEntries();

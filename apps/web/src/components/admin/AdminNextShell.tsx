@@ -18,6 +18,7 @@ import {
   MessageSquareQuote,
   Receipt,
   Settings,
+  Ticket,
   Users,
   X,
 } from 'lucide-react';
@@ -57,6 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Каталог',
     items: [
       { href: '/admin/events', label: 'События', icon: CalendarDays },
+      { href: '/admin/admission-products', label: 'Входные билеты', icon: Ticket },
       { href: '/admin/venues', label: 'Площадки', icon: Building2 },
       { href: '/admin/cities', label: 'Города', icon: MapPin },
     ],

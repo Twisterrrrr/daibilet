@@ -79,6 +79,7 @@ const SelectedCityContext = createContext<SelectedCityContextValue | null>(null)
 
 function catalogPathBase(pathname: string): string {
   const path = pathname.replace(/\/$/, '') || '/';
+  if (path === '/afisha') return '/afisha';
   if (path.startsWith('/venues')) return '/venues';
   if (path.startsWith('/locations')) return '/locations';
   if (path.startsWith('/places')) return '/places';
@@ -446,7 +447,8 @@ export function SelectedCityProvider({
       const path = pathname.replace(/\/$/, '') || '/';
       const sameIndexQuery =
         path === href.split('?')[0] &&
-        (path === '/events' ||
+        (path === '/afisha' ||
+          path === '/events' ||
           path === '/venues' ||
           path === '/locations' ||
           path === '/places' ||

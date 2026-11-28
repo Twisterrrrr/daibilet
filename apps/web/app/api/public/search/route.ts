@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { mergeHeaderSearchItems, type HeaderSearchItem } from '@/lib/header-search-results';
+import { searchReadyRoutes } from '@/lib/public-route-search';
 import { proxyPublicApiRequest } from '@/server/public-api-proxy';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const q = String(url.searchParams.get('q') || '').trim();
   const generatedAt = new Date().toISOString();
+  const isEventsContext = String(url.searchParams.get('context') || '').toLowerCase() === 'events';
 
   const upstream = await proxyPublicApiRequest(request, '/api/public/search', { timeoutMs: 2_000 });
   let apiItems: HeaderSearchItem[] = [];
@@ -27,7 +29,8 @@ export async function GET(request: Request) {
     }
   }
 
-  const items = mergeHeaderSearchItems(q, apiItems);
+  const routeItems = isEventsContext ? [] : searchReadyRoutes(q, url.searchParams.get('city')).slice(0, 2);
+  const items = mergeHeaderSearchItems(q, [...routeItems, ...apiItems]);
   if (!upstream.ok && items.length === 0) return upstream;
 
   return NextResponse.json({

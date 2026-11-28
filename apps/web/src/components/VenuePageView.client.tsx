@@ -265,7 +265,7 @@ export function VenuePageView({
                 <VenuePdpContent document={matchedPayload.pdp} />
                 {baseSessions.length > 0 ? (
                   <VenueProgramBlock
-                    title={experience?.programTitle || 'Афиша'}
+                    title="События и экскурсии"
                     selected={resolvedMonthFilter}
                     availableMonths={availableMonths}
                     onMonthChange={setMonthFilter}

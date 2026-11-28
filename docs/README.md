@@ -58,6 +58,8 @@
 - [Архив проверок, выпусков и snapshots](./reports/README.md)
 - [Новогодний лендинг: production SEO и производительность - 25.11.2026](./new-year-landing-seo-and-performance-2026-11-25.md)
 - [Events V2: аудит исходного состояния - 25.11.2026](./events-v2-audit-2026-11-25.md)
+- [Events V2: план реализации - 25.11.2026](./events-v2-implementation-plan-2026-11-25.md)
+- [Events V2: аудит условий оффера - 29.11.2026](./events-v2-offer-policy-audit-2026-11-29.md)
 - [Канон тематических URL и незавершённая live-сверка - 18.11.2026](./reports/2026/landing-url-architecture-and-audit-2026-11-18.md)
 - [EventPage rollout: production drafts, staging и SEO-гейты - 03.11.2026](./eventpage-rollout-status-2026-11-03.md)
 

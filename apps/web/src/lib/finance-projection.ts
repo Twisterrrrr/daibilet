@@ -39,6 +39,8 @@ export type FinanceAdmissionProduct = {
   validFrom?: string | null;
   validTo?: string | null;
   validDaysAfterPurchase?: number | null;
+  salesStartsAt?: string | null;
+  salesEndsAt?: string | null;
   priceFromRub?: number | null;
   ticketsVacant?: number | null;
   canSell: boolean;
@@ -198,6 +200,8 @@ export function mapAdmissionProduct(raw: unknown): FinanceAdmissionProduct | nul
     validFrom: asString(row.validFrom),
     validTo: asString(row.validTo) || asString(row.validUntil),
     validDaysAfterPurchase: asNumber(row.validDaysAfterPurchase),
+    salesStartsAt: asString(row.salesStartsAt),
+    salesEndsAt: asString(row.salesEndsAt),
     priceFromRub: asNumber(row.priceFromRub),
     ticketsVacant: asNumber(row.ticketsVacant),
     canSell,
@@ -250,7 +254,7 @@ export function mapAdmissionListPayload(raw: unknown): FinanceAdmissionListResul
   return {
     items,
     summary,
-    total: items.length,
+    total: Math.max(0, asNumber(row.total) ?? items.length),
   };
 }
 
@@ -340,6 +344,52 @@ export function formatAdmissionPriceFrom(priceFromRub?: number | null): string |
 
 export function isOpenDateValidity(validityMode?: string | null): boolean {
   return String(validityMode || '').toUpperCase() === 'OPEN_DATE';
+}
+
+type AdmissionValidityFields = Pick<
+  FinanceAdmissionProduct,
+  'validityMode' | 'validFrom' | 'validTo' | 'validDaysAfterPurchase'
+>;
+
+function formatValidityDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  return new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+/** Human-readable validity window for an admission product, not an event session. */
+export function admissionValidityLabel(product: AdmissionValidityFields): string | null {
+  const from = formatValidityDate(product.validFrom);
+  const to = formatValidityDate(product.validTo);
+  if (from && to) return `Действует с ${from} по ${to}`;
+  if (from) return `Действует с ${from}`;
+  if (to) return `Действует до ${to}`;
+
+  const days = product.validDaysAfterPurchase;
+  if (
+    String(product.validityMode || '').toUpperCase() === 'VALID_DAYS_AFTER_PURCHASE' &&
+    typeof days === 'number' &&
+    Number.isInteger(days) &&
+    days > 0
+  ) {
+    return `Действует ${days} ${russianDayWord(days)} после покупки`;
+  }
+  return null;
+}
+
+function russianDayWord(value: number): string {
+  const mod100 = value % 100;
+  if (mod100 >= 11 && mod100 <= 14) return 'дней';
+  const mod10 = value % 10;
+  if (mod10 === 1) return 'день';
+  if (mod10 >= 2 && mod10 <= 4) return 'дня';
+  return 'дней';
 }
 
 export function admissionTypeBadgeLabel(_type?: string | null): string {

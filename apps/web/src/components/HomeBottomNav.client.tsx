@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { CalendarDays, Compass, MapPin } from 'lucide-react';
 
 import { useSelectedCityOptional } from '@/components/SelectedCityProvider.client';
-import { catalogHrefWithSelectedCity } from '@/lib/catalog-url';
+import { pathHrefWithSelectedCity } from '@/lib/selected-city';
 import { cityHref } from '@/lib/routes';
 
 /**
@@ -27,10 +27,10 @@ export function HomeBottomNav() {
     {
       id: 'afisha',
       label: 'Афиша',
-      href: catalogHrefWithSelectedCity(cityQuery, { sort: 'popular' }),
+      href: pathHrefWithSelectedCity('/afisha', cityQuery),
       icon: CalendarDays,
       accent: false,
-      match: (path: string) => path === '/events' || path.startsWith('/events/'),
+      match: (path: string) => path === '/afisha' || path === '/events' || path.startsWith('/events/'),
     },
     {
       id: 'podborki',

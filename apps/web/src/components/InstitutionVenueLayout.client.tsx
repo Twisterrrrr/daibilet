@@ -300,12 +300,14 @@ export function InstitutionVenueLayout({
         tabs.push([`#pdp-section-${index}`, section.title?.trim() || 'Подробнее']);
       });
       if (sections.length > 2) tabs.push(['#pdp-more-sections', 'Ещё о месте']);
+      if (hasInternalLcTickets) tabs.push(['#venue-admission', 'Входные билеты']);
+      if (hasAfisha) tabs.push(['#venue-program', 'События и экскурсии']);
       if (tabs.length > 1) return tabs;
       return [];
     }
-    if (showCommercialCenter) tabs.push(['#center', 'Билеты']);
-    else if (hasInternalLcTickets) tabs.push(['#venue-admission', 'Билеты']);
-    if (hasAfisha) tabs.push(['#venue-program', experience.programTabLabel]);
+    if (hasInternalLcTickets) tabs.push(['#venue-admission', 'Входные билеты']);
+    if (hasAfisha) tabs.push(['#venue-program', 'События и экскурсии']);
+    if (!hasInternalLcTickets && !hasAfisha && showCommercialCenter) tabs.push(['#center', 'Билеты']);
     tabs.push(['#about', aboutHeading]);
     if (showVisitSection) tabs.push(['#visit', 'Как посетить']);
     if (showFaq) tabs.push(['#faq', 'Вопросы']);
@@ -314,7 +316,6 @@ export function InstitutionVenueLayout({
   }, [
     aboutHeading,
     pagePayload.pdp,
-    experience.programTabLabel,
     showCommercialCenter,
     hasInternalLcTickets,
     hasAfisha,

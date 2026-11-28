@@ -640,7 +640,6 @@ export function CityPageView({
                 {admission && admission.items.length > 0 ? (
                   <CityAdmissionBlock
                     admission={admission}
-                    cityName={city.name}
                     editorial={editorial}
                     nested
                   />

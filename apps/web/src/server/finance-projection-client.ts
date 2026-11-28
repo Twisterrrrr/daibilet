@@ -13,6 +13,7 @@ import {
 } from '@/lib/finance-projection';
 
 export const FINANCE_PROJECTION_TIMEOUT_MS = 2500;
+export const FINANCE_PROJECTION_CACHE_TAG = 'admission-catalog-projection';
 
 export type FinanceProjectionEnv = NodeJS.ProcessEnv | Record<string, string | undefined>;
 
@@ -65,7 +66,7 @@ async function financeFetchJson(
       method: 'GET',
       headers: buildHeaders(env),
       signal: AbortSignal.timeout(FINANCE_PROJECTION_TIMEOUT_MS),
-      next: { revalidate: 300 },
+      next: { revalidate: 300, tags: [FINANCE_PROJECTION_CACHE_TAG] },
     });
     if (!response.ok) return null;
     return (await response.json()) as unknown;
@@ -105,6 +106,29 @@ export async function fetchCityAdmissionProducts(
   const qs = new URLSearchParams({ citySlug: slug, limit: '24' });
   const raw = await financeFetchJson(`/api/public/admission-products?${qs.toString()}`, env);
   if (!raw) return EMPTY_LIST;
+  return mapAdmissionListPayload(raw);
+}
+
+export type FinanceAdmissionPageQuery = {
+  q?: string;
+  citySlug?: string;
+  limit?: number;
+  offset?: number;
+};
+
+/** One bounded page from the finance read projection. Returns null when unavailable. */
+export async function fetchAdmissionProductsPage(
+  query: FinanceAdmissionPageQuery,
+  env: FinanceProjectionEnv = process.env,
+): Promise<FinanceAdmissionListResult | null> {
+  const limit = Math.min(100, Math.max(1, Math.floor(query.limit ?? 100)));
+  const offset = Math.max(0, Math.floor(query.offset ?? 0));
+  const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  if (query.q?.trim()) qs.set('q', query.q.trim());
+  if (query.citySlug?.trim()) qs.set('citySlug', query.citySlug.trim());
+
+  const raw = await financeFetchJson(`/api/public/admission-products?${qs.toString()}`, env);
+  if (!raw) return null;
   return mapAdmissionListPayload(raw);
 }
 

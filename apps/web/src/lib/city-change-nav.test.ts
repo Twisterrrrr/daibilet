@@ -246,3 +246,15 @@ test('home persists; my-day navigates ?city=; static/unknown fallback (no catalo
   });
   assert.equal(resolveCityChangeHref({ pathname: '/about', cityName: 'Казань', destinations }), null);
 });
+
+test('afisha keeps its editorial route and preserves query when changing city', () => {
+  assert.deepEqual(
+    resolveCityChangeNav({
+      pathname: '/afisha',
+      cityName: 'Казань',
+      destinations,
+      searchParams: new URLSearchParams('city=moskva&topic=family'),
+    }),
+    { action: 'navigate', href: '/afisha?city=kazan&topic=family' },
+  );
+});
