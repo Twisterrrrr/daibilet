@@ -7,12 +7,9 @@ import { blogListingImageFallbacks, listingImageFallbacks } from '@/lib/card-ima
 import {
   AFFICHE_POSTER_SIZES,
   BLOG_LISTING_CARD_SIZES,
-  BLOG_LISTING_IMAGE_QUALITY,
   CARD_EVENT_SIZES,
-  CARD_IMAGE_QUALITY,
   CATALOG_EVENT_CARD_HORIZONTAL_SIZES,
   CATALOG_EVENT_CARD_SIZES,
-  CATALOG_IMAGE_QUALITY,
 } from '@/lib/catalog-image-sizes';
 import { shouldBypassNextImageOptimizer } from '@/lib/remote-image-bypass';
 import { venueCardImageFallbacks } from '@/lib/venue-card-image';

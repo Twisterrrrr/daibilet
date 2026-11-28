@@ -74,6 +74,7 @@ SEO-архитектура, robots, canonical, sitemap, публикация, к
 - `pnpm db:generate` - успешно, с локальным placeholder `DATABASE_URL` только для генерации клиента.
 - `pnpm db:deploy` - успешно, подключение только к локальному Docker `daibilet-fresh-postgres` на порту 5438; pending migrations отсутствовали.
 - `pnpm --filter @daibilet/web typecheck` - успешно.
+- ESLint по четырём изменённым компонентам - 0 ошибок и 0 предупреждений; три ранее показанных unused-import предупреждения в `SafeImage` устранены удалением лишних локальных импортов (публичные re-export сохранены).
 - `pnpm web:test:ci` - 394 теста прошли, 0 ошибок после генерации Prisma клиента.
 - `pnpm web:build` - успешно; сгенерировано 217 статических страниц. Build использовал локальную Docker-БД, не production.
 - `git diff --check` - успешно.
