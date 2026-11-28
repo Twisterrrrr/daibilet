@@ -3,7 +3,6 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-import { AfishaCatalogModeSwitch } from '@/components/AfishaCatalogModeSwitch';
 import {
   CatalogActiveFilters,
   catalogActiveDateHeadingLabel,
@@ -94,7 +93,6 @@ export function EventsCatalogHero({
 
   return (
     <>
-      <AfishaCatalogModeSwitch mode="catalog" citySlug={citySlug} currentQuery={searchParams.toString()} />
       <div className="border-b border-slate-100 bg-white max-sm:border-0 max-sm:bg-transparent">
         <div className="container-page pb-2 pt-3 sm:pb-3 sm:pt-5">
           <div className="events-catalog-heading">

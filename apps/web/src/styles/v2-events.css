@@ -58,16 +58,10 @@
     border-bottom:1px solid var(--line);
     padding-bottom:16px;
   }
-  .v2 .calendar-wrap::before, .v2 .calendar-wrap::after{
-    content:'';position:absolute;top:0;bottom:16px;width:64px;
-    pointer-events:none;z-index:1;
-  }
-  .v2 .calendar-wrap::before{left:0;background:linear-gradient(90deg,#fff 10%,rgba(255,255,255,0) 100%)}
-  .v2 .calendar-wrap::after{right:0;background:linear-gradient(270deg,#fff 10%,rgba(255,255,255,0) 100%)}
 
   .v2 .calendar{
     display:flex;gap:10px;overflow-x:auto;scroll-behavior:smooth;
-    padding:8px 24px 4px;margin:0 -24px;
+    padding:8px 0 4px;margin:0 56px;
     scrollbar-width:none;-ms-overflow-style:none;
   }
   .v2 .calendar::-webkit-scrollbar{display:none}
@@ -125,13 +119,17 @@
   .v2 .calendar-arrow:hover{transform:translateY(-50%) scale(1.08);box-shadow:0 8px 22px rgba(15,17,23,.2)}
   .v2 .calendar-arrow:disabled{opacity:.25;cursor:default;transform:translateY(-50%)}
   .v2 .calendar-arrow svg{width:18px;height:18px}
-  .v2 .calendar-arrow--left{left:8px}
-  .v2 .calendar-arrow--right{right:8px}
+  .v2 .calendar-arrow--left{left:0}
+  .v2 .calendar-arrow--right{right:0}
 
   @media(max-width:900px){
     .v2 .calendar-arrow{display:none}
-    .v2 .calendar-wrap::before, .v2 .calendar-wrap::after{display:none}
     .v2 .calendar{padding:8px 24px 4px;margin:0 -24px}
+  }
+  @media(min-width:1400px){
+    .v2 .calendar{margin:0}
+    .v2 .calendar-arrow--left{left:-58px}
+    .v2 .calendar-arrow--right{right:-58px}
   }
   @media(max-width:720px){
     .v2 .cal-day{min-width:78px;padding:10px 8px 12px;border-radius:14px}
@@ -355,11 +353,20 @@
 .v2{--font-display:var(--font-unbounded),'Inter',sans-serif}
 
 
-/* Featured rail: 2 visible banners + peek of the next, scroll-snap. */
-.v2 .featured-carousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -24px;padding:2px 24px 20px;scrollbar-width:none;-ms-overflow-style:none}
+/* Featured rail stays in the content column; only its controls use the side gutters. */
+.v2 .featured-carousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0;padding:2px 0 20px;scrollbar-width:none;-ms-overflow-style:none}
 .v2 .featured-carousel::-webkit-scrollbar{display:none}
-.v2 .featured-carousel>*{flex:0 0 46%;min-width:290px;scroll-snap-align:start}
-@media(max-width:720px){.v2 .featured-carousel>*{flex:0 0 84%}}
+.v2 .featured-carousel>*{flex:0 0 40%;min-width:290px;scroll-snap-align:start}
+.v2 .afisha-featured-rail{overflow:visible}
+@media(min-width:768px) and (max-width:1399px){
+  .v2 .afisha-featured-rail{padding-inline:56px}
+  .v2 .afisha-featured-rail>button:first-child{left:0;transform:translateY(-50%)}
+  .v2 .afisha-featured-rail>button:last-child{right:0;transform:translateY(-50%)}
+}
+@media(max-width:767px){
+  .v2 .featured-carousel{margin:0 -24px;padding:2px 24px 20px}
+  .v2 .featured-carousel>*{flex:0 0 84%}
+}
 
 /* Editorial blocks use published content and collapse cleanly on mobile. */
 .v2 .catalog-unavailable{margin:16px 0;padding:12px 16px;border:1px solid #fed7aa;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:14px}

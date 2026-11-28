@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { AfishaCatalogModeSwitch } from '@/components/AfishaCatalogModeSwitch';
+import { ScrollRail } from '@/components/ScrollRail.client';
 import { SearchAutocomplete } from '@/components/search/SearchAutocomplete.client';
 import { BlogCardSafeImage, SafeImage } from '@/components/SafeImage.client';
 import { EventsDateCalendar } from '@/components/EventsDateCalendar.client';
@@ -28,10 +28,16 @@ function EditorialBlock({ block, citySlug }: { block: ResolvedAfishaBlock; cityS
       <section className="section" data-afisha-block={block.type}>
         <div className="container">
           <div className="section__head"><div><h2>Стоит увидеть</h2><p>Выбор редакции</p></div><Link href={buildCatalogHref({ city: citySlug || undefined })} className="link-more">Вся афиша →</Link></div>
-          <div className="featured-carousel">
+          <ScrollRail
+            className="afisha-featured-rail"
+            viewportClassName="featured-carousel"
+            arrowAlign="center"
+            hideScrollbar
+            aria-label="Стоит увидеть"
+          >
             {block.items.map((event) => (
               <Link key={event.id} href={eventHref(event)} className="featured-card">
-                {event.imageUrl ? <SafeImage src={event.imageUrl} alt="" fill sizes="(max-width: 720px) 84vw, 46vw" className="object-cover" /> : null}
+                {event.imageUrl ? <SafeImage src={event.imageUrl} alt="" fill sizes="(max-width: 720px) 84vw, 40vw" className="object-cover" /> : null}
                 <div className="featured-card__body">
                   <span className="featured-card__tag">{event.catalogSubcategory?.title || event.category}</span>
                   <h3>{event.title}</h3>
@@ -43,7 +49,7 @@ function EditorialBlock({ block, citySlug }: { block: ResolvedAfishaBlock; cityS
                 </div>
               </Link>
             ))}
-          </div>
+          </ScrollRail>
         </div>
       </section>
     );
@@ -147,11 +153,10 @@ type Props = {
   cityName?: string | null;
   routes?: Array<{ id: string; title: string }>;
   catalogUnavailable?: boolean;
-  currentQuery?: string;
   todayIso: string;
 };
 
-export function EventsV2Afisha({ catalog, landings = [], articles = [], destinations = [], citySlug = null, cityName = null, routes = [], catalogUnavailable = false, currentQuery = '', todayIso }: Props) {
+export function EventsV2Afisha({ catalog, landings = [], articles = [], destinations = [], citySlug = null, cityName = null, routes = [], catalogUnavailable = false, todayIso }: Props) {
   const items = catalog?.items ?? [];
   const cats = catalog?.facets?.categories ?? [];
   const blocks = resolveAfishaBlocks({ catalog, landings, articles, citySlug, routes });
@@ -159,7 +164,6 @@ export function EventsV2Afisha({ catalog, landings = [], articles = [], destinat
 
   return (
     <div className={`v2 ${fontUnbounded.variable}`}>
-      <AfishaCatalogModeSwitch mode="afisha" citySlug={citySlug} currentQuery={currentQuery} />
       <div className="showcase">
         <div className="container">
           <div className="page-head">
