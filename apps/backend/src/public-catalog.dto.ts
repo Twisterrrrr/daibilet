@@ -102,6 +102,8 @@ interface CatalogCache {
 let catalogCache: CatalogCache | null = null;
 let catalogBuildPromise: Promise<PublicSessionDto[]> | null = null;
 let catalogChildSpawnedAt = 0;
+let lastStaleCatalogUsageLogAt = 0;
+let activeCatalogRebuildRunId: string | null = null;
 /** Coalesce concurrent async disk promotes (INC.504.5c polish). */
 let catalogDiskPromotePromise: Promise<void> | null = null;
 /** Last disk mtime successfully considered by promote (stat-gate; skip re-parse). */
@@ -134,6 +136,148 @@ function adoptCatalogCache(next: {
     ...(next.indexes ? { indexes: next.indexes } : {}),
   };
   return sessions;
+}
+
+type RebuildStageProbe = (outcome?: 'ok' | 'error', details?: Record<string, unknown>) => void;
+
+function readRebuildMemory() {
+  const memory = process.memoryUsage();
+  return {
+    rssBytes: memory.rss,
+    heapUsedBytes: memory.heapUsed,
+    heapTotalBytes: memory.heapTotal,
+    externalBytes: memory.external,
+    arrayBuffersBytes: memory.arrayBuffers,
+  };
+}
+
+function createRebuildStageProbe(stage: string): RebuildStageProbe {
+  const startedAt = performance.now();
+  const runId = activeCatalogRebuildRunId;
+  const cpuStartedAt = process.cpuUsage();
+  const startMemory = readRebuildMemory();
+  console.log(JSON.stringify({
+    event: 'public_catalog_rebuild_stage_started',
+    runId,
+    stage,
+    startedAt: new Date().toISOString(),
+    memorySampleIntervalMs: 100,
+    memoryStart: startMemory,
+  }));
+  let peakMemory = startMemory;
+  const samplePeak = () => {
+    const current = readRebuildMemory();
+    peakMemory = {
+      rssBytes: Math.max(peakMemory.rssBytes, current.rssBytes),
+      heapUsedBytes: Math.max(peakMemory.heapUsedBytes, current.heapUsedBytes),
+      heapTotalBytes: Math.max(peakMemory.heapTotalBytes, current.heapTotalBytes),
+      externalBytes: Math.max(peakMemory.externalBytes, current.externalBytes),
+      arrayBuffersBytes: Math.max(peakMemory.arrayBuffersBytes, current.arrayBuffersBytes),
+    };
+  };
+  const sampler = setInterval(samplePeak, 100);
+  sampler.unref?.();
+  const progressLogger = setInterval(() => {
+    samplePeak();
+    const cpu = process.cpuUsage(cpuStartedAt);
+    console.log(JSON.stringify({
+      event: 'public_catalog_rebuild_stage_progress',
+      runId,
+      stage,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      cpuUserMs: Math.round(cpu.user / 1000),
+      cpuSystemMs: Math.round(cpu.system / 1000),
+      memoryPeakSampled: peakMemory,
+      memoryCurrent: readRebuildMemory(),
+    }));
+  }, 15_000);
+  progressLogger.unref?.();
+
+  return (outcome = 'ok', details = {}) => {
+    clearInterval(sampler);
+    clearInterval(progressLogger);
+    samplePeak();
+    const cpu = process.cpuUsage(cpuStartedAt);
+    console.log(JSON.stringify({
+      event: 'public_catalog_rebuild_stage',
+      stage,
+      outcome,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      cpuUserMs: Math.round(cpu.user / 1000),
+      cpuSystemMs: Math.round(cpu.system / 1000),
+      memoryStart: startMemory,
+      memoryPeakSampled: peakMemory,
+      memoryEnd: readRebuildMemory(),
+      ...details,
+      runId,
+    }));
+  };
+}
+
+async function measureRebuildStage<T>(
+  stage: string,
+  operation: () => Promise<T>,
+  describe?: (value: T) => Record<string, unknown>,
+): Promise<T> {
+  const finish = createRebuildStageProbe(stage);
+  try {
+    const value = await operation();
+    finish('ok', describe?.(value));
+    return value;
+  } catch (error) {
+    finish('error', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      errorCode: error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : undefined,
+    });
+    throw error;
+  }
+}
+
+function measureRebuildStageSync<T>(
+  stage: string,
+  operation: () => T,
+  describe?: (value: T) => Record<string, unknown>,
+): T {
+  const finish = createRebuildStageProbe(stage);
+  try {
+    const value = operation();
+    finish('ok', describe?.(value));
+    return value;
+  } catch (error) {
+    finish('error', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      errorCode: error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : undefined,
+    });
+    throw error;
+  }
+}
+
+function logStaleCatalogUsage(now: number, cache: CatalogCache): void {
+  if (now < (cache.staleUntil || 0) || now - lastStaleCatalogUsageLogAt < 5 * 60_000) return;
+  lastStaleCatalogUsageLogAt = now;
+  const ageMs = cache.builtAt ? Math.max(0, now - cache.builtAt) : null;
+  const representedEventCount = cache.sessions.reduce(
+    (count, session) => count + (session.groupEventIds?.length || session.groupedEventsCount || 1),
+    0,
+  );
+  const representedSlotCount = cache.sessions.reduce(
+    (count, session) => count + Math.max(0, Number(session.sessionCount) || session.upcomingSlots?.length || 0),
+    0,
+  );
+  console.error(JSON.stringify({
+    event: 'public_catalog_snapshot_beyond_stale_until_served',
+    ageMs,
+    builtAt: cache.builtAt ? new Date(cache.builtAt).toISOString() : null,
+    staleUntil: cache.staleUntil ? new Date(cache.staleUntil).toISOString() : null,
+    catalogItemCount: cache.sessions.length,
+    representedEventCount,
+    representedSlotCount,
+    rebuildMode: resolveCatalogRebuildMode(),
+  }));
 }
 
 function resolveSessionsFromIdIndex(
@@ -277,6 +421,7 @@ export async function getPublicCatalogSessions(
       return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
     }
     // Soft-SWR: serve stale immediately; cheap mtime-gated promote may refresh memory if worker wrote newer file.
+    logStaleCatalogUsage(now, cached);
     void promoteDiskCacheIfNewerAsync();
     const reason = now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire';
     triggerBackgroundCatalogRebuild(reason);
@@ -290,6 +435,7 @@ export async function getPublicCatalogSessions(
     if (now < (cached.expiresAt || 0)) {
       return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
     }
+    logStaleCatalogUsage(now, cached);
     triggerBackgroundCatalogRebuild(now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
     return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
   }
@@ -479,38 +625,74 @@ async function pollDiskCatalogUntil(beforeBuiltAt: number, waitMs: number): Prom
 function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[]> {
   if (catalogBuildPromise) return catalogBuildPromise;
 
+  let totalProbe: RebuildStageProbe | null = null;
   catalogBuildPromise = (async () => {
     const startedAt = Date.now();
+    activeCatalogRebuildRunId = process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || `${process.pid}-${startedAt}`;
+    const runId = activeCatalogRebuildRunId;
+    totalProbe = createRebuildStageProbe('total');
     try {
-      const [rows, pinnedEventIds] = await Promise.all([loadPublicCatalogRows(), loadPinnedEventIds()]);
-      const separateCityHubs = collectSeparateCityHubNames(rows);
-      // Yield between chunks so inline rebuild (API/cron child) does not monopolize the event loop.
-      const mapped: PublicSessionDto[] = [];
-      for (let i = 0; i < rows.length; i += PUBLIC_CATALOG_MAP_CHUNK) {
-        const chunk = rows.slice(i, i + PUBLIC_CATALOG_MAP_CHUNK);
-        for (const row of chunk) {
-          const session = mapGroupedPublicSession(row, pinnedEventIds, { separateCityHubs });
-          if (session) mapped.push(session);
-        }
-        if (i + PUBLIC_CATALOG_MAP_CHUNK < rows.length) {
-          await sleep(0);
-        }
-      }
-      // Do not hydrate all slots into the shared cache — that made every limit=50 cold build pay for thousands of slots.
-      const sessions = filterCatalogSessions(
-        dedupeCrossSourceCatalogSessions(regroupMappedPublicCatalogSessions(mapped)),
+      const [rows, pinnedEventIds] = await Promise.all([
+        measureRebuildStage('sql_catalog_rows', loadPublicCatalogRows, (value) => ({ rowCount: value.length })),
+        measureRebuildStage('sql_pinned_event_ids', loadPinnedEventIds, (value) => ({ pinnedEventCount: value.size })),
+      ]);
+      const separateCityHubs = measureRebuildStageSync(
+        'collect_city_hubs',
+        () => collectSeparateCityHubNames(rows),
+        (value) => ({ catalogRowCount: rows.length, cityHubCount: value.size }),
       );
-      await attachCatalogRatings(sessions);
-      const sessionsWithEventPages = await attachUnambiguousEventPageSlugs(sessions);
+      // Yield between chunks so inline rebuild (API/cron child) does not monopolize the event loop.
+      const mapped = await measureRebuildStage('map_catalog_rows', async () => {
+        const result: PublicSessionDto[] = [];
+        for (let i = 0; i < rows.length; i += PUBLIC_CATALOG_MAP_CHUNK) {
+          const chunk = rows.slice(i, i + PUBLIC_CATALOG_MAP_CHUNK);
+          for (const row of chunk) {
+            const session = mapGroupedPublicSession(row, pinnedEventIds, { separateCityHubs });
+            if (session) result.push(session);
+          }
+          if (i + PUBLIC_CATALOG_MAP_CHUNK < rows.length) {
+            await sleep(0);
+          }
+        }
+        return result;
+      }, (value) => ({
+        mappedCount: value.length,
+        mapChunkSize: PUBLIC_CATALOG_MAP_CHUNK,
+      }));
+      // Do not hydrate all slots into the shared cache — that made every limit=50 cold build pay for thousands of slots.
+      const sessions = measureRebuildStageSync(
+        'group_dedupe_filter',
+        () => filterCatalogSessions(dedupeCrossSourceCatalogSessions(regroupMappedPublicCatalogSessions(mapped))),
+        (value) => ({ mappedCount: mapped.length, catalogItemCount: value.length }),
+      );
+      await measureRebuildStage(
+        'ratings',
+        () => attachCatalogRatings(sessions),
+        () => ({ catalogItemCount: sessions.length }),
+      );
+      const sessionsWithEventPages = await measureRebuildStage(
+        'eventpage_slugs',
+        () => attachUnambiguousEventPageSlugs(sessions),
+        (value) => ({
+          catalogItemCount: value.length,
+          linkedEventPageCount: value.filter((session) => Boolean(session.eventPageSlug)).length,
+        }),
+      );
       const now = Date.now();
       const expiresAt = now + Math.max(30_000, PUBLIC_CATALOG_CACHE_MS);
       const staleUntil = now + Math.max(60_000, PUBLIC_CATALOG_STALE_MS);
       let indexes: PublicCatalogDiskIndexes | undefined;
       try {
-        const dto = await import('./dto.js');
-        if (typeof dto.serializePublicCatalogLegacyIndexes === 'function') {
-          indexes = dto.serializePublicCatalogLegacyIndexes(sessionsWithEventPages);
-        }
+        indexes = await measureRebuildStage(
+          'serialize_indexes',
+          async () => {
+            const dto = await import('./dto.js');
+            return typeof dto.serializePublicCatalogLegacyIndexes === 'function'
+              ? dto.serializePublicCatalogLegacyIndexes(sessionsWithEventPages)
+              : undefined;
+          },
+          (value) => ({ hasIndexes: Boolean(value) }),
+        );
       } catch (error) {
         console.warn(
           `Public catalog disk indexes serialize skipped: ${
@@ -518,30 +700,61 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
           }`,
         );
       }
-      adoptCatalogCache({
-        expiresAt,
-        staleUntil,
-        sessions: sessionsWithEventPages,
-        builtAt: now,
-        ...(indexes ? { indexes } : {}),
-      });
-      writePublicCatalogDiskCache({
+      measureRebuildStageSync('adopt_memory_cache', () => adoptCatalogCache({
+          expiresAt,
+          staleUntil,
+          sessions: sessionsWithEventPages,
+          builtAt: now,
+          ...(indexes ? { indexes } : {}),
+      }));
+      const diskWriteOk = measureRebuildStageSync('write_disk_snapshot', () => writePublicCatalogDiskCache({
         version: indexes ? 2 : 1,
         builtAt: now,
         expiresAt,
         staleUntil,
         sessions: sessionsWithEventPages,
         ...(indexes ? { indexes } : {}),
-      });
+      }), (value) => ({ diskWriteOk: value }));
       console.log(
-        `Public catalog DTO cache rebuilt (${reason}): ${sessions.length} sessions in ${now - startedAt}ms indexes=${indexes ? 'v2' : 'none'}`,
+        JSON.stringify({
+          event: 'public_catalog_rebuild_complete',
+          runId,
+          outcome: diskWriteOk ? 'ok' : 'cache_not_published',
+          reason,
+          elapsedMs: now - startedAt,
+          catalogItemCount: sessionsWithEventPages.length,
+          representedEventCount: sessionsWithEventPages.reduce(
+            (count, session) => count + (session.groupEventIds?.length || session.groupedEventsCount || 1),
+            0,
+          ),
+          representedSlotCount: sessionsWithEventPages.reduce(
+            (count, session) => count + Math.max(0, Number(session.sessionCount) || session.upcomingSlots?.length || 0),
+            0,
+          ),
+          indexes: indexes ? 'v2' : 'none',
+          diskWriteOk,
+        }),
       );
+      totalProbe?.(diskWriteOk ? 'ok' : 'error', {
+        runId,
+        reason,
+        catalogItemCount: sessionsWithEventPages.length,
+        diskWriteOk,
+      });
       return sessionsWithEventPages;
     } finally {
       catalogBuildPromise = null;
+      activeCatalogRebuildRunId = null;
     }
   })().catch((error) => {
     catalogBuildPromise = null;
+    totalProbe?.('error', {
+      reason,
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      errorCode: error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : undefined,
+    });
     console.warn(
       `Public catalog DTO cache rebuild failed (${reason}): ${error instanceof Error ? error.message : String(error)}`,
     );
@@ -559,12 +772,15 @@ async function attachCatalogRatings(sessions: PublicSessionDto[]): Promise<void>
 
   const aggregates = new Map<string, { sum: number; count: number }>();
   for (let offset = 0; offset < eventIds.length; offset += 500) {
-    const rows = await prisma.review.groupBy({
-      by: ['eventId'],
-      where: { eventId: { in: eventIds.slice(offset, offset + 500) }, status: 'APPROVED' },
-      _avg: { rating: true },
-      _count: { _all: true },
-    });
+    const batchEventIds = eventIds.slice(offset, offset + 500);
+    const rows = await measureRebuildStage(`sql_review_aggregates_${Math.floor(offset / 500) + 1}`, () =>
+      prisma.review.groupBy({
+        by: ['eventId'],
+        where: { eventId: { in: batchEventIds }, status: 'APPROVED' },
+        _avg: { rating: true },
+        _count: { _all: true },
+      }),
+    (value) => ({ requestedEventCount: batchEventIds.length, returnedEventCount: value.length }));
     for (const row of rows) {
       if (!row.eventId) continue;
       aggregates.set(row.eventId, {
@@ -1024,13 +1240,16 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
   try {
     const pageSlugByEventId = await resolveEventPageSlugsForEventIds(eventIds, {
       query: async (query, params) => ({
-        rows: await prisma.$queryRawUnsafe<Array<{ eventId: string; slug: string }>>(query, ...params),
+        rows: await measureRebuildStage('sql_eventpage_slug_resolution', () =>
+          prisma.$queryRawUnsafe<Array<{ eventId: string; slug: string }>>(query, ...params),
+        (value) => ({ requestedEventCount: eventIds.length, returnedLinkCount: value.length })),
       }),
     });
     const pageSlugs = [...new Set(pageSlugByEventId.values())];
     const peerCityCountBySlug = new Map<string, number>();
     if (pageSlugs.length) {
-      const rows = await prisma.$queryRawUnsafe<Array<{ slug: string; peerCityCount: number }>>(`
+      const rows = await measureRebuildStage('sql_eventpage_peer_city_counts', () =>
+        prisma.$queryRawUnsafe<Array<{ slug: string; peerCityCount: number }>>(`
         SELECT current_page.slug,
           COUNT(DISTINCT peer_event."primaryCityId")::int AS "peerCityCount"
         FROM "EventPage" current_page
@@ -1075,17 +1294,20 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
             )
           )
         GROUP BY current_page.slug
-      `, pageSlugs);
+      `, pageSlugs),
+      (value) => ({ requestedSlugCount: pageSlugs.length, returnedSlugCount: value.length }));
       for (const row of rows) peerCityCountBySlug.set(row.slug, Number(row.peerCityCount) || 0);
     }
     const indexablePageSlugs = [...new Set(pageSlugByEventId.values())];
     const indexablePageSlugSet = new Set<string>();
     if (indexablePageSlugs.length) {
-      const publishedIndexablePages = await prisma.$queryRawUnsafe<Array<{ slug: string }>>(`
+      const publishedIndexablePages = await measureRebuildStage('sql_eventpage_indexability', () =>
+        prisma.$queryRawUnsafe<Array<{ slug: string }>>(`
         SELECT slug FROM "EventPage"
         WHERE slug = ANY($1::text[]) AND status = 'READY'
           AND "publishedAt" IS NOT NULL AND "isIndexable" IS TRUE
-      `, indexablePageSlugs);
+      `, indexablePageSlugs),
+      (value) => ({ requestedSlugCount: indexablePageSlugs.length, returnedSlugCount: value.length }));
       for (const page of publishedIndexablePages) indexablePageSlugSet.add(String(page.slug));
     }
     return sessions.map((session) => {

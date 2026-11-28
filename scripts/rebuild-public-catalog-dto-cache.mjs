@@ -26,9 +26,18 @@ delete process.env.NEXT_RUNTIME;
 
 const reasonArg = process.argv.find((arg) => arg.startsWith('--reason='));
 const reason = reasonArg ? reasonArg.slice('--reason='.length) : 'cli';
+const attemptStartedAt = Date.now();
+const runId = process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || `${process.pid}-${attemptStartedAt}`;
+process.env.DAIBILET_CATALOG_REBUILD_RUN_ID = runId;
+console.log(JSON.stringify({
+  event: 'public_catalog_rebuild_script_started',
+  runId,
+  reason,
+  startedAt: new Date(attemptStartedAt).toISOString(),
+}));
 
 async function main() {
-  const startedAt = Date.now();
+  const startedAt = attemptStartedAt;
   const { getPublicCatalogSessions, clearPublicCatalogDtoCache } = await import(
     '../apps/backend/src/public-catalog.dto.ts'
   );
@@ -36,28 +45,81 @@ async function main() {
     '../apps/backend/src/public-catalog-disk-cache.ts'
   );
 
-  clearPublicCatalogDtoCache();
-  const sessions = await getPublicCatalogSessions(true, { hydrateSlots: false });
   const diskPath = resolvePublicCatalogDiskCachePath();
-  let diskCacheBytes = null;
+  let previousSnapshotAgeMs = null;
+  let previousSnapshotBytes = null;
+  let previousSnapshotMtimeMs = null;
   try {
-    diskCacheBytes = statSync(diskPath).size;
+    const previousStat = statSync(diskPath);
+    previousSnapshotAgeMs = Math.max(0, startedAt - previousStat.mtimeMs);
+    previousSnapshotBytes = previousStat.size;
+    previousSnapshotMtimeMs = previousStat.mtimeMs;
   } catch (error) {
     if (error?.code !== 'ENOENT') throw error;
   }
-  console.log(
-    JSON.stringify({
-      ok: true,
-      reason,
-      sessions: sessions.length,
-      elapsedMs: Date.now() - startedAt,
-      diskCache: diskPath,
-      diskCacheBytes,
-    }),
+  console.log(JSON.stringify({
+    event: 'public_catalog_rebuild_attempt',
+    runId,
+    reason,
+    startedAt: new Date(startedAt).toISOString(),
+    previousSnapshotAgeMs,
+    previousSnapshotBytes,
+  }));
+
+  clearPublicCatalogDtoCache();
+  const sessions = await getPublicCatalogSessions(true, { hydrateSlots: false });
+  let diskCacheBytes = null;
+  let diskCacheMtime = null;
+  let diskCacheMtimeMs = null;
+  try {
+    const diskStat = statSync(diskPath);
+    diskCacheBytes = diskStat.size;
+    diskCacheMtime = new Date(diskStat.mtimeMs).toISOString();
+    diskCacheMtimeMs = diskStat.mtimeMs;
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+  const representedEventCount = sessions.reduce(
+    (count, session) => count + (session.groupEventIds?.length || session.groupedEventsCount || 1),
+    0,
   );
+  const representedSlotCount = sessions.reduce(
+    (count, session) => count + Math.max(0, Number(session.sessionCount) || session.upcomingSlots?.length || 0),
+    0,
+  );
+  const snapshotPublished = diskCacheMtimeMs != null && (
+    previousSnapshotMtimeMs == null || diskCacheMtimeMs > previousSnapshotMtimeMs
+  );
+  console.log(JSON.stringify({
+    event: 'public_catalog_rebuild_attempt_result',
+    runId,
+    outcome: snapshotPublished ? 'ok' : 'cache_not_published',
+    reason,
+    startedAt: new Date(startedAt).toISOString(),
+    finishedAt: new Date().toISOString(),
+    elapsedMs: Date.now() - startedAt,
+    catalogItemCount: sessions.length,
+    representedEventCount,
+    representedSlotCount,
+    diskCache: diskPath,
+    diskCacheMtime: diskCacheMtime,
+    diskCacheAgeMs: diskCacheMtime ? Math.max(0, Date.now() - Date.parse(diskCacheMtime)) : null,
+    diskCacheBytes,
+  }));
+  if (!snapshotPublished) process.exitCode = 1;
 }
 
 main().catch((error) => {
-  console.error('[rebuild-public-catalog-dto-cache] failed:', error);
+  console.error(JSON.stringify({
+    event: 'public_catalog_rebuild_attempt_result',
+    runId,
+    outcome: 'error',
+    reason,
+    startedAt: new Date(attemptStartedAt).toISOString(),
+    finishedAt: new Date().toISOString(),
+    elapsedMs: Date.now() - attemptStartedAt,
+    errorName: error instanceof Error ? error.name : 'UnknownError',
+    errorCode: error && typeof error === 'object' && 'code' in error ? error.code : undefined,
+  }));
   process.exitCode = 1;
 });
