@@ -280,14 +280,6 @@ export function ReviewSection({
     if (forceFormOpen || reviewRequestToken || orderOrTicketRef) setShowForm(true);
   }, [forceFormOpen, reviewRequestToken, orderOrTicketRef]);
 
-  if (loading) {
-    return (
-      <section className="py-8" id="reviews">
-        <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />
-      </section>
-    );
-  }
-
   const summary = data?.summary || {
     avgRating: 0,
     reviewCount: 0,
@@ -299,7 +291,7 @@ export function ReviewSection({
   const display = summary.displayedRating || summary.avgRating;
 
   return (
-    <section className="space-y-6" id="reviews">
+    <section className="space-y-6" id="reviews" aria-busy={loading}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-slate-900">
           Отзывы{' '}
@@ -316,37 +308,41 @@ export function ReviewSection({
         </button>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-6">
-        <div className="flex flex-col items-center">
-          <span className="text-4xl font-bold text-slate-900">{display > 0 ? display.toFixed(1) : '—'}</span>
-          <StarRating value={display} size="sm" />
-          <p className="mt-1 text-xs text-slate-500">
-            {summary.reviewCount >= 10
-              ? `${summary.reviewCount} ${pluralReviews(summary.reviewCount)}`
-              : summary.reviewCount > 0
-                ? `${summary.reviewCount} ${pluralReviews(summary.reviewCount)} · рейтинг ориентировочный`
-                : 'Рейтинг появится после отзывов'}
-          </p>
-        </div>
-        <div className="flex-1 space-y-1.5">
-          {[5, 4, 3, 2, 1].map((star) => {
-            const count = summary.distribution[star] || 0;
-            const maxBar = Math.max(...Object.values(summary.distribution), 1);
-            const width = (count / maxBar) * 100;
-            return (
-              <div key={star} className="flex items-center gap-2 text-sm">
-                <span className="w-4 text-right text-slate-500">{star}</span>
-                <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                  <div className="absolute inset-y-0 left-0 rounded-full bg-amber-400" style={{ width: `${width}%` }} />
+      {loading ? (
+        <div className="h-40 animate-pulse rounded-2xl bg-slate-100" aria-hidden="true" />
+      ) : (
+        <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-6">
+          <div className="flex flex-col items-center">
+            <span className="text-4xl font-bold text-slate-900">{display > 0 ? display.toFixed(1) : '—'}</span>
+            <StarRating value={display} size="sm" />
+            <p className="mt-1 text-xs text-slate-500">
+              {summary.reviewCount >= 10
+                ? `${summary.reviewCount} ${pluralReviews(summary.reviewCount)}`
+                : summary.reviewCount > 0
+                  ? `${summary.reviewCount} ${pluralReviews(summary.reviewCount)} · рейтинг ориентировочный`
+                  : 'Рейтинг появится после отзывов'}
+            </p>
+          </div>
+          <div className="flex-1 space-y-1.5">
+            {[5, 4, 3, 2, 1].map((star) => {
+              const count = summary.distribution[star] || 0;
+              const maxBar = Math.max(...Object.values(summary.distribution), 1);
+              const width = (count / maxBar) * 100;
+              return (
+                <div key={star} className="flex items-center gap-2 text-sm">
+                  <span className="w-4 text-right text-slate-500">{star}</span>
+                  <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <div className="absolute inset-y-0 left-0 rounded-full bg-amber-400" style={{ width: `${width}%` }} />
+                  </div>
+                  <span className="w-6 text-xs text-slate-400">{count}</span>
                 </div>
-                <span className="w-6 text-xs text-slate-400">{count}</span>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
-      {showForm ? (
+      {!loading && showForm ? (
         <ReviewForm
           eventId={eventId}
           prefillEmail={prefillEmail}
@@ -360,7 +356,7 @@ export function ReviewSection({
         />
       ) : null}
 
-      {reviews.length > 0 ? (
+      {!loading && reviews.length > 0 ? (
         <div className="space-y-4">
           {reviews.map((review) => (
             <article key={review.id} className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -400,7 +396,7 @@ export function ReviewSection({
             </button>
           ) : null}
         </div>
-      ) : !showForm ? (
+      ) : !loading && !showForm ? (
         <div className="rounded-2xl border border-slate-100 bg-slate-50 p-8 text-center">
           <p className="text-sm text-slate-500">Пока нет отзывов. Будьте первым!</p>
           <button

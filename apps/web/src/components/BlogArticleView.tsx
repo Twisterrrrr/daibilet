@@ -155,8 +155,8 @@ export function BlogArticleView({
           breadcrumbs={breadcrumbs}
           title={article.title}
           coverImageUrl={
-            existingBlogImage(article.coverImageUrl) ||
             existingBlogImage(blogOgUrl(article.slug)) ||
+            existingBlogImage(article.coverImageUrl) ||
             existingBlogImage(blogCoverUrl(article.slug))
           }
           publishedLabel={publishedLabel}

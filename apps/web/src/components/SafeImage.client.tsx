@@ -92,6 +92,7 @@ export function SafeImage({
   className,
   unoptimized,
   priority,
+  fetchPriority,
   ...props
 }: SafeImageProps) {
   const [failed, setFailed] = React.useState(false);
@@ -120,6 +121,7 @@ export function SafeImage({
       className={mergeImageClassName(className, loaded)}
       unoptimized={bypassOptimizer || unoptimized}
       priority={priority}
+      fetchPriority={priority ? 'high' : fetchPriority}
       onLoad={(event) => {
         setLoaded(true);
         onLoad?.(event);

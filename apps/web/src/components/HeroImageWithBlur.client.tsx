@@ -68,7 +68,7 @@ export function HeroImageWithBlur({
 
   return (
     <>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden overflow-hidden md:block">
         {renderLayer({
           imageAlt: '',
           sizes: EVENT_HERO_BACKDROP_SIZES,
