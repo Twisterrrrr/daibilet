@@ -33,6 +33,13 @@ type SearchAutocompleteProps = {
 };
 
 const SEARCH_DEBOUNCE_MS = 250;
+const POPULAR_QUERIES = [
+  { label: 'Севкабель Порт', query: 'Севкабель' },
+  { label: 'Щелкунчик', query: 'Щелкунчик' },
+  { label: 'Концерты', query: 'концерт' },
+  { label: 'Экскурсии', query: 'экскурсия' },
+  { label: 'Выставки', query: 'выставка' },
+];
 
 function itemTypeLabel(type: HeaderSearchItem['type']): string {
   switch (type) {
@@ -77,6 +84,7 @@ export function SearchAutocomplete({
   const [error, setError] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [overlayOpen, setOverlayOpen] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -108,6 +116,7 @@ export function SearchAutocomplete({
       if (target && rootRef.current?.contains(target)) return;
       setOpen(false);
       setActiveIndex(-1);
+      setHasFocus(false);
     };
     document.addEventListener('mousedown', closeOutside);
     document.addEventListener('touchstart', closeOutside);
@@ -122,7 +131,7 @@ export function SearchAutocomplete({
     const normalized = query.trim();
     if (normalized.length < 2 || (variant === 'overlay' && !overlayOpen)) {
       setItems([]);
-      setOpen(false);
+      setOpen(normalized.length === 0 && hasFocus && (variant !== 'overlay' || overlayOpen));
       setLoading(false);
       setError(false);
       return;
@@ -174,11 +183,12 @@ export function SearchAutocomplete({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [cityFilter, context, overlayOpen, placesOnly, query, variant]);
+  }, [cityFilter, context, hasFocus, overlayOpen, placesOnly, query, variant]);
 
   const close = () => {
     setOpen(false);
     setActiveIndex(-1);
+    setHasFocus(false);
     if (variant === 'overlay') setOverlayOpen(false);
   };
 
@@ -247,7 +257,7 @@ export function SearchAutocomplete({
       ref={inputRef}
       value={query}
       onChange={(event) => setQuery(event.target.value)}
-      onFocus={() => { if (items.length || query.trim().length >= 2) setOpen(true); }}
+      onFocus={() => { setHasFocus(true); setOpen(true); }}
       onKeyDown={onKeyDown}
       placeholder={placeholderText}
       autoComplete="off"
@@ -264,8 +274,27 @@ export function SearchAutocomplete({
     />
   );
 
-  const resultPanel = open && (items.length > 0 || loading || error || query.trim().length >= 2) ? (
+  const showPopularQueries = open && hasFocus && query.trim().length === 0;
+  const resultPanel = open && (items.length > 0 || loading || error || query.trim().length >= 2 || showPopularQueries) ? (
     <div className={variant === 'overlay' ? 'max-h-[min(55vh,28rem)] overflow-y-auto' : 'absolute left-0 right-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white py-1 shadow-xl'}>
+      {showPopularQueries ? (
+        <div className="px-4 py-3">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-graphite-muted">Популярные запросы</p>
+          <div className="flex flex-wrap gap-2">
+            {POPULAR_QUERIES.map((hint) => (
+              <button
+                key={hint.query}
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => submit(hint.query)}
+                className="rounded-full bg-surface-muted px-3 py-1.5 text-sm text-graphite transition hover:bg-primary-50 hover:text-primary"
+              >
+                {hint.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {loading ? <p role="status" className="px-4 py-3 text-sm text-graphite-muted">Ищем…</p> : null}
       {!loading && error ? (
         <div className="px-4 py-3">
@@ -294,7 +323,7 @@ export function SearchAutocomplete({
     return (
       <>
         <button type="button" onClick={() => setOverlayOpen(true)} className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-graphite-muted transition hover:bg-surface-muted hover:text-graphite ${className}`} aria-label="Открыть поиск"><Search className="h-5 w-5" strokeWidth={1.75} /></button>
-        {overlayOpen ? <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:pt-24"><button type="button" aria-label="Закрыть поиск" className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={close} /><div ref={rootRef} className="relative w-full max-w-2xl overflow-hidden rounded-card bg-white shadow-card-hover" role="dialog" aria-modal="true" aria-label="Поиск"><div className="flex items-center gap-1 border-b border-slate-100 px-3 py-2 sm:px-4 sm:py-2.5"><div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite-muted sm:left-3" />{input}</div><button type="button" onClick={close} aria-label="Закрыть" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-graphite-muted hover:bg-surface-muted"><X className="h-5 w-5" /></button></div>{resultPanel}{query.trim().length < 2 ? <p className="px-4 py-3.5 text-sm text-graphite-muted">Введите минимум 2 символа или нажмите Enter для поиска.</p> : null}</div></div> : null}
+        {overlayOpen ? <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:pt-24"><button type="button" aria-label="Закрыть поиск" className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" onClick={close} /><div ref={rootRef} className="relative w-full max-w-2xl overflow-hidden rounded-card bg-white shadow-card-hover" role="dialog" aria-modal="true" aria-label="Поиск"><div className="flex items-center gap-1 border-b border-slate-100 px-3 py-2 sm:px-4 sm:py-2.5"><div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-2.5 top-1/2 h-5 w-5 -translate-y-1/2 text-graphite-muted sm:left-3" />{input}</div><button type="button" onClick={close} aria-label="Закрыть" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-graphite-muted hover:bg-surface-muted"><X className="h-5 w-5" /></button></div>{resultPanel}{query.trim().length < 2 && !showPopularQueries ? <p className="px-4 py-3.5 text-sm text-graphite-muted">Введите минимум 2 символа или нажмите Enter для поиска.</p> : null}</div></div> : null}
       </>
     );
   }
