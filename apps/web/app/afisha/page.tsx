@@ -36,11 +36,16 @@ function moscowDateIso(now = new Date()): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-type SearchParams = Promise<{ city?: string | string[] }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function AfishaPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const requestedCity = Array.isArray(params.city) ? params.city[0] : params.city;
+  const viewParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) value.forEach((entry) => viewParams.append(key, entry));
+    else if (value != null) viewParams.set(key, value);
+  }
   const destinationsPayload = await getHomeDestinations().catch(() => ({ destinations: [] as PublicDestinationDto[] }));
   const selectedCity = matchDestination(destinationsPayload.destinations, requestedCity);
   const citySlug = selectedCity?.slug || selectedCity?.sourceSlug || null;
@@ -66,6 +71,7 @@ export default async function AfishaPage({ searchParams }: { searchParams: Searc
         destinations={destinationsPayload.destinations}
         citySlug={citySlug}
         cityName={selectedCity?.name ?? null}
+        currentQuery={viewParams.toString()}
         routes={routes}
         catalogUnavailable={catalogResult.unavailable}
         todayIso={moscowDateIso()}

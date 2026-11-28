@@ -49,6 +49,7 @@
   .v2 .search-compact:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
   .v2 .search-compact__icon{color:var(--muted-2);display:flex}
   .v2 .search-compact input{flex:1;border:none;outline:none;padding:10px 0;font-family:inherit;font-size:14px;background:transparent;color:var(--ink);min-width:0}
+  .v2 .search-compact input[role="combobox"]{padding:10px 8px 10px 32px}
   .v2 .search-compact input::placeholder{color:var(--muted-2)}
 
   

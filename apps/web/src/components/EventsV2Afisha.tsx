@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { AfishaCatalogModeSwitch } from '@/components/AfishaCatalogModeSwitch';
 import { SearchAutocomplete } from '@/components/search/SearchAutocomplete.client';
 import { BlogCardSafeImage, SafeImage } from '@/components/SafeImage.client';
 import { EventsDateCalendar } from '@/components/EventsDateCalendar.client';
@@ -146,10 +147,11 @@ type Props = {
   cityName?: string | null;
   routes?: Array<{ id: string; title: string }>;
   catalogUnavailable?: boolean;
+  currentQuery?: string;
   todayIso: string;
 };
 
-export function EventsV2Afisha({ catalog, landings = [], articles = [], destinations = [], citySlug = null, cityName = null, routes = [], catalogUnavailable = false, todayIso }: Props) {
+export function EventsV2Afisha({ catalog, landings = [], articles = [], destinations = [], citySlug = null, cityName = null, routes = [], catalogUnavailable = false, currentQuery = '', todayIso }: Props) {
   const items = catalog?.items ?? [];
   const cats = catalog?.facets?.categories ?? [];
   const blocks = resolveAfishaBlocks({ catalog, landings, articles, citySlug, routes });
@@ -157,6 +159,7 @@ export function EventsV2Afisha({ catalog, landings = [], articles = [], destinat
 
   return (
     <div className={`v2 ${fontUnbounded.variable}`}>
+      <AfishaCatalogModeSwitch mode="afisha" citySlug={citySlug} currentQuery={currentQuery} />
       <div className="showcase">
         <div className="container">
           <div className="page-head">

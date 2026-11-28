@@ -3,10 +3,12 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 
+import { AfishaCatalogModeSwitch } from '@/components/AfishaCatalogModeSwitch';
 import {
   CatalogActiveFilters,
   catalogActiveDateHeadingLabel,
 } from '@/components/CatalogActiveFilters';
+import { SearchAutocomplete } from '@/components/search/SearchAutocomplete.client';
 import { useSelectedCityOptional } from '@/components/SelectedCityProvider.client';
 import { isCatalogPageSize } from '@daibilet/contracts/catalog';
 import {
@@ -54,6 +56,9 @@ export function EventsCatalogHero({
   }, [searchParams]);
 
   const cityReady = selectedCity?.cityReady ?? true;
+  const citySlug = filterValues.city || (
+    selectedCity?.cityValue && selectedCity.cityValue !== 'all' ? selectedCity.cityValue : undefined
+  );
   const cityName = cityNameOverride || (
     cityReady && (filterValues.city || (selectedCity && selectedCity.cityValue !== 'all'))
       ? selectedCity?.selectedDestination?.name ||
@@ -88,11 +93,29 @@ export function EventsCatalogHero({
   }, [cityNameOverride, filterValues, selectedCity?.cityValue]);
 
   return (
-    <div className="border-b border-slate-100 bg-white max-sm:border-0 max-sm:bg-transparent">
-      <div className="container-page pb-2 pt-3 sm:pb-3 sm:pt-5">
-          <h1 className="font-display text-[clamp(1rem,5vw,1.5rem)] max-sm:whitespace-nowrap font-bold tracking-tight text-graphite sm:text-3xl">
-            {mobileSafeTitle}
-          </h1>
+    <>
+      <AfishaCatalogModeSwitch mode="catalog" citySlug={citySlug} currentQuery={searchParams.toString()} />
+      <div className="border-b border-slate-100 bg-white max-sm:border-0 max-sm:bg-transparent">
+        <div className="container-page pb-2 pt-3 sm:pb-3 sm:pt-5">
+          <div className="events-catalog-heading">
+            <h1 className="font-display text-[clamp(1rem,5vw,1.5rem)] max-sm:whitespace-nowrap font-bold tracking-tight text-graphite sm:text-3xl">
+              {mobileSafeTitle}
+            </h1>
+            <SearchAutocomplete
+              context="events"
+              className="events-catalog-search"
+              inputClassName="h-10 min-w-0 flex-1 bg-transparent text-sm text-graphite outline-none placeholder:text-graphite-muted"
+              placeholder="Событие, площадка или артист"
+              initialQuery={filterValues.q || ''}
+              cityFilter={citySlug}
+              catalogFilters={{ ...filterValues, city: citySlug }}
+              catalogPath={basePath}
+              catalogHref={(values) => buildCatalogHref(values, {
+                pathname: basePath,
+                omitCity: Boolean(cityNameOverride),
+              })}
+            />
+          </div>
           {/* Filtered: chips with × replace marketing subtitle. Hub-only keeps a short hint. */}
           {!filtered && subtitle ? (
             <p className="hidden text-sm leading-snug text-graphite-muted sm:mt-1 sm:block sm:text-[15px]">
@@ -107,7 +130,8 @@ export function EventsCatalogHero({
             })}
             className={filtered ? 'mt-2.5' : 'mt-3'}
           />
+        </div>
       </div>
-    </div>
+    </>
   );
 }
