@@ -1,7 +1,7 @@
 # Events V2: аудит условий на уровне оффера
 
-Дата: 2026-11-29  
-Тип аудита: read-only просмотр Prisma schema, backend DTO/mapper и web projection.  
+Дата: 2026-11-29
+Тип аудита: read-only просмотр Prisma schema, backend DTO/mapper и web projection.
 База данных и исходные payload поставщиков этим аудитом не читались и не изменялись.
 
 ## Результат
