@@ -1,0 +1,517 @@
+{
+  "date": "2026-11-29",
+  "lighthouseVersion": "13.6.0",
+  "browser": "Chrome Headless 158",
+  "formFactor": "mobile",
+  "throttlingMethod": "simulate",
+  "cache": "cold per navigation",
+  "runs": [
+    {
+      "run": "run-1",
+      "file": "daibilet.ru-blog-kak-vybrat-koncert_2026-11-29_00-34-48.report.json",
+      "requestedUrl": "https://daibilet.ru/blog/kak-vybrat-koncert",
+      "finalUrl": "https://daibilet.ru/blog/kak-vybrat-koncert",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 14579,
+        "cls": 0,
+        "fcpMs": 1229,
+        "tbtMs": 179,
+        "ttfbMs": 54,
+        "performanceScore": 0.72
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied to the image preload request",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": true
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 56,
+          "resourceLoadDelay": 16,
+          "resourceLoadDuration": 268,
+          "elementRenderDelay": 24
+        }
+      }
+    },
+    {
+      "run": "run-1",
+      "file": "daibilet.ru-events-kamazz-shahty_2026-11-29_00-35-23.report.json",
+      "requestedUrl": "https://daibilet.ru/events/kamazz-shahty",
+      "finalUrl": "https://daibilet.ru/events/kamazz-shahty",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 10875,
+        "cls": 0,
+        "fcpMs": 1377,
+        "tbtMs": 344,
+        "ttfbMs": 59,
+        "performanceScore": 0.67
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 61,
+          "resourceLoadDelay": 198,
+          "resourceLoadDuration": 1335,
+          "elementRenderDelay": 33
+        }
+      }
+    },
+    {
+      "run": "run-1",
+      "file": "daibilet.ru-events-ledovoe-shou-schelkunchik-v-novosibirske-6aaa1cd3de61efe8a2d8c28a_2026-11-29_00-36-31.report.json",
+      "requestedUrl": "https://daibilet.ru/events/ledovoe-shou-schelkunchik-v-novosibirske-6aaa1cd3de61efe8a2d8c28a",
+      "finalUrl": "https://daibilet.ru/events/ledovoe-shou-schelkunchik-v-novosibirske-6aaa1cd3de61efe8a2d8c28a",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 12900,
+        "cls": 0,
+        "fcpMs": 1378,
+        "tbtMs": 301,
+        "ttfbMs": 57,
+        "performanceScore": 0.68
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 59,
+          "resourceLoadDelay": 164,
+          "resourceLoadDuration": 1421,
+          "elementRenderDelay": 42
+        }
+      }
+    },
+    {
+      "run": "run-1",
+      "file": "daibilet.ru-events-nocturnal-depression-6ac3ec18470a4063d45d0f30_2026-11-29_00-32-14.report.json",
+      "requestedUrl": "https://daibilet.ru/events/nocturnal-depression-6ac3ec18470a4063d45d0f30",
+      "finalUrl": "https://daibilet.ru/events/nocturnal-depression-6ac3ec18470a4063d45d0f30",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 13050,
+        "cls": 0,
+        "fcpMs": 1380,
+        "tbtMs": 315,
+        "ttfbMs": 64,
+        "performanceScore": 0.68
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 109,
+          "resourceLoadDelay": 245,
+          "resourceLoadDuration": 1511,
+          "elementRenderDelay": 39
+        }
+      }
+    },
+    {
+      "run": "run-1",
+      "file": "daibilet.ru-events-nocturnal-depression-6ac3ec18470a4063d45d0f30_2026-11-29_00-34-56.report.json",
+      "requestedUrl": "https://daibilet.ru/events/nocturnal-depression-6ac3ec18470a4063d45d0f30",
+      "finalUrl": "https://daibilet.ru/events/nocturnal-depression-6ac3ec18470a4063d45d0f30",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 9327,
+        "cls": 0,
+        "fcpMs": 1376,
+        "tbtMs": 358,
+        "ttfbMs": 46,
+        "performanceScore": 0.67
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 48,
+          "resourceLoadDelay": 186,
+          "resourceLoadDuration": 96,
+          "elementRenderDelay": 70
+        }
+      }
+    },
+    {
+      "run": "run-1",
+      "file": "daibilet.ru-events-uglystephan-6abec3c3cae4e3fc24b828bd_2026-11-29_00-36-18.report.json",
+      "requestedUrl": "https://daibilet.ru/events/uglystephan-6abec3c3cae4e3fc24b828bd",
+      "finalUrl": "https://daibilet.ru/events/uglystephan-6abec3c3cae4e3fc24b828bd",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 10130,
+        "cls": 0,
+        "fcpMs": 1378,
+        "tbtMs": 517,
+        "ttfbMs": 62,
+        "performanceScore": 0.62
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 64,
+          "resourceLoadDelay": 170,
+          "resourceLoadDuration": 581,
+          "elementRenderDelay": 16
+        }
+      }
+    },
+    {
+      "run": "run-1",
+      "file": "daibilet.ru_2026-11-29_00-34-33.report.json",
+      "requestedUrl": "https://daibilet.ru/",
+      "finalUrl": "https://daibilet.ru/",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 5128,
+        "cls": 0,
+        "fcpMs": 1378,
+        "tbtMs": 266,
+        "ttfbMs": 26,
+        "performanceScore": 0.75
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied to the image preload request",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": true
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 73,
+          "resourceLoadDelay": 27,
+          "resourceLoadDuration": 119,
+          "elementRenderDelay": 106
+        }
+      }
+    },
+    {
+      "run": "run-2",
+      "file": "daibilet.ru-blog-kak-vybrat-koncert_2026-11-29_00-40-48.report.json",
+      "requestedUrl": "https://daibilet.ru/blog/kak-vybrat-koncert",
+      "finalUrl": "https://daibilet.ru/blog/kak-vybrat-koncert",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 14602,
+        "cls": 0,
+        "fcpMs": 1226,
+        "tbtMs": 209,
+        "ttfbMs": 50,
+        "performanceScore": 0.71
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied to the image preload request",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": true
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 52,
+          "resourceLoadDelay": 13,
+          "resourceLoadDuration": 268,
+          "elementRenderDelay": 43
+        }
+      }
+    },
+    {
+      "run": "run-2",
+      "file": "daibilet.ru-events-kamazz-shahty_2026-11-29_00-41-23.report.json",
+      "requestedUrl": "https://daibilet.ru/events/kamazz-shahty",
+      "finalUrl": "https://daibilet.ru/events/kamazz-shahty",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 9169,
+        "cls": 0,
+        "fcpMs": 1376,
+        "tbtMs": 348,
+        "ttfbMs": 44,
+        "performanceScore": 0.67
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 46,
+          "resourceLoadDelay": 183,
+          "resourceLoadDuration": 96,
+          "elementRenderDelay": 116
+        }
+      }
+    },
+    {
+      "run": "run-2",
+      "file": "daibilet.ru-events-ledovoe-shou-schelkunchik-v-novosibirske-6aaa1cd3de61efe8a2d8c28a_2026-11-29_00-42-42.report.json",
+      "requestedUrl": "https://daibilet.ru/events/ledovoe-shou-schelkunchik-v-novosibirske-6aaa1cd3de61efe8a2d8c28a",
+      "finalUrl": "https://daibilet.ru/events/ledovoe-shou-schelkunchik-v-novosibirske-6aaa1cd3de61efe8a2d8c28a",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 9028,
+        "cls": 0.1793108329695997,
+        "fcpMs": 1376,
+        "tbtMs": 656,
+        "ttfbMs": 43,
+        "performanceScore": 0.5
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 45,
+          "resourceLoadDelay": 280,
+          "resourceLoadDuration": 58,
+          "elementRenderDelay": 76
+        }
+      }
+    },
+    {
+      "run": "run-2",
+      "file": "daibilet.ru-events-nocturnal-depression-6ac3ec18470a4063d45d0f30_2026-11-29_00-40-56.report.json",
+      "requestedUrl": "https://daibilet.ru/events/nocturnal-depression-6ac3ec18470a4063d45d0f30",
+      "finalUrl": "https://daibilet.ru/events/nocturnal-depression-6ac3ec18470a4063d45d0f30",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 9026,
+        "cls": 0,
+        "fcpMs": 1376,
+        "tbtMs": 506,
+        "ttfbMs": 44,
+        "performanceScore": 0.62
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 46,
+          "resourceLoadDelay": 241,
+          "resourceLoadDuration": 70,
+          "elementRenderDelay": 63
+        }
+      }
+    },
+    {
+      "run": "run-2",
+      "file": "daibilet.ru-events-uglystephan-6abec3c3cae4e3fc24b828bd_2026-11-29_00-42-22.report.json",
+      "requestedUrl": "https://daibilet.ru/events/uglystephan-6abec3c3cae4e3fc24b828bd",
+      "finalUrl": "https://daibilet.ru/events/uglystephan-6abec3c3cae4e3fc24b828bd",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 9092,
+        "cls": 0,
+        "fcpMs": 1376,
+        "tbtMs": 541,
+        "ttfbMs": 45,
+        "performanceScore": 0.61
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": false
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 46,
+          "resourceLoadDelay": 199,
+          "resourceLoadDuration": 96,
+          "elementRenderDelay": 114
+        }
+      }
+    },
+    {
+      "run": "run-2",
+      "file": "daibilet.ru_2026-11-29_00-40-34.report.json",
+      "requestedUrl": "https://daibilet.ru/",
+      "finalUrl": "https://daibilet.ru/",
+      "httpStatus": 200,
+      "metrics": {
+        "lcpMs": 5119,
+        "cls": 0,
+        "fcpMs": 1369,
+        "tbtMs": 393,
+        "ttfbMs": 23,
+        "performanceScore": 0.71
+      },
+      "lcp": {
+        "selector": null,
+        "snippet": null,
+        "discovery": {
+          "priorityHinted": {
+            "label": "fetchpriority=high should be applied to the image preload request",
+            "value": false
+          },
+          "requestDiscoverable": {
+            "label": "Request is discoverable in initial document",
+            "value": true
+          },
+          "eagerlyLoaded": {
+            "label": "LCP resources shouldn’t use loading=lazy",
+            "value": true
+          }
+        },
+        "breakdownMs": {
+          "timeToFirstByte": 75,
+          "resourceLoadDelay": 27,
+          "resourceLoadDuration": 120,
+          "elementRenderDelay": 71
+        }
+      }
+    }
+  ]
+}
