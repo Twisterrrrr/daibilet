@@ -15,7 +15,7 @@ export type AfishaBlockType =
   | 'CUSTOM_CONTENT';
 export type AfishaBlockMode = 'AUTO' | 'MANUAL' | 'HYBRID';
 export type AfishaBlockStatus = 'PUBLISHED' | 'DRAFT' | 'ARCHIVED';
-type AfishaRoute = Pick<CityDayRoutePreset, 'id' | 'title'>;
+type AfishaRoute = Pick<CityDayRoutePreset, 'id' | 'title' | 'blogSlug' | 'coverImageUrl' | 'coverImageCredit'>;
 
 type BaseBlock = {
   id: string;
@@ -62,7 +62,7 @@ export type ResolvedAfishaBlock =
   | { key: string; type: 'COLLECTION'; items: PublicLandingDto[] }
   | { key: string; type: 'CITY_HUB'; items: Array<{ name: string; href: string }> }
   | { key: string; type: 'PROMO_BANNER'; title: string; description: string; href: string; imageUrl?: string }
-  | { key: string; type: 'ROUTE'; items: Array<{ title: string; href: string }> }
+  | { key: string; type: 'ROUTE'; items: Array<{ title: string; href: string; imageUrl?: string; blogSlug?: string; imageCredit?: CityDayRoutePreset['coverImageCredit'] }> }
   | { key: string; type: 'CUSTOM_CONTENT'; title: string; description: string; href?: string };
 
 const MAX_LIMIT = 12;
@@ -200,6 +200,9 @@ export function resolveAfishaBlocks(input: {
       const selected = presets.slice(0, entry.limit).map((preset) => ({
         title: preset.title,
         href: `/my-day?${new URLSearchParams({ route: preset.id, ...(citySlug ? { city: citySlug } : {}) }).toString()}`,
+        imageUrl: preset.coverImageUrl,
+        blogSlug: preset.blogSlug,
+        imageCredit: preset.coverImageCredit,
       }));
       if (selected.length) add(entry.order, { key: entry.id, type: entry.type, items: selected });
       continue;

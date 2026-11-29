@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { ScrollRail } from '@/components/ScrollRail.client';
 import { SearchAutocomplete } from '@/components/search/SearchAutocomplete.client';
-import { BlogCardSafeImage, SafeImage } from '@/components/SafeImage.client';
+import { BlogCardSafeImage, CardSafeImage, SafeImage } from '@/components/SafeImage.client';
 import { EventsDateCalendar } from '@/components/EventsDateCalendar.client';
 import { AfishaDiscoveryFilters } from '@/components/AfishaDiscoveryFilters.client';
 import { V2EventCard } from '@/components/V2EventCard';
@@ -137,7 +137,30 @@ function EditorialBlock({ block, citySlug }: { block: ResolvedAfishaBlock; cityS
   if (block.type === 'ROUTE') {
     return (
       <section className="section" data-afisha-block={block.type}>
-        <div className="container"><SectionHeading title="Готовые маршруты" href="/my-day" /><div className="route-grid">{block.items.map((route) => <Link key={route.href} href={route.href} className="route-card"><span>Маршрут по городу</span><strong>{route.title}</strong><b>Открыть маршрут <span aria-hidden="true">→</span></b></Link>)}</div></div>
+        <div className="container">
+          <SectionHeading title="Готовые маршруты" href="/my-day" />
+          <div className="route-grid">
+            {block.items.map((route) => (
+              <Link key={route.href} href={route.href} className="route-card">
+                <span className="route-card__image">
+                  {route.imageUrl?.startsWith('/images/blog/') ? (
+                    <BlogCardSafeImage slug={route.blogSlug} coverImageUrl={route.imageUrl} alt="" fill sizes="(max-width: 540px) 100vw, (max-width: 800px) 50vw, 33vw" className="object-cover" />
+                  ) : route.imageUrl?.startsWith('/images/venues/') ? (
+                    <CardSafeImage src={route.imageUrl} alt="" fill sizes="(max-width: 540px) 100vw, (max-width: 800px) 50vw, 33vw" className="object-cover" />
+                  ) : route.imageUrl ? (
+                    <SafeImage src={route.imageUrl} alt="" fill sizes="(max-width: 540px) 100vw, (max-width: 800px) 50vw, 33vw" className="object-cover" />
+                  ) : null}
+                  {route.imageCredit ? <small className="route-card__credit">Фото: {route.imageCredit.author} · {route.imageCredit.license}</small> : null}
+                </span>
+                <span className="route-card__body">
+                  <span className="route-card__eyebrow">Маршрут по городу</span>
+                  <strong>{route.title}</strong>
+                  <b>Открыть маршрут <span aria-hidden="true">→</span></b>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
       </section>
     );
   }
@@ -156,7 +179,13 @@ type Props = {
   destinations?: PublicDestinationDto[];
   citySlug?: string | null;
   cityName?: string | null;
-  routes?: Array<{ id: string; title: string }>;
+  routes?: Array<{
+    id: string;
+    title: string;
+    blogSlug?: string;
+    coverImageUrl?: string;
+    coverImageCredit?: { author: string; sourceUrl?: string; license: string; licenseUrl?: string };
+  }>;
   catalogUnavailable?: boolean;
   todayIso: string;
 };

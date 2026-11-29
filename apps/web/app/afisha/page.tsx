@@ -55,7 +55,13 @@ export default async function AfishaPage({ searchParams }: { searchParams: Searc
   ]);
 
   const articles = mergeBlogCards((articlesResult?.articles as BlogCardDto[] | null) ?? null);
-  const routes = (cityGuide?.dayRoutePresets ?? []).map(({ id, title }) => ({ id, title }));
+  const routes = (cityGuide?.dayRoutePresets ?? []).map(({ id, title, blogSlug, coverImageUrl, coverImageCredit }) => ({
+    id,
+    title,
+    blogSlug,
+    coverImageUrl,
+    coverImageCredit,
+  }));
 
   return (
     <SiteLayout>
