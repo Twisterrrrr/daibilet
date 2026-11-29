@@ -28,6 +28,7 @@ import {
   formatShowcaseSessionDate,
   formatShowcaseSessionDateCompact,
   getDepartingSoonMinutes,
+  hasMultipleCatalogSlots,
   isOpenDate,
   MIN_DISPLAY_PRICE_RUB,
   WIDE_DISPLAY_SLOT_LIMIT,
@@ -219,7 +220,13 @@ export function EventCard({
           }
         />
 
-        <EventImageBadges event={session} showSoonBadge={showSoonBadge} hideRelativeCoverDate />
+        {catalogDense ? (
+          <span className="absolute left-3 top-3 z-[2] max-w-[75%] truncate rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-950 shadow-sm">
+            {session.category || 'Мероприятие'}
+          </span>
+        ) : (
+          <EventImageBadges event={session} showSoonBadge={showSoonBadge} hideRelativeCoverDate />
+        )}
         <EventFavoriteButton eventId={session.id} session={session} className="right-2 top-2 sm:right-3 sm:top-3" />
         {showDayRouteAction && !landingActions && dayRouteVenue ? (
           <AddToDayRouteButton
@@ -232,9 +239,9 @@ export function EventCard({
         ) : null}
       </div>
 
-      <div className={`flex flex-1 flex-col ${compact ? 'gap-2 p-3.5 sm:gap-2.5 sm:p-4' : 'gap-2.5 p-4'}`}>
+      <div className={`flex flex-1 flex-col ${catalogDense ? 'gap-2 p-3 sm:gap-2.5 sm:p-4' : compact ? 'gap-2 p-3.5 sm:gap-2.5 sm:p-4' : 'gap-2.5 p-4'}`}>
         {/* Category left, duration + age right — one row, no extra duration line. */}
-        {showCategory || ageLabel || durationLabel ? (
+        {!catalogDense && (showCategory || ageLabel || durationLabel) ? (
           <div className="flex w-full items-center justify-between gap-2">
             {showCategory ? (
               <p className="min-w-0 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-graphite-muted sm:text-[11px]">
@@ -257,6 +264,15 @@ export function EventCard({
           </div>
         ) : null}
 
+        {catalogDense ? (
+          <p className="text-xs font-medium text-rose-600">
+            {openDate
+              ? 'Открытая дата'
+              : [session.dateLabel, session.timeLabel].filter(Boolean).join(', ') || 'Дата уточняется'}
+            {!openDate && hasMultipleCatalogSlots(session) ? ' · несколько дат' : ''}
+          </p>
+        ) : null}
+
         <h2>
           <Link
             href={href}
@@ -276,7 +292,7 @@ export function EventCard({
         {landingBadges.length > 0 ? <LandingCardBadgeRow badges={landingBadges} /> : null}
 
         {/* Primary schedule line */}
-        <div className="flex flex-col gap-1">
+        {!catalogDense ? <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ui-xs sm:text-ui-sm">
             {openDate ? (
               <span className="font-semibold text-success">Билет с открытой датой</span>
@@ -305,7 +321,14 @@ export function EventCard({
               </span>
             </p>
           ) : null}
-        </div>
+        </div> : locationLabel ? (
+          <p className="line-clamp-1 text-xs text-slate-500">
+            <span className="inline-flex max-w-full items-center gap-1">
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span className="truncate">{locationLabel}</span>
+            </span>
+          </p>
+        ) : null}
 
         {/* Catalog cards: no alt slots (confusing). Landing purchase chips only. */}
         {showSlotPills && landingActions ? (
@@ -338,6 +361,12 @@ export function EventCard({
               label={hasPrice ? `Купить от ${formatPriceRub(session.priceFrom)} ₽` : 'Купить'}
               className="event-card__buy-btn relative z-[2] inline-flex w-full items-center justify-center rounded-xl px-3 py-2.5 text-ui-sm font-semibold"
             />
+          ) : catalogDense ? (
+            priceRangeLabel ? (
+              <span className="relative z-[2] ml-auto whitespace-nowrap text-right text-sm font-extrabold tabular-nums tracking-tight text-primary-700 sm:text-base">
+                от {formatPriceRub(priceValue!)} ₽
+              </span>
+            ) : null
           ) : (
             <>
               {priceRangeLabel ? (

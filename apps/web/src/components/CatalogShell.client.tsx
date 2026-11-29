@@ -5,10 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { CatalogPaginationLinks } from '@/components/CatalogPaginationLinks';
-import {
-  CatalogResults,
-  ViewModeToggle,
-} from '@/components/CatalogResults.client';
+import { CatalogResults } from '@/components/CatalogResults.client';
 import { CatalogToolbar } from '@/components/CatalogToolbar.client';
 import { EventsCityGate } from '@/components/EventsCityGate.client';
 import { useSelectedCityOptional } from '@/components/SelectedCityProvider.client';
@@ -23,12 +20,6 @@ import {
 } from '@/lib/catalog-url';
 import { catalogClientFetchTimeoutMs } from '@/lib/catalog-client-fetch';
 import { resolveCatalogFetchCity } from '@/lib/selected-city';
-import {
-  parseCatalogViewMode,
-  readStoredCatalogViewMode,
-  storeCatalogViewMode,
-  type CatalogViewMode,
-} from '@/lib/catalog-view-mode';
 import {
   buildCatalogApiSearchParams,
   catalogFiltersCacheKey,
@@ -107,7 +98,6 @@ export function CatalogShell({
   const [loading, setLoading] = useState(() => !normalizedInitialCatalog);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [viewMode, setViewModeState] = useState<CatalogViewMode>('cards');
   const pagingModeRef = useRef<'replace' | 'append'>('replace');
   const fetchedQueryKeyRef = useRef('');
   const catalogRef = useRef<PublicUnifiedCatalogDto | null>(normalizedInitialCatalog);
@@ -299,15 +289,6 @@ export function CatalogShell({
     return next;
   }, [searchParamsRecord, listPage, filterValues.limit, fixedCityRoute]);
 
-  useEffect(() => {
-    const fromUrl = urlSearchParams.get('view');
-    if (fromUrl) {
-      setViewModeState(parseCatalogViewMode(fromUrl));
-      return;
-    }
-    setViewModeState(readStoredCatalogViewMode() || 'cards');
-  }, [urlSearchParams]);
-
   // Cyrillic ?city= names break client refetch — canonicalize to destination slug.
   useEffect(() => {
     if (fixedCityRoute || !rawUrlCity || urlCityIsAll) return;
@@ -440,20 +421,6 @@ export function CatalogShell({
     filterValues,
   ]);
 
-  const setViewMode = useCallback(
-    (next: CatalogViewMode) => {
-      setViewModeState(next);
-      storeCatalogViewMode(next);
-      const params = new URLSearchParams(urlSearchParams.toString());
-      if (next === 'cards') params.delete('view');
-      else params.set('view', next);
-      if (fixedCityRoute) params.delete('city');
-      const queryString = params.toString();
-      router.replace(queryString ? `${basePath}?${queryString}` : basePath, { scroll: false });
-    },
-    [basePath, fixedCityRoute, router, urlSearchParams],
-  );
-
   useEffect(() => {
     if (!catalog || loading) return;
     const limit = Math.max(catalog.limit || CATALOG_PAGE_SIZE_DEFAULT, 1);
@@ -504,9 +471,6 @@ export function CatalogShell({
           {error ? error : null}
           </p>
         </div>
-        <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-2 sm:ml-auto">
-          <ViewModeToggle mode={viewMode} onChange={setViewMode} />
-        </div>
       </div>
 
       {(loading && !catalog) || (cityBootstrapPending && !catalog) ? (
@@ -514,8 +478,6 @@ export function CatalogShell({
       ) : (
         <CatalogResults
           items={catalog?.items ?? []}
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
           city={filterValues.city}
           sort={filterValues.sort}
           hasExtraFilters={hasExtraCatalogFilters}
@@ -599,5 +561,3 @@ function CatalogCardSkeletonGrid() {
     </div>
   );
 }
-
-export { ViewModeToggle } from '@/components/CatalogResults.client';

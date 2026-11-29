@@ -1,12 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Grid3X3, List, Table2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useMemo, useRef } from 'react';
 
 import { EventCard } from '@/components/EventCard';
-import { EventCardHorizontal } from '@/components/EventCardHorizontal';
-import { CatalogListRow } from '@/components/CatalogListRow.client';
 import { ScrollRail } from '@/components/ScrollRail.client';
 import type { PublicCatalogListItemDto } from '@daibilet/contracts/public';
 import type { PublicUnifiedCatalogItemDto } from '@daibilet/contracts/catalog';
@@ -16,10 +14,8 @@ import { catalogItemHasLiveSignal } from '@/lib/event-card-badges';
 import { resolveEventCardFallbackImage, resolveEventCardPrimaryImage } from '@/lib/event-card-image';
 import { formatMoneyRange } from '@/lib/format';
 import { formatPublicTitle } from '@/lib/format-public-title';
-import { formatShowcaseSessionDate, MIN_DISPLAY_PRICE_RUB } from '@/lib/event-card-meta';
-import { resolveEventCardDestinationLabel } from '@/lib/event-location';
-import { eventHref, sessionVenueHref } from '@/lib/routes';
-import type { CatalogViewMode } from '@/lib/catalog-view-mode';
+import { MIN_DISPLAY_PRICE_RUB } from '@/lib/event-card-meta';
+import { eventHref } from '@/lib/routes';
 import {
   catalogInterstitialInterval,
   catalogInterstitialsForCity,
@@ -40,8 +36,6 @@ const CATALOG_IMAGE_PRIORITY_COUNT = 9;
 
 type CatalogResultsProps = {
   items: PublicUnifiedCatalogItemDto[];
-  viewMode: CatalogViewMode;
-  onViewModeChange: (mode: CatalogViewMode) => void;
   clearHref?: string;
   city?: string | null;
   /** Current catalog sort - used for zero-fetch «Сейчас в городе» strip. */
@@ -180,8 +174,6 @@ function CatalogInterstitialBanner({ banner }: { banner: CatalogInterstitial }) 
 
 export function CatalogResults({
   items,
-  viewMode,
-  onViewModeChange: _onViewModeChange,
   clearHref = '/events',
   city,
   sort,
@@ -197,7 +189,7 @@ export function CatalogResults({
   const liveRailItems = pickLiveRailItems(eventItems, sort);
   // Owner 2026-08-13: temporarily hide «Сейчас выбирают» / «Популярное сейчас» rail on /events.
   const SHOW_CATALOG_LIVE_RAIL = false;
-  const showLiveRail = SHOW_CATALOG_LIVE_RAIL && liveRailItems.length >= 3 && viewMode === 'cards';
+  const showLiveRail = SHOW_CATALOG_LIVE_RAIL && liveRailItems.length >= 3;
   // Keep «Сейчас выбирают» / «Популярное сейчас» from mirroring the first page of cards 1:1.
   const listItemsWithoutLiveRail = showLiveRail
     ? catalogItems.filter((item) => item.productKind === 'ADMISSION' || !liveRailItems.some((rail) => rail.id === item.id))
@@ -207,8 +199,8 @@ export function CatalogResults({
   const gridRef = useRef<HTMLUListElement>(null);
   const columnsPerRow = useCatalogGridColumnCount(gridRef, filtersCollapsed, listItems.length);
   const gridEntries = useMemo(
-    () => (viewMode === 'cards' ? buildCatalogGridEntries(listItems, city, columnsPerRow) : null),
-    [viewMode, listItems, city, columnsPerRow],
+    () => buildCatalogGridEntries(listItems, city, columnsPerRow),
+    [listItems, city, columnsPerRow],
   );
   if (!catalogItems.length) {
     const cityName = String(city || '').trim();
@@ -306,30 +298,10 @@ export function CatalogResults({
       {showLiveRail ? (
         <CatalogLiveRail items={liveRailItems} popularSort={sort === 'popular'} />
       ) : null}
-      {viewMode === 'list' ? (
-        <>
-          <ul className="mt-4 space-y-2 sm:hidden">
-            {listItems.map((session) => (
-              <li key={unifiedCatalogItemKeyLocal(session)}>
-                {session.productKind === 'ADMISSION' ? <AdmissionCatalogListRow item={session} /> : <CatalogListRow session={session} />}
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-4 hidden space-y-4 sm:block sm:space-y-5">
-            {listItems.map((session, index) => (
-              <li key={unifiedCatalogItemKeyLocal(session)}>
-                {session.productKind === 'ADMISSION' ? <AdmissionCatalogHorizontalRow item={session} /> : <EventCardHorizontal session={session} imagePriority={index < CATALOG_IMAGE_PRIORITY_COUNT} />}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : viewMode === 'table' ? (
-        <CatalogTable items={listItems} />
-      ) : (
-        <ul ref={gridRef} className="catalog-card-grid catalog-card-grid--events mt-4">
+      <ul ref={gridRef} className="catalog-card-grid catalog-card-grid--events mt-4">
           {(() => {
             let eventOrdinal = 0;
-            return gridEntries!.map((entry) => {
+            return gridEntries.map((entry) => {
               if (entry.kind === 'banner') {
                 return (
                   <CatalogInterstitialBanner key={`banner-${entry.banner.id}`} banner={entry.banner} />
@@ -342,12 +314,10 @@ export function CatalogResults({
               </li>;
             });
           })()}
-        </ul>
-      )}
+      </ul>
     </>
   );
 }
-
 function unifiedCatalogItemKeyLocal(item: PublicUnifiedCatalogItemDto): string {
   return item.productKind === 'ADMISSION' ? `admission-${item.id}` : `event-${item.id}-${item.startsAt}`;
 }
@@ -359,32 +329,17 @@ function AdmissionCatalogCard({
   item: Extract<PublicUnifiedCatalogItemDto, { productKind: 'ADMISSION' }>;
   imagePriority?: boolean;
 }) {
-  const category = item.subcategory?.title || item.category?.title || 'Входной билет';
   return <Link href={item.href} className="group block h-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-    <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+    <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
       <CardSafeImage src={item.imageUrl} alt="" fill sizes={IMAGE_SIZES.eventCardCatalog} quality={CATALOG_IMAGE_QUALITY} priority={imagePriority} loading={imagePriority ? undefined : 'lazy'} className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" fallback={<div className="h-full w-full bg-slate-100" />} />
       <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-700">Входной билет</span>
     </div>
-    <div className="p-3 sm:p-4">
-      <p className="text-xs font-medium text-primary-700">{category} · {item.dateLabel}</p>
+    <div className="flex min-h-[158px] flex-col p-3 sm:p-4">
+      <p className="text-xs font-semibold text-rose-600">{item.dateLabel}</p>
       <h3 className="mt-1 line-clamp-2 font-semibold leading-snug text-slate-950 group-hover:text-primary-700">{item.title}</h3>
-      <p className="mt-1 line-clamp-1 text-sm text-slate-600">{[item.venue, item.city].filter(Boolean).join(' · ')}</p>
-      {item.priceFrom != null ? <p className="mt-3 font-bold text-slate-950">от {item.priceFrom.toLocaleString('ru-RU')} ₽</p> : null}
+      <p className="mt-1 line-clamp-1 text-xs text-slate-500">{[item.venue, item.city].filter(Boolean).join(' · ')}</p>
+      {item.priceFrom != null ? <p className="mt-auto pt-3 text-right text-sm font-bold text-slate-950">от {item.priceFrom.toLocaleString('ru-RU')} ₽</p> : null}
     </div>
-  </Link>;
-}
-
-function AdmissionCatalogListRow({ item }: { item: Extract<PublicUnifiedCatalogItemDto, { productKind: 'ADMISSION' }> }) {
-  return <Link href={item.href} className="flex min-h-20 items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
-    <div className="min-w-0 flex-1"><p className="text-xs text-primary-700">Входной билет · {item.dateLabel}</p><p className="mt-1 line-clamp-2 text-sm font-semibold text-slate-950">{item.title}</p><p className="mt-1 truncate text-xs text-slate-500">{[item.venue, item.city].filter(Boolean).join(' · ')}</p></div>
-    <span className="shrink-0 text-sm font-bold">{item.priceFrom != null ? `от ${item.priceFrom.toLocaleString('ru-RU')} ₽` : ''}</span>
-  </Link>;
-}
-
-function AdmissionCatalogHorizontalRow({ item }: { item: Extract<PublicUnifiedCatalogItemDto, { productKind: 'ADMISSION' }> }) {
-  return <Link href={item.href} className="flex min-h-32 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-    <div className="relative hidden w-44 shrink-0 bg-slate-100 sm:block">{item.imageUrl ? <SafeImage src={item.imageUrl} alt="" fill sizes="176px" className="object-cover" /> : null}</div>
-    <div className="flex min-w-0 flex-1 items-center justify-between gap-4 p-4"><div className="min-w-0"><p className="text-xs text-primary-700">Входной билет · {item.dateLabel}</p><h3 className="mt-1 line-clamp-2 font-semibold text-slate-950">{item.title}</h3><p className="mt-1 text-sm text-slate-500">{[item.venue, item.city].filter(Boolean).join(' · ')}</p></div><span className="shrink-0 text-sm font-bold">{item.priceFrom != null ? `от ${item.priceFrom.toLocaleString('ru-RU')} ₽` : ''}</span></div>
   </Link>;
 }
 
@@ -464,149 +419,5 @@ function CatalogLiveRail({
         })}
       </ul>
     </section>
-  );
-}
-
-export function ViewModeToggle({
-  mode,
-  onChange,
-}: {
-  mode: CatalogViewMode;
-  onChange: (mode: CatalogViewMode) => void;
-}) {
-  return (
-    <div
-      className="inline-flex h-8 shrink-0 items-center overflow-hidden rounded-full bg-slate-100 p-0.5 ring-1 ring-slate-200/80 sm:h-10 sm:rounded-lg"
-      role="radiogroup"
-      aria-label="Вид каталога"
-    >
-      <ViewModeButton
-        active={mode === 'cards'}
-        label="Карточки"
-        onClick={() => onChange('cards')}
-        className="sm:grid"
-      >
-        <Grid3X3 className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
-      </ViewModeButton>
-      <ViewModeButton
-        active={mode === 'list'}
-        label="В линию"
-        onClick={() => onChange('list')}
-      >
-        <List className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
-      </ViewModeButton>
-      <ViewModeButton active={mode === 'table'} label="Таблица" onClick={() => onChange('table')} className="hidden md:grid">
-        <Table2 className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden />
-      </ViewModeButton>
-    </div>
-  );
-}
-
-function ViewModeButton({
-  active,
-  label,
-  onClick,
-  className = '',
-  children,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={`grid h-7 w-7 place-items-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 sm:h-9 sm:w-9 ${
-        active
-          ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-200'
-          : 'text-slate-500 hover:bg-white/70 hover:text-slate-800'
-      } ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-function CatalogTable({ items }: { items: PublicUnifiedCatalogItemDto[] }) {
-  return (
-    <div className="mt-4 overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-      <table className="w-full min-w-[980px] border-collapse text-sm">
-        <thead>
-          <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-            <th className="px-4 py-3 font-semibold">Событие</th>
-            <th className="px-4 py-3 font-semibold">Категория</th>
-            <th className="px-4 py-3 font-semibold">Город</th>
-            <th className="px-4 py-3 font-semibold">Дата</th>
-            <th className="px-4 py-3 font-semibold">Цена</th>
-            <th className="px-4 py-3" />
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((session) => {
-            if (session.productKind === 'ADMISSION') {
-              return <tr key={unifiedCatalogItemKeyLocal(session)} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                <td className="min-w-[280px] px-4 py-3 align-top"><Link href={session.href} className="font-semibold text-slate-950 hover:text-primary-700">{session.title}</Link><div className="mt-1 text-xs text-slate-500">Входной билет · {session.venue}</div></td>
-                <td className="px-4 py-3 align-top text-slate-600">{session.subcategory?.title || session.category?.title || 'Музеи и арт'}</td>
-                <td className="px-4 py-3 align-top text-slate-600">{session.city || '—'}</td>
-                <td className="whitespace-nowrap px-4 py-3 align-top text-slate-700">{session.dateLabel}</td>
-                <td className="whitespace-nowrap px-4 py-3 align-top font-semibold text-slate-950">{session.priceFrom != null ? formatMoneyRange(session.priceFrom, session.priceTo) : '—'}</td>
-                <td className="px-4 py-3 align-top"><Link href={session.href} className="inline-flex min-h-9 items-center justify-center rounded-full bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">Купить</Link></td>
-              </tr>;
-            }
-            const cityLabel = resolveEventCardDestinationLabel(session);
-            const venueLink = sessionVenueHref(session);
-            return (
-              <tr key={`${session.id}-${session.startsAt}`} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                <td className="min-w-[280px] px-4 py-3 align-top">
-                  <Link href={eventHref(session)} className="font-semibold text-slate-950 hover:text-primary-700">
-                    {formatPublicTitle(session.title)}
-                  </Link>
-                  {session.venue ? (
-                    venueLink ? (
-                      <Link href={venueLink} className="mt-1 block text-xs text-slate-500 hover:text-primary-700">
-                        {session.venue}
-                      </Link>
-                    ) : (
-                      <div className="mt-1 text-xs text-slate-500">{session.venue}</div>
-                    )
-                  ) : null}
-                </td>
-                <td className="px-4 py-3 align-top text-slate-600">{session.category || '—'}</td>
-                <td className="px-4 py-3 align-top text-slate-600">
-                  {session.citySlug ? (
-                    <Link href={`/cities/${session.citySlug}`} className="hover:text-primary-700">
-                      {cityLabel}
-                    </Link>
-                  ) : (
-                    cityLabel || '—'
-                  )}
-                </td>
-                <td className="whitespace-nowrap px-4 py-3 align-top text-slate-700">{formatShowcaseSessionDate(session)}</td>
-                <td className="whitespace-nowrap px-4 py-3 align-top font-semibold text-slate-950">
-                  {typeof session.priceFrom === 'number' && session.priceFrom >= MIN_DISPLAY_PRICE_RUB
-                    ? formatMoneyRange(session.priceFrom, session.priceTo)
-                    : '—'}
-                </td>
-                <td className="px-4 py-3 align-top">
-                  <Link
-                    href={eventHref(session)}
-                    className="inline-flex min-h-9 items-center justify-center rounded-full bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700"
-                  >
-                    Купить
-                  </Link>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
   );
 }
