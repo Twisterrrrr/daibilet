@@ -37,9 +37,11 @@ pg_verify_custom_dump() {
 
 pg_backup_retention() {
   local backup_dir="$1" keep_daily="$2" keep_weekly="$3" dry_run="${4:-0}"
-  local old old_weekly target
+  local old old_weekly target latest_target
   local -a daily_dumps weekly_links
-  local -A weekly_targets=()
+  local -A protected_archives=()
+
+  backup_dir="$(cd "$backup_dir" && pwd -P)"
 
   # Prune weekly markers first; keep the archive targets of the remaining ones.
   mapfile -t weekly_links < <(find "$backup_dir" -maxdepth 1 -type l -name 'weekly-*.dump' -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-)
@@ -60,15 +62,19 @@ pg_backup_retention() {
   for old_weekly in "${weekly_links[@]}"; do
     target="$(readlink -f "$old_weekly" 2>/dev/null || true)"
     if [[ -n "$target" ]]; then
-      weekly_targets["$target"]=1
+      protected_archives["$target"]=1
     fi
   done
+  latest_target="$(readlink -f "${backup_dir}/LATEST.dump" 2>/dev/null || true)"
+  if [[ -n "$latest_target" ]]; then
+    protected_archives["$latest_target"]=1
+  fi
 
   mapfile -t daily_dumps < <(find "$backup_dir" -maxdepth 1 -type f -name 'daibilet-????????T??????Z.dump' -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-)
   if (( ${#daily_dumps[@]} > keep_daily )); then
     for old in "${daily_dumps[@]:keep_daily}"; do
-      if [[ "${weekly_targets[$old]:-}" == "1" ]]; then
-        printf 'retention: preserve weekly archive %s\n' "$(basename "$old")"
+      if [[ "${protected_archives[$old]:-}" == "1" ]]; then
+        printf 'retention: preserve recovery archive %s\n' "$(basename "$old")"
       elif [[ "$dry_run" == "1" ]]; then
         printf 'RETENTION_DRY_RUN would remove daily archive: %s\n' "$old"
       else
