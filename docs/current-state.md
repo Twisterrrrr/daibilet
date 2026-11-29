@@ -9,13 +9,12 @@
 ## Последние подтверждённые срезы
 
 - **DTO-каталог, production на 29.11.2026:** инструментирование выпущено
-  (`e4ffc6e94`). После выпуска: 7 успешных запусков и 2 timeout. Последние
-  неудачные попытки остановились на разных участках: `sql_eventpage_slug_resolution`
-  (первый случай) и `serialize_indexes` (второй). Во втором cgroup достиг 2,5 ГБ
-  RAM и 1 ГБ swap, а Node ожидал I/O; после завершения host восстановился.
-  Предыдущий snapshot сохранился, `/api/public/events` ответил 200. Наблюдение
-  продолжается без изменения timeout, памяти и алгоритма. См. [отчёт DTO
-  stability](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
+  (`e4ffc6e94`). После выпуска: 7 успешных запусков и 3 timeout. Три последних
+  остановились на разных участках (`sql_eventpage_slug_resolution`,
+  `serialize_indexes`, `map_catalog_rows`); два сопровождались исчерпанием cgroup
+  swap и I/O wait. Каждый раз предыдущий snapshot сохранялся и
+  `/api/public/events` отвечал 200. Наблюдение продолжается без изменения
+  timeout, памяти и алгоритма. См. [отчёт DTO stability](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
 - **Медиа событий, read-only аудит 29.11.2026:** `EventSession` не хранит
   обложки по каждой строке; event assets занимают около 236 MiB, точных SHA-256
   дублей нет. 283 файла без найденных текущих ссылок оставлены на месте; три
