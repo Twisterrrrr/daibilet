@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import '@/lib/env';
 import { prisma } from '@/lib/db';
 import { isLandingInSelection } from '@/lib/landing-features';
+import { orderLandingCatalogItems } from '@/lib/landing-catalog-order';
 import type {
   PublicDestinationDto,
   PublicLandingDto,
@@ -97,7 +98,9 @@ export async function getCachedLandingsCatalog(city = 'all') {
       });
       return {
         ...payload,
-        items: (payload.items || []).filter((item) => isLandingInSelection(item.slug)),
+        items: orderLandingCatalogItems(
+          (payload.items || []).filter((item) => isLandingInSelection(item.slug)),
+        ),
       };
     },
     ['public-landings-catalog-v2-http', key],

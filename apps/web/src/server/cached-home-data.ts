@@ -11,6 +11,7 @@ import { resolveCoverContentFingerprints } from '@/server/cover-image-fingerprin
 import { fetchPublicApiJson } from '@/server/public-api-client';
 import { matchDestination } from '@/lib/selected-city';
 import { isLandingInSelection } from '@/lib/landing-features';
+import { orderLandingCatalogItems } from '@/lib/landing-catalog-order';
 
 export { HOME_PAGE_CACHE_TAG };
 
@@ -119,7 +120,9 @@ export const getHomeLandings = unstable_cache(
     });
     return {
       ...payload,
-      items: (payload.items || []).filter((item) => isLandingInSelection(item.slug)),
+      items: orderLandingCatalogItems(
+        (payload.items || []).filter((item) => isLandingInSelection(item.slug)),
+      ),
     };
   },
   ['home-landings-v3-http'],

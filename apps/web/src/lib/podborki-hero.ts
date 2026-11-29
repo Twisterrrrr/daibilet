@@ -18,9 +18,10 @@ export const PODBORKI_FEATURED_SLUGS = ['river-cruises', 'bridges-night'] as con
 
 export const PODBORKI_TRENDING_SLUGS = [
   'moscow-city-day',
+  'concerts-genre',
+  'family-kids',
   'standup',
   'bus-tours',
-  'family-kids',
   'moscow-dinner-boat',
 ] as const;
 
@@ -77,6 +78,9 @@ export function pickPodborkiTrending(
         const aPin = isSeasonFeaturedPin(a.slug, now) ? 0 : 1;
         const bPin = isSeasonFeaturedPin(b.slug, now) ? 0 : 1;
         if (aPin !== bPin) return aPin - bPin;
+        const aPriority = PODBORKI_TRENDING_SLUGS.indexOf(a.slug as (typeof PODBORKI_TRENDING_SLUGS)[number]);
+        const bPriority = PODBORKI_TRENDING_SLUGS.indexOf(b.slug as (typeof PODBORKI_TRENDING_SLUGS)[number]);
+        if (aPriority !== bPriority) return aPriority - bPriority;
         return b.events - a.events;
       })
       .slice(0, limit);

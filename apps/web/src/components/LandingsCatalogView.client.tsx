@@ -14,6 +14,7 @@ import { useSelectedCityOptional } from '@/components/SelectedCityProvider.clien
 import { formatNumber, formatPriceFrom, pluralEvents } from '@/lib/format';
 import { resolveLandingCardImage } from '@/lib/landing-images';
 import { isLandingInSelection } from '@/lib/landing-features';
+import { orderLandingCatalogItems } from '@/lib/landing-catalog-order';
 import {
   landingCategoryHref,
   landingMatchesCatalogCity,
@@ -196,7 +197,9 @@ export function LandingsCatalogView({
               categorySlug: meta?.categorySlug ?? null,
             };
           });
-          setCityScopedItems(mergePodborkiCityCatalogItems(initialItems, mapped, citySlug));
+          setCityScopedItems(
+            orderLandingCatalogItems(mergePodborkiCityCatalogItems(initialItems, mapped, citySlug)),
+          );
         },
       )
       .catch((error: unknown) => {
@@ -225,7 +228,7 @@ export function LandingsCatalogView({
     // The API has already applied the city scope and only returns current
     // saleable inventory. Do not apply a second calendar-only season filter:
     // that would hide winter offers in cities where they are available.
-    return base;
+    return orderLandingCatalogItems(base);
   }, [cityScopedItems, citySelected, citySlug, initialItems]);
 
   const categoryMeta = categories.length ? categories : undefined;
