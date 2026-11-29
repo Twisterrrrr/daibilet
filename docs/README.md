@@ -57,6 +57,7 @@
 
 - [Архив проверок, выпусков и snapshots](./reports/README.md)
 - [Стабильность DTO-пересборки каталога - 29.11.2026](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md)
+- [Memory audit DTO-пересборки - 29.11.2026](./reports/2026/catalog-dto-memory-audit-2026-11-29.md)
 - [Аудит хранения обложек событий - 29.11.2026](./reports/2026/event-image-storage-audit-2026-11-29.md)
 - [Новогодний лендинг: production SEO и производительность - 25.11.2026](./new-year-landing-seo-and-performance-2026-11-25.md)
 - [Events V2: аудит исходного состояния - 25.11.2026](./events-v2-audit-2026-11-25.md)
