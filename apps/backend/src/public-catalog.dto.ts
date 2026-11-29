@@ -1217,7 +1217,7 @@ function buildConditionalCatalogFacets(
       (session.catalogLists || []).map((entry) => `${entry.key}\u0000${entry.title}`),
     )).map(([encoded, events]) => {
       const [key, title] = encoded.split('\u0000');
-      return { key: key as 'family_kids' | 'family_all' | 'free' | 'weekend', title: title || String(key || ''), events };
+      return { key: key as 'family_kids' | 'family_all' | 'adult_18' | 'free' | 'weekend', title: title || String(key || ''), events };
     }),
     landings: countCatalogValues(forLandings.flatMap((session) => session.landingSlugs || []))
       .filter(([, events]) => events >= 1)

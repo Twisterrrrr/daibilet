@@ -1,4 +1,4 @@
-export type CatalogListKey = 'family_kids' | 'family_all' | 'free' | 'weekend';
+export type CatalogListKey = 'family_kids' | 'family_all' | 'adult_18' | 'free' | 'weekend';
 export type CatalogConfidence = 'high' | 'medium' | 'low';
 
 export interface CatalogTaxonomyNode {
@@ -111,6 +111,7 @@ export function resolveEventTaxonomy(input: EventTaxonomyInput): EventTaxonomyRe
 
 export function resolveCatalogLists(input: EventTaxonomyInput): CatalogListKey[] {
   const lists: CatalogListKey[] = [];
+  if (parseAgeLimit(input.ageLimit) === 18) lists.push('adult_18');
   if (input.freeAdmissionConfirmed === true || input.priceFrom === 0) lists.push('free');
   const age = parseAgeLimit(input.ageLimit);
   const audience = scoreFamilyAudience(input, age);
@@ -133,7 +134,7 @@ export function familyAudienceReviewReason(input: EventTaxonomyInput): string | 
 
 export function catalogListsWithTitles(keys: CatalogListKey[]): Array<{ key: CatalogListKey; title: string }> {
   const titles: Record<CatalogListKey, string> = {
-    family_kids: 'Для детей', family_all: 'Для всей семьи', free: 'Бесплатно', weekend: 'На выходных',
+    family_kids: 'Для детей', family_all: 'Для всей семьи', adult_18: '18+', free: 'Бесплатно', weekend: 'На выходных',
   };
   return keys.map((key) => ({ key, title: titles[key] }));
 }

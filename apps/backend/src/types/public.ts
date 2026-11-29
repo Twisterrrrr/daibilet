@@ -11,7 +11,7 @@ import type {
 import type { LandingContentBlockDto } from './landing.js';
 import type { PublishedDestinationPdpDto } from '@daibilet/contracts/city-pdp';
 
-export type CatalogListKey = 'family_kids' | 'family_all' | 'free' | 'weekend';
+export type CatalogListKey = 'family_kids' | 'family_all' | 'adult_18' | 'free' | 'weekend';
 export interface CatalogTaxonomyLabel { slug: string; title: string }
 export interface CatalogListLabel { key: CatalogListKey; title: string }
 
