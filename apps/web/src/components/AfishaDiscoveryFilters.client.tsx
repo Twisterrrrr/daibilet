@@ -80,9 +80,20 @@ export function AfishaDiscoveryFilters({ destinations, categories, catalogLists,
 
   const navigateToMonth = () => {
     const today = new Date();
-    const from = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const formatDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const from = formatDay(today);
     const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    const to = `${monthEnd.getFullYear()}-${String(monthEnd.getMonth() + 1).padStart(2, '0')}-${String(monthEnd.getDate()).padStart(2, '0')}`;
+    const to = formatDay(monthEnd);
+    navigateToDate(undefined, { from, to });
+  };
+
+  const navigateToNextMonth = () => {
+    const today = new Date();
+    const nextMonthStart = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const nextMonthEnd = new Date(today.getFullYear(), today.getMonth() + 2, 0);
+    const formatDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const from = formatDay(nextMonthStart);
+    const to = formatDay(nextMonthEnd);
     navigateToDate(undefined, { from, to });
   };
 
@@ -112,6 +123,24 @@ export function AfishaDiscoveryFilters({ destinations, categories, catalogLists,
       </div>
 
       <div className="afisha-discovery__item">
+        <button ref={(node) => { triggerRefs.current.date = node; }} type="button" className="afisha-discovery__trigger" aria-expanded={openMenu === 'date'} aria-haspopup="true" onClick={() => toggle('date')}>
+          <CalendarDays aria-hidden="true" /><span>Дата</span><ChevronDown aria-hidden="true" className="afisha-discovery__chevron" />
+        </button>
+        {openMenu === 'date' ? <div className="afisha-discovery__menu" aria-label="Выбрать дату мероприятий">
+          <button type="button" className="afisha-discovery__option" onClick={() => navigateToDate('today')}><span>Сегодня</span></button>
+          <button type="button" className="afisha-discovery__option" onClick={() => navigateToDate('tomorrow')}><span>Завтра</span></button>
+          <button type="button" className="afisha-discovery__option" onClick={() => navigateToDate('weekend')}><span>На выходных</span></button>
+          <button type="button" className="afisha-discovery__option" onClick={navigateToMonth}><span>В этом месяце</span></button>
+          <button type="button" className="afisha-discovery__option" onClick={navigateToNextMonth}><span>В следующем месяце</span></button>
+          <label className="afisha-discovery__date-option">
+            <CalendarDays aria-hidden="true" />
+            <span>Выбрать дату</span>
+            <input type="date" value={datePickerValue} aria-label="Выбрать дату" onChange={(event) => navigateToPickedDate(event.target.value)} />
+          </label>
+        </div> : null}
+      </div>
+
+      <div className="afisha-discovery__item">
         <button ref={(node) => { triggerRefs.current.category = node; }} type="button" className="afisha-discovery__trigger" aria-expanded={openMenu === 'category'} aria-haspopup="true" onClick={() => toggle('category')}>
           <Shapes aria-hidden="true" /><span>Категории</span><ChevronDown aria-hidden="true" className="afisha-discovery__chevron" />
         </button>
@@ -124,25 +153,8 @@ export function AfishaDiscoveryFilters({ destinations, categories, catalogLists,
         <button ref={(node) => { triggerRefs.current.occasion = node; }} type="button" className="afisha-discovery__trigger" aria-expanded={openMenu === 'occasion'} aria-haspopup="true" onClick={() => toggle('occasion')}>
           <Sparkles aria-hidden="true" /><span>Подходит для</span><ChevronDown aria-hidden="true" className="afisha-discovery__chevron" />
         </button>
-        {openMenu === 'occasion' ? <div className="afisha-discovery__menu" aria-label="Подборки мероприятий">
+        {openMenu === 'occasion' ? <div className="afisha-discovery__menu" aria-label="Подходит для">
           {catalogLists.filter((list) => list.events > 0 && list.key !== 'weekend').map((list) => <Link key={list.key} href={buildCatalogHref({ tag: list.key, city: citySlug || undefined })} className="afisha-discovery__option" onClick={() => setOpenMenu(null)}><span>{list.title}</span><small>{list.events.toLocaleString('ru-RU')}</small></Link>)}
-        </div> : null}
-      </div>
-
-      <div className="afisha-discovery__item">
-        <button ref={(node) => { triggerRefs.current.date = node; }} type="button" className="afisha-discovery__trigger" aria-expanded={openMenu === 'date'} aria-haspopup="true" onClick={() => toggle('date')}>
-          <CalendarDays aria-hidden="true" /><span>Дата</span><ChevronDown aria-hidden="true" className="afisha-discovery__chevron" />
-        </button>
-        {openMenu === 'date' ? <div className="afisha-discovery__menu" aria-label="Выбрать дату мероприятий">
-          <button type="button" className="afisha-discovery__option" onClick={() => navigateToDate('today')}><span>Сегодня</span></button>
-          <button type="button" className="afisha-discovery__option" onClick={() => navigateToDate('tomorrow')}><span>Завтра</span></button>
-          <button type="button" className="afisha-discovery__option" onClick={() => navigateToDate('weekend')}><span>На выходных</span></button>
-          <button type="button" className="afisha-discovery__option" onClick={navigateToMonth}><span>В этом месяце</span></button>
-          <label className="afisha-discovery__date-option">
-            <CalendarDays aria-hidden="true" />
-            <span>Выбрать дату</span>
-            <input type="date" value={datePickerValue} aria-label="Выбрать дату" onChange={(event) => navigateToPickedDate(event.target.value)} />
-          </label>
         </div> : null}
       </div>
     </div>
