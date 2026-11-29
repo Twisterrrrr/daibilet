@@ -31,14 +31,14 @@ disk-maintenance без задержки DTO; штатный запуск без
 | DOCS.OLD-STATUS-REVIEW | Проверить старые статусы «Активно» и implementation-status в Project, decision-log и ссылочных отчётах | Средний | ⏳ в журнале есть записи 2026-05—07 и локальные статусы 2026-11-12/24; закрывать только по актуальной проверке |
 | DOCS.EVIDENCE-TRIAGE | Разметить крупные CSV/JSON/TSV и текстовые батчи: актуальный артефакт, исторический срез, дубль или кандидат в архив; перед перемещением проверить ссылки и audit trail | Средний | 🔄 инвентаризация начата; `docs/` содержит 44 CSV (~46,6 MB), 2 JSON (~0,6 MB), большой дневник и датированные EventPage выгрузки. До классификации файлы не перемещать и не удалять |
 | EVENTS-V2.STAGING-MOBILE | Завершить Events V2 staging smoke и визуальную mobile-проверку; сверить выдачу на объёме выше finance projection limit | Высокий | ⏳ локальные typecheck/tests и synthetic smoke подтверждены отдельным планом реализации от 25.11 (`codex/events-v2-implementation-20261125`, база `0c6e5d71e`); staging, mobile и полнота на production-like объёме не подтверждены. Аудит исходного состояния от 25.11 сделан на базе `3996e111`. См. [аудит](./events-v2-audit-2026-11-25.md) |
-| SEO.LANDING-RECrawl | Отправить актуальную sitemap/URL на переобход в Search Console и Яндекс Вебмастер и зафиксировать подтверждение | Средний | ⏳ в production-отчёте 25.11 отправка не подтверждена; ручной шаг зависит от доступа к кабинетам. См. [отчёт](./new-year-landing-seo-and-performance-2026-11-25.md) |
-| SEO.LANDING-URL-AUDIT | Повторить URL-за-URL live-аудит sitemap, robots, canonical и indexability тематических посадок по матрице | Высокий | ⏳ аудит 18.11 неполон; после выпуска новогоднего пилота проверить текущий live и обновить матрицу. См. [архитектуру и аудит](./reports/2026/landing-url-architecture-and-audit-2026-11-18.md) |
+| SEO.LANDING-RECrawl | Отправить актуальную sitemap/URL на переобход в Search Console и Яндекс Вебмастер и зафиксировать подтверждение | Средний | ⏳ production `landings-v2.xml` содержит 68 проверенных тематических URL; переобход кабинетами не подтверждён. См. [отчёт 29.11](./reports/2026/thematic-landings-release-2026-11-29.md) |
+| SEO.LANDING-URL-AUDIT | Повторить URL-за-URL live-аудит sitemap, robots, canonical и indexability тематических посадок по матрице | Высокий | ✅ 29.11 проверены 68 URL `/novyj-god`, `/kontserty`, `/detyam-i-semyam`: HTTP 200, self-canonical, index/follow, Title, H1, SSR-карточки; sitemap не дублирует legacy. См. [отчёт](./reports/2026/thematic-landings-release-2026-11-29.md) |
 
 ## 2026-11-25 - Динамическая карта тематических лендингов
 
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
-| SEO.LANDING-SITEMAP-V2 | Новый provider/filter/renderer; пилот Нового года в отдельном `landings-v2.xml`, города и регионы из фасетов актуальной афиши; новогодние URL исключены из legacy `landings.xml` во избежание дублей | Критический | ✅ live deploy 25.11; 19/19 URL проверены на 200, self-canonical, index/follow, метаданные и SSR-карточки. Переобход — отдельная задача `SEO.LANDING-RECrawl` выше |
+| SEO.LANDING-SITEMAP-V2 | Новый provider/filter/renderer; динамические города и регионы из фасетов актуальной афиши; URL из v2 исключены из legacy карты во избежание дублей | Критический | ✅ 29.11 расширено на Новый год, концерты, Детям и семьям; 68/68 URL прошли live URL/SEO/SSR аудит. Переобход — отдельная задача `SEO.LANDING-RECrawl` выше |
 
 ## 2026-10-18 - SEO-аудит: кэш sitemap, каноникал Москвы, главная no-store
 

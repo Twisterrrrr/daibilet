@@ -25,9 +25,13 @@ and task `SEO.LANDING-RECrawl` in [`Tasktracker.md`](./Tasktracker.md).
 `/kontserty` and `/detyam-i-semyam`. Use the same live city and region facets
 as each landing and the shared metadata indexability policy. Exclude both
 families from legacy `landings.xml` while they are emitted from
-`landings-v2.xml`, preventing duplicate public URLs. Review and live URL audit
-remain release gates; do not index zero-offer geographies or review-only
-editorial drafts.
+`landings-v2.xml`, preventing duplicate public URLs. The providers and shared
+indexability rules were reviewed for this release. Keep zero-offer geographies
+and review-only editorial drafts out of indexable sitemap entries.
+
+**Status:** Production live 29.11.2026; 68/68 URLs passed HTTP, canonical,
+robots, metadata and SSR checks. Full results in
+[`thematic-landings-release-2026-11-29.md`](./reports/2026/thematic-landings-release-2026-11-29.md).
 
 ## 2026-11-17 — Tour-bus pickup places and metro geotag
 

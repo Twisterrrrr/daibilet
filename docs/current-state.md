@@ -8,6 +8,11 @@
 
 ## Последние подтверждённые срезы
 
+- **Тематические лендинги, production на 29.11.2026:** релиз `e58546ead`
+  включает `/novyj-god`, `/kontserty` и `/detyam-i-semyam`. В динамической
+  `landings-v2.xml` опубликовано 68 URL: все 68 проверены на HTTP 200,
+  self-canonical, `index, follow`, Title, H1 и SSR-карточки; пересечений с
+  legacy `landings.xml` нет. Подробности: [отчёт релиза](./reports/2026/thematic-landings-release-2026-11-29.md).
 - **DTO-каталог, production на 29.11.2026:** инструментирование выпущено
   (`e4ffc6e94`). За 13 попыток: 9 полностью успешны, 3 timeout до публикации,
   1 timeout после публикации (`attempt_result=ok`, wrapper `124`). Один запуск
@@ -40,10 +45,9 @@
 
 - Events V2: завершить staging smoke, mobile review и проверить полноту общей
   выдачи при объёме выше лимита finance projection — [аудит](./events-v2-audit-2026-11-25.md).
-- Тематические посадки: завершить live URL-за-URL сверку матрицы sitemap,
-  robots, canonical и indexability — [аудит от 18.11](./reports/2026/landing-url-architecture-and-audit-2026-11-18.md).
-- Новогодний sitemap: отправка URL на переобход в Search Console и Яндекс
-  Вебмастер не подтверждена — [production-отчёт](./new-year-landing-seo-and-performance-2026-11-25.md).
+- Новые тематические URL отправлены в публичный sitemap, но запрос на
+  переобход в Search Console и Яндекс Вебмастер не подтверждён — [релизный
+  отчёт](./reports/2026/thematic-landings-release-2026-11-29.md).
 - Ноябрьские URL/PDP решения: часть подтверждена кодом и тестами, но staging
   и безопасные redirect-сценарии не везде закрыты; статусы сведены в
   [decision-log.md](./decision-log.md) и профильные отчёты.
