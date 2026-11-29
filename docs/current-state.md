@@ -9,12 +9,15 @@
 ## Последние подтверждённые срезы
 
 - **DTO-каталог, production на 29.11.2026:** инструментирование выпущено
-  (`e4ffc6e94`). После выпуска: 7 успешных запусков и 3 timeout. Три последних
-  остановились на разных участках (`sql_eventpage_slug_resolution`,
-  `serialize_indexes`, `map_catalog_rows`); два сопровождались исчерпанием cgroup
-  swap и I/O wait. Каждый раз предыдущий snapshot сохранялся и
-  `/api/public/events` отвечал 200. Наблюдение продолжается без изменения
-  timeout, памяти и алгоритма. См. [отчёт DTO stability](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
+  (`e4ffc6e94`). За 13 попыток: 9 полностью успешны, 3 timeout до публикации,
+  1 timeout после публикации (`attempt_result=ok`, wrapper `124`). Один запуск
+  без maintenance прошёл за 37,7 с с sampled peak RSS 2,28 ГБ; предыдущий
+  успешный запуск совпал с maintenance на 1 с и занял 38,4 с. Это не доказывает
+  влияния/отсутствия влияния maintenance; live cgroup-счётчики отдельного
+  запуска без maintenance не сняты. Есть конкретный code-review кандидат для
+  post-publish timeout: worker CLI не вызывает существующий `disconnectPrisma()`;
+  точная причина 91-секундного хвоста пока не доказана. См. [отчёт DTO
+  stability](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
 - **Медиа событий, read-only аудит 29.11.2026:** `EventSession` не хранит
   обложки по каждой строке; event assets занимают около 236 MiB, точных SHA-256
   дублей нет. 283 файла без найденных текущих ссылок оставлены на месте; три
