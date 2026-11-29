@@ -136,7 +136,22 @@ export function writePublicCatalogDiskCache(snapshot: PublicCatalogDiskSnapshot)
     return false;
   }
 
+  const previousLoadStartedAt = performance.now();
+  const previousLoadCpuStartedAt = process.cpuUsage();
+  const previousLoadMemoryStart = process.memoryUsage();
   const prev = loadPublicCatalogDiskCache();
+  const previousLoadCpu = process.cpuUsage(previousLoadCpuStartedAt);
+  const previousLoadMemoryEnd = process.memoryUsage();
+  console.log(JSON.stringify({
+    event: 'public_catalog_snapshot_write_stage',
+    runId: process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || null,
+    stage: 'load_previous_snapshot',
+    elapsedMs: Math.round(performance.now() - previousLoadStartedAt),
+    cpuMs: Math.round((previousLoadCpu.user + previousLoadCpu.system) / 1000),
+    memoryStartRssBytes: previousLoadMemoryStart.rss,
+    memoryEndRssBytes: previousLoadMemoryEnd.rss,
+    previousCatalogItemCount: prev?.sessions?.length || 0,
+  }));
   if (prev?.sessions?.length) {
     const ratio = snapshot.sessions.length / prev.sessions.length;
     if (ratio < 0.5) {
@@ -147,18 +162,64 @@ export function writePublicCatalogDiskCache(snapshot: PublicCatalogDiskSnapshot)
     }
   }
 
+  const sessionsBytesStartedAt = performance.now();
+  const sessionsBytesCpuStartedAt = process.cpuUsage();
+  const sessionsBytes = Buffer.byteLength(JSON.stringify(snapshot.sessions), 'utf8');
+  const sessionsBytesCpu = process.cpuUsage(sessionsBytesCpuStartedAt);
+  console.log(JSON.stringify({
+    event: 'public_catalog_snapshot_write_stage',
+    runId: process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || null,
+    stage: 'measure_sessions_json_bytes',
+    elapsedMs: Math.round(performance.now() - sessionsBytesStartedAt),
+    cpuMs: Math.round((sessionsBytesCpu.user + sessionsBytesCpu.system) / 1000),
+    serializedBytes: sessionsBytes,
+    memoryRssBytes: process.memoryUsage().rss,
+  }));
+
   const payload: PublicCatalogDiskSnapshot = {
     ...snapshot,
     version: snapshot.indexes ? 2 : snapshot.version || 1,
-    sessionsBytes: Buffer.byteLength(JSON.stringify(snapshot.sessions), 'utf8'),
+    sessionsBytes,
   };
 
   // Atomic write: write tmp then rename so readers never see a partial JSON
   // (API Soft-SWR promote must not hit SyntaxError mid-write).
   const tmp = path.join(dir, `.${path.basename(filePath)}.${process.pid}.${Date.now()}.tmp`);
   try {
-    fs.writeFileSync(tmp, JSON.stringify(payload));
+    const serializeStartedAt = performance.now();
+    const serializeCpuStartedAt = process.cpuUsage();
+    const serializedPayload = JSON.stringify(payload);
+    const serializeCpu = process.cpuUsage(serializeCpuStartedAt);
+    console.log(JSON.stringify({
+      event: 'public_catalog_snapshot_write_stage',
+      runId: process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || null,
+      stage: 'serialize_snapshot_json',
+      elapsedMs: Math.round(performance.now() - serializeStartedAt),
+      cpuMs: Math.round((serializeCpu.user + serializeCpu.system) / 1000),
+      serializedBytes: Buffer.byteLength(serializedPayload, 'utf8'),
+      memoryRssBytes: process.memoryUsage().rss,
+    }));
+
+    const fileWriteStartedAt = performance.now();
+    fs.writeFileSync(tmp, serializedPayload);
+    console.log(JSON.stringify({
+      event: 'public_catalog_snapshot_write_stage',
+      runId: process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || null,
+      stage: 'write_temporary_file',
+      elapsedMs: Math.round(performance.now() - fileWriteStartedAt),
+      memoryRssBytes: process.memoryUsage().rss,
+    }));
+
+    const renameStartedAt = performance.now();
     fs.renameSync(tmp, filePath);
+    console.log(JSON.stringify({
+      event: 'public_catalog_snapshot_write_stage',
+      runId: process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || null,
+      stage: 'atomic_rename',
+      elapsedMs: Math.round(performance.now() - renameStartedAt),
+      memoryRssBytes: process.memoryUsage().rss,
+      result: 'ok',
+    }));
     return true;
   } catch (error) {
     try {
@@ -166,6 +227,17 @@ export function writePublicCatalogDiskCache(snapshot: PublicCatalogDiskSnapshot)
     } catch {
       /* ignore */
     }
+    console.error(JSON.stringify({
+      event: 'public_catalog_snapshot_write_stage',
+      runId: process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || null,
+      stage: 'write_or_rename',
+      outcome: 'error',
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      errorCode: error && typeof error === 'object' && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : undefined,
+      memoryRssBytes: process.memoryUsage().rss,
+    }));
     console.warn(
       `Public catalog disk cache write failed: ${error instanceof Error ? error.message : String(error)}`,
     );

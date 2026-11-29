@@ -71,7 +71,7 @@ test('catalog snapshot path resolves from repo cwd when Next bundles the module'
   }
 });
 
-test('writePublicCatalogDiskCache blocks empty sessions and keeps previous', () => {
+test('writePublicCatalogDiskCache replaces the snapshot on success and preserves it on failed publication', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daibilet-catalog-disk-'));
   const filePath = path.join(dir, 'public-catalog-dto.json');
   const prevEnv = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE;
@@ -88,19 +88,38 @@ test('writePublicCatalogDiskCache blocks empty sessions and keeps previous', () 
       }),
       true,
     );
+    const firstSnapshot = loadPublicCatalogDiskCache();
+    const firstSnapshotBytes = fs.readFileSync(filePath);
+    assert.equal(firstSnapshot?.sessions?.[0]?.id, 'a');
+
     assert.equal(
       writePublicCatalogDiskCache({
         version: 1,
         builtAt: now + 1,
+        expiresAt: now + 60_001,
+        staleUntil: now + 120_001,
+        sessions: [{ id: 'b' } as never],
+      }),
+      true,
+    );
+    const publishedBytes = fs.readFileSync(filePath);
+    assert.notDeepEqual(publishedBytes, firstSnapshotBytes);
+    assert.equal(loadPublicCatalogDiskCache()?.sessions?.[0]?.id, 'b');
+
+    assert.equal(
+      writePublicCatalogDiskCache({
+        version: 1,
+        builtAt: now + 2,
         expiresAt: now + 60_000,
         staleUntil: now + 120_000,
         sessions: [],
       }),
       false,
     );
+    assert.deepEqual(fs.readFileSync(filePath), publishedBytes);
     const loaded = loadPublicCatalogDiskCache();
     assert.equal(loaded?.sessions?.length, 1);
-    assert.equal(loaded?.sessions?.[0]?.id, 'a');
+    assert.equal(loaded?.sessions?.[0]?.id, 'b');
   } finally {
     restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', prevEnv);
     fs.rmSync(dir, { recursive: true, force: true });

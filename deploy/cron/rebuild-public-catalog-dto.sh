@@ -34,6 +34,19 @@ if ! flock -n 9; then
 fi
 
 echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) start catalog-dto-rebuild reason=${REASON} nice=${NICE_N} git=$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+RUN_STARTED_MS="$(date +%s%3N)"
+RUN_ID="dto-${BASHPID}-${RUN_STARTED_MS}"
+export DAIBILET_CATALOG_REBUILD_RUN_ID="${RUN_ID}"
+LAST_SUCCESS_AGE_MS="unknown"
+SNAPSHOT_PATH="${DAIBILET_PUBLIC_CATALOG_DISK_CACHE:-${APP_DIR}/var/cache/public-catalog-dto.json}"
+if [[ -f "${SNAPSHOT_PATH}" ]]; then
+  CACHE_MTIME="$(stat -c %Y "${SNAPSHOT_PATH}" 2>/dev/null || true)"
+  if [[ "${CACHE_MTIME}" =~ ^[0-9]+$ ]]; then
+    CACHE_AGE_SECONDS="$(( $(date +%s) - CACHE_MTIME ))"
+    LAST_SUCCESS_AGE_MS="$(( CACHE_AGE_SECONDS * 1000 ))"
+  fi
+fi
+echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) catalog-dto-rebuild context run_id=${RUN_ID} previous_snapshot_age_ms=${LAST_SUCCESS_AGE_MS}"
 TSX_BIN="${APP_DIR}/apps/backend/node_modules/.bin/tsx"
 if [[ ! -x "$TSX_BIN" ]]; then
   TSX_BIN="${APP_DIR}/node_modules/.bin/tsx"
@@ -44,9 +57,18 @@ if [[ ! -x "$TSX_BIN" ]]; then
 fi
 
 RUN=(timeout --kill-after=15s 180s "$TSX_BIN" scripts/rebuild-public-catalog-dto-cache.mjs --reason="$REASON")
+set +e
 if command -v nice >/dev/null 2>&1 && [[ "$NICE_N" =~ ^[0-9]+$ ]] && (( NICE_N > 0 )); then
   nice -n "$NICE_N" "${RUN[@]}"
 else
   "${RUN[@]}"
 fi
-echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) done catalog-dto-rebuild reason=${REASON} git=$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+RUN_STATUS=$?
+set -e
+RUN_FINISHED_MS="$(date +%s%3N)"
+RUN_ELAPSED_MS="$(( RUN_FINISHED_MS - RUN_STARTED_MS ))"
+if (( RUN_STATUS != 0 )); then
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) failed catalog-dto-rebuild run_id=${RUN_ID} reason=${REASON} status=${RUN_STATUS} elapsed_ms=${RUN_ELAPSED_MS} previous_snapshot_age_ms=${LAST_SUCCESS_AGE_MS} git=$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  exit "$RUN_STATUS"
+fi
+echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) done catalog-dto-rebuild run_id=${RUN_ID} elapsed_ms=${RUN_ELAPSED_MS} reason=${REASON} git=$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
