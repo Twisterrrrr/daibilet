@@ -42,7 +42,7 @@ function EditorialBlock({ block, citySlug }: { block: ResolvedAfishaBlock; cityS
                 <div className="featured-card__body">
                   <span className="featured-card__tag">{event.catalogSubcategory?.title || event.category}</span>
                   <h3>{event.title}</h3>
-                  <p>{event.dateLabel ? `${event.dateLabel} · ` : ''}{event.venue}</p>
+                  {event.dateLabel ? <p>{event.dateLabel}</p> : null}
                   <div className="featured-card__foot">
                     {event.priceFrom != null ? <span className="featured-card__price"><small>Билеты</small>{formatPriceFrom(event.priceFrom)}</span> : <span />}
                     <span className="featured-card__cta">Билеты <span aria-hidden="true">→</span></span>
