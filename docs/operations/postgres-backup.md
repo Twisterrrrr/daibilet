@@ -37,6 +37,8 @@ sudo bash deploy/scripts/install-postgres-backup-cron.sh
 ## Manual backup now
 
 ```bash
+sudo env APP_DIR=/opt/daibilet /bin/bash \
+  /opt/daibilet/deploy/cron/postgres-backup.sh --retention-dry-run
 sudo env APP_DIR=/opt/daibilet PG_BACKUP_KEEP_DAILY=1000 PG_BACKUP_KEEP_WEEKLY=1000 \
   /bin/bash /opt/daibilet/deploy/cron/postgres-backup.sh
 readlink -f /var/backups/daibilet/postgres/LATEST.dump

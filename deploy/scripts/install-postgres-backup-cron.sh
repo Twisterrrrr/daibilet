@@ -20,5 +20,6 @@ fi
 cp "$CRON_SRC" "$CRON_DST"
 chmod 644 "$CRON_DST"
 echo "Installed $CRON_DST"
-echo "Test now: /bin/bash ${APP_DIR}/deploy/cron/postgres-backup.sh"
+echo "Preview retention: /bin/bash ${APP_DIR}/deploy/cron/postgres-backup.sh --retention-dry-run"
+echo "Test backup only after reviewing the retention preview: /bin/bash ${APP_DIR}/deploy/cron/postgres-backup.sh"
 echo "Drill: CONFIRM=restore-drill ${APP_DIR}/deploy/scripts/postgres-restore-drill.sh"
