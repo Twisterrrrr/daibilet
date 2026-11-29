@@ -9,6 +9,7 @@ import { V2EventCard } from '@/components/V2EventCard';
 import { buildCatalogHref } from '@/lib/catalog-url';
 import { eventHref } from '@/lib/routes';
 import { fontUnbounded } from '@/lib/fonts';
+import { cityToGenitive } from '@/lib/city-declension';
 import { formatPriceFrom, pluralEvents } from '@/lib/format';
 import { resolveAfishaBlocks, type ResolvedAfishaBlock } from '@/lib/events-v2-blocks';
 import type { BlogCardDto } from '@/lib/blog-utils';
@@ -193,6 +194,7 @@ type Props = {
 export function EventsV2Afisha({ catalog, landings = [], articles = [], destinations = [], citySlug = null, cityName = null, routes = [], catalogUnavailable = false, todayIso }: Props) {
   const items = catalog?.items ?? [];
   const blocks = resolveAfishaBlocks({ catalog, landings, articles, citySlug, routes });
+  const cityNameGenitive = cityName ? cityToGenitive(cityName) : null;
 
   return (
     <div className={`v2 ${fontUnbounded.variable}`}>
@@ -202,7 +204,7 @@ export function EventsV2Afisha({ catalog, landings = [], articles = [], destinat
             <nav className="breadcrumbs"><Link href="/">Главная</Link><span>/</span><span>Афиша</span></nav>
             <div className="page-head__row">
               <div>
-                <h1>{cityName ? `Афиша ${cityName}` : 'Афиша России'}</h1>
+                <h1>{cityNameGenitive ? `Афиша ${cityNameGenitive}` : 'Афиша России'}</h1>
                 <p className="page-head__meta">{pluralEvents(catalog?.total ?? items.length).trim()} · выбор редакции</p>
               </div>
               <SearchAutocomplete

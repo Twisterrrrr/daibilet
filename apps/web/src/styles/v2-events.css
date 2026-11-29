@@ -46,7 +46,7 @@
 
   .v2 .search-compact{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 16px;max-width:600px;transition:border-color .15s,box-shadow .15s}
   .v2 .page-head__row>div:first-child{flex:0 1 auto;min-width:0}
-  .v2 .page-head__row .search-compact{flex:1 1 420px;max-width:none;min-width:min(260px,100%)}
+  .v2 .page-head__row .search-compact{flex:0 1 560px;width:70%;max-width:560px;min-width:min(260px,100%)}
   .v2 .search-compact:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
   .v2 .search-compact__icon{color:var(--muted-2);display:flex}
   .v2 .search-compact input{flex:1;border:none;outline:none;padding:10px 0;font-family:inherit;font-size:14px;background:transparent;color:var(--ink);min-width:0}
@@ -373,6 +373,7 @@
     .v2 .header__inner{height:64px;gap:12px}
     .v2 .nav{display:none}
     .v2 .page-head{padding:20px 0 16px}
+    .v2 .page-head__row .search-compact{flex:1 1 100%;width:100%;max-width:none}
     .v2 .section{padding:32px 0}
     .v2 .carousel{padding:8px 0 24px}
     .v2 .reviews{padding:40px 0}
