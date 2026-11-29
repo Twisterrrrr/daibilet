@@ -14,9 +14,9 @@
   без maintenance прошёл за 37,7 с с sampled peak RSS 2,28 ГБ; предыдущий
   успешный запуск совпал с maintenance на 1 с и занял 38,4 с. Это не доказывает
   влияния/отсутствия влияния maintenance; live cgroup-счётчики отдельного
-  запуска без maintenance не сняты. Есть конкретный code-review кандидат для
-  post-publish timeout: worker CLI не вызывает существующий `disconnectPrisma()`;
-  точная причина 91-секундного хвоста пока не доказана. См. [отчёт DTO
+  запуска без maintenance не сняты. В локальной ветке CLI теперь вызывает
+  `disconnectPrisma()` через `finally`; целевые тесты и backend typecheck прошли.
+  Production не менялся. Причина 91-секундного хвоста пока не доказана. См. [отчёт DTO
   stability](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
 - **Медиа событий, read-only аудит 29.11.2026:** `EventSession` не хранит
   обложки по каждой строке; event assets занимают около 236 MiB, точных SHA-256
