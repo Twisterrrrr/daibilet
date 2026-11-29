@@ -67,6 +67,13 @@ test('Bashkortostan second word does not take -а', () => {
   assert.equal(cityToAccusative('Республика Башкортостан'), 'Республику Башкортостан');
 });
 
+test('Tatarstan region name declines without duplicating the case ending', () => {
+  assert.equal(cityToNominative('respublika-tatarstan'), 'Республика Татарстан');
+  assert.equal(cityToPrepositional('respublika-tatarstan'), 'Республике Татарстан');
+  assert.equal(cityToGenitive('Республика Татарстан'), 'Республики Татарстан');
+  assert.equal(cityToAccusative('Республика Татарстан'), 'Республику Татарстан');
+});
+
 test('isSeoExpansionCity', () => {
   assert.equal(isSeoExpansionCity('Казань'), true);
   assert.equal(isSeoExpansionCity({ slug: 'ekaterinburg' }), true);
