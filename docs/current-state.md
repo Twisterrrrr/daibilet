@@ -23,6 +23,14 @@
   `disconnectPrisma()` через `finally`; целевые тесты и backend typecheck прошли.
   Production не менялся. Причина 91-секундного хвоста пока не доказана. См. [отчёт DTO
   stability](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
+- **Production PostgreSQL backup, проверка 29.11.2026:** ежедневный cron
+  напрямую запускает `postgres-backup.sh` с правами `664`, поэтому в журнале
+  есть `Permission denied`; `LATEST.dump` указывает на `daibilet-20261104...`.
+  Архив от 17.11 структурно читается `pg_restore --list`, но его полноценный
+  restore не подтверждён. Исправление backup и отдельный restore drill имеют
+  приоритет P0; текущую staging volume размером 1,1 ГБ нельзя перезаписывать
+  без проверки. Production пока не менялся. См. `OPS.POSTGRES-BACKUP-RECOVERY`
+  в [Tasktracker](./Tasktracker.md).
 - **Медиа событий, read-only аудит 29.11.2026:** `EventSession` не хранит
   обложки по каждой строке; event assets занимают около 236 MiB, точных SHA-256
   дублей нет. 283 файла без найденных текущих ссылок оставлены на месте; три

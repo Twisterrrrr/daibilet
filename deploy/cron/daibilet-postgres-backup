@@ -1,5 +1,9 @@
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
 
 # MSK catalog Postgres — daily custom pg_dump (04:35 UTC).
-35 4 * * * root APP_DIR=/opt/daibilet /opt/daibilet/deploy/cron/postgres-backup.sh >> /var/log/daibilet/postgres-backup.log 2>&1
+35 4 * * * root APP_DIR=/opt/daibilet /bin/bash /opt/daibilet/deploy/cron/postgres-backup.sh >> /var/log/daibilet/postgres-backup.log 2>&1
+
+# Alert on a missing/stale verified archive or restore drill (15-minute detection window).
+*/15 * * * * root APP_DIR=/opt/daibilet /bin/bash /opt/daibilet/deploy/cron/check-postgres-backup-health.sh >> /var/log/daibilet/postgres-backup-monitor.log
