@@ -830,7 +830,7 @@ html[data-nav-pending='1'] {
     padding: 9px 16px;
     border-radius: 100px;
     background: #f6f7fb;
-    color: #2a2d3a;
+    color: #0f1117;
     transition: all 0.15s;
   }
 
@@ -845,6 +845,8 @@ html[data-nav-pending='1'] {
 
   .catalog-category-count {
     opacity: 0.55;
+    color: inherit;
+    font-weight: 600;
   }
 
   /**
@@ -2188,6 +2190,19 @@ html[data-nav-pending='1'] {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+  }
+
+  .catalog-card-grid--events .event-card__price {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #0f1117;
+  }
+
+  .catalog-card-grid--events .event-card__price small {
+    font-size: 10px;
+    font-weight: 500;
+    color: #9296a3;
   }
 
   @media (hover: hover) {

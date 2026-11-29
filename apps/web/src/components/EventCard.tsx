@@ -367,8 +367,8 @@ export function EventCard({
             />
           ) : catalogDense ? (
             priceRangeLabel ? (
-              <span className="relative z-[2] ml-auto whitespace-nowrap text-right text-sm font-extrabold tabular-nums tracking-tight text-primary-700 sm:text-base">
-                от {formatPriceRub(priceValue!)} ₽
+              <span className="event-card__price relative z-[2] ml-auto">
+                <small>от</small> {formatPriceRub(priceValue!)} ₽
               </span>
             ) : null
           ) : (

@@ -363,7 +363,7 @@ export function CatalogToolbar({
               aria-selected={!filters.category}
               disabled={disabled}
               onClick={() => navigate({ ...filters, category: undefined, page: undefined })}
-            className={`tab catalog-events-tab inline-btn h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
+              className={`tab catalog-events-tab inline-btn h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
                 !filters.category ? 'is-active' : ''
               }`}
             >
@@ -384,9 +384,7 @@ export function CatalogToolbar({
                   }`}
                 >
                   {displayCatalogLabel(item.name)}
-                  {shouldShowCatalogCategoryCount(item.events, filters.limit) ? (
-                    <span className="catalog-category-count">{item.events}</span>
-                  ) : null}
+                  <span className="catalog-category-count">{item.events}</span>
                 </button>
               );
             })}
