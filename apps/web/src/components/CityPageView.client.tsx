@@ -157,12 +157,12 @@ const HUB_DESKTOP_NAV: Array<{ id: string; label: string }> = [
   { id: 'city-suburbs', label: 'Пригороды' },
   { id: 'affiche', label: 'События' },
   { id: 'festivals', label: 'Фестивали' },
-  { id: 'venues', label: 'Площадки' },
+  { id: 'venues', label: 'Места' },
   { id: 'faq', label: 'FAQ' },
   { id: 'blog', label: 'Из блога' },
 ];
 
-/** Mobile sticky labels/order (owner). No «О городе»; после Фестивалей - Площадки, FAQ, Из блога. */
+/** Mobile sticky labels/order (owner). No «О городе»; после Фестивалей - Места, FAQ, Из блога. */
 const HUB_MOBILE_NAV: Array<{ id: string; label: string }> = [
   { id: 'sights', label: 'Зачем ехать' },
   { id: 'city-must-see', label: 'Места' },
@@ -171,7 +171,7 @@ const HUB_MOBILE_NAV: Array<{ id: string; label: string }> = [
   { id: 'city-suburbs', label: 'Пригороды' },
   { id: 'affiche', label: 'События' },
   { id: 'festivals', label: 'Фестивали' },
-  { id: 'venues', label: 'Площадки' },
+  { id: 'venues', label: 'Места' },
   { id: 'faq', label: 'FAQ' },
   { id: 'blog', label: 'Из блога' },
 ];
@@ -1871,10 +1871,10 @@ function VenueHighlights({
                 : 'font-display text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl'
             }
           >
-            Площадки и локации
+            Места города
           </h3>
           <p className={`mt-2 max-w-3xl text-base leading-7 ${editorial ? 'text-zinc-500' : 'text-slate-500'}`}>
-            Музеи, театры, причалы и точки старта экскурсий {cityIn}. Здесь собраны локации справочника; счётчик в шапке показывает площадки с событиями. Показано {featured.length} из {Math.max(featured.length, totalVenues || venues.length)} мест.
+            Музеи, театры, причалы и точки старта экскурсий {cityIn}. Откройте карточку, чтобы узнать больше о месте и посмотреть связанные события. Показано {featured.length} из {Math.max(featured.length, totalVenues || venues.length)} мест.
           </p>
         </div>
         <div className={`flex flex-wrap gap-3 text-sm font-semibold ${editorial ? 'text-zinc-800' : ''}`}>

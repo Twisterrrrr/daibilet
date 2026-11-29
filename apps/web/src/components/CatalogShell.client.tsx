@@ -15,7 +15,6 @@ import { CATALOG_PAGE_SIZE_DEFAULT, isCatalogPageSize } from '@daibilet/contract
 import {
   buildCatalogHref,
   catalogFiltersFromQuery,
-  venueCatalogHrefWithSelectedCity,
   type CatalogFilterValues,
 } from '@/lib/catalog-url';
 import { catalogClientFetchTimeoutMs } from '@/lib/catalog-client-fetch';
@@ -512,20 +511,8 @@ export function CatalogShell({
         <Link href="/cities" className="font-medium hover:text-primary">
           Города
         </Link>
-        <Link
-          href={venueCatalogHrefWithSelectedCity('/venues', selectedCity?.cityValue)}
-          className="font-medium hover:text-primary"
-        >
-          Места: площадки
-        </Link>
-        <Link
-          href={venueCatalogHrefWithSelectedCity('/locations', selectedCity?.cityValue)}
-          className="font-medium hover:text-primary"
-        >
-          Локации
-        </Link>
         <Link href="/places" className="font-medium hover:text-primary">
-          Все места
+          Места
         </Link>
         <Link href="/podborki" className="font-medium hover:text-primary">
           Подборки

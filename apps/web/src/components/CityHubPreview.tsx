@@ -108,7 +108,7 @@ export function CityHubPreview({
               { href: '#routes', label: 'Маршруты', count: routes.length },
               { href: '#suburbs', label: 'Пригороды', count: suburbs.length },
               { href: '#collections', label: 'Подборки', count: landings.length },
-              { href: '#locations', label: 'Локации', count: venues.length },
+              { href: '#locations', label: 'Места', count: venues.length },
               { href: '#faq', label: 'FAQ', count: faq.length },
             ].map((tab, idx) => (
               <a key={tab.href} href={tab.href} className={`tab ${idx === 0 ? 'is-active' : ''}`}>
@@ -373,7 +373,7 @@ export function CityHubPreview({
           <section id="locations" className="scroll-mt-28 pt-12">
             <div className="section__head">
               <div>
-                <h2>Площадки и локации</h2>
+                <h2>Места города</h2>
                 <p>Куда сходить в {city.name}: театры, музеи, бары, клубы</p>
               </div>
               <a href="/locations" className="link-more">Все площадки →</a>

@@ -59,15 +59,6 @@ const SORT_OPTIONS: Array<[VenueCatalogSort, string]> = [
   ['desc', 'Я-А'],
 ];
 
-type PlacesScope = 'all' | 'institutions' | 'locations' | 'events';
-
-const FILTER_SCOPE_OPTIONS: Array<[PlacesScope, string]> = [
-  ['all', 'Показывать все'],
-  ['institutions', 'Только площадки'],
-  ['locations', 'Только локации'],
-  ['events', 'Площадки с событиями'],
-];
-
 function cityOptionsFromStats(cities: Record<string, number>): Array<[string, number]> {
   return [...Object.entries(cities)].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ru'));
 }
@@ -208,13 +199,6 @@ export function PlacesHubView({
   const family = parseFamilyParam(searchParams.get('family'));
   const hasEvents = parseHasEventsParam(searchParams.get('hasEvents'));
   const sortMode = parseSortParam(searchParams.get('sort'));
-  const scope: PlacesScope = hasEvents
-    ? 'events'
-    : family === 'institution'
-      ? 'institutions'
-      : family === 'location'
-        ? 'locations'
-        : 'all';
   const rawUrlCity = searchParams.get('city')?.trim() || '';
   const urlCityAll = isAllCitiesQuery(rawUrlCity);
   const urlCity = urlCityAll ? '' : rawUrlCity;
@@ -616,21 +600,6 @@ export function PlacesHubView({
     });
   };
 
-  const setScope = (next: PlacesScope) => {
-    pagingModeRef.current = 'replace';
-    setListPage(1);
-    replaceCatalogUrl((params) => {
-      params.delete('family');
-      params.delete('hasEvents');
-      params.delete('type');
-      params.delete('page');
-      if (next === 'events') params.set('hasEvents', '1');
-      if (next === 'institutions') params.set('family', 'institution');
-      if (next === 'locations') params.set('family', 'location');
-      if (urlCityAll && !params.get('city')) params.set('city', 'all');
-    });
-  };
-
   const setSortFilter = (next: VenueCatalogSort) => {
     pagingModeRef.current = 'replace';
     setListPage(1);
@@ -707,7 +676,7 @@ export function PlacesHubView({
 
       <div className="container-page py-5 sm:py-7">
         <h2 className="mb-4 font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-          Площадки и достопримечательности по городам России
+          Места по городам России
         </h2>
         <section className="places-filter-surface" aria-label="Поиск и фильтры мест">
           <div className="flex min-w-0 items-center gap-2">
@@ -733,31 +702,15 @@ export function PlacesHubView({
             </button>
           </div>
 
-          <div className="places-quick-filter-row" role="group" aria-label="Быстрые фильтры мест">
-            {FILTER_SCOPE_OPTIONS.map(([value, label]) => {
-              const active = scope === value && typeFilter === 'all';
-              const quickLabel =
-                value === 'all'
-                  ? 'Все'
-                  : value === 'institutions'
-                    ? 'Площадки'
-                    : value === 'locations'
-                      ? 'Локации'
-                      : 'С событиями';
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={label}
-                  aria-pressed={active}
-                  onClick={() => setScope(value)}
-                  className={`catalog-chip ${active ? 'catalog-chip-on' : 'catalog-chip-idle'}`}
-                >
-                  {quickLabel}
-                </button>
-              );
-            })}
-            <span className="mx-0.5 hidden h-6 w-px shrink-0 bg-slate-200 sm:block" aria-hidden />
+          <div className="places-quick-filter-row" role="group" aria-label="Типы мест">
+            <button
+              type="button"
+              aria-pressed={typeFilter === 'all' && family === 'all' && !hasEvents}
+              onClick={() => setTypeFilter('all')}
+              className={`catalog-chip ${typeFilter === 'all' && family === 'all' && !hasEvents ? 'catalog-chip-on' : 'catalog-chip-idle'}`}
+            >
+              Все места
+            </button>
             {categoryChips.slice(0, 6).map((chip) => {
               const active = typeFilter === chip.id;
               return (
@@ -895,11 +848,9 @@ export function PlacesHubView({
         cityPending={cityPending}
         cityFilter={cityFilter}
         cityOptions={cityOptions}
-        scope={scope}
         typeFilter={typeFilter}
         categoryChips={categoryChips}
         onCityChange={setCityFilter}
-        onScopeChange={setScope}
         onTypeChange={setTypeFilter}
         onReset={resetPlacesFilters}
         onClose={() => setFiltersOpen(false)}

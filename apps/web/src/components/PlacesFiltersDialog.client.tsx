@@ -4,8 +4,6 @@ import * as React from 'react';
 import { MapPin, SlidersHorizontal, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
-type PlacesScope = 'all' | 'institutions' | 'locations' | 'events';
-
 type CategoryChip = {
   id: string;
   label: string;
@@ -15,13 +13,6 @@ type CategoryChip = {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const SCOPE_OPTIONS: Array<[PlacesScope, string]> = [
-  ['all', 'Все места'],
-  ['institutions', 'Площадки'],
-  ['locations', 'Локации'],
-  ['events', 'С событиями'],
-];
-
 export function PlacesFiltersDialog({
   open,
   activeCount,
@@ -29,11 +20,9 @@ export function PlacesFiltersDialog({
   cityPending,
   cityFilter,
   cityOptions,
-  scope,
   typeFilter,
   categoryChips,
   onCityChange,
-  onScopeChange,
   onTypeChange,
   onReset,
   onClose,
@@ -44,11 +33,9 @@ export function PlacesFiltersDialog({
   cityPending: boolean;
   cityFilter: string;
   cityOptions: Array<[string, number]>;
-  scope: PlacesScope;
   typeFilter: string;
   categoryChips: CategoryChip[];
   onCityChange: (value: string) => void;
-  onScopeChange: (value: PlacesScope) => void;
   onTypeChange: (value: string) => void;
   onReset: () => void;
   onClose: () => void;
@@ -171,26 +158,6 @@ export function PlacesFiltersDialog({
               ))}
             </select>
           </div>
-
-          <fieldset>
-            <legend className="text-sm font-semibold text-slate-800">Показывать</legend>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {SCOPE_OPTIONS.map(([value, label]) => {
-                const active = scope === value && typeFilter === 'all';
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onScopeChange(value)}
-                    className={`catalog-chip ${active ? 'catalog-chip-on' : 'catalog-chip-idle'}`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
 
           <fieldset>
             <legend className="text-sm font-semibold text-slate-800">Тип места</legend>
