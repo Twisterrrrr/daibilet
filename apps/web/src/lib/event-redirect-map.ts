@@ -47,6 +47,7 @@ export function validateEventRedirectMap(map: unknown): string[] {
 
   const seenSources = new Set<string>();
   const redirectSources = new Set<string>();
+  const goneSources = new Set<string>();
   const links301: Array<{ sourcePath: string; targetPath: string }> = [];
 
   for (const [i, raw] of rawEntries.entries()) {
@@ -75,6 +76,8 @@ export function validateEventRedirectMap(map: unknown): string[] {
       }
     } else if (targetPath !== null) {
       errors.push(`${prefix}: 410 must not set targetPath`);
+    } else {
+      goneSources.add(sourcePath);
     }
 
     if (seenSources.has(sourcePath)) errors.push(`${prefix}: duplicate sourcePath ${sourcePath}`);
@@ -83,6 +86,7 @@ export function validateEventRedirectMap(map: unknown): string[] {
 
   for (const { sourcePath, targetPath } of links301) {
     if (redirectSources.has(targetPath)) errors.push(`redirect chain: ${sourcePath} -> ${targetPath}`);
+    if (goneSources.has(targetPath)) errors.push(`redirect target is a 410 source: ${sourcePath} -> ${targetPath}`);
   }
   return errors;
 }

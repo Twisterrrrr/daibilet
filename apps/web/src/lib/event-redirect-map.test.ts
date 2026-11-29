@@ -106,3 +106,39 @@ test('buildEventRedirectIndex keeps the first entry per sourcePath and looks up 
   assert.equal(index.get('/events/a')?.targetPath, '/events/keep');
   assert.equal(index.get('/events/missing'), undefined);
 });
+
+test('P0: aca-211 / ledovoe-shou / ekskursiya-po-kommunalkam hex aliases redirect to clean pages', () => {
+  const file = path.resolve(__dirname, '../../../..', 'data', 'redirects', 'event-pdp-redirects.json');
+  const map = JSON.parse(readFileSync(file, 'utf8')) as EventRedirectMap;
+  const pairs: Array<[string, string]> = [
+    ['/events/aca-211-6ad9a5a8964b0f6925a9e149', '/events/aca-211-sankt-peterburg'],
+    ['/events/ledovoe-shou-schelkunchik-v-tambove-6ad96db1d5b1c2fae1f6b2c1', '/events/ledovoe-shou-schelkunchik-v-tambove-tambov'],
+    ['/events/ekskursiya-po-kommunalkam-6ac76776e775b2e77a581d02', '/events/ekskursiya-po-kommunalkam-sankt-peterburg'],
+  ];
+  for (const [sourcePath, targetPath] of pairs) {
+    const entry = resolveEventRedirect(map.entries, sourcePath);
+    assert.ok(entry, `missing redirect entry for ${sourcePath}`);
+    assert.equal(entry.status, 301);
+    assert.equal(entry.targetPath, targetPath);
+  }
+});
+
+test('P0: ilya-smirnov alias is now 410 (event removed)', () => {
+  const file = path.resolve(__dirname, '../../../..', 'data', 'redirects', 'event-pdp-redirects.json');
+  const map = JSON.parse(readFileSync(file, 'utf8')) as EventRedirectMap;
+  const entry = resolveEventRedirect(map.entries, '/events/ilya-smirnov-stendap-koncert-7-noyabrya-21-30-6ace758efde842b1d45478cc');
+  assert.ok(entry);
+  assert.equal(entry.status, 410);
+  assert.equal(entry.targetPath, null);
+});
+
+test('301 pointing at a 410 source is rejected (no redirect to a removed URL)', () => {
+  const map = {
+    ...VALID,
+    entries: [
+      { sourcePath: '/events/old', eventId: 'evt_old', kind: 'slot', status: 301, targetPath: '/events/dead' },
+      { sourcePath: '/events/dead', eventId: 'evt_dead', kind: 'past_slot', status: 410, targetPath: null },
+    ],
+  };
+  assert.match(validateEventRedirectMap(map).join('\n'), /410 source/);
+});
