@@ -32,6 +32,7 @@ import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { finalizeLandingPayload, fetchLandingPageDto } from '@/server/landing-page';
 import { buildLandingSitemapV2Paths } from './landing-sitemap-v2';
 import { newYearLandingSitemapProvider } from './new-year-landing-sitemap-provider';
+import { concertsLandingSitemapProvider, familyLandingSitemapProvider } from './thematic-landing-sitemap-provider';
 
 export const SITEMAP_CHUNKS = [
   'static',
@@ -551,9 +552,9 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
   const cities = listingSitemapCitySlugs();
 
   for (const slug of Object.keys(LANDING_CATEGORY_PATH_BY_SLUG)) {
-    if (slug === 'new-year') {
-      // New Year is emitted by the dynamic v2 provider below. Keeping it out of
-      // this legacy chunk prevents duplicate URLs in the sitemap index.
+    if (['new-year', 'concerts-genre', 'family-kids'].includes(slug)) {
+      // These landing families are emitted by dynamic v2 providers below.
+      // Keeping them out of this legacy chunk prevents duplicate public URLs.
       continue;
     }
     // City-bound landing routes are checked below using their default city's
@@ -668,7 +669,11 @@ export async function buildSitemapChunkEntries(chunk: SitemapChunk): Promise<Sit
       entries = await buildLandingsSitemapEntries();
       break;
     case 'landings-v2':
-      entries = (await buildLandingSitemapV2Paths([newYearLandingSitemapProvider]))
+      entries = (await buildLandingSitemapV2Paths([
+        newYearLandingSitemapProvider,
+        concertsLandingSitemapProvider,
+        familyLandingSitemapProvider,
+      ]))
         .map((path) => entry(path, 'weekly', 0.65));
       break;
     case 'blog':

@@ -15,7 +15,6 @@ export type NewYearPreviewQuery = {
   q?: string;
   sort?: string;
   lowStock: boolean;
-  availableOnly: boolean;
   ageLimit?: string;
   offset: number;
 };
@@ -74,8 +73,6 @@ export function parseNewYearPreviewQuery(params: URLSearchParams, general = fals
   if (lowStockValue !== null && lowStockValue !== '0' && lowStockValue !== '1') {
     throw new InvalidNewYearPreviewQuery('invalid_lowStock');
   }
-  const availableValue = one(params, 'available');
-  if (availableValue !== null && availableValue !== '0' && availableValue !== '1') throw new InvalidNewYearPreviewQuery('invalid_available');
   const offsetValue = one(params, 'offset');
   const offset = offsetValue === null ? 0 : /^\d+$/.test(offsetValue) ? Number(offsetValue) : NaN;
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) throw new InvalidNewYearPreviewQuery('invalid_offset');
@@ -93,7 +90,6 @@ export function parseNewYearPreviewQuery(params: URLSearchParams, general = fals
     q: shortText(params, 'q', 120),
     sort: sort || undefined,
     lowStock: lowStockValue === '1',
-    availableOnly: availableValue === '1',
     ageLimit: shortText(params, 'ageLimit', 10),
     offset,
   };

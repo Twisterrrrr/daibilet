@@ -1,5 +1,6 @@
 import { sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { visibleThematicFormatNames, type PreviewTheme } from './preview-format';
+import { normalizeThematicPreviewCity } from './preview-geo';
 import type { PreviewEvent, PreviewSlot } from './preview-data';
 
 export type CompactPreviewSlot = PreviewSlot & { dayKey: string };
@@ -36,7 +37,6 @@ type LocalFilters = {
   q?: string;
   sort?: string;
   lowStock?: boolean;
-  availableOnly?: boolean;
   ageLimit?: string;
 };
 type Facet = { name?: string; value?: string; count: number; region?: string; filterable?: boolean; geoKind?: 'city' | 'region' };
@@ -119,8 +119,14 @@ function isLowStock(event: PreviewEvent): boolean {
   return typeof event.vacant === 'number' && event.vacant > 0 && event.vacant <= 8;
 }
 
+function hasAvailableSeats(event: CompactPreviewEvent): boolean {
+  const slots = event.upcomingSlots || [];
+  if (slots.length) return slots.some((slot) => slot.vacant == null || slot.vacant > 0);
+  return event.vacant !== 0;
+}
+
 function normalizeAgeLimit(value?: string | null): string | null {
-  const match = String(value || '').match(/(?:^|\D)(0|3|6|12|16|18)\s*\+/u);
+  const match = String(value || '').trim().match(/^(0|3|6|12|16|18)\s*\+?$/u);
   return match?.[1] ? `${match[1]}+` : null;
 }
 
@@ -140,12 +146,12 @@ export function deriveNewYearPreviewData(
       event,
       slots,
       matches: {
-        geo: (!filters.city || filters.city === 'Вся Россия' || event.city === filters.city) &&
+        geo: (!filters.city || filters.city === 'Вся Россия' || normalizeThematicPreviewCity(event.city) === normalizeThematicPreviewCity(filters.city)) &&
           (!filters.region || (event.region === filters.region && !event.regionCenter)),
         date: slots.length > 0,
         price: matchesPrice(event, String(filters.price || 'all')) && matchesPriceRange(event, filters.priceFrom, filters.priceTo),
         format: !filters.format || filters.format === 'Все форматы' || (event.formats || [event.format]).includes(filters.format),
-        stock: (!filters.lowStock || isLowStock(event)) && (!filters.availableOnly || (typeof event.vacant === 'number' && event.vacant > 0)),
+        stock: hasAvailableSeats(event) && (!filters.lowStock || isLowStock(event)),
         q: !query || event.searchText.includes(query),
         age: !filters.ageLimit || normalizeAgeLimit(event.ageLimit) === filters.ageLimit,
       },
@@ -176,8 +182,11 @@ export function deriveNewYearPreviewData(
   for (const item of indexed) {
     if (matchesExcept(item, 'geo')) {
       allGeoCount++;
-      if (item.event.city) cityCounts.set(item.event.city, (cityCounts.get(item.event.city) || 0) + 1);
-      if (item.event.region && !item.event.regionCenter) regionCounts.set(item.event.region, (regionCounts.get(item.event.region) || 0) + 1);
+      if (item.event.city) {
+        const cityGroup = normalizeThematicPreviewCity(item.event.city);
+        cityCounts.set(cityGroup, (cityCounts.get(cityGroup) || 0) + 1);
+      }
+      if (item.event.region && item.event.region !== 'Санкт-Петербург' && !item.event.regionCenter) regionCounts.set(item.event.region, (regionCounts.get(item.event.region) || 0) + 1);
     }
     if (matchesExcept(item, 'date')) {
       for (const value of DATE_VALUES) {
@@ -197,11 +206,12 @@ export function deriveNewYearPreviewData(
     }
     if (matchesExcept(item, 'stock') && isLowStock(item.event)) lowStockCount++;
   }
-  const cities = [...new Set(index.events.map((event) => event.city).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b, 'ru'));
+  const cities = [...new Set(index.events.map((event) => normalizeThematicPreviewCity(event.city)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
   const cityFacets: Facet[] = [{ name: 'Вся Россия', count: allGeoCount, filterable: true }, ...cities.map((name) => {
-    const sample = index.events.find((event) => event.city === name)!;
+    const sample = index.events.find((event) => normalizeThematicPreviewCity(event.city) === name)!;
     const count = cityCounts.get(name) || 0;
-    return { name, count, region: sample.region || undefined, filterable: !sample.region || sample.regionCenter || sample.standaloneCity || count >= 6 };
+    // Keep regional centers separate; fold other mapped settlements into their region.
+    return { name, count, region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : sample.region || undefined, filterable: !sample.region || sample.regionCenter };
   })];
   const regionFacets = [...regionCounts.keys()].sort((a, b) => (regionCounts.get(b) || 0) - (regionCounts.get(a) || 0) || a.localeCompare(b, 'ru'))
     .map((name) => ({ name, count: regionCounts.get(name) || 0 }));

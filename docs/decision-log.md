@@ -19,6 +19,16 @@ Search-engine recrawl submission is not confirmed. See
 [`new-year-landing-seo-and-performance-2026-11-25.md`](./new-year-landing-seo-and-performance-2026-11-25.md)
 and task `SEO.LANDING-RECrawl` in [`Tasktracker.md`](./Tasktracker.md).
 
+## 2026-11-29 — Dynamic sitemap providers for concerts and family landings
+
+**Decision:** Extend the reviewed provider/filter/renderer pipeline to
+`/kontserty` and `/detyam-i-semyam`. Use the same live city and region facets
+as each landing and the shared metadata indexability policy. Exclude both
+families from legacy `landings.xml` while they are emitted from
+`landings-v2.xml`, preventing duplicate public URLs. Review and live URL audit
+remain release gates; do not index zero-offer geographies or review-only
+editorial drafts.
+
 ## 2026-11-17 — Tour-bus pickup places and metro geotag
 
 **Decision:** `TRANSPORT:tour_bus` means a specific pickup place for a sightseeing bus. It is not the vehicle, carrier, or a regular transit stop. The editor should request the exact address/orientation, and a connection to an event/session is added only when departure from that place is confirmed. The catalog group can be labelled «Туравтобусы»; the single candidate subtype is «Туравтобус».

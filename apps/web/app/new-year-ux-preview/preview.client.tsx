@@ -26,7 +26,7 @@ import styles from './preview.module.css';
 
 type DateFilter = 'all' | 'today' | 'tomorrow' | 'dec24to31' | 'dec31' | 'jan1' | 'jan1to14' | 'weekend' | 'holidays' | 'custom';
 type PriceFilter = 'all' | 'free' | 'under1000' | 'under2000' | 'over2000' | 'over5000' | 'over10000';
-type PreviewFilters = { city: string; region: string; date: DateFilter; customDate: string; dateFrom: string; dateTo: string; price: PriceFilter; priceFrom: number | null; priceTo: number | null; format: string; ageLimit: string; availableOnly: boolean; q: string; sort: 'date' | 'price' | 'price-desc' };
+type PreviewFilters = { city: string; region: string; date: DateFilter; customDate: string; dateFrom: string; dateTo: string; price: PriceFilter; priceFrom: number | null; priceTo: number | null; format: string; ageLimit: string; q: string; sort: 'date' | 'price' | 'price-desc' };
 type Facet = { name?: string; value?: string; count: number; region?: string; filterable?: boolean; geoKind?: 'city' | 'region' };
 const FIRST_SEASON_DATE = '2026-12-01';
 const NEW_YEAR_EVENT_FORMS = ['мероприятие', 'мероприятия', 'мероприятий'] as const;
@@ -261,7 +261,6 @@ function serializeFilters(filters: PreviewFilters): string {
   if (filters.priceTo != null) params.set('priceTo', String(filters.priceTo));
   if (filters.format !== 'Все форматы') params.set('format', filters.format);
   if (filters.ageLimit) params.set('ageLimit', filters.ageLimit);
-  if (filters.availableOnly) params.set('available', '1');
   if (filters.q.trim()) params.set('q', filters.q.trim());
   if (filters.sort !== 'date') params.set('sort', filters.sort);
   return params.toString();
@@ -457,7 +456,7 @@ export function NewYearUxPreview({
   const localVisibleCountRef = useRef(30);
   const [loadedFilterQuery, setLoadedFilterQuery] = useState(() =>
     initialCity || initialRegion
-      ? serializeFilters({ city: initialCity || 'Вся Россия', region: initialRegion || '', date: 'all', customDate: '', dateFrom: '', dateTo: '', price: 'all', priceFrom: null, priceTo: null, format: 'Все форматы', ageLimit: '', availableOnly: false, q: '', sort: 'date' })
+      ? serializeFilters({ city: initialCity || 'Вся Россия', region: initialRegion || '', date: 'all', customDate: '', dateFrom: '', dateTo: '', price: 'all', priceFrom: null, priceTo: null, format: 'Все форматы', ageLimit: '', q: '', sort: 'date' })
       : '',
   );
   const [region, setRegion] = useState(() => initialRegion || '');
@@ -471,7 +470,6 @@ export function NewYearUxPreview({
   const [priceTo, setPriceTo] = useState<number | null>(null);
   const [format, setFormat] = useState('Все форматы');
   const [ageLimit, setAgeLimit] = useState('');
-  const [availableOnly, setAvailableOnly] = useState(false);
   const [allFormatsExpanded, setAllFormatsExpanded] = useState(false);
   const [visibleFormatCount, setVisibleFormatCount] = useState(5);
   const formatChipFieldRef = useRef<HTMLDivElement>(null);
@@ -502,7 +500,7 @@ export function NewYearUxPreview({
   const loadMoreRequestId = useRef(0);
   const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
 
-  const filters = useMemo<PreviewFilters>(() => ({ city, region, date, customDate, dateFrom, dateTo, price, priceFrom, priceTo, format, ageLimit, availableOnly, q: query, sort }), [city, region, date, customDate, dateFrom, dateTo, price, priceFrom, priceTo, format, ageLimit, availableOnly, query, sort]);
+  const filters = useMemo<PreviewFilters>(() => ({ city, region, date, customDate, dateFrom, dateTo, price, priceFrom, priceTo, format, ageLimit, q: query, sort }), [city, region, date, customDate, dateFrom, dateTo, price, priceFrom, priceTo, format, ageLimit, query, sort]);
   const filterQuery = useMemo(() => serializeFilters(filters), [filters]);
   const localData = useMemo(() => catalogIndex ? deriveNewYearPreviewData(catalogIndex, filters, localVisibleCount) : null, [catalogIndex, filters, localVisibleCount]);
   const pageData = catalogIndex ? localData : loadedFilterQuery === filterQuery ? data : null;
@@ -547,7 +545,6 @@ export function NewYearUxPreview({
       const nextFormat = url.searchParams.get('format') || 'Все форматы';
       setFormat(nextFormat);
     setAgeLimit(url.searchParams.get('ageLimit') || '');
-    setAvailableOnly(url.searchParams.get('available') === '1');
     setQuery(url.searchParams.get('q') || '');
     const nextSort = url.searchParams.get('sort');
     setSort(nextSort === 'price' || nextSort === 'price-desc' ? nextSort : 'date');
@@ -558,7 +555,7 @@ export function NewYearUxPreview({
     setCity(initialCity || 'Вся Россия');
     setRegion(initialRegion || '');
     setData(initialData);
-    setLoadedFilterQuery(serializeFilters({ city: initialCity || 'Вся Россия', region: initialRegion || '', date: 'all', customDate: '', dateFrom: '', dateTo: '', price: 'all', priceFrom: null, priceTo: null, format: 'Все форматы', ageLimit: '', availableOnly: false, q: '', sort: 'date' }));
+    setLoadedFilterQuery(serializeFilters({ city: initialCity || 'Вся Россия', region: initialRegion || '', date: 'all', customDate: '', dateFrom: '', dateTo: '', price: 'all', priceFrom: null, priceTo: null, format: 'Все форматы', ageLimit: '', q: '', sort: 'date' }));
   }, [initialCity, initialRegion, initialData]);
 
   useEffect(() => {
@@ -675,7 +672,6 @@ export function NewYearUxPreview({
     const nextFormat = url.searchParams.get('format') || 'Все форматы';
     setFormat(nextFormat);
       setAgeLimit(url.searchParams.get('ageLimit') || '');
-      setAvailableOnly(url.searchParams.get('available') === '1');
       setQuery(url.searchParams.get('q') || '');
       const nextSort = url.searchParams.get('sort');
       setSort(nextSort === 'price' || nextSort === 'price-desc' ? nextSort : 'date');
@@ -750,37 +746,18 @@ export function NewYearUxPreview({
   const allCityOptions = cities
     .filter((item) => item.name && item.name !== 'Вся Россия' && item.filterable !== false)
     .sort((a, b) => b.count - a.count || (a.name || '').localeCompare(b.name || '', 'ru'));
-  const orderedCities = [cities.find((item) => item.name === 'Вся Россия'), ...allCityOptions]
-    .filter((item, index, list) => item && list.findIndex((candidate) => candidate?.name === item.name) === index) as Facet[];
-  const geoOptions = [
-    ...orderedCities.map((item) => ({ ...item, geoKind: 'city' as const })),
-    ...regions.map((item) => ({ ...item, region: item.name, geoKind: 'region' as const })),
-  ].filter((item) => Boolean(item.name) && item.count > 0);
-  const currentGeoOption = geoOptions.find((item) => item.name === (region || city)) || (region
-    ? regions.find((item) => item.name === region)
-    : cities.find((item) => item.name === city)) || undefined;
-  const normalizedCurrentGeoOption = currentGeoOption && !currentGeoOption.geoKind
-    ? { ...currentGeoOption, geoKind: region ? 'region' as const : 'city' as const }
-    : currentGeoOption;
-  const allGeoOption = geoOptions.find((item) => item.name === 'Вся Россия');
-  const featuredPriority = !region && city === 'Вся Россия'
-    ? ['Москва', 'Санкт-Петербург']
-    : [];
-  const preferredCityOptions: Facet[] = featuredPriority.flatMap((name) => {
-    const option = geoOptions.find((item) => item.name === name);
-    return option ? [option] : [];
-  });
-  const featuredRegionOptions: Facet[] = regions
+  const allGeoOption = cities.find((item) => item.name === 'Вся Россия');
+  const orderedCities = allCityOptions.map((item) => ({ ...item, geoKind: 'city' as const }));
+  const orderedRegions = regions
     .filter((item) => item.name && item.count > 0)
-    .slice(0, 2)
+    .sort((a, b) => b.count - a.count || (a.name || '').localeCompare(b.name || '', 'ru'))
     .map((item) => ({ ...item, region: item.name, geoKind: 'region' as const }));
   const orderedGeoOptions: Facet[] = [
-    ...(allGeoOption ? [allGeoOption] : []),
-    ...(normalizedCurrentGeoOption && normalizedCurrentGeoOption.name !== 'Вся Россия' ? [normalizedCurrentGeoOption] : []),
-    ...preferredCityOptions,
-    ...featuredRegionOptions,
-    ...geoOptions.filter((item) => item.name !== 'Вся Россия' && item.name !== normalizedCurrentGeoOption?.name),
-  ].filter((item, index, list) => list.findIndex((candidate) => candidate.name === item.name) === index);
+    ...(allGeoOption && allGeoOption.count > 0 ? [{ ...allGeoOption, geoKind: 'city' as const }] : []),
+    ...orderedCities,
+    ...orderedRegions,
+  ];
+  const geoOptions = orderedGeoOptions;
   const mobileGeoOptions = orderedGeoOptions;
   const mobileVisibleGeoOptions = mobileGeoOptions.slice(0, mobileHeroVisibleGeoCount);
   const mobileHiddenGeoOptions = mobileGeoOptions.slice(mobileHeroVisibleGeoCount);
@@ -805,6 +782,25 @@ export function NewYearUxPreview({
       }
       return 1;
     };
+    const fitTwoRows = (items: HTMLElement[], availableWidth: number, gap: number) => {
+      if (!items.length || availableWidth <= 0) return 0;
+      let rows = 1;
+      let rowWidth = 0;
+      let count = 0;
+      for (const item of items) {
+        const width = item.getBoundingClientRect().width;
+        const nextWidth = rowWidth ? rowWidth + gap + width : width;
+        if (rowWidth && nextWidth > availableWidth) {
+          rows += 1;
+          rowWidth = width;
+        } else {
+          rowWidth = nextWidth;
+        }
+        if (rows > 2) break;
+        count += 1;
+      }
+      return Math.max(1, count);
+    };
     const fitHeroChips = () => {
       const availableWidth = container.clientWidth;
       const desktopChips = Array.from(measure.children).slice(0, orderedGeoOptions.length) as HTMLElement[];
@@ -815,9 +811,8 @@ export function NewYearUxPreview({
 
       if (window.matchMedia('(max-width: 899px)').matches) {
         const mobileChips = Array.from(mobileMeasure.children).slice(0, mobileGeoOptions.length) as HTMLElement[];
-        const mobileMore = mobileMeasure.children[mobileGeoOptions.length] as HTMLElement | undefined;
         const mobileGap = Number.parseFloat(getComputedStyle(mobileMeasure).columnGap) || 0;
-        const visible = fitOneRow(mobileChips, mobileMore, availableWidth, mobileGap);
+        const visible = fitTwoRows(mobileChips, availableWidth, mobileGap);
         setMobileHeroVisibleGeoCount((current) => current === visible ? current : visible);
       }
     };
@@ -854,10 +849,10 @@ export function NewYearUxPreview({
   const currentPriceLabel = priceFrom != null || priceTo != null
     ? `${priceFrom != null ? `от ${formatPrice(priceFrom)}` : 'любая цена'}${priceTo != null ? ` до ${formatPrice(priceTo)}` : ''}`
     : PRICE_OPTIONS.find((item) => item.value === price)?.label;
-  const hasFilters = Boolean((city !== 'Вся Россия' || region) || query.trim() || date !== 'all' || dateFrom || dateTo || price !== 'all' || priceFrom != null || priceTo != null || format !== 'Все форматы' || ageLimit || availableOnly);
-  const activeFilterCount = [city !== 'Вся Россия' || Boolean(region), date !== 'all' || Boolean(dateFrom || dateTo), price !== 'all' || priceFrom != null || priceTo != null, format !== 'Все форматы', Boolean(query.trim()), Boolean(ageLimit), availableOnly].filter(Boolean).length;
+  const hasFilters = Boolean((city !== 'Вся Россия' || region) || query.trim() || date !== 'all' || dateFrom || dateTo || price !== 'all' || priceFrom != null || priceTo != null || format !== 'Все форматы' || ageLimit);
+  const activeFilterCount = [city !== 'Вся Россия' || Boolean(region), date !== 'all' || Boolean(dateFrom || dateTo), price !== 'all' || priceFrom != null || priceTo != null, format !== 'Все форматы', Boolean(query.trim()), Boolean(ageLimit)].filter(Boolean).length;
   const geographySummary = [...new Set([city !== 'Вся Россия' ? city : '', region].filter(Boolean))].join(', ');
-  const activeFilterSummary = [query.trim() ? `«${query.trim()}»` : '', date !== 'all' || dateFrom || dateTo ? currentDateLabel : '', price !== 'all' || priceFrom != null || priceTo != null ? currentPriceLabel : '', format !== 'Все форматы' ? format : '', ageLimit ? `Возраст ${ageLimit}` : '', availableOnly ? 'Есть места' : ''].filter(Boolean).join(' · ') || 'Все мероприятия';
+  const activeFilterSummary = [query.trim() ? `«${query.trim()}»` : '', date !== 'all' || dateFrom || dateTo ? currentDateLabel : '', price !== 'all' || priceFrom != null || priceTo != null ? currentPriceLabel : '', format !== 'Все форматы' ? format : '', ageLimit ? `Возраст ${ageLimit}` : ''].filter(Boolean).join(' · ') || 'Все мероприятия';
   const cityPrepositional = city === 'Вся Россия' ? null : resolveCityCases(city).prepositional;
   const regionPrepositional = region ? resolveCityCases(region).prepositional : null;
   const heroLocality = city !== 'Вся Россия'
@@ -885,7 +880,11 @@ export function NewYearUxPreview({
         ? `в населённых пунктах региона «${region}»`
         : 'в городах России';
   const cityGuide = seasonal && city !== 'Вся Россия' ? NEW_YEAR_CITY_GUIDES[city] || null : null;
-  const cityEditorial = useMemo(() => seasonal && city !== 'Вся Россия' ? resolveSeoListingText('new-year', cityToSlug({ name: city })) : null, [city, seasonal]);
+  const editorialLandingSlug = seasonal ? 'new-year' : isConcerts ? 'concerts-genre' : isFamily ? 'family-kids' : '';
+  const editorialGeoName = region || (city !== 'Вся Россия' ? city : '');
+  const cityEditorial = useMemo(() => editorialLandingSlug && editorialGeoName
+    ? resolveSeoListingText(editorialLandingSlug, cityToSlug({ name: editorialGeoName }))
+    : null, [editorialGeoName, editorialLandingSlug]);
   const liveCityFormats = formats.filter((item) => item.name && item.name !== 'Все форматы' && item.count > 0).sort((a, b) => b.count - a.count).slice(0, 5);
   const popularFormats = formats.filter((item) => item.name && item.name !== 'Все форматы' && item.count > 0);
   const primaryFormats = allFormatsExpanded ? popularFormats : popularFormats.slice(0, visibleFormatCount);
@@ -928,16 +927,16 @@ export function NewYearUxPreview({
   const dynamicCityParagraph = seasonal && pageData && city !== 'Вся Россия' && !cityGuide && pageData.total > 0
     ? `В новогодней афише ${city} сейчас ${pageData.total} ${pluralRu(pageData.total, NEW_YEAR_EVENT_FORMS)}. В каталоге представлены форматы: ${liveCityFormats.length ? liveCityFormats.map((item) => `${item.name!.toLocaleLowerCase('ru')} (${item.count})`).join(', ') : 'праздничные программы'}.${liveCityHighlights.length ? ` Среди ближайших вариантов: ${liveCityHighlights.map((title) => `«${title}»`).join('; ')}.` : ''}`
     : null;
-  const seoContentHeading = seasonal ? cityGuide?.heading || (region && city === 'Вся Россия' ? `Новогодние события: ${region}` : city === 'Вся Россия' ? NEW_YEAR_NATIONAL_GUIDE.heading : cityEditorial?.heading || `Новогодняя афиша ${placeLabel}`) || 'Новогодние мероприятия' : '';
-  const seoContentParagraphs = !seasonal ? [] : cityGuide
+  const seoContentHeading = seasonal ? cityGuide?.heading || (region && city === 'Вся Россия' ? `Новогодние события: ${region}` : city === 'Вся Россия' ? NEW_YEAR_NATIONAL_GUIDE.heading : cityEditorial?.heading || `Новогодняя афиша ${placeLabel}`) || 'Новогодние мероприятия' : cityEditorial?.heading || '';
+  const seoContentParagraphs = cityGuide
     ? [cityGuide.intro]
-    : region && city === 'Вся Россия'
+    : seasonal && region && city === 'Вся Россия'
       ? [getNewYearRegionGuide(region)]
-    : city === 'Вся Россия'
+    : seasonal && city === 'Вся Россия'
       ? [NEW_YEAR_NATIONAL_GUIDE.intro]
       : cityEditorial
-        ? splitSeoListingParagraphs(cityEditorial.body)
-        : dynamicCityParagraph ? [dynamicCityParagraph] : [];
+        ? cityEditorial.sections?.length ? [] : splitSeoListingParagraphs(cityEditorial.body)
+        : seasonal && dynamicCityParagraph ? [dynamicCityParagraph] : [];
   const guideSections = seasonal ? cityGuide?.sections || [] : [];
   const regionCityNames = new Set((pageData?.facets.cities || []).filter((item) => item.region === region && item.name).map((item) => item.name!));
   const regionGuideLinks = NEW_YEAR_NATIONAL_GUIDE.cities.filter((item) => regionCityNames.has(item.title));
@@ -1031,7 +1030,6 @@ export function NewYearUxPreview({
     setPriceTo(null);
     setFormat('Все форматы');
     setAgeLimit('');
-    setAvailableOnly(false);
     setSort('date');
     setViewMode('list');
   };
@@ -1085,9 +1083,11 @@ export function NewYearUxPreview({
                 onClick={() => setHeroAllCitiesExpanded((expanded) => !expanded)}
             >{heroAllCitiesExpanded ? 'Свернуть ↑' : `${hiddenGeoCountLabel} ↓`}</button> : null}
             </div>
-            <div className={`${styles.heroCitiesMobile} ${mobileHeroCitiesExpanded ? styles.heroCitiesExpanded : ''}`}>
-              {(mobileHeroCitiesExpanded ? mobileGeoOptions : mobileVisibleGeoOptions).map(renderGeoChip)}
-              {mobileHiddenGeoOptions.length ? <button type="button" className={`${styles.heroCityChip} ${styles.heroMoreButton}`} aria-expanded={mobileHeroCitiesExpanded} onClick={() => setMobileHeroCitiesExpanded((expanded) => !expanded)}>
+            <div className={styles.heroCitiesMobile}>
+              <div className={styles.heroCitiesMobileChips}>
+                {(mobileHeroCitiesExpanded ? mobileGeoOptions : mobileVisibleGeoOptions).map(renderGeoChip)}
+              </div>
+              {mobileHiddenGeoOptions.length ? <button type="button" className={`${styles.heroCityChip} ${styles.heroMoreButton} ${styles.heroCitiesMobileMore}`} aria-expanded={mobileHeroCitiesExpanded} onClick={() => setMobileHeroCitiesExpanded((expanded) => !expanded)}>
                   {mobileHeroCitiesExpanded ? 'Свернуть ↑' : `${mobileMoreLabel} ↓`}
                 </button>
               : null}
@@ -1168,7 +1168,6 @@ export function NewYearUxPreview({
                 <span className={styles.ageFilterLabel}>Возраст</span>
                 {[{ value: '', label: 'Любой' }, ...((pageData || data)?.facets.ages || []).map((item) => ({ value: item.value || item.name || '', label: item.value || item.name || '' }))].map((item) => <button type="button" key={item.value || 'any-age'} className={`${styles.filterChip} ${ageLimit === item.value ? styles.filterChipActive : ''}`} aria-pressed={ageLimit === item.value} onClick={() => setAgeLimit(item.value)}>{item.label}</button>)}
               </div> : null}
-              {!seasonal ? <label className={styles.availableFilter}><input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} /> <span>Только с местами</span></label> : null}
             </div>
             <div className={styles.mobileDropdowns}>
               <label className={styles.mobileFilterField}>
@@ -1189,12 +1188,6 @@ export function NewYearUxPreview({
                 <select value={ageLimit} onChange={(event) => setAgeLimit(event.target.value)}>
                   <option value="">Любой возраст</option>
                   {((pageData || data)?.facets.ages || []).map((item) => { const value = item.value || item.name || ''; return <option key={value} value={value}>{value}</option>; })}
-                </select>
-              </label> : null}
-              {!seasonal ? <label className={styles.mobileFilterField}>
-                <span>Наличие</span>
-                <select value={availableOnly ? 'available' : 'all'} onChange={(event) => setAvailableOnly(event.target.value === 'available')}>
-                  <option value="all">Не важно</option><option value="available">Есть места</option>
                 </select>
               </label> : null}
               <label className={styles.mobileFilterField}>
@@ -1316,10 +1309,13 @@ export function NewYearUxPreview({
           </div>;
         })() : null}
 
-        {seasonal ? <section className={`${styles.wrap} ${styles.guide}`} aria-labelledby="new-year-guide-title">
-          {seoContentParagraphs.length ? <>
-            <h2 id="new-year-guide-title">{seoContentHeading}</h2>
-            <div className={styles.editorialCopy}>{seoContentParagraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+        {(seasonal || cityEditorial) ? <section className={`${styles.wrap} ${styles.guide}`} aria-labelledby="landing-editorial-title">
+          {seoContentParagraphs.length || cityEditorial?.sections?.length ? <>
+            <h2 id="landing-editorial-title">{seoContentHeading}</h2>
+            {cityEditorial?.sections?.length ? cityEditorial.sections.map((section, index) => <section className={styles.guideSection} key={`${section.heading}:${index}`}>
+              {section.heading ? <h3>{section.heading}</h3> : null}
+              <div className={styles.editorialCopy}>{splitSeoListingParagraphs(section.body).map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}</div>
+            </section>) : <div className={styles.editorialCopy}>{seoContentParagraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>}
           </> : null}
           {guideSections.map((section) => <section className={styles.guideSection} key={section.heading}>
             <h3>{section.heading}</h3>

@@ -4,6 +4,7 @@ import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
+import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
 import cityRouting from '../../../../data/geo/city-routing.ru.json';
 import regionHubs from '../../../../data/geo/region-hubs.ru.json';
 import { resolvePreviewFormat, resolveThematicFormats, visibleNewYearFormatNames, visibleThematicFormatNames, type PreviewTheme } from './preview-format';
@@ -70,7 +71,6 @@ export type PreviewFilters = {
   q?: string;
   sort?: string;
   lowStock?: boolean;
-  availableOnly?: boolean;
   ageLimit?: string;
   offset?: number;
 };
@@ -83,6 +83,29 @@ const CITY_TO_REGION = cityRouting.cityToRegion as Record<string, string>;
 const REGION_CENTER_NAMES = new Set(regionHubs.regionCenters.map((item) => item.centerCity));
 const NEW_YEAR_REGIONAL_CENTER_NAMES = new Set([
   ...REGION_CENTER_NAMES,
+  // Region capitals that are present in the geographic routing registry but
+  // are not yet represented in the curated region-hub list.
+  'Архангельск',
+  'Астрахань',
+  'Белгород',
+  'Брянск',
+  'Иваново',
+  'Йошкар-Ола',
+  'Кострома',
+  'Курган',
+  'Липецк',
+  'Пенза',
+  'Саранск',
+  'Саратов',
+  'Севастополь',
+  'Симферополь',
+  'Ставрополь',
+  'Тамбов',
+  'Томск',
+  'Улан-Удэ',
+  'Чебоксары',
+  'Чита',
+  'Южно-Сахалинск',
   'Великий Новгород',
   'Владикавказ',
   'Волгоград',
@@ -103,6 +126,66 @@ const DAY_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 const SLOT_DAY_KEYS = new WeakMap<PreviewSlot, Map<string, string | null>>();
 type PreviewCatalogSnapshot = { events: PreviewEvent[]; total: number; generatedAt: string | null };
 const NEW_YEAR_CITY_REGION_OVERRIDES: Record<string, string> = {
+  Азов: 'Ростовская область',
+  Арзамас: 'Нижегородская область',
+  Армавир: 'Краснодарский край',
+  Архангельск: 'Архангельская область',
+  Астрахань: 'Астраханская область',
+  Белгород: 'Белгородская область',
+  Белово: 'Кемеровская область',
+  Богданович: 'Свердловская область',
+  Борзя: 'Забайкальский край',
+  Брянск: 'Брянская область',
+  Волжск: 'Республика Марий Эл',
+  Гагарин: 'Смоленская область',
+  Гатчина: 'Ленинградская область',
+  Глазов: 'Удмуртская Республика',
+  'Гусиноозёрск': 'Республика Бурятия',
+  Дубровицы: 'Московская область',
+  Елабуга: 'Республика Татарстан',
+  Иваново: 'Ивановская область',
+  Жуковский: 'Московская область',
+  Забайкальск: 'Забайкальский край',
+  Зарайск: 'Московская область',
+  Керчь: 'Республика Крым',
+  'Кирово-Чепецк': 'Кировская область',
+  Ковров: 'Владимирская область',
+  Кольчугино: 'Владимирская область',
+  Красногорск: 'Московская область',
+  Краснотурьинск: 'Свердловская область',
+  Кострома: 'Костромская область',
+  Курган: 'Курганская область',
+  Липецк: 'Липецкая область',
+  Лениногорск: 'Республика Татарстан',
+  Луганск: 'Луганская область',
+  Майкоп: 'Республика Адыгея',
+  Махачкала: 'Республика Дагестан',
+  'Матвеев Курган': 'Ростовская область',
+  Миллерово: 'Ростовская область',
+  Могойтуй: 'Забайкальский край',
+  Муром: 'Владимирская область',
+  Нижневартовск: 'Ханты-Мансийский автономный округ',
+  Новокуйбышевск: 'Самарская область',
+  'Новый Уренгой': 'Ямало-Ненецкий автономный округ',
+  Орск: 'Оренбургская область',
+  Пенза: 'Пензенская область',
+  Полевской: 'Свердловская область',
+  Ржев: 'Тверская область',
+  Рославль: 'Смоленская область',
+  Салават: 'Республика Башкортостан',
+  Саранск: 'Республика Мордовия',
+  Саратов: 'Саратовская область',
+  Симферополь: 'Республика Крым',
+  Ставрополь: 'Ставропольский край',
+  Солнечногорск: 'Московская область',
+  Тамбов: 'Тамбовская область',
+  Таганрог: 'Ростовская область',
+  Тимашёвск: 'Краснодарский край',
+  Томск: 'Томская область',
+  'Улан-Удэ': 'Республика Бурятия',
+  Чебоксары: 'Чувашская Республика',
+  Чита: 'Забайкальский край',
+  'Южно-Сахалинск': 'Сахалинская область',
   'Великий Новгород': 'Новгородская область',
   Владикавказ: 'Республика Северная Осетия - Алания',
   Волгоград: 'Волгоградская область',
@@ -134,7 +217,7 @@ function cityRegion(city?: string | null): string | null {
 
 function isRegionalCenter(city?: string | null): boolean {
   if (!city) return false;
-  return NEW_YEAR_REGIONAL_CENTER_NAMES.has(city.replace(/\s*\([^)]*\)\s*$/u, '').trim());
+  return NEW_YEAR_REGIONAL_CENTER_NAMES.has(city.replace(/\s*\([^)]*\)\s*$/u, '').trim()) && !isRegionGroupedPreviewCity(city);
 }
 
 function dayKey(value?: string | null, timeZone = 'Europe/Moscow'): string | null {
@@ -390,8 +473,14 @@ function lowStock(event: PreviewEvent): boolean {
   return typeof event.vacant === 'number' && event.vacant > 0 && event.vacant <= 8;
 }
 
+function hasAvailableSeats(event: PreviewEvent): boolean {
+  const slots = event.upcomingSlots || [];
+  if (slots.length) return slots.some((slot) => slot.vacant == null || slot.vacant > 0);
+  return event.vacant !== 0;
+}
+
 function normalizeAgeLimit(value?: string | null): string | null {
-  const match = String(value || '').match(/(?:^|\D)(0|3|6|12|16|18)\s*\+/u);
+  const match = String(value || '').trim().match(/^(0|3|6|12|16|18)\s*\+?$/u);
   return match?.[1] ? `${match[1]}+` : null;
 }
 
@@ -486,12 +575,12 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
       formats,
       upcomingSlots,
       matches: {
-        geo: (!filters.city || filters.city === 'Вся Россия' || event.city === filters.city) &&
+        geo: (!filters.city || filters.city === 'Вся Россия' || normalizeThematicPreviewCity(event.city) === normalizeThematicPreviewCity(filters.city)) &&
           (!filters.region || (region === filters.region && !isRegionalCenter(city))),
         date: upcomingSlots.length > 0,
         price: matchesPrice(event, priceFilter) && matchesPriceRange(event, filters.priceFrom, filters.priceTo),
         format: !formatFilter || formatFilter === 'Все форматы' || formats.includes(formatFilter),
-        stock: (!filters.lowStock || lowStock(event)) && (!filters.availableOnly || (typeof event.vacant === 'number' && event.vacant > 0)),
+        stock: hasAvailableSeats(event) && (!filters.lowStock || lowStock(event)),
         q: !query || haystack.includes(query),
         age: !filters.ageLimit || normalizeAgeLimit(event.ageLimit) === filters.ageLimit,
       },
@@ -528,8 +617,11 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
   for (const item of indexed) {
     if (matchesExcept(item, 'geo')) {
       allGeoFacetCount++;
-      if (item.city) cityCounts.set(item.city, (cityCounts.get(item.city) || 0) + 1);
-      if (item.region && !isRegionalCenter(item.city)) regionCounts.set(item.region, (regionCounts.get(item.region) || 0) + 1);
+      if (item.city) {
+        const cityGroup = normalizeThematicPreviewCity(item.city);
+        cityCounts.set(cityGroup, (cityCounts.get(cityGroup) || 0) + 1);
+      }
+      if (item.region && item.region !== 'Санкт-Петербург' && !isRegionalCenter(item.city)) regionCounts.set(item.region, (regionCounts.get(item.region) || 0) + 1);
     }
     if (matchesExcept(item, 'date')) {
       for (const value of dateValues) {
@@ -551,18 +643,22 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
     }
     if (matchesExcept(item, 'stock') && lowStock(item.event)) lowStockCount++;
   }
-  const cities = [...new Set(indexed.map((item) => item.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+  const cities = [...new Set(indexed.map((item) => normalizeThematicPreviewCity(item.city)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
   const regions = [...regionCounts.keys()];
   const visibleFormatNames = visibleThematicFormatNames(formatCounts, landingSlug);
   const facets = {
     cities: [{ name: 'Вся Россия', count: allGeoFacetCount, filterable: true }, ...cities.map((name) => {
+      const sample = indexed.find((item) => normalizeThematicPreviewCity(item.city) === name)!;
       const normalizedName = name.replace(/\s*\([^)]*\)\s*$/u, '').trim();
       const eventCount = cityCounts.get(name) || 0;
       return {
         name,
         count: eventCount,
-        region: cityRegion(name) || undefined,
-        filterable: !cityRegion(name) || REGION_CENTER_NAMES.has(normalizedName) || STANDALONE_CITY_NAMES.has(normalizedName) || eventCount >= 6,
+        region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : cityRegion(sample.city) || undefined,
+        // Keep regional centers as separate destinations. Other settlements
+        // with a known region are represented by that region facet, regardless
+        // of their event count; cities without a mapped region stay standalone.
+        filterable: !cityRegion(sample.city) || (NEW_YEAR_REGIONAL_CENTER_NAMES.has(normalizedName) && !isRegionGroupedPreviewCity(name)),
       };
     })],
     regions: regions.map((name) => ({ name, count: regionCounts.get(name) || 0 })).filter((region) => region.count > 0).sort((a, b) => b.count - a.count || (a.name || '').localeCompare(b.name || '', 'ru')),
