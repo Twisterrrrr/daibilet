@@ -19,6 +19,12 @@
   `EventPage`, вторая почти пуста. Код и лимиты не менялись. См. [отчёт
   стабильности DTO](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md)
   и [memory audit DTO](./reports/2026/catalog-dto-memory-audit-2026-11-29.md).
+- **Postgres backups, production 29.11.2026:** daily cron не запускает
+  `/opt/daibilet/deploy/cron/postgres-backup.sh`: файл имеет mode `664`, в cron
+  log повторяются `Permission denied`; `LATEST.dump` указывает на 04.11.2026.
+  Root-only полный dump от 17.11 существует, но он не текущий и не переносился.
+  Исправление cron и получение ограниченной catalog-only копии - отдельный
+  P1-блокер для воспроизводимого DTO-профиля.
 - **Медиа событий, read-only аудит 29.11.2026:** `EventSession` не хранит
   обложки по каждой строке; event assets занимают около 236 MiB, точных SHA-256
   дублей нет. 283 файла без найденных текущих ссылок оставлены на месте; три

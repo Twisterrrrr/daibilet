@@ -27,6 +27,7 @@ production-like данных требует отдельной изолиров�
 | PERF.CATALOG-DTO-MEMORY-AUDIT | На изолированной Linux-копии production-каталога сопоставить cgroup anonymous memory с mappings и V8 heap; проверить одновременное удержание rows/mapped/sessions/indexes | Высокий | 🔄 Кодовую оптимизацию не выбирать до совместимого набора данных и process memory map |
 | PERF.CATALOG-DTO-MEMORY-OPT | Снизить измеренный peak memory на 30-40% без изменения группировки/выдачи, не увеличивая production-лимиты как первый шаг | Высокий | ⏳ После профиля и сравнения snapshot на одном production-like наборе |
 | PERF.CATALOG-DTO-EXIT-RECHECK | Повторно оценить post-publish timeout после PR #69 | Высокий | 🔄 Среди первых пяти post-release runs один snapshot успел опубликоваться при wrapper `124`, один запуск завершился полностью штатно; устойчивость не подтверждена |
+| PROD.POSTGRES-BACKUP-RECOVERY | Восстановить ежедневный backup cron и сделать актуальную безопасную копию каталожных данных для изолированного профиля | Высокий | 🔴 Cron пишет `Permission denied`: `postgres-backup.sh` имеет mode `664`, execute bit отсутствует; `LATEST.dump` от 04.11. root-only dump от 17.11 не копировался |
 
 ## 2026-11-29 - Стабилизация DTO-кэша каталога
 
