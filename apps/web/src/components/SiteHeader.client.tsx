@@ -117,7 +117,7 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
       <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/60 bg-white/80 pt-[env(safe-area-inset-top,0px)] shadow-[0_1px_0_hsl(210_9%_11%/0.04)] backdrop-blur-xl supports-[backdrop-filter]:bg-white/70">
         {/* Same width as page content (.container-page). */}
         <div className={`${pathname.startsWith('/my-day') ? 'container-page my-day-site-header-inner' : 'container-page'} relative flex min-h-[var(--site-header-height)] items-center justify-between py-2.5 sm:py-3 lg:py-3.5`}>
-          <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 sm:gap-3 lg:flex-none lg:gap-6 xl:gap-8">
+          <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-2 sm:gap-3 lg:gap-4 xl:gap-5">
             {/* Mobile: burger left (owner); desktop nav stays centered. */}
             <div className="lg:hidden">
               <MobileNavTrigger id={mobileNavId} />
@@ -141,32 +141,31 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
               variant="header"
               className="hidden shrink-0 lg:block lg:min-w-0 lg:max-w-[13rem] xl:max-w-[15rem]"
             />
+            <nav
+              aria-label="Основная навигация"
+              className="hidden min-w-0 shrink-0 items-center gap-1 lg:flex xl:gap-1.5"
+            >
+              {navLinks.map((item) => {
+                const active = isNavActive(pathname, item.href, item.label);
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className={
+                      [
+                        'inline-flex shrink-0 items-center rounded-[10px] px-[14px] py-2 text-sm font-medium transition',
+                        active
+                          ? 'bg-[#ffeaed] text-[#ff4757]'
+                          : 'text-[#2a2d3a] hover:bg-[#f6f7fb]',
+                      ].join(' ')
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-
-          <nav
-            aria-label="Основная навигация"
-            className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-[var(--header-menu-gap)] lg:flex"
-          >
-            {navLinks.map((item) => {
-              const active = isNavActive(pathname, item.href, item.label);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={
-                    [
-                      'inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium transition xl:px-3.5',
-                      active
-                        ? 'bg-[#ffeaed] text-[#e6394a]'
-                        : 'text-graphite-muted hover:bg-surface-muted/70 hover:text-graphite',
-                    ].join(' ')
-                  }
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
 
           <div className="flex shrink-0 items-center gap-[var(--header-icons-gap)]">
             {/* Mobile: city stays with actions (desktop city is by logo). */}

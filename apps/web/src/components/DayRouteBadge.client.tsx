@@ -7,7 +7,7 @@ import { useDayRouteState } from '@/hooks/useDayRouteState';
 
 /**
  * Sticky chrome day-route entry.
- * - Empty: icon; on lg+ also product label «Мой день» (no badge).
+ * - Empty: icon only.
  * - Filled: icon + green count badge only (the digit lives in the badge).
  * - Mobile (below lg): icon-first, label hidden.
  */
@@ -20,12 +20,9 @@ export function DayRouteBadge({ className = '' }: { className?: string }) {
       title={count ? `Мой день · ${count}` : 'Мой день'}
       aria-label={count ? `Мой день, ${count} точек` : 'Мой день'}
       data-day-route-count={count}
-      className={`relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-graphite-muted transition hover:bg-surface-muted hover:text-graphite lg:w-auto lg:gap-1.5 lg:px-2.5 ${className}`}
+      className={`relative site-header-icon-link h-10 w-10 shrink-0 ${className}`}
     >
       <Route className="h-5 w-5" strokeWidth={1.75} />
-      {count === 0 ? (
-        <span className="hidden text-xs font-semibold lg:inline">Мой день</span>
-      ) : null}
       {count > 0 ? (
         <span
           data-day-route-badge

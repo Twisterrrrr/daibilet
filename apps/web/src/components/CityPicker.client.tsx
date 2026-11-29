@@ -144,7 +144,7 @@ export function CityPicker({
       : variant === 'compact'
         ? 'relative flex w-full items-center gap-2 rounded-lg py-3 pl-10 pr-10 text-left text-base font-medium text-slate-700 hover:bg-slate-100'
         : // Header: mobile = MapPin icon (same chrome as search/heart); lg+ named chip.
-          'inline-flex h-10 w-10 items-center justify-center rounded-lg text-graphite-muted outline-none transition hover:bg-surface-muted hover:text-graphite focus-visible:ring-2 focus-visible:ring-primary/25 lg:w-full lg:min-w-10 lg:justify-start lg:gap-2 lg:rounded-full lg:border lg:border-primary-200/80 lg:bg-primary-50/70 lg:px-3.5 lg:text-sm lg:font-semibold lg:text-primary-900 lg:hover:border-primary-300 lg:hover:bg-primary-50 lg:hover:text-primary-950';
+          'inline-flex h-10 w-10 items-center justify-center rounded-lg text-graphite-muted outline-none transition hover:bg-surface-muted hover:text-graphite focus-visible:ring-2 focus-visible:ring-[#ff4757]/25 lg:w-full lg:min-w-10 lg:justify-start lg:gap-2 lg:rounded-[10px] lg:border lg:border-[#e8e9ee] lg:bg-[#f6f7fb] lg:px-[14px] lg:text-sm lg:font-medium lg:text-[#2a2d3a] lg:hover:border-[#e8e9ee] lg:hover:bg-[#eceef5] lg:hover:text-[#0f1117]';
 
   const menu = open
     ? createPortal(
@@ -168,7 +168,7 @@ export function CityPicker({
               placeholder="Найти город"
               aria-label="Найти город"
               autoComplete="off"
-              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#ff4757] focus:ring-2 focus:ring-[#ffeaed]"
             />
           </div>
           <ul role="listbox" aria-label="Города">
@@ -179,15 +179,15 @@ export function CityPicker({
                 aria-selected={isAllSelected}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => selectCity('all')}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 ${
-                  isAllSelected ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700'
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f6f7fb] ${
+                  isAllSelected ? 'bg-[#ffeaed] font-semibold text-[#e6394a]' : 'text-slate-700'
                 }`}
               >
                 <span className="flex items-center gap-2">
                   <MapPin className="h-3.5 w-3.5 text-slate-400" />
                   {allLabel}
                 </span>
-                {isAllSelected ? <Check className="h-4 w-4 text-primary-600" /> : null}
+                {isAllSelected ? <Check className="h-4 w-4 text-[#ff4757]" /> : null}
               </button>
             </li>
             {filteredCityOptions.map((city) => {
@@ -204,8 +204,8 @@ export function CityPicker({
                     aria-selected={active}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => selectCity(city.name)}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 ${
-                      active ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700'
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-[#f6f7fb] ${
+                      active ? 'bg-[#ffeaed] font-semibold text-[#e6394a]' : 'text-slate-700'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
@@ -213,7 +213,7 @@ export function CityPicker({
                       <span className="truncate">{city.name}</span>
                       <span className="shrink-0 text-xs text-slate-400">· {city.events}</span>
                     </span>
-                    {active ? <Check className="h-4 w-4 shrink-0 text-primary-600" /> : null}
+                    {active ? <Check className="h-4 w-4 shrink-0 text-[#ff4757]" /> : null}
                   </button>
                 </li>
               );
@@ -265,7 +265,7 @@ export function CityPicker({
         ) : null}
         {variant === 'header' ? (
           <MapPin
-            className={`h-5 w-5 shrink-0 lg:h-4 lg:w-4 ${open ? 'text-primary-600' : ''}`}
+            className={`h-5 w-5 shrink-0 lg:h-4 lg:w-4 ${open ? 'text-[#ff4757]' : ''}`}
             strokeWidth={1.75}
             aria-hidden
           />
