@@ -88,7 +88,7 @@ export function EventFavoriteButton({
       aria-label={favorite ? 'Убрать из избранного' : 'Добавить в избранное'}
       aria-pressed={favorite}
       onClick={toggleFavorite}
-      className={`event-favorite-btn inline-btn absolute z-[3] box-border h-9 w-9 min-h-0 shrink-0 rounded-full bg-white/90 p-0 leading-none text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white ${className}`}
+      className={`event-favorite-btn inline-btn absolute z-[3] box-border h-9 w-9 min-h-0 shrink-0 rounded-full bg-white/90 p-0 leading-none text-slate-700 shadow-sm backdrop-blur-sm transition-colors hover:bg-white ${favorite ? 'is-active' : ''} ${className}`}
     >
       <span className="flex h-full w-full items-center justify-center">
         <Heart className={`h-4 w-4 ${favorite ? 'fill-rose-500 text-rose-500' : ''}`} />

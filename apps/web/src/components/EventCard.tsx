@@ -178,7 +178,7 @@ export function EventCard({
 
   const cardBody = (
     <>
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface-muted">
+      <div className={`relative aspect-[16/10] w-full overflow-hidden bg-surface-muted ${catalogDense ? 'event-card__media' : ''}`}>
         {landingActions ? (
           <Link
             href={href}
@@ -221,13 +221,17 @@ export function EventCard({
         />
 
         {catalogDense ? (
-          <span className="absolute left-3 top-3 z-[2] max-w-[75%] truncate rounded-full bg-white/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-950 shadow-sm">
+          <span className="event-card__tag absolute left-3 top-3 z-[2] max-w-[75%] truncate">
             {session.category || 'Мероприятие'}
           </span>
         ) : (
           <EventImageBadges event={session} showSoonBadge={showSoonBadge} hideRelativeCoverDate />
         )}
-        <EventFavoriteButton eventId={session.id} session={session} className="right-2 top-2 sm:right-3 sm:top-3" />
+        <EventFavoriteButton
+          eventId={session.id}
+          session={session}
+          className={catalogDense ? '!right-[10px] !top-[10px] !h-[34px] !w-[34px] event-card__fav' : 'right-2 top-2 sm:right-3 sm:top-3'}
+        />
         {showDayRouteAction && !landingActions && dayRouteVenue ? (
           <AddToDayRouteButton
             intent="day"
@@ -239,7 +243,7 @@ export function EventCard({
         ) : null}
       </div>
 
-      <div className={`flex flex-1 flex-col ${catalogDense ? 'gap-2 p-3 sm:gap-2.5 sm:p-4' : compact ? 'gap-2 p-3.5 sm:gap-2.5 sm:p-4' : 'gap-2.5 p-4'}`}>
+      <div className={catalogDense ? 'event-card__body' : `flex flex-1 flex-col ${compact ? 'gap-2 p-3.5 sm:gap-2.5 sm:p-4' : 'gap-2.5 p-4'}`}>
         {/* Category left, duration + age right — one row, no extra duration line. */}
         {!catalogDense && (showCategory || ageLabel || durationLabel) ? (
           <div className="flex w-full items-center justify-between gap-2">
@@ -265,7 +269,7 @@ export function EventCard({
         ) : null}
 
         {catalogDense ? (
-          <p className="text-xs font-medium text-rose-600">
+          <p className="event-card__date">
             {openDate
               ? 'Открытая дата'
               : [session.dateLabel, session.timeLabel].filter(Boolean).join(', ') || 'Дата уточняется'}
@@ -276,7 +280,7 @@ export function EventCard({
         <h2>
           <Link
             href={href}
-            className={TITLE_LINK_CLASS}
+            className={catalogDense ? 'event-card__title relative z-[2] text-graphite transition-colors' : TITLE_LINK_CLASS}
             onClick={() =>
               trackProductCardClick({
                 eventId: session.id,
@@ -322,7 +326,7 @@ export function EventCard({
             </p>
           ) : null}
         </div> : locationLabel ? (
-          <p className="line-clamp-1 text-xs text-slate-500">
+          <p className="event-card__venue">
             <span className="inline-flex max-w-full items-center gap-1">
               <MapPin className="h-3 w-3 shrink-0" />
               <span className="truncate">{locationLabel}</span>
@@ -354,7 +358,7 @@ export function EventCard({
           />
         ) : null}
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        <div className={`${catalogDense ? 'event-card__foot' : 'mt-auto flex items-center justify-between gap-2 pt-1'}`}>
           {landingActions ? (
             <LandingPurchaseButton
               session={session}

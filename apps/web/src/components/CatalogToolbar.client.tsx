@@ -256,7 +256,7 @@ export function CatalogToolbar({
       disabled={disabled}
       onClick={() => setFiltersOpen(true)}
       alwaysShowLabel
-      className="bg-[#0f1117] text-white hover:bg-[#252832]"
+      className="filter-btn--all"
     />
   );
   const splitQuickSelectors = null;
@@ -363,8 +363,8 @@ export function CatalogToolbar({
               aria-selected={!filters.category}
               disabled={disabled}
               onClick={() => navigate({ ...filters, category: undefined, page: undefined })}
-              className={`inline-btn h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
-                !filters.category ? 'bg-[#0f1117] text-white' : 'bg-[#f6f7fb] text-[#2a2d3a] hover:bg-[#eceef5]'
+            className={`tab catalog-events-tab inline-btn h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
+                !filters.category ? 'is-active' : ''
               }`}
             >
               Все
@@ -379,19 +379,19 @@ export function CatalogToolbar({
                   aria-selected={active}
                   disabled={disabled || (item.events <= 0 && !active)}
                   onClick={() => navigate({ ...filters, category: active ? undefined : item.name, page: undefined })}
-                  className={`inline-btn inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
-                    active ? 'bg-[#0f1117] text-white' : 'bg-[#f6f7fb] text-[#2a2d3a] hover:bg-[#eceef5]'
+                  className={`tab catalog-events-tab inline-btn inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
+                    active ? 'is-active' : ''
                   }`}
                 >
                   {displayCatalogLabel(item.name)}
                   {shouldShowCatalogCategoryCount(item.events, filters.limit) ? (
-                    <span className={active ? 'text-white/65' : 'text-slate-500'}>{item.events}</span>
+                    <span className="catalog-category-count">{item.events}</span>
                   ) : null}
                 </button>
               );
             })}
           </div>
-          <div className="catalog-events-sticky-controls flex-wrap lg:flex-nowrap">
+          <div className="catalog-events-sticky-controls catalog-events-toolbar flex-wrap lg:flex-nowrap">
             <div className="hidden shrink-0 md:block">{splitFiltersButton}</div>
             <div className="min-w-0 flex-1">
               <CatalogDateRail
@@ -683,7 +683,7 @@ function MobileCategoryIconRail({
             <span className="inline-flex max-w-[4.5rem] items-center gap-1 truncate text-[11px] font-medium leading-tight">
               <span className="truncate">{label}</span>
               {shouldShowCatalogCategoryCount(item.events, filters.limit) ? (
-                <span className={`shrink-0 text-[10px] ${active ? 'text-white/70' : 'text-graphite-muted'}`}>
+                <span className="catalog-category-count shrink-0 text-[10px]">
                   {item.events}
                 </span>
               ) : null}
@@ -843,7 +843,7 @@ function CategoryTabs({
             <CategoryTabIcon name={label} className={active ? 'text-white/85' : 'text-graphite-muted'} />
             <span className="whitespace-nowrap">{label}</span>
             {shouldShowCatalogCategoryCount(item.events, filters.limit) ? (
-              <span className={`text-[10px] ${active ? 'text-white/70' : 'text-graphite-muted'}`}>
+              <span className="catalog-category-count text-[10px]">
                 {item.events}
               </span>
             ) : null}
@@ -945,7 +945,7 @@ function MoreCategoriesSheet({
                     <span className="truncate font-medium">{label}</span>
                   </span>
                   {shouldShowCatalogCategoryCount(item.events, filters.limit) ? (
-                    <span className={`shrink-0 text-xs ${active ? 'text-white/70' : 'text-graphite-muted'}`}>
+                    <span className="catalog-category-count shrink-0 text-xs">
                       {item.events}
                     </span>
                   ) : null}
@@ -983,12 +983,16 @@ function FiltersButton({
       aria-expanded={open}
       aria-haspopup="dialog"
       aria-controls="advanced-filters-panel"
-      className={`relative inline-btn inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 disabled:opacity-60 sm:h-10 ${
+      className={`relative inline-btn inline-flex shrink-0 items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 disabled:opacity-60 ${
         alwaysShowLabel
-          ? 'border-0 bg-[#0f1117] text-white hover:bg-[#252832]'
-          : open || count > 0
-          ? 'bg-primary-600 text-white hover:bg-primary-700'
-          : 'border border-slate-200 bg-white text-graphite hover:bg-slate-50'
+          ? 'filter-btn h-11 gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold'
+          : 'h-11 gap-1.5 rounded-xl px-3 text-sm font-semibold sm:h-10'
+      } ${
+        !alwaysShowLabel
+          ? open || count > 0
+            ? 'bg-primary-600 text-white hover:bg-primary-700'
+            : 'border border-slate-200 bg-white text-graphite hover:bg-slate-50'
+          : ''
       } ${className}`}
     >
       <SlidersHorizontal aria-hidden className="h-4 w-4" strokeWidth={1.75} />

@@ -276,12 +276,12 @@ export function CatalogDateRail({
       data-catalog-calendar-trigger
       className={[
         variant === 'quick'
-          ? 'catalog-date-quick-calendar inline-btn inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-dashed px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60'
+          ? `catalog-date-quick-calendar date-pill date-pill--choose inline-btn inline-flex shrink-0 items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${dateFilterOn || pickerOpen ? 'is-active' : ''}`
           : 'catalog-date-rail-calendar inline-btn inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 sm:h-[3.25rem] sm:w-auto sm:max-w-[10rem] sm:justify-start sm:gap-1.5 sm:px-3',
-        dateFilterOn || pickerOpen
+        variant !== 'quick' && (dateFilterOn || pickerOpen)
           ? 'border-primary/60 bg-primary text-white hover:bg-primary/90'
           : variant === 'quick'
-            ? 'border-slate-300 bg-white text-graphite hover:border-slate-500'
+            ? ''
             : 'border-slate-200 bg-[#F0F1F3] text-graphite/80 hover:border-primary/40 hover:bg-primary/10 hover:text-primary',
       ].join(' ')}
     >
@@ -370,9 +370,9 @@ export function CatalogDateRail({
       : null;
 
   return (
-    <div className={`relative w-full min-w-0 ${className}`} data-catalog-date-rail={variant}>
+    <div className={`relative w-full min-w-0 ${variant === 'quick' ? 'catalog-date-rail-quick' : ''} ${className}`} data-catalog-date-rail={variant}>
       {variant === 'quick' ? (
-        <div className="flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Быстрые фильтры по дате">
+        <div className="date-pills flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Быстрые фильтры по дате">
           {CATALOG_DATE_OPTIONS.map((option) => {
             const active = option.value === 'all'
               ? !filters.date && !filters.from && !filters.to
@@ -391,11 +391,7 @@ export function CatalogDateRail({
                   to: undefined,
                   page: undefined,
                 })}
-                className={`inline-btn h-9 shrink-0 rounded-full border px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
-                  active
-                    ? 'border-[#ff4757] bg-[#ff4757] text-white'
-                    : 'border-slate-200 bg-white text-graphite hover:border-slate-400'
-                }`}
+                className={`date-pill inline-btn shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${active ? 'is-active' : ''}`}
               >
                 {label}
               </button>
