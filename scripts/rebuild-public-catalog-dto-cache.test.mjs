@@ -79,12 +79,19 @@ test('process exits after success and failure once cleanup releases a referenced
     const shouldFail = process.argv[1] === 'fail';
     const shouldFailImport = process.argv[1] === 'import-fail';
     let timer;
+    let attemptResult;
+    let cleanupAfterPublishedResult = false;
     await runCatalogDtoRebuild({
       startedAt: Date.now(),
       runId: 'child-test',
       loadDb: async () => {
         if (shouldFailImport) throw new Error('expected database module import failure');
-        return { disconnectPrisma: async () => clearInterval(timer) };
+        return {
+          disconnectPrisma: async () => {
+            cleanupAfterPublishedResult = attemptResult?.outcome === 'ok';
+            clearInterval(timer);
+          },
+        };
       },
       loadRuntime: async () => {
         timer = setInterval(() => {}, 60_000);
@@ -98,8 +105,11 @@ test('process exits after success and failure once cleanup releases a referenced
         };
       },
       stat: (() => { let calls = 0; return () => ({ mtimeMs: Date.now() + (calls++ ? 1000 : -1000), size: 1 }); })(),
-      log() {},
+      log(record) {
+        if (record.event === 'public_catalog_rebuild_attempt_result') attemptResult = record;
+      },
     }).catch(() => { process.exitCode = 1; });
+    process.stdout.write(JSON.stringify({ outcome: attemptResult?.outcome ?? null, cleanupAfterPublishedResult }) + '\\n');
   `;
 
   // Set the referenced handle before cleanup by starting it during runtime loading.
@@ -113,6 +123,7 @@ test('process exits after success and failure once cleanup releases a referenced
 
   assert.equal(success.error, undefined, success.error?.message);
   assert.equal(success.status, 0, success.stderr);
+  assert.deepEqual(JSON.parse(success.stdout.trim()), { outcome: 'ok', cleanupAfterPublishedResult: true });
   assert.equal(failure.error, undefined, failure.error?.message);
   assert.equal(failure.status, 1, failure.stderr);
   assert.equal(importFailure.error, undefined, importFailure.error?.message);
