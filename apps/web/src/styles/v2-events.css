@@ -425,14 +425,20 @@
 .v2 .collection-card__body strong{font-size:17px;line-height:1.3}
 .v2 .collection-card__body span{font-size:12px;opacity:.8}
 .v2 .city-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.v2 .city-hub-link{display:flex;flex-direction:column;gap:6px;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;font-weight:700;transition:transform .2s,box-shadow .2s}
-.v2 .city-hub-link span{font-size:12px;font-weight:400;color:var(--muted)}
+.v2 .city-hub-link{position:relative;display:flex;min-height:170px;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:var(--radius);background:linear-gradient(135deg,#3b4260,#172033);color:#fff;isolation:isolate;transition:transform .2s,box-shadow .2s}
+.v2 .city-hub-link>img{z-index:0}
+.v2 .city-hub-link::after{content:'';position:absolute;inset:20% 0 0;z-index:1;background:linear-gradient(transparent,rgba(15,17,23,.84));pointer-events:none}
+.v2 .city-hub-link__body{position:relative;z-index:2;display:flex;flex-direction:column;gap:6px;padding:18px}
+.v2 .city-hub-link__body strong{font-size:17px}
+.v2 .city-hub-link__body span{font-size:12px;font-weight:400;color:rgba(255,255,255,.82)}
 .v2 .promo-banner{position:relative;display:flex;min-height:230px;align-items:flex-end;overflow:hidden;border-radius:var(--radius-lg);background:var(--ink);color:#fff;isolation:isolate}
 .v2 .promo-banner::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,17,23,.85),rgba(15,17,23,.15));z-index:1}
 .v2 .promo-banner>span{position:relative;z-index:2;display:flex;flex-direction:column;gap:8px;max-width:640px;padding:32px}
 .v2 .promo-banner strong{font-family:var(--font-display);font-size:clamp(22px,3vw,34px);line-height:1.2}
 .v2 .promo-banner>span>span{font-size:15px;line-height:1.5;color:rgba(255,255,255,.82)}
 .v2 .promo-banner b,.v2 .promo-text b{font-size:13px;margin-top:4px}
+.v2 .promo-banner__eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+.v2 .afisha-collection-promo{padding-top:20px;padding-bottom:20px}
 .v2 .promo-text{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:28px;border-radius:var(--radius-lg);background:var(--surface-alt)}
 .v2 .promo-text>span{font-size:12px;color:var(--muted)}
 .v2 .promo-text strong{font-family:var(--font-display);font-size:22px}

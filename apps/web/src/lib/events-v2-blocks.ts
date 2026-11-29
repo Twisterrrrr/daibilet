@@ -1,5 +1,9 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+
 import type { BlogCardDto } from '@/lib/blog-utils';
 import { cityHref } from '@/lib/routes';
+import { canonicalLandingSlug } from '@/lib/landing-constants';
 import type { CityDayRoutePreset } from './cityInfo-data';
 import type { PublicCatalogDto, PublicCatalogListItemDto, PublicLandingDto } from '@daibilet/contracts/public';
 
@@ -59,14 +63,61 @@ export type ResolvedAfishaBlock =
   | { key: string; type: 'EVENT_RAIL'; title: string; category: string; items: PublicCatalogListItemDto[] }
   | { key: string; type: 'ARTICLE_RAIL'; items: BlogCardDto[] }
   | { key: string; type: 'ARTICLE'; item: BlogCardDto }
-  | { key: string; type: 'COLLECTION'; items: PublicLandingDto[] }
-  | { key: string; type: 'CITY_HUB'; items: Array<{ name: string; href: string }> }
+  | { key: string; type: 'COLLECTION'; items: Array<PublicLandingDto & { previewImageUrl?: string }> }
+  | { key: string; type: 'CITY_HUB'; items: Array<{ name: string; href: string; previewImageUrl?: string }> }
   | { key: string; type: 'PROMO_BANNER'; title: string; description: string; href: string; imageUrl?: string }
   | { key: string; type: 'ROUTE'; items: Array<{ title: string; href: string; imageUrl?: string; blogSlug?: string; imageCredit?: CityDayRoutePreset['coverImageCredit'] }> }
   | { key: string; type: 'CUSTOM_CONTENT'; title: string; description: string; href?: string };
 
 const MAX_LIMIT = 12;
 const INTERNAL_PATH = /^\/(?!\/)[^\\\s]*$/u;
+const publicImageAvailability = new Map<string, boolean>();
+
+export function usableAfishaImage(value?: string | null): string | undefined {
+  const image = String(value || '').trim();
+  if (!image) return undefined;
+  if (/^https?:\/\//i.test(image)) return image;
+  if (image.startsWith('//')) return `https:${image}`;
+  if (!image.startsWith('/')) return undefined;
+  let relativePath: string;
+  try {
+    relativePath = decodeURIComponent(image.split(/[?#]/u, 1)[0].slice(1));
+  } catch {
+    return undefined;
+  }
+  if (!relativePath || relativePath.split(/[\\/]/u).includes('..')) return undefined;
+  const cached = publicImageAvailability.get(relativePath);
+  if (cached !== undefined) return cached ? image : undefined;
+  const exists = [
+    path.resolve(process.cwd(), 'public', relativePath),
+    path.resolve(process.cwd(), 'apps/web/public', relativePath),
+  ].some((candidate) => existsSync(candidate));
+  publicImageAvailability.set(relativePath, exists);
+  return exists ? image : undefined;
+}
+
+export function landingPreviewImage(landing: PublicLandingDto, items: PublicCatalogListItemDto[]): string | undefined {
+  const terms = `${canonicalLandingSlug(landing.slug)} ${landing.title} ${landing.subtitle} ${(landing.chips || []).join(' ')}`
+    .toLocaleLowerCase('ru')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((term) => term.length >= 4 && !['афиша', 'события', 'билеты', 'городе', 'подборка', 'экскурсии'].includes(term));
+  const matchingEvent = items
+    .filter((item) => usableAfishaImage(item.imageUrl))
+    .map((item) => {
+      const haystack = `${item.title} ${item.category} ${item.catalogSubcategory?.title || ''} ${(item.tagLabels || []).join(' ')} ${(item.tags || []).join(' ')} ${item.venue} ${item.description || ''}`.toLocaleLowerCase('ru');
+      const score = terms.reduce((total, term) => total + (haystack.includes(term) ? term.length : 0), 0);
+      return { item, score };
+    })
+    .filter((candidate) => candidate.score > 0)
+    .sort((a, b) => b.score - a.score)[0]?.item;
+  return usableAfishaImage(landing.imageUrl)
+    || usableAfishaImage(landing.heroImageUrl)
+    || usableAfishaImage(matchingEvent?.imageUrl);
+}
+
+function cityEventPreview(items: PublicCatalogListItemDto[], citySlug: string): string | undefined {
+  return items.find((item) => item.citySlug === citySlug && usableAfishaImage(item.imageUrl))?.imageUrl || undefined;
+}
 
 function isValidDate(value?: string): boolean {
   return !value || Number.isFinite(Date.parse(value));
@@ -173,7 +224,10 @@ export function resolveAfishaBlocks(input: {
       const pinned = entry.mode === 'AUTO' ? [] : entry.landingSlugs.map((slug) => landings.find((landing) => landing.slug === slug)).filter((landing): landing is PublicLandingDto => Boolean(landing));
       const automatic = entry.mode === 'MANUAL' ? [] : landings.filter((landing) => !pinned.some((fixed) => fixed.slug === landing.slug));
       const available = [...pinned, ...automatic];
-      const selected = available.filter((landing) => landing.strength === 'ready' && landing.events > 0).slice(0, entry.limit);
+      const selected = available
+        .filter((landing) => landing.strength === 'ready' && landing.events > 0)
+        .slice(0, entry.limit)
+        .map((landing) => ({ ...landing, previewImageUrl: landingPreviewImage(landing, items) }));
       if (selected.length) add(entry.order, { key: entry.id, type: 'COLLECTION', items: selected });
       continue;
     }
@@ -183,13 +237,17 @@ export function resolveAfishaBlocks(input: {
       const pinned = entry.mode === 'AUTO' ? [] : entry.citySlugs.map((slug) => bySlug.get(slug) ?? { name: slug, slug });
       const automatic = entry.mode === 'MANUAL' ? [] : Array.from(new Map(items.filter((item) => item.city).map((item) => [item.citySlug || item.city, { name: item.city, slug: item.citySlug || undefined }])).values());
       const names = [...pinned, ...automatic.filter((city) => !pinned.some((fixed) => fixed.slug === city.slug || fixed.name === city.name))];
-      const selected = names.slice(0, entry.limit).map((city) => ({ name: city.name, href: cityHref({ name: city.name, slug: city.slug }) }));
+      const selected = names.slice(0, entry.limit).map((city) => ({
+        name: city.name,
+        href: cityHref({ name: city.name, slug: city.slug }),
+        previewImageUrl: city.slug ? cityEventPreview(items, city.slug) : undefined,
+      }));
       if (selected.length) add(entry.order, { key: entry.id, type: 'CITY_HUB', items: selected });
       continue;
     }
 
     if (entry.type === 'PROMO_BANNER') {
-      add(entry.order, { key: entry.id, type: entry.type, title: entry.title, description: entry.description, href: entry.href, imageUrl: entry.imageUrl });
+      add(entry.order, { key: entry.id, type: entry.type, title: entry.title, description: entry.description, href: entry.href, imageUrl: usableAfishaImage(entry.imageUrl) });
       continue;
     }
 
@@ -200,7 +258,7 @@ export function resolveAfishaBlocks(input: {
       const selected = presets.slice(0, entry.limit).map((preset) => ({
         title: preset.title,
         href: `/my-day?${new URLSearchParams({ route: preset.id, ...(citySlug ? { city: citySlug } : {}) }).toString()}`,
-        imageUrl: preset.coverImageUrl,
+        imageUrl: usableAfishaImage(preset.coverImageUrl) || cityEventPreview(items, citySlug || ''),
         blogSlug: preset.blogSlug,
         imageCredit: preset.coverImageCredit,
       }));
