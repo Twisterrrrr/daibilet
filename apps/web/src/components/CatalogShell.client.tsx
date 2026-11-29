@@ -8,15 +8,13 @@ import { CatalogInfiniteSentinel } from '@/components/CatalogInfiniteSentinel.cl
 import { CatalogPaginationLinks } from '@/components/CatalogPaginationLinks';
 import {
   CatalogResults,
-  CatalogZenSpotlight,
   ViewModeToggle,
-  pickCatalogZenSpotlightItems,
 } from '@/components/CatalogResults.client';
 import { CatalogSortSelect } from '@/components/CatalogSortSelect.client';
 import { CatalogToolbar } from '@/components/CatalogToolbar.client';
 import { EventsCityGate } from '@/components/EventsCityGate.client';
 import { useSelectedCityOptional } from '@/components/SelectedCityProvider.client';
-import type { PublicCatalogDto, PublicCatalogListItemDto } from '@daibilet/contracts/public';
+import type { PublicCatalogDto } from '@daibilet/contracts/public';
 import type { PublicUnifiedCatalogDto, PublicUnifiedCatalogItemDto } from '@daibilet/contracts/catalog';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZES, isCatalogPageSize, type CatalogPageSize } from '@daibilet/contracts/catalog';
 import {
@@ -113,10 +111,6 @@ export function CatalogShell({
   const [loading, setLoading] = useState(() => !normalizedInitialCatalog);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [popularSpotlight, setPopularSpotlight] = useState<{
-    cityKey: string;
-    items: PublicCatalogListItemDto[];
-  } | null>(null);
   const [viewMode, setViewModeState] = useState<CatalogViewMode>('cards');
   const pagingModeRef = useRef<'replace' | 'append'>('replace');
   const fetchedQueryKeyRef = useRef('');
@@ -493,67 +487,6 @@ export function CatalogShell({
       viewMode === 'cards' &&
       !error,
   );
-  const spotlightItems = useMemo(
-    () =>
-      viewMode === 'cards' &&
-      !hasExtraCatalogFilters &&
-      popularSpotlight?.cityKey === String(filterValues.city || '').trim().toLowerCase()
-        ? popularSpotlight.items
-        : [],
-    [filterValues.city, viewMode, hasExtraCatalogFilters, popularSpotlight],
-  );
-
-  useEffect(() => {
-    const city = String(filterValues.city || '').trim();
-    const cityKey = city.toLowerCase();
-    if (
-      !city ||
-      cityBootstrapPending ||
-      needsCityGate ||
-      viewMode !== 'cards' ||
-      hasExtraCatalogFilters
-    ) {
-      setPopularSpotlight(null);
-      return;
-    }
-
-    const controller = new AbortController();
-    let cancelled = false;
-    const timeoutId = window.setTimeout(() => {
-      controller.abort();
-    }, catalogClientFetchTimeoutMs(CATALOG_PAGE_SIZE_DEFAULT));
-    setPopularSpotlight((current) => (current?.cityKey === cityKey ? current : null));
-
-    const params = buildCatalogApiSearchParams({
-      city,
-      sort: 'popular',
-      limit: CATALOG_PAGE_SIZE_DEFAULT,
-    }, 1);
-    fetch(`/api/public/events?${params.toString()}`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error('popular_spotlight_fetch_failed');
-        return response.json() as Promise<PublicCatalogDto>;
-      })
-      .then((payload) => {
-        if (cancelled) return;
-        setPopularSpotlight({
-          cityKey,
-          items: pickCatalogZenSpotlightItems(payload.items),
-        });
-      })
-      .catch((fetchError) => {
-        if (cancelled || (fetchError instanceof Error && fetchError.name === 'AbortError')) return;
-        setPopularSpotlight({ cityKey, items: [] });
-      })
-      .finally(() => window.clearTimeout(timeoutId));
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-      controller.abort();
-    };
-  }, [cityBootstrapPending, filterValues.city, hasExtraCatalogFilters, needsCityGate, viewMode]);
-
   if (needsCityGate) {
     return <EventsCityGate />;
   }
@@ -648,8 +581,6 @@ export function CatalogShell({
           <ViewModeToggle mode={viewMode} onChange={setViewMode} />
         </div>
       </div>
-
-      {spotlightItems.length ? <CatalogZenSpotlight items={spotlightItems} /> : null}
 
       {(loading && !catalog) || (cityBootstrapPending && !catalog) ? (
         <CatalogCardSkeletonGrid />

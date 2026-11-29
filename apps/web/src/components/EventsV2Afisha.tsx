@@ -23,12 +23,16 @@ function SectionHeading({ title, description, href }: { title: string; descripti
   );
 }
 
+function afishaCatalogHref(citySlug?: string | null, filters: { category?: string; tag?: string } = {}) {
+  return buildCatalogHref({ ...filters, city: citySlug || undefined });
+}
+
 function EditorialBlock({ block, citySlug }: { block: ResolvedAfishaBlock; citySlug?: string | null }) {
   if (block.type === 'FEATURED_EVENTS') {
     return (
       <section className="section" data-afisha-block={block.type}>
         <div className="container">
-          <div className="section__head"><div><h2>Стоит увидеть</h2><p>Выбор редакции</p></div><Link href={buildCatalogHref({ city: citySlug || undefined })} className="link-more">Вся афиша →</Link></div>
+          <div className="section__head"><div><h2>Стоит увидеть</h2><p>Выбор редакции</p></div><Link href={afishaCatalogHref(citySlug)} className="link-more">Вся афиша →</Link></div>
           <ScrollRail
             className="afisha-featured-rail"
             viewportClassName="featured-carousel"
@@ -60,7 +64,7 @@ function EditorialBlock({ block, citySlug }: { block: ResolvedAfishaBlock; cityS
     return (
       <section className="section carousel" data-afisha-block={block.type}>
         <div className="container">
-          <SectionHeading title={block.title} description={`${pluralEvents(block.items.length)} в этой категории`} href={buildCatalogHref({ category: block.category, city: citySlug || undefined })} />
+          <SectionHeading title={block.title} description={`${pluralEvents(block.items.length)} в этой категории`} href={afishaCatalogHref(citySlug, { category: block.category })} />
           <div className="scroller">{block.items.map((item) => <V2EventCard key={item.id} item={item} />)}</div>
         </div>
       </section>
@@ -133,14 +137,14 @@ function EditorialBlock({ block, citySlug }: { block: ResolvedAfishaBlock; cityS
   if (block.type === 'ROUTE') {
     return (
       <section className="section" data-afisha-block={block.type}>
-        <div className="container"><SectionHeading title="Готовые маршруты" href="/my-day" /><div className="route-grid">{block.items.map((route) => <Link key={route.href} href={route.href} className="promo-text"><span>Маршрут по городу</span><strong>{route.title}</strong><b>Открыть маршрут →</b></Link>)}</div></div>
+        <div className="container"><SectionHeading title="Готовые маршруты" href="/my-day" /><div className="route-grid">{block.items.map((route) => <Link key={route.href} href={route.href} className="route-card"><span>Маршрут по городу</span><strong>{route.title}</strong><b>Открыть маршрут <span aria-hidden="true">→</span></b></Link>)}</div></div>
       </section>
     );
   }
 
   return (
     <section className="section bottom-cta" data-afisha-block={block.type}>
-      <div className="container"><div className="bottom-cta__inner"><div><h2>{block.title}</h2><p>{block.description}</p></div>{block.href ? <Link href={block.href === '/events' && citySlug ? buildCatalogHref({ city: citySlug }) : block.href} className="btn btn--white btn--lg">Перейти к поиску →</Link> : null}</div></div>
+      <div className="container"><div className="bottom-cta__inner"><div><h2>{block.title}</h2><p>{block.description}</p></div>{block.href ? <Link href={block.href === '/events' ? afishaCatalogHref(citySlug) : block.href} className="btn btn--white btn--lg">Перейти к поиску →</Link> : null}</div></div>
     </section>
   );
 }

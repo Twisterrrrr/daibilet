@@ -110,6 +110,7 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
 
   const isLoggedIn = authMounted && Boolean(auth?.isLoggedIn);
   const searchCityFilter = cityValue !== 'all' ? cityValue : undefined;
+  const isEventsV2Surface = pathname === '/afisha' || pathname === '/events' || pathname.startsWith('/events/');
 
   return (
     <>
@@ -126,14 +127,14 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
               className="inline-flex shrink-0 items-center overflow-visible"
               aria-label="Дайбилет"
             >
-              <DaibiletLogo textClassName="text-lg sm:text-xl lg:text-2xl" />
+              <DaibiletLogo variant={isEventsV2Surface ? 'events-v2' : 'default'} textClassName="text-lg sm:text-xl lg:text-2xl" />
             </Link>
             {/* City next to logo (desktop); modest gap, not flush. */}
             <CityPicker
               cities={destinations}
               value={cityValue}
               onChange={onCityChange}
-              allLabel="Город"
+              allLabel="Все города"
               variant="header"
               className="hidden shrink-0 lg:block lg:min-w-0 lg:max-w-[13rem] xl:max-w-[15rem]"
             />
@@ -153,7 +154,7 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
                     [
                       'inline-flex items-center rounded-full px-3 py-1.5 text-sm font-medium transition xl:px-3.5',
                       active
-                        ? 'bg-surface-muted text-graphite shadow-[inset_0_0_0_1px_hsl(210_9%_11%/0.08)]'
+                        ? 'bg-[#ffeaed] text-[#e6394a]'
                         : 'text-graphite-muted hover:bg-surface-muted/70 hover:text-graphite',
                     ].join(' ')
                   }
@@ -170,7 +171,7 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
               cities={destinations}
               value={cityValue}
               onChange={onCityChange}
-              allLabel="Город"
+              allLabel="Все города"
               variant="header"
               className="shrink-0 lg:hidden"
             />

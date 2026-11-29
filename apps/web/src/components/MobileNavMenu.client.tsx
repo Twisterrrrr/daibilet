@@ -120,7 +120,7 @@ export function MobileNavLayer({
               aria-label="Дайбилет"
               onClick={close}
             >
-              <DaibiletLogo textClassName="text-xl" />
+              <DaibiletLogo variant={pathname === '/afisha' || pathname === '/events' || pathname.startsWith('/events/') ? 'events-v2' : 'default'} textClassName="text-xl" />
             </Link>
             <label
               htmlFor={id}
@@ -274,7 +274,7 @@ function NavLink({
       onClick={onClick}
       className={`block w-full rounded-lg px-4 py-3 text-left text-base font-medium transition ${
         active
-          ? 'bg-surface-muted text-graphite'
+          ? 'bg-[#ffeaed] text-[#e6394a]'
           : 'text-graphite-muted hover:bg-surface-muted hover:text-graphite'
       }`}
     >

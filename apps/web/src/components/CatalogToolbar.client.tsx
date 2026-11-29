@@ -273,29 +273,11 @@ export function CatalogToolbar({
         </select>
       </label>
       <label className="catalog-desktop-quick-select">
-        <span className="sr-only">Категория события</span>
-        <select
-          aria-label="Категория события"
-          value={filters.category || ''}
-          disabled={disabled}
-          onChange={(event) => navigate({ ...filters, category: event.target.value || undefined, page: undefined })}
-        >
-          <option value="">Все категории</option>
-          {facets.categories.map((item) => (
-            <option key={item.name} value={item.name} disabled={item.events <= 0 && filters.category !== item.name}>
-              {displayCatalogLabel(item.name)}{shouldShowCatalogCategoryCount(item.events, filters.limit) ? ` (${item.events})` : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="catalog-desktop-quick-select">
         <span className="sr-only">Быстрый фильтр</span>
         <select
           aria-label="Быстрый фильтр"
           value={
-            filters.date === 'evening' && !filters.from && !filters.to
-              ? 'evening'
-              : filters.minPrice === 0 && filters.maxPrice === 0
+            filters.minPrice === 0 && filters.maxPrice === 0
                 ? 'free'
                 : filters.ageMax === KIDS_AGE_MAX
                   ? 'kids'
@@ -305,17 +287,12 @@ export function CatalogToolbar({
           onChange={(event) => {
             const selected = event.target.value;
             const next = { ...filters, page: undefined };
-            if (next.date === 'evening' && !next.from && !next.to) next.date = undefined;
             if (next.minPrice === 0 && next.maxPrice === 0) {
               next.minPrice = undefined;
               next.maxPrice = undefined;
             }
             if (next.ageMax === KIDS_AGE_MAX) next.ageMax = undefined;
-            if (selected === 'evening') {
-              next.date = 'evening';
-              next.from = undefined;
-              next.to = undefined;
-            } else if (selected === 'free') {
+            if (selected === 'free') {
               next.minPrice = 0;
               next.maxPrice = 0;
             } else if (selected === 'kids') {
@@ -325,7 +302,6 @@ export function CatalogToolbar({
           }}
         >
           <option value="">Быстрые фильтры</option>
-          <option value="evening">Сегодня вечером</option>
           <option value="free">Бесплатные</option>
           <option value="kids">С детьми</option>
         </select>
@@ -424,19 +400,57 @@ export function CatalogToolbar({
     return (
       <>
         <div className="catalog-content">
+          <div
+            role="tablist"
+            aria-label="Категории событий"
+            className="catalog-events-category-rail flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!filters.category}
+              disabled={disabled}
+              onClick={() => navigate({ ...filters, category: undefined, page: undefined })}
+              className={`inline-btn h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
+                !filters.category ? 'bg-[#0f1117] text-white' : 'bg-[#f6f7fb] text-[#2a2d3a] hover:bg-[#eceef5]'
+              }`}
+            >
+              Все
+            </button>
+            {[...categorySplit.primary, ...categorySplit.overflow].map((item) => {
+              const active = filters.category === item.name;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  disabled={disabled || (item.events <= 0 && !active)}
+                  onClick={() => navigate({ ...filters, category: active ? undefined : item.name, page: undefined })}
+                  className={`inline-btn inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
+                    active ? 'bg-[#0f1117] text-white' : 'bg-[#f6f7fb] text-[#2a2d3a] hover:bg-[#eceef5]'
+                  }`}
+                >
+                  {displayCatalogLabel(item.name)}
+                  {shouldShowCatalogCategoryCount(item.events, filters.limit) ? (
+                    <span className={active ? 'text-white/65' : 'text-slate-500'}>{item.events}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
           <div className="catalog-events-sticky-controls">
             <div className="w-full min-w-0 flex-1">
               <CatalogDateRail
                 disabled={disabled}
                 className="min-w-0 w-full"
-                showCalendarButton={false}
+                variant="quick"
               />
             </div>
           </div>
           <div className="catalog-events-mobile-filter-rows md:hidden">
             <CatalogMobileQuickFilters
               filters={filters}
-              categories={facets.categories}
               disabled={disabled}
               activeCount={sidebarActiveCount}
               onNavigate={navigate}

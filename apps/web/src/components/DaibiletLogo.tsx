@@ -8,6 +8,7 @@ type DaibiletLogoProps = {
   /** Sets em-based SVG height via Tailwind text-* on the root. */
   textClassName?: string;
   showText?: boolean;
+  variant?: 'default' | 'events-v2';
   /** @deprecated Logo is always static. Kept for call-site compat. */
   animated?: boolean;
 };
@@ -19,10 +20,20 @@ export function DaibiletLogo({
   className = '',
   textClassName = '',
   showText = true,
+  variant = 'default',
 }: DaibiletLogoProps) {
   if (!showText) return null;
 
   const rootClass = [styles.logo, textClassName, className].filter(Boolean).join(' ');
+
+  if (variant === 'events-v2') {
+    return (
+      <span className={`${rootClass} ${styles.eventsV2}`}>
+        <span className="sr-only">Дайбилет</span>
+        <span aria-hidden="true">дай<span>билет</span></span>
+      </span>
+    );
+  }
 
   return (
     <span className={rootClass}>

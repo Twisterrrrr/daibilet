@@ -17,6 +17,7 @@ import {
 import { isCatalogPageSize } from '@daibilet/contracts/catalog';
 import {
   buildCatalogHref,
+  CATALOG_DATE_OPTIONS,
   catalogFiltersFromQuery,
   type CatalogFilterValues,
 } from '@/lib/catalog-url';
@@ -26,6 +27,7 @@ type CatalogDateRailProps = {
   className?: string;
   /** The full filters dialog is the period picker on compact catalog surfaces. */
   showCalendarButton?: boolean;
+  variant?: 'timeline' | 'quick';
 };
 
 const EDGE_EPS = 4;
@@ -40,6 +42,7 @@ export function CatalogDateRail({
   disabled = false,
   className = '',
   showCalendarButton = true,
+  variant = 'timeline',
 }: CatalogDateRailProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -272,14 +275,20 @@ export function CatalogDateRail({
       onClick={() => setPickerOpen((open) => !open)}
       data-catalog-calendar-trigger
       className={[
-        'catalog-date-rail-calendar inline-btn inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 sm:h-[3.25rem] sm:w-auto sm:max-w-[10rem] sm:justify-start sm:gap-1.5 sm:px-3',
+        variant === 'quick'
+          ? 'catalog-date-quick-calendar inline-btn inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-dashed px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60'
+          : 'catalog-date-rail-calendar inline-btn inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 sm:h-[3.25rem] sm:w-auto sm:max-w-[10rem] sm:justify-start sm:gap-1.5 sm:px-3',
         dateFilterOn || pickerOpen
           ? 'border-primary/60 bg-primary text-white hover:bg-primary/90'
-          : 'border-slate-200 bg-[#F0F1F3] text-graphite/80 hover:border-primary/40 hover:bg-primary/10 hover:text-primary',
+          : variant === 'quick'
+            ? 'border-slate-300 bg-white text-graphite hover:border-slate-500'
+            : 'border-slate-200 bg-[#F0F1F3] text-graphite/80 hover:border-primary/40 hover:bg-primary/10 hover:text-primary',
       ].join(' ')}
     >
       <CalendarIcon className="size-4" strokeWidth={2.25} aria-hidden />
-      <span className="hidden max-w-[7.25rem] truncate sm:inline">{rangeLabel || 'Календарь'}</span>
+      <span className={variant === 'quick' ? 'max-w-[7.25rem] truncate' : 'hidden max-w-[7.25rem] truncate sm:inline'}>
+        {rangeLabel || (variant === 'quick' ? 'Выбрать дату' : 'Календарь')}
+      </span>
     </button>
   );
 
@@ -361,7 +370,40 @@ export function CatalogDateRail({
       : null;
 
   return (
-    <div className={`relative w-full min-w-0 ${className}`} data-catalog-date-rail="cards">
+    <div className={`relative w-full min-w-0 ${className}`} data-catalog-date-rail={variant}>
+      {variant === 'quick' ? (
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Быстрые фильтры по дате">
+          {CATALOG_DATE_OPTIONS.map((option) => {
+            const active = option.value === 'all'
+              ? !filters.date && !filters.from && !filters.to
+              : filters.date === option.value && !filters.from && !filters.to;
+            const label = option.value === 'all' ? 'Любая дата' : option.label;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                onClick={() => navigate({
+                  ...filters,
+                  date: option.value === 'all' ? undefined : option.value,
+                  from: undefined,
+                  to: undefined,
+                  page: undefined,
+                })}
+                className={`inline-btn h-9 shrink-0 rounded-full border px-3.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60 ${
+                  active
+                    ? 'border-[#ff4757] bg-[#ff4757] text-white'
+                    : 'border-slate-200 bg-white text-graphite hover:border-slate-400'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+          {showCalendarButton ? calendarButton : null}
+        </div>
+      ) : (
       <div className="catalog-date-rail-track flex w-full min-w-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
@@ -397,6 +439,7 @@ export function CatalogDateRail({
         </button>
         {showCalendarButton ? calendarButton : null}
       </div>
+      )}
 
       {modal}
     </div>

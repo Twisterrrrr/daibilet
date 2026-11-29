@@ -4,9 +4,6 @@ import { ChevronDown, MapPin, SlidersHorizontal, Wallet, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { shouldShowCatalogCategoryCount } from '@/lib/catalog-category-rail';
-import { displayCatalogLabel } from '@/lib/catalog-labels';
-import type { CatalogCategoryFacet } from '@/lib/catalog-category-rail';
 import {
   catalogFiltersFromQuery,
   type CatalogFilterValues,
@@ -16,7 +13,6 @@ type QuickSheet = 'price' | 'location' | null;
 
 type CatalogMobileQuickFiltersProps = {
   filters: CatalogFilterValues;
-  categories: CatalogCategoryFacet[];
   disabled?: boolean;
   activeCount: number;
   onNavigate: (next: CatalogFilterValues) => void;
@@ -60,7 +56,6 @@ function countResettable(filters: CatalogFilterValues): number {
 
 export function CatalogMobileQuickFilters({
   filters,
-  categories,
   disabled = false,
   activeCount,
   onNavigate,
@@ -184,9 +179,7 @@ export function CatalogMobileQuickFilters({
   const resetCount = countResettable(filters);
   return (
     <>
-      <div
-        className="grid grid-cols-2 gap-2"
-      >
+      <div className="grid grid-cols-1 gap-2">
         <label className="relative min-w-0">
           <span className="sr-only">Тип предложения</span>
           <select
@@ -203,28 +196,6 @@ export function CatalogMobileQuickFilters({
             <option value="">Все предложения</option>
             <option value="events">События и экскурсии</option>
             <option value="admissions">Входные билеты</option>
-          </select>
-          <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-graphite-muted" />
-        </label>
-        <label className="relative min-w-0">
-          <span className="sr-only">Категория события</span>
-          <select
-            aria-label="Категория события"
-            value={filters.category || ''}
-            disabled={disabled}
-            onChange={(event) => onNavigate(catalogFiltersFromQuery({
-              ...filters,
-              category: event.target.value || undefined,
-              page: undefined,
-            }))}
-            className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-slate-200 bg-white px-3 pr-9 text-xs font-semibold text-graphite outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
-          >
-            <option value="">Все категории</option>
-            {categories.map((item) => (
-              <option key={item.name} value={item.name} disabled={item.events <= 0 && filters.category !== item.name}>
-                {displayCatalogLabel(item.name)}{shouldShowCatalogCategoryCount(item.events, filters.limit) ? ` (${item.events})` : ''}
-              </option>
-            ))}
           </select>
           <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-graphite-muted" />
         </label>

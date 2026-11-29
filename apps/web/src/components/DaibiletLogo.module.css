@@ -27,3 +27,15 @@
   fill: var(--dark);
   letter-spacing: -1px;
 }
+
+.eventsV2 {
+  gap: 0;
+  color: #0f1117;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+
+.eventsV2 > span:last-child > span {
+  color: #ff4757;
+}
