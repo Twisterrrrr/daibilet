@@ -180,7 +180,6 @@ export function CatalogToolbar({
       open={filtersOpen}
       filters={{
         q: qDraft,
-        product: filters.product || '',
         category: filters.category || '',
         excludeLanding: normalizeExcludeLandingParam(filters.excludeLanding),
         dateFrom: filters.from || '',
@@ -1016,7 +1015,7 @@ function mergeAdvancedFilters(
   return {
     ...filters,
     q: next.q?.trim() || undefined,
-    product: next.product === 'events' || next.product === 'admissions' ? next.product : undefined,
+    product: undefined,
     category: next.category || undefined,
     date: hasRange ? undefined : next.date || undefined,
     from: next.dateFrom || undefined,

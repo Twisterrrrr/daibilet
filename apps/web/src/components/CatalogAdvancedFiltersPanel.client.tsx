@@ -27,7 +27,6 @@ type CategoryFacet = { name: string; events: number };
 
 export type AdvancedCatalogFilters = {
   q?: string;
-  product?: '' | 'events' | 'admissions';
   category?: string;
   excludeLanding?: string[];
   dateFrom: string;
@@ -74,7 +73,6 @@ function filterChip(active: boolean) {
 function emptyFilters(): AdvancedCatalogFilters {
   return {
     q: '',
-    product: '',
     category: '',
     excludeLanding: [],
     dateFrom: '',
@@ -113,7 +111,6 @@ function buildPreviewQuery(
   const category = draft.category || context.category;
   if (q) params.set('q', q);
   if (context.city) params.set('city', context.city);
-  if (draft.product) params.set('product', draft.product);
   if (category) params.set('category', category);
   if (context.sort && context.sort !== 'time') params.set('sort', context.sort);
 
@@ -384,25 +381,6 @@ export function CatalogAdvancedFiltersPanel({
               <div className="relative">
                 <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" strokeWidth={1.75} />
                 <input id="catalog-advanced-search" type="search" value={draft.q || ''} onChange={(event) => patchDraft({ q: event.target.value })} placeholder="Название, место или артист" className={`${inputCls} pl-10`} />
-              </div>
-            </section>
-
-            <section>
-              <label htmlFor="catalog-advanced-product" className={labelCls}>
-                Тип предложения
-              </label>
-              <div className="relative">
-                <select
-                  id="catalog-advanced-product"
-                  value={draft.product || ''}
-                  onChange={(event) => patchDraft({ product: event.target.value as AdvancedCatalogFilters['product'] })}
-                  className={`${inputCls} appearance-none pr-10`}
-                >
-                  <option value="">Все предложения</option>
-                  <option value="events">События и экскурсии</option>
-                  <option value="admissions">Входные билеты</option>
-                </select>
-                <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E6E73]" strokeWidth={1.75} />
               </div>
             </section>
 

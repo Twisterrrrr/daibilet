@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, MapPin, SlidersHorizontal, Wallet, X } from 'lucide-react';
+import { MapPin, SlidersHorizontal, Wallet, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -49,7 +49,6 @@ function countResettable(filters: CatalogFilterValues): number {
   if (typeActive(filters)) n += 1;
   if (locationActive(filters)) n += 1;
   if (filters.ageMax != null && filters.ageMax >= 0) n += 1;
-  if (filters.product) n += 1;
   if (filters.landing) n += 1;
   return n;
 }
@@ -179,28 +178,6 @@ export function CatalogMobileQuickFilters({
   const resetCount = countResettable(filters);
   return (
     <>
-      <div className="grid grid-cols-1 gap-2">
-        <label className="relative min-w-0">
-          <span className="sr-only">Тип предложения</span>
-          <select
-            aria-label="Тип предложения"
-            value={filters.product || ''}
-            disabled={disabled}
-            onChange={(event) => onNavigate(catalogFiltersFromQuery({
-              ...filters,
-              product: (event.target.value || undefined) as CatalogFilterValues['product'],
-              page: undefined,
-            }))}
-            className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-slate-200 bg-white px-3 pr-9 text-xs font-semibold text-graphite outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
-          >
-            <option value="">Все предложения</option>
-            <option value="events">События и экскурсии</option>
-            <option value="admissions">Входные билеты</option>
-          </select>
-          <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-graphite-muted" />
-        </label>
-      </div>
-
       {/* Mobile bottom dock: all-filters button + quick filter pictograms (price/type/location). */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
         <div className="catalog-mobile-bottom-dock-inner pointer-events-auto border-t border-slate-200/80 bg-white/95 pl-4 pr-[4.5rem] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur-md supports-[backdrop-filter]:bg-white/90">
