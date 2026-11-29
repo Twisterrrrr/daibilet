@@ -4,6 +4,7 @@ import { ScrollRail } from '@/components/ScrollRail.client';
 import { SearchAutocomplete } from '@/components/search/SearchAutocomplete.client';
 import { BlogCardSafeImage, SafeImage } from '@/components/SafeImage.client';
 import { EventsDateCalendar } from '@/components/EventsDateCalendar.client';
+import { AfishaDiscoveryFilters } from '@/components/AfishaDiscoveryFilters.client';
 import { V2EventCard } from '@/components/V2EventCard';
 import { buildCatalogHref } from '@/lib/catalog-url';
 import { eventHref } from '@/lib/routes';
@@ -158,9 +159,7 @@ type Props = {
 
 export function EventsV2Afisha({ catalog, landings = [], articles = [], destinations = [], citySlug = null, cityName = null, routes = [], catalogUnavailable = false, todayIso }: Props) {
   const items = catalog?.items ?? [];
-  const cats = catalog?.facets?.categories ?? [];
   const blocks = resolveAfishaBlocks({ catalog, landings, articles, citySlug, routes });
-  const cityOptions = destinations.filter((destination) => destination.events > 0).slice().sort((a, b) => b.events - a.events).slice(0, 12);
 
   return (
     <div className={`v2 ${fontUnbounded.variable}`}>
@@ -188,27 +187,13 @@ export function EventsV2Afisha({ catalog, landings = [], articles = [], destinat
 
           {catalogUnavailable ? <p role="status" className="catalog-unavailable">Не удалось загрузить события. Попробуйте обновить страницу позже.</p> : null}
 
-          <div className="quick-pills">
-            <Link href="/afisha" className={`pill${!citySlug ? ' is-active' : ''}`}>Все города</Link>
-            {cats.slice(0, 6).map((category) => <Link key={category.name} href={buildCatalogHref({ category: category.name, city: citySlug || undefined })} className="pill">{category.name}</Link>)}
-          </div>
-          {cityOptions.length ? (
-            <div className="quick-pills" aria-label="Афиша по городам">
-              {cityOptions.map((city) => {
-                const slug = city.slug || city.sourceSlug || city.name;
-                const active = slug === citySlug || city.name === cityName;
-                const query = new URLSearchParams({ city: slug });
-                return <Link key={city.id || slug} href={`/afisha?${query.toString()}`} className={`pill${active ? ' is-active' : ''}`}>{city.name}</Link>;
-              })}
-            </div>
-          ) : null}
-          {(catalog?.facets?.catalogLists ?? []).filter((list) => list.events > 0).slice(0, 8).length ? (
-            <div className="quick-pills">
-              {(catalog?.facets?.catalogLists ?? []).filter((list) => list.events > 0).slice(0, 8).map((list) => (
-                <Link key={list.key} href={buildCatalogHref({ tag: list.key, city: citySlug || undefined })} className="pill">{list.title} · {list.events}</Link>
-              ))}
-            </div>
-          ) : null}
+          <AfishaDiscoveryFilters
+            destinations={destinations}
+            categories={catalog?.facets?.categories ?? []}
+            catalogLists={catalog?.facets?.catalogLists ?? []}
+            citySlug={citySlug}
+            cityName={cityName}
+          />
 
           {blocks.map((block) => <EditorialBlock key={block.key} block={block} citySlug={citySlug} />)}
         </div>
