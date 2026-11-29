@@ -10,7 +10,7 @@ const COLLAPSED_GRID_GAP_PX = 20;
 /** SSR / hydrate snapshot: 2-col flat (tablet-safe). Desktop upgrades after hydrate. */
 const SERVER_CATALOG_COLUMNS = 2;
 
-/** Mirrors `.catalog-card-grid`: 2 → lg:3 → 2xl:4 (for interstitial banner spacing). */
+/** Mirrors the Events grid: 2 tablet → 3 desktop → 4 wide desktop. */
 export function estimateCatalogGridColumns(
   viewportWidth: number,
   filtersCollapsed: boolean,
@@ -26,7 +26,7 @@ export function estimateCatalogGridColumns(
       Math.floor((contentWidth + COLLAPSED_GRID_GAP_PX) / (COLLAPSED_TRACK_MIN_PX + COLLAPSED_GRID_GAP_PX)),
     );
   }
-  if (viewportWidth < 1536) return 3;
+  if (viewportWidth < 1200) return 3;
   return 4;
 }
 

@@ -4,28 +4,24 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { CatalogInfiniteSentinel } from '@/components/CatalogInfiniteSentinel.client';
 import { CatalogPaginationLinks } from '@/components/CatalogPaginationLinks';
 import {
   CatalogResults,
   ViewModeToggle,
 } from '@/components/CatalogResults.client';
-import { CatalogSortSelect } from '@/components/CatalogSortSelect.client';
 import { CatalogToolbar } from '@/components/CatalogToolbar.client';
 import { EventsCityGate } from '@/components/EventsCityGate.client';
 import { useSelectedCityOptional } from '@/components/SelectedCityProvider.client';
 import type { PublicCatalogDto } from '@daibilet/contracts/public';
 import type { PublicUnifiedCatalogDto, PublicUnifiedCatalogItemDto } from '@daibilet/contracts/catalog';
-import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZES, isCatalogPageSize, type CatalogPageSize } from '@daibilet/contracts/catalog';
+import { CATALOG_PAGE_SIZE_DEFAULT, isCatalogPageSize } from '@daibilet/contracts/catalog';
 import {
   buildCatalogHref,
   catalogFiltersFromQuery,
   venueCatalogHrefWithSelectedCity,
   type CatalogFilterValues,
-  type CatalogSort,
 } from '@/lib/catalog-url';
 import { catalogClientFetchTimeoutMs } from '@/lib/catalog-client-fetch';
-import { pluralCatalogProducts } from '@/lib/format';
 import { resolveCatalogFetchCity } from '@/lib/selected-city';
 import {
   parseCatalogViewMode,
@@ -264,10 +260,6 @@ export function CatalogShell({
     appendNextPage('push');
   }, [appendNextPage]);
 
-  const autoLoadMoreNextPage = useCallback(() => {
-    appendNextPage('replace');
-  }, [appendNextPage]);
-
   useEffect(() => {
     if (!pendingResultsScrollRef.current || loading || loadingMore || !catalog) return;
     pendingResultsScrollRef.current = false;
@@ -481,12 +473,6 @@ export function CatalogShell({
   };
   const catalogLimit = Math.max(catalog?.limit || CATALOG_PAGE_SIZE_DEFAULT, 1);
   const nextFetchPage = catalog ? resolveCatalogNextFetchPage(catalog, catalogLimit) : null;
-  const infiniteScrollEnabled = Boolean(
-    catalog &&
-      nextFetchPage &&
-      viewMode === 'cards' &&
-      !error,
-  );
   if (needsCityGate) {
     return <EventsCityGate />;
   }
@@ -500,84 +486,25 @@ export function CatalogShell({
       cityReady={cityReady || urlHasCity}
       layout="split"
     >
-      {({ filtersButton, quickSelectors }) => <>
-      {/* Count on sm+; sort + page size + view stay on one row.
-          Active filter chips live under H1 in EventsCatalogHero. */}
+      {() => <>
+      {/* Result count and view mode stay compact below the Cline-style filter row. */}
       <div
         id="catalog-results"
-        className="catalog-meta-row mt-3 scroll-mt-[calc(var(--site-header-height)+5.5rem)] flex flex-col gap-2 sm:mt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+        className="catalog-meta-row mt-3 scroll-mt-[calc(var(--site-header-height)+5.5rem)] flex min-w-0 items-center justify-between gap-3 sm:mt-3"
       >
-        <div className="hidden min-w-0 items-center gap-3 md:flex">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {filtersButton}
-            {quickSelectors}
-          </div>
-          <p className="min-w-0 text-sm text-graphite-muted">
+        <div className="flex min-w-0 items-center gap-3">
+          <p className="min-w-0 truncate text-xs text-graphite-muted sm:text-sm">
           {loading && !catalog ? 'Загрузка…' : null}
           {loading && catalog ? 'Обновляем… · ' : null}
           {catalog ? (
             <>
-              {pluralCatalogProducts(catalog.total, filterValues.product)}
-              {catalog.items.length < catalog.total ? ` · показано ${catalog.items.length}` : ''}
+              Показано {catalog.items.length.toLocaleString('ru-RU')} из {catalog.total.toLocaleString('ru-RU')}
             </>
           ) : null}
           {error ? error : null}
           </p>
         </div>
-        {error ? <p className="text-sm text-rose-600 sm:hidden">{error}</p> : null}
-
-        <div className="flex w-full min-w-0 flex-nowrap items-center justify-end gap-2 sm:ml-auto sm:w-auto">
-          <CatalogSortSelect
-            id="catalog-sort"
-            value={filterValues.sort}
-            disabled={(loading && !catalog) || cityBootstrapPending}
-            className="min-w-0 shrink"
-            onChange={(sort: CatalogSort) => {
-              router.push(
-                buildRouteHref({
-                  ...filterValues,
-                  sort,
-                  page: undefined,
-                }),
-              );
-            }}
-          />
-          <div
-            role="radiogroup"
-            aria-label="Событий на странице"
-            className="catalog-page-size-toggle hidden items-center gap-1 rounded-full bg-[#F5F5F7] px-2 py-0.5 sm:inline-flex"
-          >
-            {CATALOG_PAGE_SIZES.map((size) => {
-              const active = (filterValues.limit || CATALOG_PAGE_SIZE_DEFAULT) === size;
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  disabled={(loading && !catalog) || cityBootstrapPending}
-                  onClick={() => {
-                    if (active) return;
-                    router.push(
-                      buildRouteHref({
-                        ...filterValues,
-                        limit: size as CatalogPageSize,
-                        page: undefined,
-                      }),
-                      { scroll: false },
-                    );
-                  }}
-                  className={`inline-btn inline-flex h-7 min-w-[2.5rem] items-center justify-center rounded-lg px-2 text-xs font-semibold tabular-nums leading-none transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-60 ${
-                    active
-                      ? 'bg-white text-primary-700 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  {size}
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-2 sm:ml-auto">
           <ViewModeToggle mode={viewMode} onChange={setViewMode} />
         </div>
       </div>
@@ -600,12 +527,6 @@ export function CatalogShell({
         />
       )}
 
-      <CatalogInfiniteSentinel
-        enabled={infiniteScrollEnabled}
-        onIntersect={autoLoadMoreNextPage}
-        rootMargin="600px 0px"
-      />
-
       {catalog ? (
         <CatalogPaginationLinks
           page={Math.min(
@@ -621,6 +542,7 @@ export function CatalogShell({
           onPageChange={goToListPage}
           onLoadMore={loadMoreNextPage}
           loadingMore={loadingMore}
+          loadMoreOnly
         />
       ) : null}
 

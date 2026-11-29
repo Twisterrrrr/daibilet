@@ -326,7 +326,7 @@ export function CatalogResults({
       ) : viewMode === 'table' ? (
         <CatalogTable items={listItems} />
       ) : (
-        <ul ref={gridRef} className="catalog-card-grid mt-4">
+        <ul ref={gridRef} className="catalog-card-grid catalog-card-grid--events mt-4">
           {(() => {
             let eventOrdinal = 0;
             return gridEntries!.map((entry) => {

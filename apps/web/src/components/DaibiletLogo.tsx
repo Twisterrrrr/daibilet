@@ -1,4 +1,5 @@
 import styles from './DaibiletLogo.module.css';
+import { fontUnbounded } from '@/lib/fonts';
 
 export const DAIBILET_LOGO_BLUE = '#3B66F5';
 export const DAIBILET_LOGO_DARK = '#0B0F19';
@@ -28,7 +29,7 @@ export function DaibiletLogo({
 
   if (variant === 'events-v2') {
     return (
-      <span className={`${rootClass} ${styles.eventsV2}`}>
+      <span className={`${rootClass} ${styles.eventsV2} ${fontUnbounded.className}`}>
         <span className="sr-only">Дайбилет</span>
         <span aria-hidden="true">дай<span>билет</span></span>
       </span>

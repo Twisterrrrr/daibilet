@@ -89,6 +89,7 @@ export function CatalogPaginationLinks({
   loadingMore = false,
   shownCount,
   nextFetchPage,
+  loadMoreOnly = false,
 }: {
   page: number;
   total: number;
@@ -109,6 +110,8 @@ export function CatalogPaginationLinks({
   shownCount?: number;
   /** Next API page for append (from catalog.offset); keeps button aligned with fetch. */
   nextFetchPage?: number | null;
+  /** Single centered «Показать ещё» action used by the Events catalog design. */
+  loadMoreOnly?: boolean;
 }) {
   const totalPages = Math.max(1, Math.ceil(total / limit));
   if (totalPages <= 1) return null;
@@ -137,6 +140,22 @@ export function CatalogPaginationLinks({
 
   const prevPage = page > 1 ? page - 1 : null;
   const desktopItems = buildPaginationItems(page, totalPages, 1);
+
+  if (loadMoreOnly) {
+    if (!nextPage || !onLoadMore) return null;
+    return (
+      <div className="mt-8 flex justify-center">
+        <button
+          type="button"
+          disabled={loadingMore}
+          onClick={onLoadMore}
+          className="inline-flex min-h-11 min-w-48 items-center justify-center rounded-xl border border-slate-200 bg-[#f6f7fb] px-7 text-sm font-semibold text-slate-900 transition hover:border-slate-300 hover:bg-[#eceef5] disabled:cursor-wait disabled:opacity-65"
+        >
+          {loadingMore ? 'Загрузка…' : 'Показать ещё'}
+        </button>
+      </div>
+    );
+  }
 
   const pageBtn =
     'inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border px-2.5 text-sm font-semibold transition';

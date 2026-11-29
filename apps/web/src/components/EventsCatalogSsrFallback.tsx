@@ -77,7 +77,7 @@ export function EventsCatalogSsrFallback({
       </div>
 
       {items.length ? (
-        <ul className="catalog-card-grid">
+        <ul className="catalog-card-grid catalog-card-grid--events">
           {items.map((item, index) => <li key={item.productKind === 'ADMISSION' ? `admission-${item.id}` : `event-${item.id}-${item.startsAt}`} className="min-w-0">
             {item.productKind === 'ADMISSION' ? <AdmissionCatalogCard item={item} /> : <EventCard session={item} compact catalogDense imagePriority={index < 4} />}
           </li>)}

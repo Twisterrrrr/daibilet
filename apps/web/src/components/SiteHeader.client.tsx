@@ -127,7 +127,10 @@ export function SiteHeader({ destinations = [] }: SiteHeaderProps) {
               className="inline-flex shrink-0 items-center overflow-visible"
               aria-label="Дайбилет"
             >
-              <DaibiletLogo variant={isEventsV2Surface ? 'events-v2' : 'default'} textClassName="text-lg sm:text-xl lg:text-2xl" />
+              <DaibiletLogo
+                variant={isEventsV2Surface ? 'events-v2' : 'default'}
+                textClassName={isEventsV2Surface ? 'text-[22px]' : 'text-lg sm:text-xl lg:text-2xl'}
+              />
             </Link>
             {/* City next to logo (desktop); modest gap, not flush. */}
             <CityPicker

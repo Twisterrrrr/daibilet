@@ -8,6 +8,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from 
 import { createPortal } from 'react-dom';
 
 import { CatalogDateRail } from '@/components/CatalogDateRail.client';
+import { CatalogSortSelect } from '@/components/CatalogSortSelect.client';
 import { CatalogExcludeThemes } from '@/components/CatalogExcludeThemes.client';
 import { CatalogMobileQuickFilters } from '@/components/CatalogMobileQuickFilters.client';
 import { CategoryTabIcon } from '@/components/CategoryTabIcon';
@@ -255,59 +256,10 @@ export function CatalogToolbar({
       disabled={disabled}
       onClick={() => setFiltersOpen(true)}
       alwaysShowLabel
+      className="bg-[#0f1117] text-white hover:bg-[#252832]"
     />
   );
-  const splitQuickSelectors = (
-    <>
-      <label className="catalog-desktop-quick-select">
-        <span className="sr-only">Тип предложения</span>
-        <select
-          aria-label="Тип предложения"
-          value={filters.product || ''}
-          disabled={disabled}
-          onChange={(event) => navigate({ ...filters, product: (event.target.value || undefined) as CatalogFilterValues['product'], page: undefined })}
-        >
-          <option value="">Все предложения</option>
-          <option value="events">События и экскурсии</option>
-          <option value="admissions">Входные билеты</option>
-        </select>
-      </label>
-      <label className="catalog-desktop-quick-select">
-        <span className="sr-only">Быстрый фильтр</span>
-        <select
-          aria-label="Быстрый фильтр"
-          value={
-            filters.minPrice === 0 && filters.maxPrice === 0
-                ? 'free'
-                : filters.ageMax === KIDS_AGE_MAX
-                  ? 'kids'
-                  : ''
-          }
-          disabled={disabled}
-          onChange={(event) => {
-            const selected = event.target.value;
-            const next = { ...filters, page: undefined };
-            if (next.minPrice === 0 && next.maxPrice === 0) {
-              next.minPrice = undefined;
-              next.maxPrice = undefined;
-            }
-            if (next.ageMax === KIDS_AGE_MAX) next.ageMax = undefined;
-            if (selected === 'free') {
-              next.minPrice = 0;
-              next.maxPrice = 0;
-            } else if (selected === 'kids') {
-              next.ageMax = KIDS_AGE_MAX;
-            }
-            navigate(next);
-          }}
-        >
-          <option value="">Быстрые фильтры</option>
-          <option value="free">Бесплатные</option>
-          <option value="kids">С детьми</option>
-        </select>
-      </label>
-    </>
-  );
+  const splitQuickSelectors = null;
 
   const catalogSearchField = (
     <div ref={searchWrapRef} className="catalog-toolbar-search-field max-w-none md:max-w-none">
@@ -439,14 +391,22 @@ export function CatalogToolbar({
               );
             })}
           </div>
-          <div className="catalog-events-sticky-controls">
-            <div className="w-full min-w-0 flex-1">
+          <div className="catalog-events-sticky-controls flex-wrap lg:flex-nowrap">
+            <div className="hidden shrink-0 md:block">{splitFiltersButton}</div>
+            <div className="min-w-0 flex-1">
               <CatalogDateRail
                 disabled={disabled}
                 className="min-w-0 w-full"
                 variant="quick"
               />
             </div>
+            <CatalogSortSelect
+              value={filters.sort}
+              disabled={disabled}
+              size="md"
+              className="shrink-0"
+              onChange={(sort) => navigate({ ...filters, sort, page: undefined })}
+            />
           </div>
           <div className="catalog-events-mobile-filter-rows md:hidden">
             <CatalogMobileQuickFilters
@@ -1024,13 +984,15 @@ function FiltersButton({
       aria-haspopup="dialog"
       aria-controls="advanced-filters-panel"
       className={`relative inline-btn inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 disabled:opacity-60 sm:h-10 ${
-        open || count > 0
+        alwaysShowLabel
+          ? 'border-0 bg-[#0f1117] text-white hover:bg-[#252832]'
+          : open || count > 0
           ? 'bg-primary-600 text-white hover:bg-primary-700'
           : 'border border-slate-200 bg-white text-graphite hover:bg-slate-50'
       } ${className}`}
     >
       <SlidersHorizontal aria-hidden className="h-4 w-4" strokeWidth={1.75} />
-      <span className={alwaysShowLabel ? '' : 'hidden sm:inline'}>Фильтры</span>
+      <span className={alwaysShowLabel ? '' : 'hidden sm:inline'}>{alwaysShowLabel ? 'Все фильтры' : 'Фильтры'}</span>
       {count > 0 ? (
         <span className="grid min-w-5 place-items-center rounded-md bg-white/25 px-1.5 text-xs" aria-label={`Активных фильтров: ${count}`}>
           {count}

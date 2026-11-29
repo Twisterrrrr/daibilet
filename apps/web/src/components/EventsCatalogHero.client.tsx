@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
 import {
@@ -17,6 +18,7 @@ import {
   type CatalogSort,
 } from '@/lib/catalog-url';
 import { buildEventsCatalogHeading } from '@/lib/events-catalog-heading';
+import { fontUnbounded } from '@/lib/fonts';
 
 function parseOptionalInt(raw: string | null): number | undefined {
   if (raw == null || raw === '') return undefined;
@@ -95,18 +97,24 @@ export function EventsCatalogHero({
   }, [cityNameOverride, filterValues, selectedCity?.cityValue]);
 
   return (
-    <>
+    <div className={fontUnbounded.variable}>
       <div className="border-b border-slate-100 bg-white max-sm:border-0 max-sm:bg-transparent">
-        <div className="container-page pb-2 pt-3 sm:pb-3 sm:pt-5">
-          <div className="events-catalog-heading">
-            <h1 className="font-display text-[clamp(1rem,5vw,1.5rem)] max-sm:whitespace-nowrap font-bold tracking-tight text-graphite sm:text-3xl">
+        <div className="container-page pb-3 pt-3 sm:pb-5 sm:pt-5">
+          <Link
+            href={citySlug ? `/afisha?${new URLSearchParams({ city: citySlug })}` : '/afisha'}
+            className="mb-2 inline-flex items-center gap-1 rounded-md py-1 text-xs font-medium text-slate-500 transition hover:text-slate-900"
+          >
+            <span aria-hidden="true">←</span> К афише
+          </Link>
+          <h1 className={`${fontUnbounded.className} text-[clamp(1.35rem,3vw,1.9rem)] font-bold leading-tight tracking-[-0.03em] text-graphite`}>
               {mobileSafeTitle}
-            </h1>
+          </h1>
+          <div className="events-catalog-search-row mt-2.5 max-w-[37.5rem]">
             <SearchAutocomplete
               context="events"
               className="events-catalog-search"
               inputClassName="h-10 min-w-0 flex-1 bg-transparent text-sm text-graphite outline-none placeholder:text-graphite-muted"
-              placeholder="Событие, площадка или артист"
+              placeholder="Событие, площадка, метро или город"
               initialQuery={filterValues.q || ''}
               cityFilter={citySlug}
               catalogFilters={{ ...filterValues, city: citySlug }}
@@ -117,12 +125,7 @@ export function EventsCatalogHero({
               })}
             />
           </div>
-          {/* Filtered: chips with × replace marketing subtitle. Hub-only keeps a short hint. */}
-          {!filtered && subtitle ? (
-            <p className="hidden text-sm leading-snug text-graphite-muted sm:mt-1 sm:block sm:text-[15px]">
-              {subtitle}
-            </p>
-          ) : null}
+          {!filtered && subtitle ? <p className="sr-only">{subtitle}</p> : null}
           <CatalogActiveFilters
             values={chipValues}
             buildHref={(values) => buildCatalogHref(values, {
@@ -133,6 +136,6 @@ export function EventsCatalogHero({
           />
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -836,6 +836,23 @@ html[data-nav-pending='1'] {
     gap: 0.75rem;
   }
 
+  /* Events follows the Cline four-up catalog grid on desktop; tablet stays compact. */
+  .catalog-card-grid.catalog-card-grid--events {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1024px) {
+    .catalog-card-grid.catalog-card-grid--events {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .catalog-card-grid.catalog-card-grid--events {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
   @media (min-width: 640px) {
     .catalog-card-grid {
       gap: 1.25rem 1rem;
@@ -1784,7 +1801,7 @@ html[data-nav-pending='1'] {
   }
 
   .events-catalog-search {
-    @apply relative flex min-h-12 w-full min-w-0 items-center rounded-[14px] border border-slate-200 bg-white px-3 transition-colors focus-within:border-[#ff4757] focus-within:ring-4 focus-within:ring-[#ff4757]/10 sm:max-w-[28rem];
+    @apply relative flex min-h-12 w-full min-w-0 items-center rounded-[14px] border border-slate-200 bg-white px-3 transition-colors focus-within:border-[#ff4757] focus-within:ring-4 focus-within:ring-[#ff4757]/10 sm:max-w-[37.5rem];
   }
 
   .events-catalog-search input {

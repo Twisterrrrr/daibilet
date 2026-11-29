@@ -32,7 +32,8 @@
   gap: 0;
   color: #0f1117;
   font-weight: 800;
-  letter-spacing: -0.055em;
+  font-size: inherit;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 

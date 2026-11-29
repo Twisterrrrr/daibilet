@@ -120,7 +120,7 @@ export function MobileNavLayer({
               aria-label="Дайбилет"
               onClick={close}
             >
-              <DaibiletLogo variant={pathname === '/afisha' || pathname === '/events' || pathname.startsWith('/events/') ? 'events-v2' : 'default'} textClassName="text-xl" />
+              <DaibiletLogo variant={pathname === '/afisha' || pathname === '/events' || pathname.startsWith('/events/') ? 'events-v2' : 'default'} textClassName="text-[22px]" />
             </Link>
             <label
               htmlFor={id}
