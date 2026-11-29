@@ -9,6 +9,7 @@ export const CATALOG_SORT_DEFAULT: CatalogSort = 'time';
 export interface CatalogFilterValues {
   q?: string;
   city?: string;
+  product?: 'events' | 'admissions';
   category?: string;
   tag?: string;
   landing?: string;
@@ -89,6 +90,7 @@ export function catalogFiltersFromQuery(query: CatalogFilterValues): CatalogFilt
   return {
     q: query.q || undefined,
     city: query.city && query.city !== 'all' ? query.city : undefined,
+    product: query.product === 'events' || query.product === 'admissions' ? query.product : undefined,
     category: query.category && query.category !== 'all' ? query.category : undefined,
     tag: query.tag && query.tag !== 'all' ? query.tag : undefined,
     landing: query.landing && query.landing !== 'all' ? query.landing : undefined,
@@ -113,6 +115,7 @@ export function buildCatalogHref(
 
   if (values.q?.trim()) params.set('q', values.q.trim());
   if (values.city && !options.omitCity) params.set('city', values.city);
+  if (values.product) params.set('product', values.product);
   if (values.category) params.set('category', values.category);
   if (values.tag) params.set('tag', values.tag);
   if (values.landing) params.set('landing', values.landing);
@@ -244,6 +247,7 @@ export function clearCatalogFilterKey(
   const next = { ...base };
   if (key === 'q') delete next.q;
   if (key === 'city') delete next.city;
+  if (key === 'product') delete next.product;
   if (key === 'category') delete next.category;
   if (key === 'tag') delete next.tag;
   if (key === 'landing') delete next.landing;
@@ -277,6 +281,7 @@ export function countAdvancedFilters(values: CatalogFilterValues): number {
   if (values.from || values.to) count += 1;
   if (values.minPrice != null || values.maxPrice != null) count += 1;
   if (values.ageMax != null && values.ageMax >= 0) count += 1;
+  if (values.product) count += 1;
   if (values.landing) count += 1;
   const excluded = normalizeExcludeLandingParam(values.excludeLanding);
   if (excluded.length) count += excluded.length;

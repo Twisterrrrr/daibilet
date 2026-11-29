@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-import { pluralEvents } from '@/lib/format';
+import { pluralCatalogProducts } from '@/lib/format';
 
 /** Ticketland-style window: 1 … neighborhood … last */
 export function buildPaginationItems(
@@ -121,7 +121,7 @@ export function CatalogPaginationLinks({
   const nextPage = onLoadMore ? loadMorePage : stripNextPage;
   const suffix =
     summarySuffix ??
-    (basePath === '/events' ? pluralEvents(total) : undefined);
+    (basePath === '/events' ? pluralCatalogProducts(total) : undefined);
 
   const buildHref = (targetPage: number) => {
     const params = new URLSearchParams();

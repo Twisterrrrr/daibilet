@@ -53,7 +53,7 @@ export default async function EventsCatalogPage() {
   const jsonLd = [
     buildBreadcrumbListJsonLd([
       { name: 'Главная', path: '/' },
-      { name: 'Афиша', path: '/events' },
+      { name: 'Каталог', path: '/events' },
     ]),
     ...(itemList ? [itemList] : []),
   ];

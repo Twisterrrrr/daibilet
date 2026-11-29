@@ -6,7 +6,7 @@ import { CatalogPaginationLinks } from '@/components/CatalogPaginationLinks';
 import { EventCard } from '@/components/EventCard';
 import { SafeImage } from '@/components/SafeImage.client';
 import { isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
-import { pluralEvents } from '@/lib/format';
+import { pluralCatalogProducts } from '@/lib/format';
 import { collapseCatalogComboFamilies } from '@/lib/home-showcase-sections';
 import { inCityPrepositional } from '@/lib/city-declension';
 
@@ -26,7 +26,7 @@ export function EventsCatalogSsrHero({ cityName }: { cityName?: string }) {
     <div className="border-b border-slate-100 bg-white" data-ssr-events-hero>
       <div className="container-page py-3 sm:py-5">
         <h1 className="font-display text-2xl font-bold text-graphite sm:text-3xl">
-          {cityName ? `Афиша событий ${inCityPrepositional(cityName)}` : 'Афиша событий'}
+          {cityName ? `Каталог событий ${inCityPrepositional(cityName)}` : 'Каталог событий'}
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm text-graphite-muted sm:text-base">
           {EVENTS_SUPPORT}
@@ -46,7 +46,7 @@ export function EventsCatalogSsrFallback({
   if (!catalog) {
     return (
       <section className="py-10 text-center" aria-live="polite">
-        <h2 className="font-display text-xl font-bold text-graphite">Афиша загружается</h2>
+        <h2 className="font-display text-xl font-bold text-graphite">Каталог загружается</h2>
         <p className="mt-2 text-sm text-graphite-muted">
           Обновите страницу через несколько секунд, если список не появился.
         </p>
@@ -73,7 +73,7 @@ export function EventsCatalogSsrFallback({
             Все события
           </h2>
         </div>
-        <p className="text-sm text-graphite-muted">{pluralEvents(catalog.total)}</p>
+        <p className="text-sm text-graphite-muted">{pluralCatalogProducts(catalog.total)}</p>
       </div>
 
       {items.length ? (

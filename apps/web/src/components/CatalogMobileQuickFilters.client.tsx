@@ -1,10 +1,9 @@
 'use client';
 
-import { MapPin, SlidersHorizontal, Ticket, Wallet, X } from 'lucide-react';
+import { ChevronDown, MapPin, SlidersHorizontal, Wallet, X } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { CategoryTabIcon } from '@/components/CategoryTabIcon';
 import { shouldShowCatalogCategoryCount } from '@/lib/catalog-category-rail';
 import { displayCatalogLabel } from '@/lib/catalog-labels';
 import type { CatalogCategoryFacet } from '@/lib/catalog-category-rail';
@@ -13,7 +12,7 @@ import {
   type CatalogFilterValues,
 } from '@/lib/catalog-url';
 
-type QuickSheet = 'price' | 'type' | 'location' | null;
+type QuickSheet = 'price' | 'location' | null;
 
 type CatalogMobileQuickFiltersProps = {
   filters: CatalogFilterValues;
@@ -54,6 +53,7 @@ function countResettable(filters: CatalogFilterValues): number {
   if (typeActive(filters)) n += 1;
   if (locationActive(filters)) n += 1;
   if (filters.ageMax != null && filters.ageMax >= 0) n += 1;
+  if (filters.product) n += 1;
   if (filters.landing) n += 1;
   return n;
 }
@@ -108,11 +108,9 @@ export function CatalogMobileQuickFilters({
   const sheetTitle =
     sheet === 'price'
       ? 'Цена'
-      : sheet === 'type'
-        ? 'Тип'
-        : sheet === 'location'
-          ? 'Локация'
-          : '';
+      : sheet === 'location'
+        ? 'Локация'
+        : '';
 
   const sheetBody =
     sheet === 'price' ? (
@@ -142,58 +140,6 @@ export function CatalogMobileQuickFilters({
               className={chipClass(active)}
             >
               {preset.label}
-            </button>
-          );
-        })}
-      </div>
-    ) : sheet === 'type' ? (
-      <div className="max-h-[min(50vh,20rem)] overflow-y-auto">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => {
-            onNavigate(catalogFiltersFromQuery({ ...filters, category: undefined, page: undefined }));
-            setSheet(null);
-          }}
-          className={`mb-1 flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${
-            !filters.category ? 'bg-graphite text-white' : 'text-graphite hover:bg-surface-muted'
-          }`}
-        >
-          <CategoryTabIcon name="Все" className={!filters.category ? 'text-white/85' : 'text-graphite-muted'} />
-          Все события
-        </button>
-        {categories.map((item) => {
-          const label = displayCatalogLabel(item.name);
-          const active = filters.category === item.name;
-          if (item.events <= 0 && !active) return null;
-          return (
-            <button
-              key={item.name}
-              type="button"
-              disabled={disabled}
-              onClick={() => {
-                onNavigate(
-                  catalogFiltersFromQuery({
-                    ...filters,
-                    category: active ? undefined : item.name,
-                    page: undefined,
-                  }),
-                );
-                setSheet(null);
-              }}
-              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-3 text-left text-sm transition ${
-                active ? 'bg-graphite text-white' : 'text-graphite hover:bg-surface-muted'
-              }`}
-            >
-              <span className="inline-flex min-w-0 items-center gap-2">
-                <CategoryTabIcon name={label} className={active ? 'text-white/85' : 'text-graphite-muted'} />
-                <span className="truncate font-medium">{label}</span>
-              </span>
-              {shouldShowCatalogCategoryCount(item.events, filters.limit) ? (
-                <span className={`shrink-0 text-xs ${active ? 'text-white/70' : 'text-graphite-muted'}`}>
-                  {item.events}
-                </span>
-              ) : null}
             </button>
           );
         })}
@@ -236,53 +182,52 @@ export function CatalogMobileQuickFilters({
     ) : null;
 
   const resetCount = countResettable(filters);
-  const visibleCategories = categories.filter((item) => item.events > 0 || filters.category === item.name);
-
   return (
     <>
       <div
-        className="catalog-mobile-category-carousel"
-        role="group"
-        aria-label="Категории событий"
+        className="grid grid-cols-2 gap-2"
       >
-        <button
-          type="button"
-          disabled={disabled}
-          aria-pressed={!filters.category}
-          onClick={() => {
-            if (!filters.category) return;
-            onNavigate(catalogFiltersFromQuery({ ...filters, category: undefined, page: undefined }));
-          }}
-          className={chipClass(!filters.category)}
-        >
-          <CategoryTabIcon name="Все" className="h-3.5 w-3.5" />
-          Все
-        </button>
-        {visibleCategories.map((item) => {
-          const label = displayCatalogLabel(item.name);
-          const active = filters.category === item.name;
-          return (
-            <button
-              key={item.name}
-              type="button"
-              disabled={disabled}
-              aria-pressed={active}
-              onClick={() => {
-                onNavigate(
-                  catalogFiltersFromQuery({
-                    ...filters,
-                    category: active ? undefined : item.name,
-                    page: undefined,
-                  }),
-                );
-              }}
-              className={chipClass(active)}
-            >
-              <CategoryTabIcon name={label} className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          );
-        })}
+        <label className="relative min-w-0">
+          <span className="sr-only">Тип предложения</span>
+          <select
+            aria-label="Тип предложения"
+            value={filters.product || ''}
+            disabled={disabled}
+            onChange={(event) => onNavigate(catalogFiltersFromQuery({
+              ...filters,
+              product: (event.target.value || undefined) as CatalogFilterValues['product'],
+              page: undefined,
+            }))}
+            className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-slate-200 bg-white px-3 pr-9 text-xs font-semibold text-graphite outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
+          >
+            <option value="">Все предложения</option>
+            <option value="events">События и экскурсии</option>
+            <option value="admissions">Входные билеты</option>
+          </select>
+          <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-graphite-muted" />
+        </label>
+        <label className="relative min-w-0">
+          <span className="sr-only">Категория события</span>
+          <select
+            aria-label="Категория события"
+            value={filters.category || ''}
+            disabled={disabled}
+            onChange={(event) => onNavigate(catalogFiltersFromQuery({
+              ...filters,
+              category: event.target.value || undefined,
+              page: undefined,
+            }))}
+            className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-slate-200 bg-white px-3 pr-9 text-xs font-semibold text-graphite outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
+          >
+            <option value="">Все категории</option>
+            {categories.map((item) => (
+              <option key={item.name} value={item.name} disabled={item.events <= 0 && filters.category !== item.name}>
+                {displayCatalogLabel(item.name)}{shouldShowCatalogCategoryCount(item.events, filters.limit) ? ` (${item.events})` : ''}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-graphite-muted" />
+        </label>
       </div>
 
       {/* Mobile bottom dock: all-filters button + quick filter pictograms (price/type/location). */}
@@ -293,7 +238,7 @@ export function CatalogMobileQuickFilters({
               type="button"
               disabled={disabled}
               onClick={onOpenAllFilters}
-              className={`catalog-mobile-bottom-dock-filters inline-btn flex h-11 basis-[42%] grow-0 min-w-0 items-center justify-center gap-1.5 rounded-full px-1.5 text-sm font-semibold transition disabled:opacity-60 ${
+              className={`catalog-mobile-bottom-dock-filters inline-btn flex h-11 flex-1 min-w-0 items-center justify-center gap-1.5 rounded-full px-1.5 text-sm font-semibold transition disabled:opacity-60 ${
                 activeCount > 0 ? 'bg-primary text-white hover:bg-primary/90' : 'bg-[#1A1A1A] text-white hover:bg-slate-800'
               }`}
             >
@@ -310,17 +255,6 @@ export function CatalogMobileQuickFilters({
               }`}
             >
               <Wallet className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            </button>
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => setSheet('type')}
-              aria-label="Фильтр по типу"
-              className={`catalog-mobile-bottom-dock-action inline-btn inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition disabled:opacity-60 ${
-                typeActive(filters) ? 'bg-primary/10 text-primary-700 ring-1 ring-primary/25' : 'bg-[#F5F5F7] text-graphite hover:bg-slate-200/70'
-              }`}
-            >
-              <Ticket className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             </button>
             <button
               type="button"

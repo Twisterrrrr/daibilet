@@ -40,6 +40,9 @@ export function EventsCatalogHero({
     return catalogFiltersFromQuery({
       q: searchParams.get('q') || undefined,
       city: searchParams.get('city') || undefined,
+      product: searchParams.get('product') === 'events' || searchParams.get('product') === 'admissions'
+        ? searchParams.get('product') as 'events' | 'admissions'
+        : undefined,
       category: searchParams.get('category') || undefined,
       landing: searchParams.get('landing') || undefined,
       excludeLanding: searchParams.get('excludeLanding') || undefined,

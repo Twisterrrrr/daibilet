@@ -166,8 +166,12 @@ async function buildUnifiedCatalog(query: PublicCatalogQuery): Promise<PublicUni
   const offset = offsetFor(query, limit);
 
   const [eventResult, admissionResult] = await Promise.all([
-    fetchEventWindow(query, 0, EVENT_PAGE_SIZE),
-    fetchAllAdmissions(query),
+    query.product === 'admissions'
+      ? Promise.resolve(null)
+      : fetchEventWindow(query, 0, EVENT_PAGE_SIZE),
+    query.product === 'events'
+      ? Promise.resolve({ items: [] as AdmissionPage['items'], available: true })
+      : fetchAllAdmissions(query),
   ]);
   const sellableProducts = admissionResult.items.filter((product) => product.canSell && product.offers.length > 0);
   const taxonomy = await loadAdmissionTaxonomy(sellableProducts.map((product) => product.slug));
@@ -179,11 +183,13 @@ async function buildUnifiedCatalog(query: PublicCatalogQuery): Promise<PublicUni
     offset,
     limit,
     admissionCount: admissions.length,
-    eventTotal: eventResult.total,
+    eventTotal: eventResult?.total ?? 0,
   });
-  const eventWindow = windowPlan.eventStart === 0 && windowPlan.eventCount <= eventResult.items.length
-    ? eventResult
-    : await fetchEventWindow(query, windowPlan.eventStart, windowPlan.eventCount, windowPlan.eventStart === 0 ? eventResult.first : undefined);
+  const eventWindow = !eventResult
+    ? { items: [], total: 0, first: null }
+    : windowPlan.eventStart === 0 && windowPlan.eventCount <= eventResult.items.length
+      ? eventResult
+      : await fetchEventWindow(query, windowPlan.eventStart, windowPlan.eventCount, windowPlan.eventStart === 0 ? eventResult.first : undefined);
   const eventItems = eventWindow.items.map(toPublicEventCatalogItem);
   const candidates: PublicUnifiedCatalogItemDto[] = [...eventItems, ...admissions];
   const sorted = sortUnifiedCatalogItems(candidates, query.sort || 'time');
@@ -194,7 +200,7 @@ async function buildUnifiedCatalog(query: PublicCatalogQuery): Promise<PublicUni
   // all matching admissions are present, so the relative page start is exact.
   const pageStart = windowPlan.pageOffset;
   const items = combined.slice(pageStart, pageStart + limit);
-  const total = eventResult.total + admissions.length;
+  const total = (eventResult?.total ?? 0) + admissions.length;
   return {
     generatedAt: new Date().toISOString(),
     items,
@@ -202,7 +208,9 @@ async function buildUnifiedCatalog(query: PublicCatalogQuery): Promise<PublicUni
     limit,
     offset,
     hasMore: offset + items.length < total,
-    facets: mergeFacets(eventResult.first.facets, admissions),
+    facets: mergeFacets(eventResult?.first.facets ?? {
+      cities: [], categories: [], subcategories: [], landings: [], priceSteps: [],
+    }, admissions),
     sources: { admissionsAvailable: admissionResult.available },
   };
 }

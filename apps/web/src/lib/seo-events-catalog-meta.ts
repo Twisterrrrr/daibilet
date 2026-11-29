@@ -9,7 +9,7 @@ import {
   pageTitle,
 } from './seo-meta.ts';
 
-export const EVENTS_CATALOG_TITLE = 'Афиша событий - экскурсии и билеты';
+export const EVENTS_CATALOG_TITLE = 'Каталог событий - экскурсии и билеты';
 export const EVENTS_CATALOG_DESCRIPTION = EVENTS_HUB_DESCRIPTION;
 export const EVENTS_HUB_PATH = '/events';
 
@@ -80,7 +80,7 @@ export function buildEventsCatalogMetaParts(input: {
 
   const chunks: string[] = [];
   if (category) chunks.push(category);
-  else chunks.push('Афиша событий');
+  else chunks.push('Каталог событий');
 
   if (city) chunks.push(cityLabel || city);
 
@@ -95,7 +95,7 @@ export function buildEventsCatalogMetaParts(input: {
 
   const title = `${chunks.join(' - ')} - билеты онлайн`;
   const descriptionParts = [
-    category ? `Подборка: ${category}` : 'Афиша событий',
+    category ? `Подборка: ${category}` : 'Каталог событий',
     cityLabel || city ? `город ${cityLabel || city}` : null,
     dateBit ? dateBit.toLowerCase() : null,
     q ? `поиск «${q}»` : null,

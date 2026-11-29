@@ -2,7 +2,7 @@
 
 import { Search, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { IMAGE_SIZES, SafeImage } from '@/components/SafeImage.client';
 import type { HeaderSearchItem } from '@/lib/header-search-results';
@@ -54,6 +54,15 @@ function itemTypeLabel(type: HeaderSearchItem['type']): string {
   }
 }
 
+function itemGroupLabel(item: HeaderSearchItem, context: SearchAutocompleteContext): string {
+  if (item.type === 'event' || item.type === 'admission') return 'События и билеты';
+  if (item.type === 'city' || item.type === 'suburb') return context === 'events' ? 'Города' : 'Города и направления';
+  if (item.type === 'venue') return context === 'events' ? 'Площадки' : 'Места';
+  if (item.type === 'landing') return 'Подборки';
+  if (item.type === 'article') return 'Статьи';
+  return 'Готовые маршруты';
+}
+
 export function SearchAutocomplete({
   context,
   className = '',
@@ -79,6 +88,16 @@ export function SearchAutocomplete({
   const [internalValue, setInternalValue] = useState(initialQuery);
   const query = controlled ? value : internalValue;
   const [items, setItems] = useState<HeaderSearchItem[]>([]);
+  const groupedItems = useMemo(() => {
+    const groups = new Map<string, Array<{ item: HeaderSearchItem; index: number }>>();
+    items.forEach((item, index) => {
+      const label = itemGroupLabel(item, context);
+      const rows = groups.get(label) || [];
+      rows.push({ item, index });
+      groups.set(label, rows);
+    });
+    return [...groups.entries()];
+  }, [context, items]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -305,12 +324,15 @@ export function SearchAutocomplete({
       {!loading && !error && items.length === 0 && query.trim().length >= 2 ? <p className="px-4 py-3 text-sm text-graphite-muted">Ничего не найдено. Нажмите Enter, чтобы искать запрос.</p> : null}
       {!loading && items.length ? (
         <ul id={listId} role="listbox" aria-label="Подсказки поиска" className="py-1">
-          {items.map((item, index) => (
-            <li key={`${item.type}:${item.href}`}>
-              <button type="button" id={`${listId}-option-${index}`} role="option" aria-selected={index === activeIndex} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseItem(item)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${index === activeIndex ? 'bg-primary-50' : 'hover:bg-surface-muted'}`}>
-                {item.imageUrl ? <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg"><SafeImage src={item.imageUrl} alt="" fill sizes={IMAGE_SIZES.searchThumb} className="object-cover" /></span> : <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-muted text-xs font-semibold text-graphite-muted">{item.type === 'event' ? 'А' : item.type === 'admission' ? 'Б' : item.type === 'city' || item.type === 'suburb' ? 'Г' : item.type === 'venue' ? 'М' : item.type === 'article' ? 'С' : item.type === 'route' ? 'М' : 'П'}</span>}
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-graphite">{item.label}</span><span className="block truncate text-xs text-graphite-muted">{itemTypeLabel(item.type)}{item.sublabel ? ` · ${item.sublabel}` : ''}</span></span>
-              </button>
+          {groupedItems.map(([groupLabel, rows]) => (
+            <li key={groupLabel} role="group" aria-label={groupLabel}>
+              {groupedItems.length > 1 ? <p className="px-4 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-graphite-muted">{groupLabel}</p> : null}
+              {rows.map(({ item, index }) => (
+                <button type="button" key={`${item.type}:${item.href}`} id={`${listId}-option-${index}`} role="option" aria-selected={index === activeIndex} onMouseDown={(event) => event.preventDefault()} onClick={() => chooseItem(item)} className={`flex w-full items-center gap-3 px-4 py-2.5 text-left ${index === activeIndex ? 'bg-primary-50' : 'hover:bg-surface-muted'}`}>
+                  {item.imageUrl ? <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg"><SafeImage src={item.imageUrl} alt="" fill sizes={IMAGE_SIZES.searchThumb} className="object-cover" /></span> : <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-muted text-xs font-semibold text-graphite-muted">{item.type === 'event' ? 'А' : item.type === 'admission' ? 'Б' : item.type === 'city' || item.type === 'suburb' ? 'Г' : item.type === 'venue' ? 'М' : item.type === 'article' ? 'С' : item.type === 'route' ? 'М' : 'П'}</span>}
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-graphite">{item.label}</span><span className="block truncate text-xs text-graphite-muted">{itemTypeLabel(item.type)}{item.sublabel ? ` · ${item.sublabel}` : ''}</span></span>
+                </button>
+              ))}
             </li>
           ))}
         </ul>

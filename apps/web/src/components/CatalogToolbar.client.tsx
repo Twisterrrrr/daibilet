@@ -179,6 +179,7 @@ export function CatalogToolbar({
       open={filtersOpen}
       filters={{
         q: qDraft,
+        product: filters.product || '',
         category: filters.category || '',
         excludeLanding: normalizeExcludeLandingParam(filters.excludeLanding),
         dateFrom: filters.from || '',
@@ -258,6 +259,19 @@ export function CatalogToolbar({
   );
   const splitQuickSelectors = (
     <>
+      <label className="catalog-desktop-quick-select">
+        <span className="sr-only">Тип предложения</span>
+        <select
+          aria-label="Тип предложения"
+          value={filters.product || ''}
+          disabled={disabled}
+          onChange={(event) => navigate({ ...filters, product: (event.target.value || undefined) as CatalogFilterValues['product'], page: undefined })}
+        >
+          <option value="">Все предложения</option>
+          <option value="events">События и экскурсии</option>
+          <option value="admissions">Входные билеты</option>
+        </select>
+      </label>
       <label className="catalog-desktop-quick-select">
         <span className="sr-only">Категория события</span>
         <select
@@ -1024,6 +1038,7 @@ function mergeAdvancedFilters(
   return {
     ...filters,
     q: next.q?.trim() || undefined,
+    product: next.product === 'events' || next.product === 'admissions' ? next.product : undefined,
     category: next.category || undefined,
     date: hasRange ? undefined : next.date || undefined,
     from: next.dateFrom || undefined,

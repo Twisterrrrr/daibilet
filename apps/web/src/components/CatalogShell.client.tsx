@@ -27,7 +27,7 @@ import {
   type CatalogSort,
 } from '@/lib/catalog-url';
 import { catalogClientFetchTimeoutMs } from '@/lib/catalog-client-fetch';
-import { pluralEvents } from '@/lib/format';
+import { pluralCatalogProducts } from '@/lib/format';
 import { resolveCatalogFetchCity } from '@/lib/selected-city';
 import {
   parseCatalogViewMode,
@@ -195,6 +195,7 @@ export function CatalogShell({
     const base = catalogFiltersFromQuery({
       q: query.q,
       city: query.city,
+      product: query.product,
       category: query.category,
       landing: query.landing,
       excludeLanding: query.excludeLanding,
@@ -284,6 +285,7 @@ export function CatalogShell({
     return Boolean(
       filterValues.q ||
         filterValues.category ||
+        filterValues.product ||
         filterValues.landing ||
         dateActive ||
         filterValues.from ||
@@ -582,7 +584,7 @@ export function CatalogShell({
           {loading && catalog ? 'Обновляем… · ' : null}
           {catalog ? (
             <>
-              {pluralEvents(catalog.total)}
+              {pluralCatalogProducts(catalog.total, filterValues.product)}
               {catalog.items.length < catalog.total ? ` · показано ${catalog.items.length}` : ''}
             </>
           ) : null}

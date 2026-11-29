@@ -5,7 +5,7 @@ import { buildEventsCatalogHeading } from './events-catalog-heading.ts';
 
 test('hub without city: base title + hint subtitle', () => {
   const h = buildEventsCatalogHeading({});
-  assert.equal(h.title, 'Афиша событий');
+  assert.equal(h.title, 'Каталог событий');
   assert.equal(h.filtered, false);
   assert.match(h.subtitle, /город/i);
   assert.ok(!h.title.includes('\u2014') && !h.subtitle.includes('\u2014'));

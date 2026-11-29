@@ -55,7 +55,7 @@ export function buildEventsCatalogHeading(input: EventsCatalogHeadingInput): Eve
 
   if (cityIn) {
     return {
-      title: `Афиша событий ${cityIn}`,
+      title: `Каталог событий ${cityIn}`,
       subtitle: '',
       filtered,
     };
@@ -63,14 +63,14 @@ export function buildEventsCatalogHeading(input: EventsCatalogHeadingInput): Eve
 
   if (dateLabel) {
     return {
-      title: 'Афиша событий',
+      title: 'Каталог событий',
       subtitle: '',
       filtered: true,
     };
   }
 
   return {
-    title: 'Афиша событий',
+    title: 'Каталог событий',
     subtitle: 'Сначала выберите город - покажем только актуальную афишу',
     filtered: false,
   };

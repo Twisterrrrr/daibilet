@@ -24,6 +24,7 @@ export function catalogFiltersCacheKey(
   filters: {
     q?: string;
     city?: string;
+    product?: 'events' | 'admissions';
     category?: string;
     tag?: string;
     landing?: string;
@@ -51,6 +52,7 @@ export function catalogFiltersCacheKey(
   return catalogQueryCacheKey({
     q: filters.q,
     city: filters.city,
+    product: filters.product,
     category: filters.category,
     tag: filters.tag,
     landing: filters.landing,
@@ -76,6 +78,7 @@ export function catalogQueryCacheKey(query: PublicCatalogQuery & { page?: number
   const normalized = {
     q: query.q ?? '',
     city: query.city ?? '',
+    product: query.product ?? '',
     category: query.category ?? '',
     tag: query.tag ?? '',
     landing: query.landing ?? '',
@@ -177,6 +180,7 @@ export function buildCatalogApiSearchParams(
   filters: {
     q?: string;
     city?: string;
+    product?: 'events' | 'admissions';
     category?: string;
     tag?: string;
     landing?: string;
@@ -196,6 +200,7 @@ export function buildCatalogApiSearchParams(
   const q = filters.q?.trim();
   if (q) params.set('q', q);
   if (filters.city) params.set('city', filters.city);
+  if (filters.product) params.set('product', filters.product);
   if (filters.category) params.set('category', filters.category);
   if (filters.tag) params.set('tag', filters.tag);
   if (filters.landing) params.set('landing', filters.landing);

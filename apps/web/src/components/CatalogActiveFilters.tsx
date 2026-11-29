@@ -58,6 +58,13 @@ export function CatalogActiveFilters({
       href: buildHref(clearCatalogFilterKey(values, 'q')),
     });
   }
+  if (values.product) {
+    chips.push({
+      key: 'product',
+      label: values.product === 'admissions' ? 'Входные билеты' : 'События и экскурсии',
+      href: buildHref(clearCatalogFilterKey(values, 'product')),
+    });
+  }
   if (values.category) {
     chips.push({
       key: 'category',

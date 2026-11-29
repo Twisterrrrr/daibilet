@@ -39,6 +39,7 @@ export function formatLandingBuyPrice(from?: number | null, to?: number | null):
 export type PluralForms = readonly [one: string, few: string, many: string];
 
 export const PLURAL_EVENT_FORMS: PluralForms = ['событие', 'события', 'событий'];
+export const PLURAL_CATALOG_PRODUCT_FORMS: PluralForms = ['предложение', 'предложения', 'предложений'];
 export const PLURAL_TRIP_FORMS: PluralForms = ['рейс', 'рейса', 'рейсов'];
 export const PLURAL_NIGHT_TRIP_FORMS: PluralForms = ['рейс ночью', 'рейса ночью', 'рейсов ночью'];
 export const PLURAL_TOUR_FORMS: PluralForms = ['экскурсия', 'экскурсии', 'экскурсий'];
@@ -58,6 +59,12 @@ export function pluralRu(count: number, forms: PluralForms): string {
 
 export function pluralEvents(count: number): string {
   return `${formatNumber(count)} ${pluralRu(count, PLURAL_EVENT_FORMS)}`;
+}
+
+export function pluralCatalogProducts(count: number, product?: 'events' | 'admissions'): string {
+  if (product === 'events') return pluralEvents(count);
+  if (product === 'admissions') return `${formatNumber(count)} ${pluralRu(count, ['входной билет', 'входных билета', 'входных билетов'])}`;
+  return `${formatNumber(count)} ${pluralRu(count, PLURAL_CATALOG_PRODUCT_FORMS)}`;
 }
 
 export function pluralCities(count: number): string {
