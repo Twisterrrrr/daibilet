@@ -30,6 +30,7 @@ export const publicCatalogQuerySchema = paginationQuerySchema.extend({
   q: optionalString,
   destination: optionalString,
   city: optionalString,
+  product: z.enum(['events', 'admissions']).optional(),
   category: optionalString,
   tag: optionalString,
   landing: optionalString,
