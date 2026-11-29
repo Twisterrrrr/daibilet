@@ -1570,7 +1570,10 @@ html[data-nav-pending='1'] {
     gap: 8px;
     font-size: 14px;
     font-weight: 600;
-    padding: 10px 16px;
+    height: 36px;
+    min-height: 36px;
+    padding: 8px 16px;
+    line-height: 18px;
     border-radius: 12px;
     background: #f5f5f7;
     color: #2a2d3a;
@@ -2193,7 +2196,7 @@ html[data-nav-pending='1'] {
   }
 
   .catalog-card-grid--events .event-card__price {
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 700;
     white-space: nowrap;
     color: #0f1117;
