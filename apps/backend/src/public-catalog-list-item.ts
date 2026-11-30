@@ -5,7 +5,7 @@ export const LIST_SLOT_PREVIEW_LIMIT = 4;
 /** Homepage /home card sessions: nearest slots without per-slot widget URLs. */
 export const HOME_SLOT_PREVIEW_LIMIT = 3;
 
-/** Lean catalog card DTO: capped slots; description clipped to 3 sentences for card teaser. */
+/** Lean catalog card DTO: full slot list for date filtering; UI caps display at 4 chips. */
 export function toPublicCatalogListItem(session: PublicSessionDto): PublicCatalogListItemDto {
   const item: PublicCatalogListItemDto = {
     id: session.id,
@@ -21,7 +21,7 @@ export function toPublicCatalogListItem(session: PublicSessionDto): PublicCatalo
     dateLabel: session.dateLabel,
     timeLabel: session.timeLabel,
     timeBucket: session.timeBucket,
-    upcomingSlots: (session.upcomingSlots || []).slice(0, LIST_SLOT_PREVIEW_LIMIT).map((slot) => ({
+    upcomingSlots: (session.upcomingSlots || []).map((slot) => ({
       ...(slot.id ? { id: slot.id } : {}),
       ...(slot.eventId ? { eventId: slot.eventId } : {}),
       startsAt: slot.startsAt,
