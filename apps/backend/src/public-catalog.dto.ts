@@ -367,10 +367,10 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   let dateFilteredByDb = false;
   if (query.from || query.to) {
     const candidateIds = sourceSessions.map((s) => s.id).filter(Boolean);
-    const matchingIds = await filterEventGroupsByDateRange(candidateIds, {
-      from: query.from ?? undefined,
-      to: query.to ?? undefined,
-    });
+    const dateFilter: { from?: string | null; to?: string | null } = {};
+    if (query.from) dateFilter.from = query.from;
+    if (query.to) dateFilter.to = query.to;
+    const matchingIds = await filterEventGroupsByDateRange(candidateIds, dateFilter);
     const dateFiltered = sourceSessions.filter((session) =>
       matchingIds.has(session.id),
     );
