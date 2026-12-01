@@ -1,4 +1,4 @@
-import { prisma } from '@daibilet/db';
+import { prisma, type Prisma } from '@daibilet/db';
 import { PUBLIC_SALES_BLOCKED_STATUSES } from './catalog-availability.js';
 import type { PublicSessionDto } from './types/public.js';
 
@@ -101,7 +101,7 @@ export async function filterEventGroupsByDateRange(
 ): Promise<Set<string>> {
   if (!eventIds.length) return new Set();
 
-  const where: Record<string, unknown> = {
+  const where: Prisma.EventSessionWhereInput = {
     eventId: { in: eventIds },
     isActive: true,
     cancelledAt: null,
