@@ -589,35 +589,68 @@ function cleanDisplayName(value?: string | null): string {
   return String(value || '').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Кэш Intl.DateTimeFormat по ключу (locale, options, timeZone).
+ * Ограничен 128 записями, чтобы произвольные комбинации не приводили к
+ * бесконечному росту Map. Горячий путь каталога создаёт до 4 форматтера
+ * на слот; кэш устраняет повторные аллокации при одинаковых опциях.
+ */
+const INTL_FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
+const INTL_FORMATTER_CACHE_MAX = 128;
+
+function intlFormatterKey(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  timeZone?: string,
+): string {
+  return `${locale}|${JSON.stringify(options)}|${timeZone || ''}`;
+}
+
+function getIntlFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  timeZone?: string,
+): Intl.DateTimeFormat {
+  const key = intlFormatterKey(locale, options, timeZone);
+  let formatter = INTL_FORMATTER_CACHE.get(key);
+  if (!formatter) {
+    if (INTL_FORMATTER_CACHE.size >= INTL_FORMATTER_CACHE_MAX) {
+      // Удалить самую старую запись (первую вставленную) для ограничения роста.
+      const firstKey = INTL_FORMATTER_CACHE.keys().next().value;
+      if (firstKey !== undefined) INTL_FORMATTER_CACHE.delete(firstKey);
+    }
+    formatter = new Intl.DateTimeFormat(locale, { ...options, ...(timeZone ? { timeZone } : {}) });
+    INTL_FORMATTER_CACHE.set(key, formatter);
+  }
+  return formatter;
+}
+
 function formatDate(value: string | Date, timeZone: string): string {
   const date = parseSessionStartsAt(value);
   if (!Number.isFinite(date.getTime())) return '';
-  return new Intl.DateTimeFormat('ru-RU', {
+  return getIntlFormatter('ru-RU', {
     day: 'numeric',
     month: 'short',
     weekday: 'short',
-    timeZone,
-  }).format(date);
+  }, timeZone).format(date);
 }
 
 function formatTime(value: string | Date, timeZone: string): string {
   const date = parseSessionStartsAt(value);
   if (!Number.isFinite(date.getTime())) return '';
-  return new Intl.DateTimeFormat('ru-RU', {
+  return getIntlFormatter('ru-RU', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZone,
-  }).format(date);
+  }, timeZone).format(date);
 }
 
 function timeBucket(value: string | Date, timeZone: string): TimeBucket {
   const date = parseSessionStartsAt(value);
   if (!Number.isFinite(date.getTime())) return 'day';
-  const hourPart = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
+  const hourPart = getIntlFormatter('en-GB', {
     hour: 'numeric',
     hour12: false,
-  })
+  }, timeZone)
     .formatToParts(date)
     .find((part) => part.type === 'hour');
   const hour = Number(hourPart?.value);
@@ -639,12 +672,11 @@ function toIsoString(value: string | Date): string {
 function catalogSlotClockKey(startsAt: string, timeZone: string): string {
   const date = parseSessionStartsAt(startsAt);
   if (!Number.isFinite(date.getTime())) return startsAt;
-  const day = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
+  const day = getIntlFormatter('en-CA', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(date);
+  }, timeZone).format(date);
   const time = formatTime(startsAt, timeZone);
   return `${day}|${time}`;
 }
