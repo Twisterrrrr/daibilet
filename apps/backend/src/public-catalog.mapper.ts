@@ -625,7 +625,7 @@ function getIntlFormatter(
   return formatter;
 }
 
-function formatDate(value: string | Date, timeZone: string): string {
+export function formatDate(value: string | Date, timeZone: string): string {
   const date = parseSessionStartsAt(value);
   if (!Number.isFinite(date.getTime())) return '';
   return getIntlFormatter('ru-RU', {
@@ -635,7 +635,7 @@ function formatDate(value: string | Date, timeZone: string): string {
   }, timeZone).format(date);
 }
 
-function formatTime(value: string | Date, timeZone: string): string {
+export function formatTime(value: string | Date, timeZone: string): string {
   const date = parseSessionStartsAt(value);
   if (!Number.isFinite(date.getTime())) return '';
   return getIntlFormatter('ru-RU', {
@@ -644,7 +644,7 @@ function formatTime(value: string | Date, timeZone: string): string {
   }, timeZone).format(date);
 }
 
-function timeBucket(value: string | Date, timeZone: string): TimeBucket {
+export function timeBucket(value: string | Date, timeZone: string): TimeBucket {
   const date = parseSessionStartsAt(value);
   if (!Number.isFinite(date.getTime())) return 'day';
   const hourPart = getIntlFormatter('en-GB', {
