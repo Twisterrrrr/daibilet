@@ -86,7 +86,7 @@ test('filterEventGroupsByDateRange: date range filters correctly', async () => {
 test('filterEventGroupsByDateRange: only from filter', async () => {
   const result = await filterEventGroupsByDateRange(
     ['evt-dec25', 'evt-jan01', 'evt-dec15'],
-    { from: '2026-12-20', to: undefined },
+    { from: '2026-12-20' as string | null },
   );
   assert.ok(result.has('evt-dec25'));
   assert.ok(result.has('evt-jan01'));
@@ -96,7 +96,7 @@ test('filterEventGroupsByDateRange: only from filter', async () => {
 test('filterEventGroupsByDateRange: only to filter', async () => {
   const result = await filterEventGroupsByDateRange(
     ['evt-dec25', 'evt-jan01', 'evt-jan15'],
-    { from: undefined, to: '2027-01-05' },
+    { to: '2027-01-05' as string | null },
   );
   assert.ok(result.has('evt-dec25'));
   assert.ok(result.has('evt-jan01'));

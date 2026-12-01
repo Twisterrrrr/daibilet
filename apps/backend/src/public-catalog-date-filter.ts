@@ -105,7 +105,7 @@ export async function filterEventGroupsByDateRange(
     eventId: { in: eventIds },
     isActive: true,
     cancelledAt: null,
-    sourceStatus: { notIn: PUBLIC_SALES_BLOCKED_STATUSES },
+    sourceStatus: { notIn: [...PUBLIC_SALES_BLOCKED_STATUSES] },
   };
 
   if (options.from || options.to) {
