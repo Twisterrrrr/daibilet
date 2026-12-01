@@ -168,3 +168,44 @@ test('formatCardScheduleLine drops Сегодня when cover already has it', ()
   assert.ok(!/сегодня/i.test(label));
 });
 
+
+test('collectAllDisplaySlotLabels returns labels for all slots', () => {
+  const s = session({
+    startsAt: isoDaysFromNow(1),
+    upcomingSlots: [
+      slotFixture('evt-1', 1),
+      slotFixture('evt-2', 2),
+      slotFixture('evt-3', 3),
+      slotFixture('evt-4', 4),
+      slotFixture('evt-5', 5),
+    ],
+  });
+  const labels = collectAllDisplaySlotLabels(s);
+  assert.equal(labels.length, 5, 'Should return labels for all 5 slots');
+});
+
+test('collectDisplaySlotPreview caps display at 4', () => {
+  const s = session({
+    startsAt: isoDaysFromNow(1),
+    upcomingSlots: [
+      slotFixture('evt-1', 1),
+      slotFixture('evt-2', 2),
+      slotFixture('evt-3', 3),
+      slotFixture('evt-4', 4),
+      slotFixture('evt-5', 5),
+    ],
+  });
+  const preview = collectDisplaySlotPreview(s, 4);
+  assert.equal(preview.labels.length, 4, 'Preview should cap at 4 labels');
+  assert.equal(preview.moreCount, 1, 'Should report 1 more slot');
+});
+
+test('Repeated calls to formatters are stable (Intl cache does not break output)', () => {
+  const s = session({ startsAt: isoDaysFromNow(1) });
+  const badge1 = formatCoverDateBadge(s);
+  const badge2 = formatCoverDateBadge(s);
+  assert.equal(badge1, badge2, 'Badge should be stable across calls');
+  const next1 = formatEventNextSession(s);
+  const next2 = formatEventNextSession(s);
+  assert.equal(next1, next2, 'Next session should be stable across calls');
+});
