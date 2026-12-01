@@ -33,6 +33,7 @@ import {
 } from './public-catalog.mapper.js';
 import { findLandingRule } from './landing-rules.js';
 import {
+  filterEventGroupsByDateRange,
   isOpenDateCatalogSession,
   sessionMatchesCatalogDayRange,
   sessionMatchesCatalogPresetDate,
@@ -358,7 +359,29 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   );
   // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
   const sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
-  const filtered = sourceSessions.filter((session) => matchesCatalogQuery(session, query));
+
+  // Серверная датовая фильтрация через EXISTS к EventSession (полное расписание,
+  // без загрузки всех сеансов в DTO). upcomingSlots в DTO остаются урезаны
+  // до CATALOG_DISPLAY_SLOT_LIMIT для UI-превью. Событие попадает в результаты,
+  // если хотя бы один связанный EventSession соответствует дате и условиям продажи.
+  let dateFilteredByDb = false;
+  if (query.from || query.to) {
+    const candidateIds = sourceSessions.map((s) => s.id).filter(Boolean);
+    const dateFilter: { from?: string | null; to?: string | null } = {};
+    if (query.from) dateFilter.from = query.from;
+    if (query.to) dateFilter.to = query.to;
+    const matchingIds = await filterEventGroupsByDateRange(candidateIds, dateFilter);
+    const dateFiltered = sourceSessions.filter((session) =>
+      matchingIds.has(session.id),
+    );
+    sourceSessions.length = 0;
+    sourceSessions.push(...dateFiltered);
+    dateFilteredByDb = true;
+  }
+
+  const filtered = sourceSessions.filter((session) =>
+    matchesCatalogQuery(session, query, { date: dateFilteredByDb }),
+  );
   const sortKey = query.sort || 'time';
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.

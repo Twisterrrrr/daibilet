@@ -484,12 +484,29 @@ function normalizeAgeLimit(value?: string | null): string | null {
   return match?.[1] ? `${match[1]}+` : null;
 }
 
-async function fetchCatalogPage(landingSlug: string, offset: number): Promise<EventsResponse | null> {
+type CatalogPageFilters = {
+  dateFrom?: string | null;
+  dateTo?: string | null;
+};
+
+async function fetchCatalogPage(
+  landingSlug: string,
+  offset: number,
+  filters: CatalogPageFilters = {},
+): Promise<EventsResponse | null> {
   const allowCiBuildFallback =
     process.env.DAIBILET_CI_ALLOW_EMPTY_NEW_YEAR === '1' && isProductionBuildPhase();
 
+  const searchParams: Record<string, string> = {
+    landing: landingSlug,
+    limit: '200',
+    offset: String(offset),
+  };
+  if (filters.dateFrom) searchParams.dateFrom = filters.dateFrom;
+  if (filters.dateTo) searchParams.dateTo = filters.dateTo;
+
   return fetchPublicApiJson<EventsResponse | null>('/api/public/events', {
-    searchParams: { landing: landingSlug, limit: 200, offset },
+    searchParams,
     timeoutMs: 60_000,
     revalidateSeconds: 300,
     // The generic CI build has no API process. In that build only, render an
@@ -499,11 +516,15 @@ async function fetchCatalogPage(landingSlug: string, offset: number): Promise<Ev
   });
 }
 
-const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable_cache(
-  () => fetchCatalogPage(landingSlug, offset),
+const fetchCachedCatalogPage = (
+  landingSlug: string,
+  offset: number,
+  filters: CatalogPageFilters = {},
+) => unstable_cache(
+  () => fetchCatalogPage(landingSlug, offset, filters),
   [
     'thematic-preview-catalog-page-v2',
-    `${landingSlug}:${offset}`,
+    `${landingSlug}:${offset}:${filters.dateFrom || ''}:${filters.dateTo || ''}`,
     // Keep local catalog previews isolated when they switch between the local
     // API and the read-only production catalog.
     process.env.DAIBILET_PUBLIC_CATALOG_API_INTERNAL_URL?.trim() || 'default-api',
@@ -511,8 +532,11 @@ const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable
   { revalidate: 300, tags: ['thematic-preview-catalog'] },
 )();
 
-async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalogSnapshot> {
-  const first = await fetchCachedCatalogPage(landingSlug, 0);
+async function fetchCatalogSnapshot(
+  landingSlug: string,
+  filters: CatalogPageFilters = {},
+): Promise<PreviewCatalogSnapshot> {
+  const first = await fetchCachedCatalogPage(landingSlug, 0, filters);
   if (!first) return EMPTY_CATALOG_SNAPSHOT;
   const events = first.items || [];
   const total = Number(first.total) || events.length;
@@ -525,7 +549,7 @@ async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalog
   // per-item data-cache limit even though each API page is safely below it.
   const remainingPages: Array<EventsResponse | null> = [];
   for (const offset of offsets) {
-    remainingPages.push(await fetchCachedCatalogPage(landingSlug, offset));
+    remainingPages.push(await fetchCachedCatalogPage(landingSlug, offset, filters));
   }
   if (remainingPages.some((page) => !page)) return EMPTY_CATALOG_SNAPSHOT;
   events.push(...remainingPages.flatMap((page) => page?.items || []));
@@ -533,7 +557,10 @@ async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalog
 }
 
 export async function buildThematicPreviewData(landingSlug: PreviewTheme, filters: PreviewFilters = {}) {
-  const snapshot = await fetchCatalogSnapshot(landingSlug);
+  const snapshot = await fetchCatalogSnapshot(landingSlug, {
+    dateFrom: filters.dateFrom ?? undefined,
+    dateTo: filters.dateTo ?? undefined,
+  });
   const rawEvents = snapshot.events;
   const sourceTotal = snapshot.total;
 

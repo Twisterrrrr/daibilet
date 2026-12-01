@@ -21,6 +21,23 @@ export const WIDE_DISPLAY_SLOT_LIMIT = 3;
 /** Compact mobile: owner wants the same 2×2 preview up to 4 slots. */
 export const COMPACT_MOBILE_SLOT_LIMIT = 4;
 
+/** Кэш Intl.DateTimeFormat по (timeZone, options key) — снижает повторные аллокации на каталоге. */
+const DATE_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+function dateFormatterKey(timeZone: string, options: Intl.DateTimeFormatOptions): string {
+  return `${timeZone}|${JSON.stringify(options)}`;
+}
+
+function getDateFormatter(timeZone: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = dateFormatterKey(timeZone, options);
+  let formatter = DATE_FORMATTERS.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('ru-RU', options);
+    DATE_FORMATTERS.set(key, formatter);
+  }
+  return formatter;
+}
+
 export type DisplaySlotPreview = {
   labels: string[];
   moreCount: number;
@@ -45,7 +62,7 @@ export function formatCatalogSlotChipLabel(event: PublicSessionDto, slot: SlotLa
   if (slot.startsAt) {
     const d = parseSessionStartsAt(slot.startsAt);
     if (Number.isFinite(d.getTime())) {
-      datePart = new Intl.DateTimeFormat('ru-RU', {
+      datePart = getDateFormatter(timeZone, {
         day: 'numeric',
         month: 'short',
         timeZone,
@@ -183,7 +200,7 @@ export function formatNextSession(iso: string, timeZone?: string | null): string
   tomorrow.setDate(tomorrow.getDate() + 1);
   if (isSameSessionDay(iso, tomorrow, zone)) return `Завтра, ${time}`;
 
-  const date = new Intl.DateTimeFormat('ru-RU', {
+  const date = getDateFormatter(zone, {
     day: 'numeric',
     month: 'short',
     timeZone: zone,
@@ -218,7 +235,7 @@ export function formatCoverDateBadge(event: PublicSessionDto): string | null {
     if (Number.isFinite(d.getTime())) {
       if (isSessionToday(event.startsAt, timeZone)) return 'Сегодня';
       if (isSessionTomorrow(event.startsAt, timeZone)) return 'Завтра';
-      return new Intl.DateTimeFormat('ru-RU', {
+      return getDateFormatter(timeZone, {
         day: 'numeric',
         month: 'short',
         timeZone,
@@ -403,12 +420,12 @@ export function formatShowcaseSessionDate(event: PublicSessionDto): string {
     return fallback || 'Дата уточняется';
   }
   // day+month together → genitive («25 июля»), not nominative «июль»
-  const dayMonth = new Intl.DateTimeFormat('ru-RU', {
+  const dayMonth = getDateFormatter(timeZone, {
     day: 'numeric',
     month: 'long',
     timeZone,
   }).format(d);
-  const weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', timeZone })
+  const weekday = getDateFormatter(timeZone, { weekday: 'long', timeZone })
     .format(d)
     .toLocaleLowerCase('ru-RU');
   const time = formatSessionTime(event.startsAt, event.timeLabel, timeZone);
@@ -425,7 +442,7 @@ export function formatShowcaseSessionDateCompact(event: PublicSessionDto): strin
     const fallback = [event.dateLabel, event.timeLabel].filter(Boolean).join(', ');
     return fallback || 'Дата уточняется';
   }
-  const dayMonth = new Intl.DateTimeFormat('ru-RU', {
+  const dayMonth = getDateFormatter(timeZone, {
     day: 'numeric',
     month: 'long',
     timeZone,
@@ -453,7 +470,7 @@ export function formatMagazineCatalogDate(event: PublicSessionDto): string {
   // The test expected "26 АВГУСТА" and was right. No invisible characters were
   // involved; two separate formatters simply disagreed on case agreement, and
   // only the joined form knows which of the two Russian month forms applies.
-  const dayMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone })
+  const dayMonth = getDateFormatter(timeZone, { day: 'numeric', month: 'long', timeZone })
     .format(d)
     .toLocaleUpperCase('ru-RU');
   const time = formatSessionTime(event.startsAt, event.timeLabel, timeZone);

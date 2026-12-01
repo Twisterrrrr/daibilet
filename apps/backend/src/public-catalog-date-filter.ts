@@ -1,3 +1,5 @@
+import { prisma, type Prisma } from '@daibilet/db';
+import { PUBLIC_SALES_BLOCKED_STATUSES } from './catalog-availability.js';
 import type { PublicSessionDto } from './types/public.js';
 
 export function startOfLocalDay(date: Date): Date {
@@ -86,4 +88,37 @@ export function sessionMatchesCatalogDayRange(
   return catalogSessionStartCandidates(session).some((startsAt) =>
     matchesCatalogDayRange(startsAt, from, to),
   );
+}
+
+/**
+ * Проверяет, какие из переданных groupId имеют хотя бы один актуальный
+ * EventSession в заданном диапазоне дат с условиями продажи.
+ * Не загружает сами сеансы в память — только 존재 (EXISTS эквивалент).
+ */
+export async function filterEventGroupsByDateRange(
+  eventIds: string[],
+  options: { from?: string | null; to?: string | null },
+): Promise<Set<string>> {
+  if (!eventIds.length) return new Set();
+
+  const where: Prisma.EventSessionWhereInput = {
+    eventId: { in: eventIds },
+    isActive: true,
+    cancelledAt: null,
+    sourceStatus: { notIn: PUBLIC_SALES_BLOCKED_STATUSES },
+  };
+
+  if (options.from || options.to) {
+    where.startsAt = {};
+    if (options.from) where.startsAt.gte = new Date(options.from);
+    if (options.to) where.startsAt.lt = new Date(options.to);
+  }
+
+  const rows = await prisma.eventSession.findMany({
+    where,
+    select: { eventId: true },
+    distinct: ['eventId'],
+  });
+
+  return new Set(rows.map((row) => row.eventId));
 }
