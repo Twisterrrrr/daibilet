@@ -4,6 +4,14 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-03 - Product Registry targeted implementation
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| CAT.TC-ROW-ISOLATION | Валидировать записи Ticketscloud, изолировать payload-ошибки savepoint внутри общей транзакции, не скрывать PostgreSQL ошибки; при частичном результате запрещать full-snapshot деактивацию и помечать run `FAILED` | Высокий | ✅ Реализовано в отдельной ветке `codex/product-registry-targeted-20261203`; unit regression tests 4/4. Нужны typecheck/build и staging import smoke. |
+| EDITORIAL.SOURCE-HASH-V2 | Единый hash нормализованных title/description/ageLimit в редакционном реестре и транзакционном импорте; цена и расписание не входят, старые description-only batches совместимы | Высокий | ✅ Реализовано; hash regression tests добавлены. Production/staging данные не обновлялись. |
+| CAT.ENTITY-RESOLUTION-SAMPLES | Повторить выборочную сверку Harry Potter Combo 1–7/новогодних комбо/Zoo на свежем snapshot и подтвердить неоднозначности без автослияний | Высокий | ⏳ Требуется актуальный staging snapshot; автоматическая перегруппировка и URL изменения не выполнялись. |
+
 ## 2026-12-02 - Приёмка PR #81 и Preflight & Engineering Quality Gate
 
 PR #81 (`14e8f1d9b0065af0128330220fd0a342e70d82a2`) смержен после зелёного CI. Web artifact развернут workflow `46947867956`, но post-deploy gate завершился ошибкой: crawler content assertions и `/sitemaps/static.xml` cached TTFB check (`999s`). Три Googlebot 500 совпали с 10-секундными connect timeout Next.js к API loopback; в 20:04 UTC API был убит OOM-killer и перезапущен systemd. Сейчас liveness и основные SSR-маршруты 200, snapshot v3 целостен. Issue #76 остаётся открытым. Production drift сохранён вне `/opt/daibilet` и классифицирован.

@@ -6,6 +6,19 @@
 > выпуска. Для текущих задач см. [Tasktracker.md](./Tasktracker.md), для
 > устойчивой архитектуры — [Project.md](./Project.md).
 
+## Product Registry targeted implementation - 03.12.2026
+
+В отдельной ветке `codex/product-registry-targeted-20261203` реализованы
+валидация TC-записей до записи и savepoint-изоляция ошибок отдельных payloads
+внутри общей транзакции. Ошибки PostgreSQL не подавляются; частичный импорт
+записывается как `FAILED`, не деактивирует отсутствующие записи полного
+snapshot и содержит перечень отклонённых строк в `SourceSyncRun.stats`.
+Редакционный реестр и транзакционный импорт используют hash v2 по
+нормализованным заголовку, описанию и возрастному ограничению; цены и сеансы
+исключены, legacy description-only batch остаётся совместимым. Свежая staging
+выборка недоступна; связи EventPage и публичные URL не менялись. Проверки и
+оставшиеся gates указаны в [Tasktracker.md](./Tasktracker.md).
+
 ## Последние подтверждённые срезы
 
 - **PR #81 и production-релиз, 02.12.2026:** PR смержен в `14e8f1d9b0065af0128330220fd0a342e70d82a2` после зелёного CI `46941553629`. Штатный web workflow `46947867956` выполнил swap на MSK и активировал Build ID `CYazbTPXjsKJ4U2_9LY8G`; однако завершился с ошибкой на smoke/послерелизных gate-проверках. Public smoke сообщил о проверке cache TTFB `999s` для `/sitemaps/static.xml`; post-deploy crawler smoke получил HTTP 200, но провалил проверки HTML-содержимого главной, `/events`, регионального FAQ и списков площадок/локаций. В отдельном окне crawler health за 19:06–20:06 UTC записал 3 Googlebot 500 и 0 ошибок ссылок.

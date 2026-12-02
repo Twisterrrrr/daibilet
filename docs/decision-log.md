@@ -571,3 +571,24 @@ venue display, and deployment migration step are live. Venue
 `venue_6af1cb64a7280ee86d0f6959` now has editorial title
 `Цирк-шапито «Даймонд»`; its imported title and address remain unchanged. The
 public API and event page were checked after the update.
+
+## 2026-12-03 — Ticketscloud import row isolation and editorial source hash
+
+**Decision:** Validate normalized Ticketscloud catalog rows before writing and
+isolate row-level payload/normalization errors with savepoints inside the
+existing catalog transaction. PostgreSQL and constraint errors remain fatal.
+When some rows are rejected, retain successful rows for retry, mark the sync
+run `FAILED`, record rejected source IDs in its stats, and skip full-snapshot
+missing-row reconciliation/deactivation. Do not change EventPage identity or
+automatically merge products as part of this importer hardening.
+
+Use a canonical editorial source hash over effective title, description and
+age limit. Exclude prices and schedule/availability so routine offer updates do
+not enqueue editorial review. Continue accepting description-only hashes from
+existing rewrite batches during transition. Schedule the existing editorial
+registry refresh after successful normalization; the registry/export remain
+owned by the existing workflow.
+
+**Status:** Implemented locally on `codex/product-registry-targeted-20261203`;
+pending PR review and staged validation. No production sync or SEO migration
+was run.

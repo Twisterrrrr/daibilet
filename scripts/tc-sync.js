@@ -93,6 +93,23 @@ async function runIdsSync(options) {
     skipMissingFromCatalog: true,
   });
 
+  scheduleEditorialRegistryRefresh(rootDir, `Ticketscloud id sync (${requestedIds.length})`);
+  if (importStats.partial) {
+    process.exitCode = 1;
+    console.error(JSON.stringify({
+      ok: false,
+      mode: "ids-upsert-partial",
+      source: TICKETSCLOUD_SOURCE_ID,
+      requestedIds,
+      missingIds,
+      fetched: catalog.length,
+      elapsedMs: Date.now() - startedAt,
+      import: importStats,
+      events: preview,
+    }, null, 2));
+    return;
+  }
+
   const sessionArchive = spawnSync(process.execPath, [path.join(rootDir, "scripts", "archive-past-tc-sessions.js"), "--apply"], {
     cwd: rootDir,
     env: process.env,
@@ -116,8 +133,6 @@ async function runIdsSync(options) {
     process.exitCode = covers.status;
     return;
   }
-
-  scheduleEditorialRegistryRefresh(rootDir, `Ticketscloud id sync (${requestedIds.length})`);
 
   if (!options.skipRevalidate) {
     const eventSlugs = await resolvePublicSlugsForExternalIds(requestedIds);

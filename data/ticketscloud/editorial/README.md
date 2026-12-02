@@ -45,12 +45,20 @@ as if they were canonical products.
 `isActive` requires either an upcoming non-cancelled session with an active
 offer or a currently valid open-date product with an active offer.
 `activeSlots` counts only upcoming dated sessions meeting that rule. A price,
-offer or session-date change does not affect `sourceHash`; the hash is computed
-from unique effective source descriptions (`EventOverride.description`, then
-`Event.description`). Adding another linked Event with the same source text
-does not trigger a rewrite. A substantive description change sets
+offer or session-date change does not affect `sourceHash`. The current content
+hash contract v2 uses normalized effective title, description, and age limit
+(`EventOverride` title/description when present, otherwise the source Event
+fields). HTML/whitespace formatting is normalized. Adding price, inventory,
+session schedule, timestamps, or unordered ticket options does not trigger a
+rewrite. Adding another linked Event with the same canonical source fields
+does not trigger a rewrite. A substantive title, description, or age-limit
+change sets
 `sourceHashStatus=SOURCE_CHANGED` and `rewriteStatus=NEEDS_REVIEW` when the prior
 rewrite source hash is known.
+
+Historical batches that contain the earlier description-only hash remain
+importable with a compatibility check. New registry exports and imports use
+the v2 content hash and the importer rechecks it transactionally before writing.
 
 Quality/uniqueness scores, model, rule version and rewrite date are read from
 the active marker. They remain `null` for historical rewrites where no evidence

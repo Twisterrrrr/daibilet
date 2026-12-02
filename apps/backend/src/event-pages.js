@@ -377,8 +377,12 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       ) links ON true
       LEFT JOIN LATERAL (
         SELECT jsonb_agg(jsonb_build_object('eventId', event.id,
-          'description', COALESCE(NULLIF(BTRIM(override.description), ''), event.description)) ORDER BY event.id) AS rows,
-          COUNT(DISTINCT NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(override.description), ''), event.description)), ''))::int AS variants
+          'title', COALESCE(NULLIF(BTRIM(override.title), ''), event.title),
+          'description', COALESCE(NULLIF(BTRIM(override.description), ''), event.description),
+          'ageLimit', event."ageLimit") ORDER BY event.id) AS rows,
+          (COUNT(DISTINCT jsonb_build_array(COALESCE(NULLIF(BTRIM(override.title), ''), event.title),
+            NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(override.description), ''), event.description)), ''), event."ageLimit"))
+            FILTER (WHERE NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(override.description), ''), event.description)), '') IS NOT NULL))::int AS variants
         FROM "EventPageEvent" link JOIN "Event" event ON event.id = link."eventId"
         LEFT JOIN "EventOverride" override ON override."eventId" = event.id
         WHERE link."eventPageId" = page.id
@@ -448,8 +452,13 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       if (page.hasMergeConflict) throw new Error(`Unresolved merge group: ${item.slug}`);
       if (page.sourceVariantCount > 1) throw new Error(`Conflicting effective descriptions: ${item.slug}`);
       const sourceRows = (page.effectiveSources || []).filter((source) => typeof source.description === 'string' && source.description.trim());
-      const sourceHashes = [...new Set(sourceRows.map((source) => editorialSourceHash(source.description)))];
-      if (!sourceRows.length || sourceHashes.length !== 1 || sourceHashes[0] !== item.sourceHash) throw new Error(`Effective source changed or conflicts since review: ${item.slug}`);
+      const canonicalSourceHashes = [...new Set(sourceRows.map((source) =>
+        editorialSourceHash({ title: source.title, description: source.description, ageLimit: source.ageLimit })))];
+      const legacySourceHashes = [...new Set(sourceRows.map((source) => editorialSourceHash(source.description)))];
+      if (!sourceRows.length || page.sourceVariantCount > 1 || canonicalSourceHashes.length !== 1
+        || (canonicalSourceHashes[0] !== item.sourceHash && !(legacySourceHashes.length === 1 && legacySourceHashes[0] === item.sourceHash))) {
+        throw new Error(`Effective source changed or conflicts since review: ${item.slug}`);
+      }
       const state = { events: page.linkState, routes: page.routeState, tourGroupId: page.tourGroupId ?? null,
         sourceDescriptions: sourceRows.map((source) => ({ eventId: source.eventId, sourceHash: item.sourceHash, usedAsEditorialContent: false })) };
       preflight.push({ item, page, sourceRows, state });
@@ -463,8 +472,8 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
     const now = new Date().toISOString();
     for (const { item, page, sourceRows, state } of preflight) {
       const baseVersion = Number(page.maxRevisionVersion || 0);
-      const archivedSources = sourceRows.map((source) => ({ eventId: source.eventId, description: source.description,
-        sourceHash: editorialSourceHash(source.description), usedAsEditorialContent: false }));
+      const archivedSources = sourceRows.map((source) => ({ eventId: source.eventId, title: source.title, description: source.description,
+        ageLimit: source.ageLimit, sourceHash: editorialSourceHash({ title: source.title, description: source.description, ageLimit: source.ageLimit }), usedAsEditorialContent: false }));
       const content = {
         ...(page.content && typeof page.content === 'object' && !Array.isArray(page.content) ? page.content : {}),
         sourceArchive: {

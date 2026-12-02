@@ -50,9 +50,9 @@ async function setup() {
     CREATE TABLE "EventPage" (id text primary key, slug text unique not null, title text not null, content jsonb not null default '{}',
       "canonicalPath" text, status text not null default 'DRAFT', "isIndexable" boolean not null default false, "publishedAt" timestamptz,
       "tourGroupId" text, "updatedAt" timestamptz not null default now());
-    CREATE TABLE "Event" (id text primary key, title text not null, description text, status text not null, "sourceStatus" text,
+    CREATE TABLE "Event" (id text primary key, title text not null, description text, "ageLimit" text, status text not null, "sourceStatus" text,
       "primaryCityId" text, "venueId" text, "openDateValidFrom" timestamptz, "openDateValidTo" timestamptz, "openDateValidDays" int);
-    CREATE TABLE "EventOverride" ("eventId" text primary key, description text, "mergeGroupKey" text);
+    CREATE TABLE "EventOverride" ("eventId" text primary key, title text, description text, "mergeGroupKey" text);
     CREATE TABLE "EventPageEvent" ("eventPageId" text not null, "eventId" text not null, position int not null default 0, role text not null default 'PRIMARY', "sourceSnapshot" jsonb);
     CREATE TABLE "EventOffer" ("eventId" text not null, active boolean not null);
     CREATE TABLE "EventSession" ("eventId" text not null, "startsAt" timestamptz, "isActive" boolean, "cancelledAt" timestamptz, "archivedAt" timestamptz, "sourceStatus" text);

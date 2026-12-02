@@ -20,5 +20,13 @@ export function editorialPlainText(value) {
 }
 
 export function editorialSourceHash(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const canonical = {
+      title: editorialPlainText(value.title),
+      description: editorialPlainText(value.description),
+      ageLimit: editorialPlainText(value.ageLimit),
+    };
+    return createHash('sha256').update(JSON.stringify(canonical), 'utf8').digest('hex');
+  }
   return createHash('sha256').update(editorialPlainText(value), 'utf8').digest('hex');
 }

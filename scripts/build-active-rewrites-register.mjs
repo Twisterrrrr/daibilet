@@ -187,10 +187,11 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
       for (const sourceRow of row.pageSourceDescriptions || []) {
         const clean = plainText(sourceRow.description);
         if (!clean) continue;
-        const digest = sha256(clean);
+        const sourceFields = { title: sourceRow.title, description: sourceRow.description, ageLimit: sourceRow.ageLimit };
+        const digest = sha256(sourceFields);
         let source = page._sourceVariants.get(digest);
         if (!source) {
-          source = { sourceHash: digest, text: sourceRow.description, plainText: clean, eventIds: [] };
+          source = { sourceHash: digest, text: sourceRow.description, plainText: clean, sourceFields, eventIds: [] };
           page._sourceVariants.set(digest, source);
         }
         source.eventIds.push(...(sourceRow.eventIds || []));
@@ -368,22 +369,27 @@ function getProductQueries() {
   return {
     pages: `
       WITH page_source_stats AS (
-        SELECT link."eventPageId", COUNT(DISTINCT NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(ov.description), ''), event.description)), ''))::int AS variants,
+        SELECT link."eventPageId", (COUNT(DISTINCT jsonb_build_array(COALESCE(NULLIF(BTRIM(ov.title), ''), event.title),
+          NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(ov.description), ''), event.description)), ''), event."ageLimit"))
+          FILTER (WHERE NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(ov.description), ''), event.description)), '') IS NOT NULL))::int AS variants,
           COUNT(*) FILTER (WHERE NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(ov.description), ''), event.description)), '') IS NOT NULL)::int AS source_events
         FROM "EventPageEvent" link JOIN "Event" event ON event.id = link."eventId"
         LEFT JOIN "EventOverride" ov ON ov."eventId" = event.id
         GROUP BY link."eventPageId"
       ), active_source_variants AS (
-        SELECT link."eventPageId", COALESCE(NULLIF(BTRIM(override.description), ''), event.description) AS description,
+        SELECT link."eventPageId", COALESCE(NULLIF(BTRIM(override.title), ''), event.title) AS title,
+          COALESCE(NULLIF(BTRIM(override.description), ''), event.description) AS description, event."ageLimit" AS "ageLimit",
           jsonb_agg(event.id ORDER BY event.id) AS "eventIds"
         FROM "EventPageEvent" link JOIN "EventPage" owner ON owner.id = link."eventPageId"
         JOIN "Event" event ON event.id = link."eventId"
         LEFT JOIN "EventOverride" override ON override."eventId" = event.id
         WHERE owner.content #>> '{activeEditorialText,status}' = 'ACTIVE_EDITORIAL_REWRITE'
           AND NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(override.description), ''), event.description)), '') IS NOT NULL
-        GROUP BY link."eventPageId", COALESCE(NULLIF(BTRIM(override.description), ''), event.description)
+        GROUP BY link."eventPageId", COALESCE(NULLIF(BTRIM(override.title), ''), event.title),
+          COALESCE(NULLIF(BTRIM(override.description), ''), event.description), event."ageLimit"
       ), active_sources AS (
-        SELECT "eventPageId", jsonb_agg(jsonb_build_object('description', description, 'eventIds', "eventIds") ORDER BY description) AS sources
+        SELECT "eventPageId", jsonb_agg(jsonb_build_object('title', title, 'description', description,
+          'ageLimit', "ageLimit", 'eventIds', "eventIds") ORDER BY title, description, "ageLimit") AS sources
         FROM active_source_variants GROUP BY "eventPageId"
       ), duplicate_keys AS (
         SELECT lower(regexp_replace(btrim(event.title), '\\s+', ' ', 'g')) AS title_key,
@@ -548,8 +554,9 @@ async function readBatchSources(client, candidates, timings) {
   if (!candidates.length) return [];
   const started = performance.now();
   const result = await client.query(`
-    SELECT link."eventPageId", event.id AS "eventId",
-      COALESCE(NULLIF(BTRIM(override.description), ''), event.description) AS description
+      SELECT link."eventPageId", event.id AS "eventId",
+      COALESCE(NULLIF(BTRIM(override.title), ''), event.title) AS title,
+      COALESCE(NULLIF(BTRIM(override.description), ''), event.description) AS description, event."ageLimit" AS "ageLimit"
     FROM "EventPageEvent" link JOIN "Event" event ON event.id = link."eventId"
     LEFT JOIN "EventOverride" override ON override."eventId" = event.id
     WHERE link."eventPageId" = ANY($1::text[])
@@ -559,11 +566,12 @@ async function readBatchSources(client, candidates, timings) {
   for (const row of result.rows) {
     const clean = plainText(row.description);
     if (!clean) continue;
-    const sourceHash = sha256(clean);
     let sources = byPage.get(row.eventPageId);
     if (!sources) { sources = new Map(); byPage.set(row.eventPageId, sources); }
+    const sourceFields = { title: row.title, description: row.description, ageLimit: row.ageLimit };
+    const sourceHash = sha256(sourceFields);
     let source = sources.get(sourceHash);
-    if (!source) { source = { sourceHash, text: row.description, plainText: clean, eventIds: [] }; sources.set(sourceHash, source); }
+    if (!source) { source = { sourceHash, text: row.description, plainText: clean, sourceFields, eventIds: [] }; sources.set(sourceHash, source); }
     source.eventIds.push(row.eventId);
   }
   timings.push({ name: 'batchSources', roundTrips: 1, rows: result.rowCount,
