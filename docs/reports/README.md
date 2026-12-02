@@ -18,6 +18,7 @@
 
 ### SEO, производительность и медиа
 
+- [SEO Infrastructure: RSC и SSR cache audit, 03.12](./2026/seo-rsc-ssr-cache-audit-2026-12-03.md)
 - [Аудит хранения обложек событий, 29.11](./2026/event-image-storage-audit-2026-11-29.md)
 - [Стабильность DTO-пересборки, 29.11](./2026/catalog-dto-rebuild-stability-2026-11-29.md)
 - [SEO-аудит, 02.09](./2026/seo-audit-2026-09-02.md)
