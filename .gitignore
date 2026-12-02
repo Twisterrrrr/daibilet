@@ -61,6 +61,15 @@ scripts/analyze-seed-thin.*
 data/ticketscloud/*.json
 data/db/*.sql
 
+# EventPage editorial runtime outputs. Full-text batches and generated registry
+# snapshots stay outside public Git; the builder recreates them from production.
+/data/ticketscloud/editorial/rewrite-register.json
+/data/ticketscloud/editorial/rewrite-queue.csv
+/data/ticketscloud/editorial/snapshots/
+/data/ticketscloud/editorial/batches/
+/data/ticketscloud/editorial/work/
+/data/ticketscloud/editorial/.rewrite-register.lock
+
 # OS/editor noise
 .DS_Store
 Thumbs.db
