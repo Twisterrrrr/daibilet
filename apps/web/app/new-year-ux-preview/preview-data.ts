@@ -7,7 +7,7 @@ import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
 import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
 import cityRouting from '../../../../data/geo/city-routing.ru.json';
 import regionHubs from '../../../../data/geo/region-hubs.ru.json';
-import { resolvePreviewFormat, resolveThematicFormats, visibleNewYearFormatNames, visibleThematicFormatNames, type PreviewTheme } from './preview-format';
+import { resolveThematicFormats, visibleThematicFormatNames, type PreviewTheme } from './preview-format';
 import type { CompactPreviewEvent, NewYearPreviewIndex } from './preview-index';
 
 export type PreviewSlot = {
@@ -37,6 +37,9 @@ export type PreviewEvent = {
   tagLabels?: string[];
   sessionCount?: number;
   startsAt?: string | null;
+  dateLabel?: string;
+  timeLabel?: string;
+  timeBucket?: string;
   eventPageSlug?: string | null;
   eventPageIndexableSlug?: string | null;
   slug?: string | null;
@@ -245,7 +248,7 @@ function slotDayKey(slot: PreviewSlot, fallbackTimeZone = 'Europe/Moscow'): stri
   return value;
 }
 
-function seasonalSlots(event: PreviewEvent, restrictToSeason = true): PreviewSlot[] {
+export function seasonalSlots(event: PreviewEvent, restrictToSeason = true): PreviewSlot[] {
   if (!event.purchaseReady) return [];
   const eventTimeZone = resolveSessionTimeZone(event);
   const eventPurchaseUrl = event.purchaseUrl || event.widgetUrl || null;
@@ -293,7 +296,7 @@ function recurringProgramIdentity(event: PreviewEvent): { key: string; title: st
   };
 }
 
-function groupEvents(events: PreviewEvent[], options: { restrictToSeason?: boolean; splitByDate?: boolean } = {}): PreviewEvent[] {
+export function groupEvents(events: PreviewEvent[], options: { restrictToSeason?: boolean; splitByDate?: boolean } = {}): PreviewEvent[] {
   const restrictToSeason = options.restrictToSeason ?? true;
   const splitByDate = options.splitByDate ?? true;
   const candidateGroups = new Map<string, { identity: { key: string; title: string }; rows: PreviewEvent[] }>();
@@ -412,7 +415,7 @@ function groupEvents(events: PreviewEvent[], options: { restrictToSeason?: boole
   }).filter((event) => event.upcomingSlots?.length);
 }
 
-function slotsForDate(event: PreviewEvent, date: string, restrictToSeason = true): PreviewSlot[] {
+export function slotsForDate(event: PreviewEvent, date: string, _restrictToSeason = true): PreviewSlot[] {
   const slots = event.upcomingSlots || [];
   if (!date || date === 'all') return slots;
   const eventTimeZone = resolveSessionTimeZone(event);
@@ -439,7 +442,7 @@ function slotsForDate(event: PreviewEvent, date: string, restrictToSeason = true
   });
 }
 
-function slotsForDateRange(event: PreviewEvent, from?: string, to?: string, restrictToSeason = true): PreviewSlot[] {
+export function slotsForDateRange(event: PreviewEvent, from?: string, to?: string, restrictToSeason = true): PreviewSlot[] {
   if (!from && !to) return seasonalSlots(event, restrictToSeason);
   const eventTimeZone = resolveSessionTimeZone(event);
   return seasonalSlots(event, restrictToSeason).filter((slot) => {

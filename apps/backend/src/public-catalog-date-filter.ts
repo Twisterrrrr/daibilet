@@ -98,23 +98,30 @@ export function sessionMatchesCatalogDayRange(
 export async function filterEventGroupsByDateRange(
   eventIds: string[],
   options: { from?: string | null; to?: string | null },
+  findMatchingEventIds: (args: Prisma.EventSessionFindManyArgs) => Promise<Array<{ eventId: string }>> = (args) =>
+    prisma.eventSession.findMany(args),
 ): Promise<Set<string>> {
   if (!eventIds.length) return new Set();
+  if (!options.from && !options.to) return new Set(eventIds);
 
   const where: Prisma.EventSessionWhereInput = {
     eventId: { in: eventIds },
     isActive: true,
     cancelledAt: null,
-    sourceStatus: { notIn: PUBLIC_SALES_BLOCKED_STATUSES },
+    sourceStatus: { notIn: [...PUBLIC_SALES_BLOCKED_STATUSES] },
   };
 
   if (options.from || options.to) {
     where.startsAt = {};
     if (options.from) where.startsAt.gte = new Date(options.from);
-    if (options.to) where.startsAt.lt = new Date(options.to);
+    if (options.to) {
+      const toExclusive = new Date(options.to);
+      toExclusive.setDate(toExclusive.getDate() + 1);
+      where.startsAt.lt = toExclusive;
+    }
   }
 
-  const rows = await prisma.eventSession.findMany({
+  const rows = await findMatchingEventIds({
     where,
     select: { eventId: true },
     distinct: ['eventId'],

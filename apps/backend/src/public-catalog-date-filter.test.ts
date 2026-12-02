@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import type { Prisma } from '@daibilet/db';
 
 import {
   filterEventGroupsByDateRange,
@@ -8,6 +9,37 @@ import {
   sessionMatchesCatalogPresetDate,
 } from './public-catalog-date-filter.js';
 import type { PublicSessionDto } from './types/public.js';
+
+type SessionFixture = { eventId: string; startsAt: Date; sourceStatus: string; isActive: boolean; cancelledAt: Date | null };
+
+function fixtureQuery(rows: SessionFixture[]) {
+  return async (args: Prisma.EventSessionFindManyArgs): Promise<Array<{ eventId: string }>> => {
+    const where = args.where as {
+      eventId?: { in?: string[] };
+      isActive?: boolean;
+      cancelledAt?: Date | null;
+      sourceStatus?: { notIn?: string[] };
+      startsAt?: { gte?: Date; lt?: Date };
+    };
+    const ids = new Set(where.eventId?.in || []);
+    return [...new Set(rows.filter((row) =>
+      ids.has(row.eventId) &&
+      (where.isActive === undefined || row.isActive === where.isActive) &&
+      (where.cancelledAt !== null || row.cancelledAt === null) &&
+      !where.sourceStatus?.notIn?.includes(row.sourceStatus) &&
+      (!where.startsAt?.gte || row.startsAt >= where.startsAt.gte) &&
+      (!where.startsAt?.lt || row.startsAt < where.startsAt.lt),
+    ).map((row) => row.eventId))].map((eventId) => ({ eventId }));
+  };
+}
+
+const activeFixture = (eventId: string, startsAt: string, sourceStatus = 'active'): SessionFixture => ({
+  eventId,
+  startsAt: new Date(startsAt),
+  sourceStatus,
+  isActive: true,
+  cancelledAt: null,
+});
 
 function baseSession(overrides: Partial<PublicSessionDto> = {}): PublicSessionDto {
   return {
@@ -77,6 +109,11 @@ test('filterEventGroupsByDateRange: date range filters correctly', async () => {
   const result = await filterEventGroupsByDateRange(
     ['evt-dec25', 'evt-jan01', 'evt-dec30'],
     { from: '2026-12-20', to: '2026-12-31' },
+    fixtureQuery([
+      activeFixture('evt-dec25', '2026-12-25T12:00:00Z'),
+      activeFixture('evt-jan01', '2027-01-01T00:00:00Z'),
+      activeFixture('evt-dec30', '2026-12-31T23:59:59Z'),
+    ]),
   );
   assert.ok(result.has('evt-dec25'), 'evt-dec25 should match Dec 20-31 range');
   assert.ok(result.has('evt-dec30'), 'evt-dec30 should match Dec 20-31 range');
@@ -86,7 +123,12 @@ test('filterEventGroupsByDateRange: date range filters correctly', async () => {
 test('filterEventGroupsByDateRange: only from filter', async () => {
   const result = await filterEventGroupsByDateRange(
     ['evt-dec25', 'evt-jan01', 'evt-dec15'],
-    { from: '2026-12-20', to: undefined },
+    { from: '2026-12-20' },
+    fixtureQuery([
+      activeFixture('evt-dec25', '2026-12-25T12:00:00Z'),
+      activeFixture('evt-jan01', '2027-01-01T00:00:00Z'),
+      activeFixture('evt-dec15', '2026-12-15T12:00:00Z'),
+    ]),
   );
   assert.ok(result.has('evt-dec25'));
   assert.ok(result.has('evt-jan01'));
@@ -96,7 +138,12 @@ test('filterEventGroupsByDateRange: only from filter', async () => {
 test('filterEventGroupsByDateRange: only to filter', async () => {
   const result = await filterEventGroupsByDateRange(
     ['evt-dec25', 'evt-jan01', 'evt-jan15'],
-    { from: undefined, to: '2027-01-05' },
+    { to: '2027-01-05' },
+    fixtureQuery([
+      activeFixture('evt-dec25', '2026-12-25T12:00:00Z'),
+      activeFixture('evt-jan01', '2027-01-01T00:00:00Z'),
+      activeFixture('evt-jan15', '2027-01-15T00:00:00Z'),
+    ]),
   );
   assert.ok(result.has('evt-dec25'));
   assert.ok(result.has('evt-jan01'));
@@ -107,6 +154,10 @@ test('filterEventGroupsByDateRange: excludes blocked sales status', async () => 
   const result = await filterEventGroupsByDateRange(
     ['evt-ok', 'evt-blocked'],
     { from: '2026-12-20', to: '2026-12-31' },
+    fixtureQuery([
+      activeFixture('evt-ok', '2026-12-25T12:00:00Z'),
+      activeFixture('evt-blocked', '2026-12-25T12:00:00Z', 'paused'),
+    ]),
   );
   assert.ok(result.has('evt-ok'), 'evt-ok should match');
   assert.equal(result.has('evt-blocked'), false, 'evt-blocked should NOT match due to blocked status');

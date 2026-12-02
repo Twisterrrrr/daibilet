@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  collectAllDisplaySlotLabels,
   collectDisplaySlotLabels,
   collectDisplaySlotPreview,
   formatCardScheduleLine,
   formatCatalogSlotChipLabel,
+  formatCoverDateBadge,
+  formatEventNextSession,
   formatMagazineCatalogDate,
   formatShowcaseSessionDate,
   formatShowcaseSessionDateCompact,
@@ -178,6 +181,7 @@ test('collectAllDisplaySlotLabels returns labels for all slots', () => {
       slotFixture('evt-3', 3),
       slotFixture('evt-4', 4),
       slotFixture('evt-5', 5),
+      slotFixture('evt-6', 6),
     ],
   });
   const labels = collectAllDisplaySlotLabels(s);
@@ -193,6 +197,7 @@ test('collectDisplaySlotPreview caps display at 4', () => {
       slotFixture('evt-3', 3),
       slotFixture('evt-4', 4),
       slotFixture('evt-5', 5),
+      slotFixture('evt-6', 6),
     ],
   });
   const preview = collectDisplaySlotPreview(s, 4);

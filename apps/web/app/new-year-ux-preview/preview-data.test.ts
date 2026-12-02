@@ -102,7 +102,9 @@ test('groupEvents preserves all slots for date-filtered groups', () => {
   const grouped = groupEvents(events, { restrictToSeason: false, splitByDate: false });
   assert.equal(grouped.length, 1, 'Should produce one group');
   // The group should have all 5 slots, not just 4
-  assert.ok(grouped[0].upcomingSlots.length >= 5, `Expected >=5 slots, got ${grouped[0].upcomingSlots.length}`);
+  const singleGroup = grouped[0];
+  assert.ok(singleGroup?.upcomingSlots);
+  assert.ok(singleGroup.upcomingSlots.length >= 5, `Expected >=5 slots, got ${singleGroup.upcomingSlots.length}`);
 });
 
 test('groupEvents date-filtered group includes sessions beyond first 4', () => {
@@ -121,6 +123,6 @@ test('groupEvents date-filtered group includes sessions beyond first 4', () => {
   ];
   const grouped = groupEvents(events, { restrictToSeason: false, splitByDate: true });
   const dec22Group = grouped.find((g) => g.groupKey?.includes('2026-12-22'));
-  assert.ok(dec22Group, 'Should have a group for 2026-12-22');
-  assert.ok(dec22Group?.upcomingSlots.some((s) => s.startsAt === '2026-12-22T18:00:00+03:00'), 'Should include the 5th slot');
+  assert.ok(dec22Group?.upcomingSlots, 'Should have a group with slots for 2026-12-22');
+  assert.ok(dec22Group.upcomingSlots.some((session) => session.startsAt === '2026-12-22T18:00:00+03:00'), 'Should include the 5th slot');
 });
