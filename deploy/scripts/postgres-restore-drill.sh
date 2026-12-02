@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restore drill: prod dump → isolated staging Postgres (:5438). Never touches prod DB.
+# Restore drill: prod dump → dedicated backup-drill Postgres (:5439). Never touches prod/shared staging DB.
 #
 # Usage (on MSK as root/deploy with docker access):
 #   CONFIRM=restore-drill /opt/daibilet/deploy/scripts/postgres-restore-drill.sh
@@ -9,19 +9,23 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-/opt/daibilet}"
 BACKUP_DIR="${PG_BACKUP_DIR:-/var/backups/daibilet/postgres}"
 PROD_CONTAINER="${PROD_PG_CONTAINER:-daibilet-tours-postgres}"
-STAGING_CONTAINER="${STAGING_PG_CONTAINER:-daibilet-staging-postgres}"
+STAGING_CONTAINER="${STAGING_PG_CONTAINER:-daibilet-backup-drill-postgres}"
 PROD_DB="${PROD_DB_NAME:-daibilet}"
 PROD_USER="${PROD_DB_USER:-daibilet}"
-STAGING_DB="${STAGING_DB_NAME:-daibilet_staging}"
+STAGING_DB="${STAGING_DB_NAME:-daibilet_backup_drill_20261129}"
 STAGING_USER="${STAGING_DB_USER:-daibilet}"
-STAGING_PORT="${STAGING_DB_PORT:-5438}"
-STAGING_NETWORK="${STAGING_DOCKER_NETWORK:-daibilet-staging-net}"
-STAGING_COMPOSE_PROJECT="${STAGING_COMPOSE_PROJECT:-}"
+STAGING_PORT="${STAGING_DB_PORT:-5439}"
+STAGING_NETWORK="${STAGING_DOCKER_NETWORK:-daibilet-backup-drill-net}"
+STAGING_COMPOSE_PROJECT="${STAGING_COMPOSE_PROJECT:-daibilet-backup-drill-20261129}"
 SECRETS_DIR="${APP_DIR}/var/secrets"
 STAGING_PW_FILE="${SECRETS_DIR}/staging-postgres.password"
 LOG="${PG_RESTORE_DRILL_LOG:-/var/log/daibilet/postgres-restore-drill.log}"
 BACKUP_STATE_DIR="${PG_BACKUP_STATE_DIR:-/var/lib/daibilet/postgres-backup}"
 DUMP="${DUMP:-}"
+if [[ "$STAGING_CONTAINER" == "$PROD_CONTAINER" || "$STAGING_DB" == "$PROD_DB" || "$STAGING_CONTAINER" == "daibilet-staging-postgres" || "$STAGING_CONTAINER" != daibilet-backup-drill-* || "$STAGING_DB" != daibilet_backup_drill_* ]]; then
+  echo "Refusing restore target that points at production or the preserved shared staging database" >&2
+  exit 2
+fi
 
 log() {
   local msg="$1"
@@ -90,6 +94,7 @@ if [[ ! -f "$STAGING_PW_FILE" ]]; then
 fi
 STAGING_POSTGRES_PASSWORD="$(cat "$STAGING_PW_FILE")"
 export STAGING_POSTGRES_PASSWORD
+STAGING_PG_CONTAINER="$STAGING_CONTAINER"
 export STAGING_PG_CONTAINER STAGING_DB_NAME STAGING_DB_USER
 export STAGING_DB_PORT="$STAGING_PORT" STAGING_DOCKER_NETWORK="$STAGING_NETWORK"
 if [[ -n "$STAGING_COMPOSE_PROJECT" ]]; then

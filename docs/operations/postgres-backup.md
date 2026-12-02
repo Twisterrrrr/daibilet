@@ -6,7 +6,7 @@ Date: 2026-12-02
 
 MSK catalog production host `201.24.125.184` only.
 **Never** restore a dump into prod `daibilet-tours-postgres` / `:5437`.
-Restore drills use isolated staging Postgres on `127.0.0.1:5438`.
+Restore drills use the dedicated `daibilet-backup-drill-postgres` container on `127.0.0.1:5439`, with project/volume `daibilet-backup-drill-20261129`. The shared staging volume `deploy_daibilet-staging-postgres-data` is preserved and must not be used for restore drills.
 
 ## Scripts (repo)
 
@@ -21,9 +21,11 @@ Restore drills use isolated staging Postgres on `127.0.0.1:5438`.
 ## Production state
 
 - Postgres: Docker `daibilet-tours-postgres`, port `5437`, DB/user `daibilet`.
+- Restore drill: Docker `daibilet-backup-drill-postgres`, port `5439`, DB `daibilet_backup_drill_20261129`, in a separate dedicated volume.
+- The shared staging database and volume remain untouched.
 - Backups dir: `/var/backups/daibilet/postgres/`.
-- Staging drill DB: Docker `daibilet-staging-postgres`, port `5438`, DB `daibilet_staging`.
-- Staging password: `/opt/daibilet/var/secrets/staging-postgres.password` (auto-created on first drill).
+
+- Drill credential file: `/opt/daibilet/var/secrets/staging-postgres.password` (created only if the isolated container must be initialized).
 
 ## One-time install (MSK, root)
 
@@ -119,7 +121,7 @@ sudo /bin/bash /opt/daibilet/deploy/cron/check-postgres-backup-health.sh
 ## Smoke after drill
 
 ```bash
-docker exec daibilet-staging-postgres psql -U daibilet -d daibilet_staging -c \
+docker exec daibilet-backup-drill-postgres psql -U daibilet -d daibilet_backup_drill_20261129 -c \
   'SELECT (SELECT count(*)::int FROM "Event") AS events,
           (SELECT count(*)::int FROM "Venue") AS venues,
           (SELECT count(*)::int FROM "ExternalOrder") AS orders;'
