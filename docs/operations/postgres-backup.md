@@ -27,9 +27,19 @@ Restore drills use isolated staging Postgres on `127.0.0.1:5438`.
 
 ## One-time install (MSK, root)
 
+The installer validates the cron file's final LF, line endings, schedule fields,
+root user, backup script syntax, and installed `root:root 0644` permissions before
+reporting success. Run `--check` for the same preflight without installing:
+
 ```bash
 cd /opt/daibilet
 git pull origin feat/next-monorepo
+sudo APP_DIR=/opt/daibilet /bin/bash deploy/scripts/install-postgres-backup-cron.sh --check
+```
+
+Install only after preflight succeeds:
+
+```bash
 sudo bash deploy/scripts/install-postgres-backup-cron.sh
 ```
 
