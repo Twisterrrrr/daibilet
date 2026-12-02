@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { editorialSourceHash } from './editorial-text.js';
 
 const EDITORIAL_STATUSES = new Set(['DRAFT', 'REVIEW', 'READY']);
 const ROUTE_KINDS = new Set(['CANDIDATE', 'HISTORICAL', 'CURRENT']);
@@ -311,6 +312,193 @@ async function appendPageRevision(query, id, page, { changeNote = null, actorId 
     INSERT INTO "EventPageRevision" (id, "eventPageId", version, content, "sourceSnapshot", "changeNote", "createdBy")
     VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6, $7)
   `, [randomUUID(), id, version.rows[0].version, JSON.stringify(pageSnapshot(page)), JSON.stringify(snapshot), changeNote, actorId]);
+}
+
+function validateEditorialItem(item) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Invalid editorial batch item');
+  for (const key of ['eventPageId', 'slug', 'sourceHash', 'activeEditorialText']) {
+    if (typeof item[key] !== 'string' || !item[key].trim()) throw new Error(`Editorial batch item is missing ${key}`);
+  }
+  const sourceEventIds = Array.isArray(item.sourceEventIds) ? item.sourceEventIds : [item.eventId];
+  if (!sourceEventIds.length || sourceEventIds.some((id) => typeof id !== 'string' || !id.trim())
+    || new Set(sourceEventIds).size !== sourceEventIds.length) throw new Error(`Editorial batch item has invalid sourceEventIds: ${item.slug}`);
+  if (!/^\/events\/[a-z0-9-]+$/u.test(item.slug)) throw new Error(`Invalid EventPage path: ${item.slug}`);
+  const body = item.activeEditorialText.trim();
+  if (body.length > 50_000 || body.split(/\n\s*\n/u).map((part) => part.replace(/[#*_>`]/gu, '').trim()).filter((part) => part.length >= 80).length < 2) {
+    throw new Error(`Editorial rewrite must have at least two substantial paragraphs: ${item.slug}`);
+  }
+  if (/\bEventPage\b/iu.test(body)) throw new Error(`Editorial text contains an internal term: ${item.slug}`);
+  if (item.qualityScore != null && (!Number.isFinite(item.qualityScore) || item.qualityScore < 90)) throw new Error(`Editorial quality score below threshold: ${item.slug}`);
+}
+
+/**
+ * Atomically imports editorial text only. It preserves routes, event links,
+ * SEO/indexability fields and every non-editorial content property.
+ */
+export async function importAdminEventPageEditorialBatch(db, batch, actorId = null, { dryRun = false } = {}) {
+  if (!batch || !Array.isArray(batch.importable) || batch.importable.length < 1 || batch.importable.length > 100) {
+    throw new Error('Editorial batch must contain 1–100 importable records');
+  }
+  const items = batch.importable;
+  for (const item of items) validateEditorialItem(item);
+  const uniquePages = new Set(items.map((item) => item.eventPageId));
+  const allSourceEventIds = items.flatMap((item) => item.sourceEventIds || [item.eventId]);
+  const uniqueEvents = new Set(allSourceEventIds);
+  if (uniquePages.size !== items.length || uniqueEvents.size !== allSourceEventIds.length) throw new Error('Editorial batch contains duplicate EventPage or Event IDs');
+
+  return db.transaction(async ({ query }) => {
+    await query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
+    const result = await query(`
+      SELECT page.*,
+        COALESCE(links.rows, '[]'::jsonb) AS "linkState",
+        COALESCE(links.ids, '[]'::jsonb) AS "linkedEventIds",
+        COALESCE(sources.rows, '[]'::jsonb) AS "effectiveSources",
+        COALESCE(sources.variants, 0) AS "sourceVariantCount",
+        COALESCE(availability."hasSaleable", false) AS "hasSaleable",
+        COALESCE(routes.rows, '[]'::jsonb) AS "routeState",
+        COALESCE(routes."hasCanonicalRoute", false) AS "hasCanonicalRoute",
+        COALESCE(related."hasRewrite", false) AS "relatedHasRewrite",
+        COALESCE(duplicates.has, false) AS "hasUnresolvedDuplicate",
+        COALESCE(merges.has, false) AS "hasMergeConflict",
+        COALESCE(revisions.max_version, 0) AS "maxRevisionVersion"
+      FROM "EventPage" page
+      LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('eventId', link."eventId", 'position', link.position, 'role', link.role,
+          'sourceSnapshot', link."sourceSnapshot") ORDER BY link.position, link."eventId") AS rows,
+          jsonb_agg(link."eventId" ORDER BY link.position, link."eventId") AS ids
+        FROM "EventPageEvent" link WHERE link."eventPageId" = page.id
+      ) links ON true
+      LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('eventId', event.id,
+          'description', COALESCE(NULLIF(BTRIM(override.description), ''), event.description)) ORDER BY event.id) AS rows,
+          COUNT(DISTINCT NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(override.description), ''), event.description)), ''))::int AS variants
+        FROM "EventPageEvent" link JOIN "Event" event ON event.id = link."eventId"
+        LEFT JOIN "EventOverride" override ON override."eventId" = event.id
+        WHERE link."eventPageId" = page.id
+      ) sources ON true
+      LEFT JOIN LATERAL (
+        SELECT bool_or(event.status NOT IN ('DRAFT','HIDDEN')
+          AND lower(coalesce(event."sourceStatus",'')) NOT IN ('widget_blocked','paused','suspended','stopped','cancelled','canceled','draft','hidden','stand_by','closed','sales_closed','sale_closed','not_for_sale')
+          AND EXISTS (SELECT 1 FROM "EventOffer" offer WHERE offer."eventId" = event.id AND offer.active IS TRUE)
+          AND (EXISTS (SELECT 1 FROM "EventSession" session WHERE session."eventId" = event.id
+            AND session."startsAt" >= now() AND session."isActive" IS NOT FALSE AND session."cancelledAt" IS NULL AND session."archivedAt" IS NULL
+            AND lower(coalesce(session."sourceStatus",'')) NOT IN ('widget_blocked','paused','suspended','stopped','cancelled','canceled','draft','hidden','stand_by','closed','sales_closed','sale_closed','not_for_sale'))
+            OR ((event."openDateValidFrom" IS NOT NULL OR event."openDateValidTo" IS NOT NULL OR coalesce(event."openDateValidDays",0)>0)
+              AND (event."openDateValidFrom" IS NULL OR event."openDateValidFrom" <= now())
+              AND (event."openDateValidTo" IS NULL OR event."openDateValidTo" >= now())))) AS "hasSaleable"
+        FROM "EventPageEvent" link JOIN "Event" event ON event.id = link."eventId"
+        WHERE link."eventPageId" = page.id
+      ) availability ON true
+      LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('path', route.path, 'kind', route.kind, 'source', route.source, 'createdAt', route."createdAt") ORDER BY route."createdAt") AS rows,
+          bool_or(route.path = '/events/' || page.slug AND route.kind = 'CURRENT') AS "hasCanonicalRoute"
+        FROM "EventPageRoute" route WHERE route."eventPageId" = page.id
+      ) routes ON true
+      LEFT JOIN LATERAL (
+        SELECT bool_or(sibling.content #>> '{activeEditorialText,status}' = 'ACTIVE_EDITORIAL_REWRITE') AS "hasRewrite"
+        FROM "EventPage" sibling WHERE page."tourGroupId" IS NOT NULL AND sibling."tourGroupId" = page."tourGroupId" AND sibling.id <> page.id
+      ) related ON true
+      LEFT JOIN LATERAL (
+        SELECT EXISTS (SELECT 1 FROM "EventPageEvent" own_link
+          JOIN "Event" own_event ON own_event.id = own_link."eventId"
+          JOIN "EventPageEvent" other_link ON other_link."eventPageId" <> page.id
+          JOIN "EventPage" other_page ON other_page.id = other_link."eventPageId"
+          JOIN "Event" other_event ON other_event.id = other_link."eventId"
+          WHERE own_link."eventPageId" = page.id
+            AND lower(regexp_replace(btrim(own_event.title),'\\s+',' ','g')) = lower(regexp_replace(btrim(other_event.title),'\\s+',' ','g'))
+            AND own_event."primaryCityId" IS NOT DISTINCT FROM other_event."primaryCityId" AND own_event."venueId" IS NOT DISTINCT FROM other_event."venueId"
+            AND COALESCE(page."tourGroupId", page.id) <> COALESCE(other_page."tourGroupId", other_page.id)) AS has
+      ) duplicates ON true
+      LEFT JOIN LATERAL (
+        SELECT EXISTS (SELECT 1 FROM "EventPageEvent" own_link JOIN "EventOverride" own_override ON own_override."eventId"=own_link."eventId"
+          JOIN "EventPageEvent" other_link ON other_link."eventPageId"<>page.id JOIN "EventOverride" other_override ON other_override."eventId"=other_link."eventId"
+          WHERE own_link."eventPageId"=page.id AND own_override."mergeGroupKey" IS NOT NULL AND own_override."mergeGroupKey"=other_override."mergeGroupKey") AS has
+      ) merges ON true
+      LEFT JOIN LATERAL (SELECT MAX(version)::int AS max_version FROM "EventPageRevision" WHERE "eventPageId" = page.id) revisions ON true
+      WHERE page.id = ANY($1::text[])
+      ORDER BY page.id
+      FOR UPDATE OF page
+    `, [items.map((item) => item.eventPageId)]);
+    const pagesById = new Map(result.rows.map((page) => [page.id, page]));
+    if (pagesById.size !== items.length) throw new Error(`Some EventPages are missing: expected ${items.length}, found ${pagesById.size}`);
+    const preflight = [];
+    for (const item of items) {
+      const page = pagesById.get(item.eventPageId);
+      if (page.slug !== item.slug.replace(/^\/events\//u, '')) throw new Error(`EventPage/slug mismatch: ${item.slug}`);
+      if (page.status !== 'DRAFT' || page.isIndexable !== false || page.publishedAt != null) throw new Error(`Only DRAFT/noindex EventPages can be imported: ${item.slug}`);
+      if (page.canonicalPath && page.canonicalPath !== `/events/${page.slug}`) throw new Error(`EventPage has a non-canonical path: ${item.slug}`);
+      if (page.content?.activeEditorialText?.status === 'ACTIVE_EDITORIAL_REWRITE') throw new Error(`Active editorial rewrite already exists: ${item.slug}`);
+      const expectedEventIds = [...(item.sourceEventIds || [item.eventId])].sort();
+      const actualEventIds = [...page.linkedEventIds].sort();
+      if (actualEventIds.length !== expectedEventIds.length || actualEventIds.some((id, index) => id !== expectedEventIds[index])) throw new Error(`EventPage ↔ Event ID relation changed: ${item.slug}`);
+      if (!page.hasCanonicalRoute) throw new Error(`Canonical CURRENT route is missing: ${item.slug}`);
+      if (!page.hasSaleable) throw new Error(`No active saleable product remains: ${item.slug}`);
+      if (page.relatedHasRewrite) throw new Error(`A related tour EventPage already has an active rewrite: ${item.slug}`);
+      if (page.hasUnresolvedDuplicate) throw new Error(`Unresolved duplicate product: ${item.slug}`);
+      if (page.hasMergeConflict) throw new Error(`Unresolved merge group: ${item.slug}`);
+      if (page.sourceVariantCount > 1) throw new Error(`Conflicting effective descriptions: ${item.slug}`);
+      const sourceRows = (page.effectiveSources || []).filter((source) => typeof source.description === 'string' && source.description.trim());
+      const sourceHashes = [...new Set(sourceRows.map((source) => editorialSourceHash(source.description)))];
+      if (!sourceRows.length || sourceHashes.length !== 1 || sourceHashes[0] !== item.sourceHash) throw new Error(`Effective source changed or conflicts since review: ${item.slug}`);
+      const state = { events: page.linkState, routes: page.routeState, tourGroupId: page.tourGroupId ?? null,
+        sourceDescriptions: sourceRows.map((source) => ({ eventId: source.eventId, sourceHash: item.sourceHash, usedAsEditorialContent: false })) };
+      preflight.push({ item, page, sourceRows, state });
+    }
+
+    if (dryRun) return { ok: true, dryRun: true, checked: preflight.length, written: 0, pages: preflight.map(({ item }) => ({ eventPageId: item.eventPageId, slug: item.slug, sourceEventIds: item.sourceEventIds || [item.eventId] })) };
+
+    const changes = [];
+    const revisionsToInsert = [];
+    const applied = [];
+    const now = new Date().toISOString();
+    for (const { item, page, sourceRows, state } of preflight) {
+      const baseVersion = Number(page.maxRevisionVersion || 0);
+      const archivedSources = sourceRows.map((source) => ({ eventId: source.eventId, description: source.description,
+        sourceHash: editorialSourceHash(source.description), usedAsEditorialContent: false }));
+      const content = {
+        ...(page.content && typeof page.content === 'object' && !Array.isArray(page.content) ? page.content : {}),
+        sourceArchive: {
+          ...(page.content?.sourceArchive && typeof page.content.sourceArchive === 'object' ? page.content.sourceArchive : {}),
+          originalArchived: true,
+          usedAsEditorialContent: false,
+          archivedAt: now,
+          sources: [...(Array.isArray(page.content?.sourceArchive?.sources) ? page.content.sourceArchive.sources : []), ...archivedSources],
+        },
+        sections: [
+          { id: 'about', kind: 'about', title: 'О событии', body: item.activeEditorialText.trim(), items: [] },
+          { id: 'practical-info', kind: 'practical-info', title: 'Практическая информация', body: item.practicalInformation || '', items: [] },
+        ],
+        activeEditorialText: {
+          status: 'ACTIVE_EDITORIAL_REWRITE', field: 'sections', originalArchived: true,
+          batch: batch.packageId || batch.sourcePackage || 'editorial-import', sourceHash: item.sourceHash,
+          qualityScore: item.qualityScore ?? null, qualityScoreBreakdown: item.qualityScoreBreakdown ?? null,
+          rulesVersion: batch.rulesVersion || 'eventpage-editorial-v1', rewrittenAt: now,
+        },
+      };
+      const oldRevisionContent = pageSnapshot(page);
+      const activeRevisionContent = pageSnapshot({ ...page, content });
+      const batchLabel = batch.packageId || batch.sourcePackage || 'batch';
+      const archiveState = { ...state, sourceDescriptions: archivedSources.map(({ eventId, sourceHash, usedAsEditorialContent }) => ({ eventId, sourceHash, usedAsEditorialContent })) };
+      const activeState = { ...state, effectiveSourceHash: item.sourceHash, importedEventIds: item.sourceEventIds || [item.eventId] };
+      changes.push({ eventPageId: page.id, content });
+      revisionsToInsert.push(
+        { id: randomUUID(), eventPageId: page.id, version: baseVersion + 1, content: oldRevisionContent, sourceSnapshot: archiveState,
+          changeNote: `Архив исходника перед редакционным импортом (${batchLabel}).`, createdBy: actorId },
+        { id: randomUUID(), eventPageId: page.id, version: baseVersion + 2, content: activeRevisionContent, sourceSnapshot: activeState,
+          changeNote: `Импорт редакционного текста без изменения URL, связей и индексации (${batchLabel}).`, createdBy: actorId },
+      );
+      applied.push({ eventPageId: page.id, slug: item.slug, sourceEventIds: item.sourceEventIds || [item.eventId], activeRevisionCreated: true });
+    }
+    const updated = await query(`UPDATE "EventPage" page SET content = changes.content, "updatedAt" = now()
+      FROM jsonb_to_recordset($1::jsonb) AS changes("eventPageId" text, content jsonb)
+      WHERE page.id = changes."eventPageId" RETURNING page.id`, [JSON.stringify(changes)]);
+    if (updated.rowCount !== changes.length) throw new Error(`Content-only update count mismatch: ${updated.rowCount}/${changes.length}`);
+    await query(`INSERT INTO "EventPageRevision" (id, "eventPageId", version, content, "sourceSnapshot", "changeNote", "createdBy")
+      SELECT id, "eventPageId", version, content, "sourceSnapshot", "changeNote", "createdBy"
+      FROM jsonb_to_recordset($1::jsonb) AS revision(id text, "eventPageId" text, version int, content jsonb,
+        "sourceSnapshot" jsonb, "changeNote" text, "createdBy" text)`, [JSON.stringify(revisionsToInsert)]);
+    return { ok: true, dryRun: false, checked: preflight.length, written: applied.length, pages: applied };
+  });
 }
 
 async function readPage(query, id) {

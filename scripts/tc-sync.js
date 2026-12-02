@@ -19,6 +19,7 @@ const rootDir = path.resolve(__dirname, "..");
 loadRootEnv(rootDir);
 
 const { fetchNormalizedCatalog } = require("./lib/tc-catalog-fetch");
+const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
 
 main().catch((error) => {
   console.error(error);
@@ -115,6 +116,8 @@ async function runIdsSync(options) {
     process.exitCode = covers.status;
     return;
   }
+
+  scheduleEditorialRegistryRefresh(rootDir, `Ticketscloud id sync (${requestedIds.length})`);
 
   if (!options.skipRevalidate) {
     const eventSlugs = await resolvePublicSlugsForExternalIds(requestedIds);
