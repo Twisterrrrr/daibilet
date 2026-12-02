@@ -20,7 +20,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 * * * * * root flock -n /var/lock/daibilet-ssr-health.lock /usr/bin/timeout --kill-after=10s 90s /bin/bash /opt/daibilet/deploy/cron/ssr-healthcheck.sh
 
 # 3. API healthcheck every minute (INC.504.26: hung API while web still 200 from ISR)
-* * * * * root flock -n /var/lock/daibilet-api-health.lock /usr/bin/timeout --kill-after=10s 90s /bin/bash /opt/daibilet/deploy/cron/api-healthcheck.sh
+* * * * * root /usr/bin/timeout --kill-after=10s 90s /bin/bash /opt/daibilet/deploy/cron/api-healthcheck.sh
 
 # 4. Keep published editorial EventPages indexed only while their linked events remain saleable.
 # Sync jobs reconcile immediately; this hourly pass catches sessions that simply expired.

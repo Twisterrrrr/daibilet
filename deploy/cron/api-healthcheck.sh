@@ -15,6 +15,7 @@ CURL_MAX_TIME="${DAIBILET_API_CURL_MAX_TIME:-12}"
 CONFIRM_DELAY_SEC="${DAIBILET_API_HEALTH_CONFIRM_DELAY_SEC:-2}"
 RESTART_STATE="${DAIBILET_API_HEALTH_RESTART_STATE:-/var/lib/daibilet/api-healthcheck/last-restart}"
 RESTART_COOLDOWN_SEC="${DAIBILET_API_HEALTH_RESTART_COOLDOWN_SEC:-300}"
+HEALTHCHECK_LOCK="${DAIBILET_API_HEALTH_LOCK:-/var/lock/daibilet-api-health.lock}"
 mkdir -p "$(dirname "$LOG")" /var/lock
 
 log_msg() {
@@ -23,7 +24,15 @@ log_msg() {
   logger -t daibilet-api-health "$msg" 2>/dev/null || true
 }
 
-deploy_is_active() {
+# Own the single-flight lock here so direct/manual invocations and cron share
+# the same protection. The cron entry must not wrap this script in another flock.
+exec 8>"$HEALTHCHECK_LOCK"
+if ! flock -n 8; then
+  log_msg "SKIP: another API healthcheck instance is running"
+  exit 0
+fi
+
+deploy_marker_is_fresh() {
   local now_epoch active_mtime age
   if [[ -f "$DEPLOY_ACTIVE" ]]; then
     now_epoch="$(date +%s)"
@@ -34,24 +43,13 @@ deploy_is_active() {
       return 0
     fi
   fi
-
-  # A live deploy may exceed the marker TTL. The deploy script holds this flock
-  # for its whole critical section, so keep the API healthcheck out of that window.
-  if [[ -e "$DEPLOY_LOCK" ]] && ! flock -n "$DEPLOY_LOCK" -c true; then
-    log_msg "SKIP recover: deploy lock active ($DEPLOY_LOCK)"
-    return 0
-  fi
-
-  if [[ -f "$DEPLOY_ACTIVE" ]]; then
-    rm -f "$DEPLOY_ACTIVE" 2>/dev/null || true
-    log_msg "Removed stale deploy marker (age=${age}s)"
-  fi
   return 1
 }
 
 probe_is_bad() {
-  local code="$1" ttfb="$2"
+  local code="$1" http_status="$2" ttfb="$3"
   [[ "$code" -ne 0 ]] && return 0
+  [[ "$http_status" =~ ^2[0-9][0-9]$ ]] || return 0
   if command -v bc >/dev/null && [[ -n "$ttfb" ]] \
     && (( $(echo "$ttfb > $TTFB_LIMIT" | bc -l) )); then
     return 0
@@ -59,14 +57,15 @@ probe_is_bad() {
   return 1
 }
 
-if deploy_is_active; then
+if deploy_marker_is_fresh; then
   exit 0
 fi
 
 CODE=0
-TTFB="$(curl -o /dev/null -s -w '%{time_starttransfer}' --max-time "$CURL_MAX_TIME" "$URL")" || CODE=$?
+PROBE="$(curl --fail --silent --show-error --output /dev/null --write-out '%{http_code} %{time_starttransfer}' --max-time "$CURL_MAX_TIME" "$URL")" || CODE=$?
+read -r HTTP_STATUS TTFB <<< "$PROBE"
 BAD=0
-probe_is_bad "$CODE" "$TTFB" && BAD=1
+probe_is_bad "$CODE" "${HTTP_STATUS:-}" "${TTFB:-}" && BAD=1
 
 if [ "$BAD" -ne 1 ]; then
   OK_HEARTBEAT_INTERVAL="${DAIBILET_API_HEALTH_OK_INTERVAL_SEC:-3600}"
@@ -85,10 +84,27 @@ fi
 # failure is enough evidence to restart the whole API service.
 sleep "$CONFIRM_DELAY_SEC"
 RETRY_CODE=0
-RETRY_TTFB="$(curl -o /dev/null -s -w '%{time_starttransfer}' --max-time "$CURL_MAX_TIME" "$URL")" || RETRY_CODE=$?
-if ! probe_is_bad "$RETRY_CODE" "$RETRY_TTFB"; then
-  log_msg "SKIP recover: retry healthy (first TTFB=${TTFB:-na} curl=${CODE}; retry TTFB=${RETRY_TTFB:-na} curl=${RETRY_CODE})"
+RETRY_PROBE="$(curl --fail --silent --show-error --output /dev/null --write-out '%{http_code} %{time_starttransfer}' --max-time "$CURL_MAX_TIME" "$URL")" || RETRY_CODE=$?
+read -r RETRY_HTTP_STATUS RETRY_TTFB <<< "$RETRY_PROBE"
+if ! probe_is_bad "$RETRY_CODE" "${RETRY_HTTP_STATUS:-}" "${RETRY_TTFB:-}"; then
+  log_msg "SKIP recover: retry healthy (first HTTP=${HTTP_STATUS:-na} TTFB=${TTFB:-na} curl=${CODE}; retry HTTP=${RETRY_HTTP_STATUS:-na} TTFB=${RETRY_TTFB:-na} curl=${RETRY_CODE})"
   exit 0
+fi
+
+# Serialize the full recovery against web deploy's shared flock. Recheck the
+# marker after taking the lock: a deploy may have started during either probe.
+exec 9>"$DEPLOY_LOCK"
+if ! flock -n 9; then
+  log_msg "SKIP recover: deploy lock active ($DEPLOY_LOCK)"
+  exit 0
+fi
+if deploy_marker_is_fresh; then
+  exit 0
+fi
+if [[ -f "$DEPLOY_ACTIVE" ]]; then
+  STALE_AGE=$(( $(date +%s) - $(stat -c %Y "$DEPLOY_ACTIVE" 2>/dev/null || echo 0) ))
+  rm -f "$DEPLOY_ACTIVE" 2>/dev/null || true
+  log_msg "Removed stale deploy marker (age=${STALE_AGE}s)"
 fi
 
 MAIN_PID="$(systemctl show -p MainPID --value "$API_SERVICE" 2>/dev/null || echo 0)"
@@ -124,12 +140,8 @@ if [ "${DAIBILET_API_HEALTH_DRY_RUN:-0}" = "1" ]; then
   exit 0
 fi
 
-# Recheck immediately before taking down the service in case a deploy started
-# while the confirming health probe was running.
-if deploy_is_active; then
-  exit 0
-fi
-
+# The shared deploy lock remains held through the complete kill/reset/start
+# sequence, so a web deployment cannot enter its critical section mid-recovery.
 mkdir -p "$(dirname "$RESTART_STATE")"
 RESTART_STATE_TMP="${RESTART_STATE}.tmp.$$"
 if ! printf '%s' "$NOW_EPOCH" >"$RESTART_STATE_TMP" || ! mv -f "$RESTART_STATE_TMP" "$RESTART_STATE"; then
@@ -141,9 +153,5 @@ fi
 systemctl kill -s SIGKILL "$API_SERVICE" 2>/dev/null || true
 sleep 1
 systemctl reset-failed "$API_SERVICE" 2>/dev/null || true
-if deploy_is_active; then
-  log_msg "ABORT start: deploy became active after API stop"
-  exit 0
-fi
 systemctl start "$API_SERVICE" 2>/dev/null || systemctl restart "$API_SERVICE" 2>/dev/null || true
 exit 0
