@@ -48,13 +48,15 @@ import type {
   PublicSessionDto,
   PublicTicketPriceDto,
 } from './types/public.js';
+import {
+  normalizePublicEventPagination,
+  paginatePublicEventSessions,
+  PUBLIC_EVENT_SESSION_PAGE_SIZE,
+  type PublicEventPagination,
+} from './public-event-pagination.js';
 
 const MIN_DISPLAY_PRICE_RUB = 100;
 const PUBLIC_EVENT_CACHE_MS = 5 * 60 * 1000;
-/** DB fetch budget before STAND_BY/closed filter (meta products have many dated TC children). */
-const PUBLIC_EVENT_SESSION_FETCH_LIMIT = 64;
-/** Max on-sale sessions on the public event page (was hard-capped at 5). */
-const PUBLIC_EVENT_SESSION_DISPLAY_LIMIT = 32;
 
 const eventInclude = {
   primaryCity: { include: { region: true } },
@@ -320,8 +322,10 @@ export function clearPublicEventDtoCache(): void {
 export async function buildPublicEventDto(
   eventSlugOrId: string,
   forceRefresh = false,
+  paginationInput?: PublicEventPagination,
 ): Promise<PublicEventPageDto | null> {
-  const key = publicSlug(eventSlugOrId) || eventSlugOrId;
+  const pagination = normalizePublicEventPagination(paginationInput);
+  const key = `${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
   const now = Date.now();
   const cached = eventCache.get(key);
   if (!forceRefresh && cached && cached.expiresAt > now) return cached.payload;
@@ -329,7 +333,7 @@ export async function buildPublicEventDto(
   if (!forceRefresh && activeBuild) return activeBuild;
 
   if (forceRefresh) eventCache.delete(key);
-  const build = loadPublicEventDto(eventSlugOrId).then((payload) => {
+  const build = loadPublicEventDto(eventSlugOrId, true, undefined, pagination).then((payload) => {
     eventCache.set(key, { expiresAt: Date.now() + PUBLIC_EVENT_CACHE_MS, payload });
     return payload;
   });
@@ -345,6 +349,7 @@ async function loadPublicEventDto(
   eventSlugOrId: string,
   allowSoftRedirect = true,
   inheritedSessionContext?: RequestedSessionContext | null,
+  pagination: PublicEventPagination = { sessionsOffset: 0, sessionsLimit: PUBLIC_EVENT_SESSION_PAGE_SIZE },
 ): Promise<PublicEventPageDto | null> {
   // PERF.E5: resolve by slug/id via Prisma - do NOT load full public catalog (~2600 rows).
   const requestedSlug = publicSlug(eventSlugOrId);
@@ -422,7 +427,7 @@ async function loadPublicEventDto(
       (await findNearestSaleableSiblingSlug(requestedEvent, metaGroupMembers, mergeGroupMembers)) ||
       (await findSaleableTitleTwinSlug(requestedEvent));
     if (nearestSibling && publicSlug(nearestSibling) !== requestedSlug) {
-      return loadPublicEventDto(nearestSibling, false, requestedSessionContext);
+      return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination);
     }
   }
   const [sessionRows, offerRows] = await Promise.all([
@@ -438,7 +443,6 @@ async function loadPublicEventDto(
       },
       include: sessionInclude,
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-      take: PUBLIC_EVENT_SESSION_FETCH_LIMIT,
     }).then((rows) =>
       rows.filter((session) => {
         if (!isPublicSessionRowOnSale(session)) return false;
@@ -455,7 +459,7 @@ async function loadPublicEventDto(
           startsAt: session.startsAt,
           endsAt: session.endsAt,
         });
-      }).slice(0, PUBLIC_EVENT_SESSION_DISPLAY_LIMIT),
+      }),
     ),
     prisma.eventOffer.findMany({
       where: {
@@ -505,10 +509,11 @@ async function loadPublicEventDto(
     eventPurchaseUrl,
     undefined,
   );
-  const sessions = dedupePublicEventSessionsByStartsAt(
+  const allSessions = dedupePublicEventSessionsByStartsAt(
     publicSessions.length ? publicSessions : widgetOnlySessions,
   );
-  const sessionHistory = sessions.length ? null : await prisma.eventSession.aggregate({
+  const { sessions, ...sessionPagination } = paginatePublicEventSessions(allSessions, pagination);
+  const sessionHistory = allSessions.length ? null : await prisma.eventSession.aggregate({
     where: { eventId: { in: groupEventIds }, cancelledAt: null },
     _max: { startsAt: true, endsAt: true },
   });
@@ -517,9 +522,9 @@ async function loadPublicEventDto(
   const lastSessionAt = historyDates.length
     ? historyDates.reduce((latest, value) => value > latest ? value : latest)
     : null;
-  const availability = resolvePublicEventAvailability(sessions.length > 0, lastSessionAt);
-  const hasEndedFallback = sessions.length === 0 && lastSessionAt != null;
-  const primaryPurchase = pickPrimarySessionPurchase(sessions, eventPurchaseUrl, requestedIdentity.externalId);
+  const availability = resolvePublicEventAvailability(allSessions.length > 0, lastSessionAt);
+  const hasEndedFallback = allSessions.length === 0 && lastSessionAt != null;
+  const primaryPurchase = pickPrimarySessionPurchase(allSessions, eventPurchaseUrl, requestedIdentity.externalId);
   const tags = orderedEventTags(requestedEvent);
   const subcategories = pickCatalogSubcategories({
     category: requestedEvent.category?.title || null,
@@ -531,7 +536,7 @@ async function loadPublicEventDto(
   const destination = eventDestination(requestedEvent);
   const priceFrom = displayPriceFrom(
     requestedEvent.priceFromRub,
-    ...sessions.map((session) => session.priceFrom),
+    ...allSessions.map((session) => session.priceFrom),
     ...offers.map((offer) => offer.priceRub),
   );
   const title = formatPublicEventTitle(requestedEvent.override?.title || requestedEvent.title);
@@ -544,14 +549,14 @@ async function loadPublicEventDto(
     venue: requestedEvent.venue?.title || null,
     city: requestedEvent.primaryCity?.title || null,
     destination: destination.name,
-    startsAt: sessions[0]?.startsAt || null,
-    upcomingSlots: sessions,
+    startsAt: allSessions[0]?.startsAt || null,
+    upcomingSlots: allSessions,
   });
   const eventTimeZone = resolveCityTimeZone(requestedEvent.primaryCity?.title, destination.name);
   const freeAdmissionConfirmed = requestedEvent.priceFromRub === 0 ||
-    sessions.some((session) => session.priceFrom === 0) ||
+    allSessions.some((session) => session.priceFrom === 0) ||
     offers.some((offer) => offer.priceRub === 0);
-  const weekendSessionConfirmed = sessions.some((session) => isLocalWeekend(session.startsAt, eventTimeZone));
+  const weekendSessionConfirmed = allSessions.some((session) => isLocalWeekend(session.startsAt, eventTimeZone));
   const taxonomy = resolveEventTaxonomy({
     title,
     category: requestedEvent.category?.title,
@@ -568,8 +573,8 @@ async function loadPublicEventDto(
     freeAdmissionConfirmed,
     weekendSessionConfirmed,
     landingSlugs,
-    startsAt: sessions[0]?.startsAt || null,
-    upcomingSlots: sessions,
+    startsAt: allSessions[0]?.startsAt || null,
+    upcomingSlots: allSessions,
     timeZone: eventTimeZone,
   });
   const catalogLists = catalogListsWithTitles(resolveCatalogLists({
@@ -583,8 +588,8 @@ async function loadPublicEventDto(
     priceFrom,
     freeAdmissionConfirmed,
     weekendSessionConfirmed,
-    startsAt: sessions[0]?.startsAt || null,
-    upcomingSlots: sessions,
+    startsAt: allSessions[0]?.startsAt || null,
+    upcomingSlots: allSessions,
     timeZone: eventTimeZone,
   }));
   const event: PublicEventDto = {
@@ -659,7 +664,7 @@ async function loadPublicEventDto(
       ...groupEventIds,
       ...metaGroupMembers.map((member) => member.id),
     ])],
-    sessionCount: sessions.length,
+    sessionCount: allSessions.length,
     purchaseUrl: primaryPurchase.purchaseUrl,
     widgetUrl: representativeOffer?.widgetUrl || primaryPurchase.purchaseUrl,
     deeplinkUrl: representativeOffer?.deeplinkUrl || null,
@@ -669,7 +674,7 @@ async function loadPublicEventDto(
     purchaseUrlSource: primaryPurchase.urlSource || eventPurchase.urlSource,
     seoH1: requestedEvent.override?.seoH1 || requestedEvent.seoH1 || title,
     seoTitle: requestedEvent.override?.seoTitle || requestedEvent.seoTitle || (() => {
-      const nearest = sessions[0];
+      const nearest = allSessions[0];
       const dateBit = [nearest?.dateLabel, nearest?.timeLabel].filter(Boolean).join(', ');
       const core = dateBit && !String(title).includes(String(nearest?.dateLabel || ''))
         ? `${title} (${dateBit})`
@@ -708,7 +713,7 @@ async function loadPublicEventDto(
       q: item.title,
       a: item.description || item.meta || '',
     })).filter((item) => item.q && item.a));
-  const ticketPrices = hasEndedFallback ? [] : buildTicketPrices(publicOffers, sessions, event);
+  const ticketPrices = hasEndedFallback ? [] : buildTicketPrices(publicOffers, allSessions, event);
   const purchaseOptionEvents = stablePagePublished && stablePageEvents.length > 1
     ? stablePageEvents
     : mergedGroupEvents;
@@ -751,12 +756,12 @@ async function loadPublicEventDto(
     .sort((a, b) => String(a.startsAt || '').localeCompare(String(b.startsAt || ''), 'en') || a.city.localeCompare(b.city, 'ru'))
     .filter((peer, index, peers) => peers.findIndex((candidate) => candidate.citySlug === peer.citySlug) === index)
     .slice(0, 30);
-  const priceValues = [event.priceFrom, ...sessions.map((session) => session.priceFrom)]
+  const priceValues = [event.priceFrom, ...allSessions.map((session) => session.priceFrom)]
     .filter((value): value is number => Number.isFinite(value) && Number(value) >= MIN_DISPLAY_PRICE_RUB);
-  const vacantValues = sessions.map((session) => session.vacant)
+  const vacantValues = allSessions.map((session) => session.vacant)
     .filter((value): value is number => Number.isFinite(value));
 
-  const scheduleSource = sessionRows[0] || sessions[0];
+  const scheduleSource = sessionRows[0] || allSessions[0];
   const scheduleSourceStatus = scheduleSource && 'sourceStatus' in scheduleSource
     ? scheduleSource.sourceStatus
     : requestedEvent.sourceStatus;
@@ -764,7 +769,7 @@ async function loadPublicEventDto(
     kind: requestedEvent.kind,
     sourceStatus: scheduleSourceStatus,
     startsAt: scheduleSource && 'startsAt' in scheduleSource ? scheduleSource.startsAt : null,
-    endsAt: sessionRows[0]?.endsAt || sessions.find((session) => session.endsAt)?.endsAt || null,
+    endsAt: sessionRows[0]?.endsAt || allSessions.find((session) => session.endsAt)?.endsAt || null,
     purchaseReady: event.purchaseReady,
     priceFrom: event.priceFrom,
   })) {
@@ -773,7 +778,7 @@ async function loadPublicEventDto(
         (await findNearestSaleableSiblingSlug(requestedEvent, metaGroupMembers, mergeGroupMembers)) ||
         (await findSaleableTitleTwinSlug(requestedEvent));
       if (nearestSibling && publicSlug(nearestSibling) !== requestedSlug) {
-        return loadPublicEventDto(nearestSibling, false, requestedSessionContext);
+        return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination);
       }
     }
     return null;
@@ -809,10 +814,11 @@ async function loadPublicEventDto(
       } : null,
     } : { eventPageRoute: null, eventPage: null }),
     pdp,
-    ...(requestedSessionContext && sessions.some((session) => session.eventId !== requestedEvent.id)
+    ...(requestedSessionContext && allSessions.some((session) => session.eventId !== requestedEvent.id)
       ? { requestedSessionContext }
       : {}),
     sessions,
+    ...sessionPagination,
     offers: publicOffers.map(({ eventId: _eventId, sortOrder: _sortOrder, sourceTicketId: _sourceTicketId, payload: _payload, ...offer }) => offer),
     ticketPrices,
     ...(!hasEndedFallback && purchaseOptions.length >= 2 ? { purchaseOptions } : {}),
@@ -826,7 +832,7 @@ async function loadPublicEventDto(
       chips: rule.chips,
     })),
     stats: {
-      sessions: sessions.length,
+      sessions: allSessions.length,
       priceFrom: priceValues.length ? Math.min(...priceValues) : null,
       vacant: vacantValues.length ? vacantValues.reduce((sum, value) => sum + value, 0) : null,
     },

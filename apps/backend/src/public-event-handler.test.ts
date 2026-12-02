@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createPublicEventRouteHandler } from './public-event-handler.js';
+import type { PublicEventPageDto } from './types/public.js';
 import type { RouteContext } from './routing.js';
 
 test('event detail handler leaves freshness endpoint to the collection router', async () => {
@@ -21,4 +22,49 @@ test('event detail handler leaves freshness endpoint to the collection router', 
 
   assert.equal(await handler(context), false);
   assert.equal(detailCalls, 0);
+});
+
+test('event detail handler forwards offset and limit to the event builder', async () => {
+  let received: unknown[] = [];
+  const handler = createPublicEventRouteHandler({
+    enabled: true,
+    buildPublicEvent: async (...args) => {
+      received = args;
+      return { sessions: [], offers: [], related: [], landings: [], stats: { sessions: 0, priceFrom: null, vacant: null } } as unknown as PublicEventPageDto;
+    },
+  });
+  const responseBody: string[] = [];
+  const context = {
+    method: 'GET',
+    pathname: '/api/public/events/example',
+    searchParams: new URLSearchParams('refresh=1&sessionsOffset=64&sessionsLimit=32'),
+    response: {
+      writeHead: () => undefined,
+      end: (body: string) => { responseBody.push(body); },
+    },
+  } as unknown as RouteContext;
+
+  assert.equal(await handler(context), true);
+  assert.deepEqual(received, ['example', true, { sessionsOffset: 64, sessionsLimit: 32 }]);
+  assert.equal(responseBody.length, 1);
+});
+
+test('event detail handler defaults invalid pagination to the first public page', async () => {
+  let received: unknown[] = [];
+  const handler = createPublicEventRouteHandler({
+    enabled: true,
+    buildPublicEvent: async (...args) => {
+      received = args;
+      return null;
+    },
+  });
+  const context = {
+    method: 'GET',
+    pathname: '/api/public/events/example',
+    searchParams: new URLSearchParams('sessionsOffset=-1&sessionsLimit=invalid'),
+    response: { writeHead: () => undefined, end: () => undefined },
+  } as unknown as RouteContext;
+
+  assert.equal(await handler(context), true);
+  assert.deepEqual(received, ['example', false, { sessionsOffset: 0, sessionsLimit: 32 }]);
 });

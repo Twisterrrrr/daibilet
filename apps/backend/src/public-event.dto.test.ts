@@ -8,6 +8,8 @@ import { loadPublicEventSessionPage } from './dto.js';
 import {
   buildTepEventIdFromTrailingToken,
   eventTitleTokenFingerprint,
+  buildPublicEventDto,
+  clearPublicEventDtoCache,
   extractEventTrailingLookupToken,
   matchesPublicEventSlug,
   mapTepPublicSlugIds,
@@ -24,6 +26,16 @@ test('EventPage session paging returns the 65th and later slots', async () => {
 
   try {
     await prisma.event.create({ data: { id, slug: id, title: 'Pagination fixture', kind: 'RECURRING' } });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${id}-offer`,
+        eventId: id,
+        sourceCode: 'TICKETSCLOUD',
+        title: 'Pagination fixture offer',
+        priceRub: 500,
+        widgetUrl: 'https://ticketscloud.com/event/pagination-fixture',
+      },
+    });
     await prisma.eventSession.createMany({
       data: sessionIds.map((sessionId, index) => ({
         id: sessionId,
@@ -42,10 +54,95 @@ test('EventPage session paging returns the 65th and later slots', async () => {
     assert.deepEqual(loaded.map((session) => session.id), sessionIds);
     assert.equal(third.rows[0]?.id, sessionIds[64]);
     assert.equal(third.rows[5]?.id, sessionIds[69]);
+
+    const [dtoFirst, dtoSecond, dtoThird] = await Promise.all([
+      buildPublicEventDto(id, true, { sessionsOffset: 0, sessionsLimit: 32 }),
+      buildPublicEventDto(id, true, { sessionsOffset: 32, sessionsLimit: 32 }),
+      buildPublicEventDto(id, true, { sessionsOffset: 64, sessionsLimit: 32 }),
+    ]);
+    assert.equal(dtoFirst?.event.sessionCount, 70);
+    assert.equal(dtoFirst?.stats.sessions, 70);
+    assert.equal(dtoFirst?.sessions[0]?.id, sessionIds[0]);
+    assert.equal(dtoSecond?.sessions[0]?.id, sessionIds[32]);
+    assert.equal(dtoThird?.sessions[0]?.id, sessionIds[64]);
+    assert.equal(dtoThird?.sessions[5]?.id, sessionIds[69]);
+    assert.equal(dtoThird?.sessionsOffset, 64);
+    assert.equal(dtoThird?.sessionsNextOffset, 70);
+    assert.equal(dtoThird?.sessionsHasMore, false);
   } finally {
+    clearPublicEventDtoCache();
+    await prisma.eventOffer.deleteMany({ where: { eventId: id } });
     await prisma.eventSession.deleteMany({ where: { eventId: id } });
     await prisma.event.delete({ where: { id } });
     await pool.end();
+    await prisma.$disconnect();
+  }
+});
+
+test('active EventPage builder keeps and serves the 100th linked Event record', async () => {
+  const pageId = `page-group-${randomUUID()}`;
+  const pageSlug = `${pageId}`;
+  const eventIds = Array.from({ length: 100 }, (_, index) => `${pageId}-event-${String(index + 1).padStart(3, '0')}`);
+  const startsAt = Date.now() + 10 * 24 * 60 * 60 * 1000;
+
+  try {
+    await prisma.event.createMany({
+      data: eventIds.map((id, index) => ({
+        id,
+        slug: id,
+        title: `Pagination group member ${index + 1}`,
+        kind: 'RECURRING',
+        sourceStatus: 'PUBLIC',
+      })),
+    });
+    await prisma.eventSession.createMany({
+      data: eventIds.map((eventId, index) => ({
+        id: `${eventId}-session`,
+        eventId,
+        startsAt: new Date(startsAt + index * 60 * 60 * 1000),
+        sourceStatus: 'PUBLIC',
+      })),
+    });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${pageId}-offer`,
+        eventId: eventIds[0]!,
+        sourceCode: 'TICKETSCLOUD',
+        title: 'Pagination group offer',
+        priceRub: 500,
+        widgetUrl: 'https://ticketscloud.com/event/pagination-group',
+      },
+    });
+    await prisma.eventPage.create({
+      data: {
+        id: pageId,
+        slug: pageSlug,
+        title: 'Pagination group fixture',
+        status: 'READY',
+        isIndexable: true,
+        publishedAt: new Date(),
+        events: {
+          createMany: {
+            data: eventIds.map((eventId, position) => ({ eventId, position })),
+          },
+        },
+      },
+    });
+
+    const thirteenthEventPage = await buildPublicEventDto(pageSlug, true, { sessionsOffset: 12, sessionsLimit: 1 });
+    const hundredthEventPage = await buildPublicEventDto(pageSlug, true, { sessionsOffset: 99, sessionsLimit: 1 });
+    assert.equal(thirteenthEventPage?.event.groupEventIds?.[12], eventIds[12]);
+    assert.equal(thirteenthEventPage?.sessions[0]?.eventId, eventIds[12]);
+    assert.equal(hundredthEventPage?.event.groupEventIds?.length, 100);
+    assert.equal(hundredthEventPage?.event.groupEventIds?.[99], eventIds[99]);
+    assert.equal(hundredthEventPage?.sessions[0]?.id, `${eventIds[99]}-session`);
+    assert.equal(hundredthEventPage?.event.sessionCount, 100);
+  } finally {
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.eventSession.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
     await prisma.$disconnect();
   }
 });
