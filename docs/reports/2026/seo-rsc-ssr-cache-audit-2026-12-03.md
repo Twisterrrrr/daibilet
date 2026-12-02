@@ -2,7 +2,7 @@
 
 ## Статус
 
-**Prompt 0: CONDITIONAL GO.** Runtime-проверки на staging подтвердили штатный HTML/RSC-рендер для выбранных маршрутов и несколько cache-дефектов. Условный допуск не означает готовность редакционной инвалидации или полной приемки: staging API не прошел финальный health timeout, каталогный snapshot сильно устарел, а EventPage detail для кандидатов не отвечал. Production deploy не выполнялся; DTO, продуктовая модель и редакционные записи не менялись.
+**Prompt 0: CONDITIONAL GO.** Runtime-проверки на staging подтвердили штатный HTML/RSC-рендер для выбранных маршрутов и несколько cache-дефектов. Условный допуск не означает готовность редакционной инвалидации или полной приемки: staging API не прошел финальный health timeout, каталогный snapshot сильно устарел, а EventPage detail для кандидатов не отвечал. Позднее, по явному разрешению владельца, был запущен штатный production web deployment для свежего SHA `46cec4c799d743368a3e648395e064025fff4121`; результаты приведены ниже. DTO, продуктовая модель и редакционные записи не менялись.
 
 ## Среда и ограничения
 
@@ -12,6 +12,18 @@
 - Staging nginx получил отдельную cache zone, повторяющую runtime-политику production: default proxy cache key, TTL 30 минут для 200, stale при upstream error/timeout/update, background update, cache lock и `X-Cache-Status`. Basic Auth и `X-Robots-Tag: noindex, nofollow` сохранены. Изменение применено только к staging vhost/zone; production-конфигурация не редактировалась.
 - После деплоя web health отвечал 200 и сервисы были активны. Финальный запрос API health на `127.0.0.1:4001` не уложился в 4 секунды; процесс API оставался активным, но его память была близка к лимиту. Причины не расследовались: анализ API OOM остается отдельной задачей.
 - API сообщил о snapshot `builtAt=2026-11-13T11:06:40.869Z`, `rebuildMode=off`, который старше `staleUntil`. Пересборка DTO и синхронизация каталога исключены из этой работы.
+
+## Последующая проверка production deploy
+
+По разрешению владельца запущен штатный [Deploy MSK web run 46975096722](https://github.com/Twisterrrrr/daibilet/actions/runs/46975096722) на свежий origin SHA `46cec4c799d743368a3e648395e064025fff4121`. Между предыдущим deploy SHA `14e8f1d9b0065af0128330220fd0a342e70d82a2` и этим SHA в diff были только `docs/Tasktracker.md` и `docs/current-state.md`; web-код не менялся.
+
+- Build, upload artifact, атомарный swap и warmup venue sitemap прошли. Post-deploy observation также прошел: web/API active, API health HTTP 200 за 2.9 мс, web robots HTTP 200 за 5.3 мс, disk 68%, API memory около 734 MB.
+- Deployment smoke снова упал только на cache-speed проверке `/sitemaps/static.xml`: первый запрос превысил 60-секундный лимит (`999`), второй через 3 секунды занял 21.38 с при пороге 5 с.
+- В том же run crawler URL assertions для Googlebot и YandexBot прошли. Read-only [Crawler health run 46977666572](https://github.com/Twisterrrrr/daibilet/actions/runs/46977666572) позднее прошел всю crawler matrix. В нем `/sitemaps/static.xml` дал 0.486/0.475 с; все повторные cache-speed значения были ниже 5 с. Прямой запрос после deploy также показал `X-Cache-Status: HIT`, `Cache-Control: public, s-maxage=3600`; первый TTFB был 11.75 с, следующий - 0.116 с.
+- Значит, подтверждено окно медленной выдачи после очистки cache при swap, а не постоянное отсутствие cache: deployment workflow после swap прогревает venue sitemap, но static chunk впервые запрашивается в public smoke. Сам статический route объявлен `force-dynamic`/`revalidate=0`, поэтому первый ответ зависит от nginx proxy cache; его builder последовательно перебирает intent × city count checks. Это правдоподобный источник дорогой холодной генерации, но количество/длительность отдельных upstream-запросов не снимались, поэтому причинность к 21-секундному хвосту не доказана.
+- Первый запуск crawler monitor в run 469776 обнаружил 9 накопленных Googlebot 5xx и 0 ReferenceError за интервал с 05:56 UTC. Монитор сдвинул watermark; повторный attempt того же run прошел успешно, новых событий после watermark не найдено. Crawler matrix в обоих attempts была зеленой.
+
+Минимальный deployment follow-up: отдельно прогревать `/sitemaps/static.xml` после swap и сохранять cache-speed gate; затем измерить холодный origin path и upstream calls, прежде чем менять порог или генератор. Это открытый вопрос CI/deploy, не production config change.
 
 ## Runtime-результаты
 
@@ -72,4 +84,4 @@ HTML и Flight-ответы не смешивались при чередова�
 
 ## Безопасность и границы
 
-Production не подвергался искусственному отказу и не менялся. Не изменялись DTO, продуктовая модель, SEO-статусы, robots.txt или production конфигурация. Staging DB backup создан до штатного deploy. `.staging-access`, environment-файлы и пользовательские данные оставлены на месте; staging cache загрязнение теста очищено только адресно.
+Production не подвергался искусственному отказу и его nginx/configuration не менялись. После аудита по разрешению владельца выполнен стандартный web deploy SHA `46cec4c7`; изменённые относительно предыдущего deployed SHA файлы были документационными. DTO, продуктовая модель, SEO-статусы и `robots.txt` не менялись. Staging DB backup создан до штатного deploy. `.staging-access`, environment-файлы и пользовательские данные оставлены на месте; staging cache загрязнение теста очищено только адресно.
