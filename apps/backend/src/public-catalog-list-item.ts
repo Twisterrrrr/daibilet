@@ -35,6 +35,7 @@ export function toPublicCatalogListItem(session: PublicSessionDto): PublicCatalo
   if (session.eventPageSlug != null) item.eventPageSlug = session.eventPageSlug;
   if (session.eventPageIndexableSlug != null) item.eventPageIndexableSlug = session.eventPageIndexableSlug;
   if (session.groupKey != null) item.groupKey = session.groupKey;
+  if (session.groupEventIds?.length) item.groupEventIds = session.groupEventIds.slice(0, 12);
   if (session.groupedEventsCount != null) item.groupedEventsCount = session.groupedEventsCount;
   if (session.sessionCount != null) item.sessionCount = session.sessionCount;
   if (session.peerCityCount != null) item.peerCityCount = session.peerCityCount;

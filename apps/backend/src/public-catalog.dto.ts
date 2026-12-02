@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
 import { prisma } from '@daibilet/db';
-import { raw, sql } from '@daibilet/db/sql';
+import { join, raw, sql } from '@daibilet/db/sql';
 import {
   ACTIVE_SESSION_SQL,
   PUBLIC_SALES_BLOCKED_STATUS_SQL,
@@ -33,9 +33,11 @@ import {
 } from './public-catalog.mapper.js';
 import { findLandingRule } from './landing-rules.js';
 import {
+  findCatalogGroupsWithDateRangeSlots,
   isOpenDateCatalogSession,
   sessionMatchesCatalogDayRange,
   sessionMatchesCatalogPresetDate,
+  type CatalogDateRangeSlot,
 } from './public-catalog-date-filter.js';
 import {
   dedupeCatalogNearDuplicates,
@@ -70,6 +72,101 @@ const CATALOG_HYDRATED_SLOT_LIMIT = 8;
 export const VENUE_PAGE_SLOT_LIMIT = 96;
 const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 
+function withDateRangePreviewSlots(
+  session: PublicSessionDto,
+  rows: CatalogDateRangeSlot[],
+): PublicSessionDto {
+  const timeZone = session.timeZone || resolveCityTimeZone(session.city, session.destination);
+  const upcomingSlots = rows.slice(0, CATALOG_HYDRATED_SLOT_LIMIT).map((row) => {
+    const startsAt = normalizeStartsAt(row.startsAt) || '';
+    return {
+      ...(row.id ? { id: row.id } : {}),
+      eventId: row.eventId,
+      startsAt,
+      endsAt: normalizeStartsAt(row.endsAt),
+      dateLabel: formatDate(startsAt, timeZone),
+      timeLabel: formatTime(startsAt, timeZone),
+      timeBucket: timeBucket(startsAt, timeZone),
+      timeZone,
+      purchaseUrl: session.purchaseUrl ?? null,
+      sourceStatus: row.sourceStatus,
+    };
+  });
+  const primary = upcomingSlots[0];
+  return {
+    ...session,
+    upcomingSlots,
+    ...(primary ? {
+      startsAt: primary.startsAt,
+      dateLabel: primary.dateLabel,
+      timeLabel: primary.timeLabel,
+      timeBucket: primary.timeBucket,
+    } : {}),
+  };
+}
+
+export async function loadPublicCatalogDateRangeSlots(
+  sessions: Array<Pick<PublicSessionDto, 'id' | 'groupEventIds' | 'city' | 'destination' | 'timeZone'>>,
+  eventIds: string[],
+  from?: string | null,
+  to?: string | null,
+): Promise<CatalogDateRangeSlot[]> {
+  const wanted = new Set(eventIds);
+  const targetsByKey = new Map<string, { eventId: string; timeZone: string }>();
+  for (const session of sessions) {
+    const timeZone = session.timeZone || resolveCityTimeZone(session.city, session.destination);
+    for (const eventId of new Set([...(session.groupEventIds || []), session.id])) {
+      if (wanted.has(eventId)) targetsByKey.set(`${eventId}|${timeZone}`, { eventId, timeZone });
+    }
+  }
+  const targets = [...targetsByKey.values()];
+  if (!targets.length) return [];
+
+  const localDatePredicates = [];
+  if (from) {
+    localDatePredicates.push(sql`(slot."startsAt" at time zone 'UTC' at time zone target."timeZone")::date >= ${from}::date`);
+  }
+  if (to) {
+    localDatePredicates.push(sql`(slot."startsAt" at time zone 'UTC' at time zone target."timeZone")::date <= ${to}::date`);
+  }
+
+  const rows = await prisma.$queryRaw<CatalogDateRangeSlot[]>(sql`
+    with target as (
+      select * from unnest(
+        ${targets.map((target) => target.eventId)}::text[],
+        ${targets.map((target) => target.timeZone)}::text[]
+      ) as input("eventId", "timeZone")
+    ),
+    matching as (
+      select
+        slot.id,
+        slot."eventId",
+        slot."startsAt",
+        slot."endsAt",
+        slot."sourceStatus"
+      from target
+      join "EventSession" slot on slot."eventId" = target."eventId"
+      where slot."isActive" = true
+        and slot."cancelledAt" is null
+        and slot."startsAt" is not null
+        and lower(coalesce(slot."sourceStatus", '')) not in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)})
+        and (
+          slot."startsAt" >= (now() at time zone 'UTC') - interval '15 minutes'
+          or (
+            slot."startsAt" < (now() at time zone 'UTC')
+            and slot."endsAt" >= (now() at time zone 'UTC')
+            and slot."endsAt" - slot."startsAt" < interval '36 hours'
+          )
+        )
+        and ${join(localDatePredicates, ' and ')}
+    )
+    select id, "eventId", "startsAt", "endsAt", "sourceStatus"
+    from matching
+    order by "startsAt" asc, id asc
+  `);
+  return [...new Map(rows.map((row) => [row.id || `${row.eventId}|${row.startsAt}`, row])).values()];
+}
+
 /** Keep in sync with catalogGroupTitleSqlExpression() in dto.js */
 const CATALOG_GROUP_TITLE_SQL = `regexp_replace(
   regexp_replace(
@@ -93,6 +190,7 @@ interface CatalogCache {
   staleUntil: number;
   sessions: PublicSessionDto[];
   builtAt?: number;
+  snapshotVersion?: 1 | 2 | 3;
   /** Disk v2 id-pointer indexes (venue/destination/slug). Kept in memory so PDP/city avoid full scans. */
   indexes?: PublicCatalogDiskIndexes;
   /** Lazy session.id → row map for index hydration. */
@@ -120,6 +218,7 @@ function adoptCatalogCache(next: {
   expiresAt: number;
   staleUntil: number;
   builtAt: number;
+  snapshotVersion?: 1 | 2 | 3;
   indexes?: PublicCatalogDiskIndexes;
 }): PublicSessionDto[] {
   const sessions = next.sessions.map((session) => {
@@ -133,6 +232,7 @@ function adoptCatalogCache(next: {
     staleUntil: next.staleUntil,
     sessions,
     builtAt: next.builtAt,
+    ...(next.snapshotVersion ? { snapshotVersion: next.snapshotVersion } : {}),
     ...(next.indexes ? { indexes: next.indexes } : {}),
   };
   return sessions;
@@ -349,16 +449,52 @@ export function clearPublicCatalogDtoCache(): void {
   // Do not clear in-flight rebuild - callers may still await it.
 }
 
+/** Date range must search full EventSession rows, never the compact slot preview. */
+export async function filterPublicCatalogSessionsByDateRange(
+  sessions: PublicSessionDto[],
+  range: { from?: string | null; to?: string | null },
+): Promise<PublicSessionDto[]> {
+  if (!range.from && !range.to) return sessions;
+  const candidateIds = new Set(sessions.map((session) => session.id));
+  let completeSessions = sessions;
+  if ((catalogCache?.snapshotVersion || 1) < 3) {
+    const refreshed = await getPublicCatalogSessions(true, { hydrateSlots: false });
+    completeSessions = refreshed.filter((session) => candidateIds.has(session.id));
+  }
+  const slotsByGroup = await findCatalogGroupsWithDateRangeSlots(
+    completeSessions.map((session) => ({
+      id: session.id,
+      ...(session.groupEventIds ? { groupEventIds: session.groupEventIds } : {}),
+      timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
+    })),
+    range,
+    async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to),
+  );
+  return completeSessions
+    .filter((session) => slotsByGroup.has(session.id))
+    .map((session) => withDateRangePreviewSlots(session, slotsByGroup.get(session.id) || []));
+}
+
 export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
   // Base catalog cache omits heavy slot hydration; hydrate only the requested page.
-  const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
+  let sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
     (session) => !isPublicCatalogExcludedMuseumAdmission(session),
   );
   // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
-  const sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
-  const filtered = sourceSessions.filter((session) => matchesCatalogQuery(session, query));
+  let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
+  let dateFilteredByDb = false;
+  if (query.from || query.to) {
+    sourceSessions = await filterPublicCatalogSessionsByDateRange(sourceSessions, {
+      ...(query.from ? { from: query.from } : {}),
+      ...(query.to ? { to: query.to } : {}),
+    });
+    dateFilteredByDb = true;
+  }
+  const filtered = sourceSessions.filter((session) =>
+    matchesCatalogQuery(session, query, { date: dateFilteredByDb }),
+  );
   const sortKey = query.sort || 'time';
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
@@ -468,6 +604,7 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
         staleUntil: disk.staleUntil,
         sessions: disk.sessions,
         builtAt: disk.builtAt,
+        snapshotVersion: disk.version,
         ...(disk.indexes ? { indexes: disk.indexes } : {}),
       });
     } catch (error) {
@@ -705,10 +842,11 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
           staleUntil,
           sessions: sessionsWithEventPages,
           builtAt: now,
+          snapshotVersion: 3,
           ...(indexes ? { indexes } : {}),
       }));
       const diskWriteOk = measureRebuildStageSync('write_disk_snapshot', () => writePublicCatalogDiskCache({
-        version: indexes ? 2 : 1,
+        version: 3,
         builtAt: now,
         expiresAt,
         staleUntil,

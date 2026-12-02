@@ -629,8 +629,12 @@ export async function handleRequest(request, response) {
     const publicEventMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/events\/([^/]+)$/) : null;
     if (publicEventMatch) {
       const eventSlug = decodeURIComponent(publicEventMatch[1]);
-      const cacheKey = `event:${eventSlug}`;
-      const payload = await withPublicResponseCache(cacheKey, () => buildPublicEventPage(db, eventSlug));
+      const sessionsOffset = Number(url.searchParams.get('sessionsOffset') || 0);
+      const sessionsLimit = Number(url.searchParams.get('sessionsLimit') || 32);
+      const cacheKey = `event:${eventSlug}:sessions:${sessionsOffset}:${sessionsLimit}`;
+      const payload = await withPublicResponseCache(cacheKey, () =>
+        buildPublicEventPage(db, eventSlug, { sessionsOffset, sessionsLimit }),
+      );
       // Catalog syncs happen in a separate process. Do not keep a 404/miss in
       // this process cache: a newly imported EventPage must resolve immediately.
       if (!payload) publicResponseCache.delete(cacheKey);

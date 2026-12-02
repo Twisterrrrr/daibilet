@@ -3,6 +3,10 @@ import { z } from 'zod';
 import { CATALOG_PAGE_SIZE_MAX } from './catalog.js';
 
 const optionalString = z.string().trim().min(1).optional();
+const optionalCalendarDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const timestamp = Date.parse(`${value}T00:00:00.000Z`);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+}).optional();
 const nullableString = z.preprocess(
   (value) => (typeof value === 'string' ? value.trim() || null : value),
   z.string().nullable().optional(),
@@ -36,8 +40,8 @@ export const publicCatalogQuerySchema = paginationQuerySchema.extend({
   /** Comma / repeated: hide sessions tagged with these landing slugs (e.g. standup,river-cruises). */
   excludeLanding: csvIdList,
   date: optionalString,
-  from: optionalString,
-  to: optionalString,
+  from: optionalCalendarDate,
+  to: optionalCalendarDate,
   sort: z.enum(['time', 'price', 'popular', 'departing_soon', 'price_asc', 'price_desc', 'random']).optional(),
   view: z.enum(['cards', 'list', 'table']).optional(),
   minPrice: z.coerce.number().int().min(0).optional(),

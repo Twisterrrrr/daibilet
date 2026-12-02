@@ -97,7 +97,41 @@ function getEventHeroTypeLabel(event: PublicEventDto): string | null {
 
 export function EventBuyCard({ payload }: { payload: PublicEventPageDto }) {
   const { event } = payload;
-  const sessions = payload.sessions ?? [];
+  const [sessions, setSessions] = React.useState(payload.sessions ?? []);
+  const [sessionsExpanded, setSessionsExpanded] = React.useState(false);
+  const [sessionsLoading, setSessionsLoading] = React.useState(false);
+  const [sessionsError, setSessionsError] = React.useState<string | null>(null);
+  const [sessionsHasMore, setSessionsHasMore] = React.useState(payload.sessionsHasMore === true);
+  const [sessionsNextOffset, setSessionsNextOffset] = React.useState(payload.sessionsNextOffset ?? sessions.length);
+  React.useEffect(() => {
+    setSessions(payload.sessions ?? []);
+    setSessionsExpanded(false);
+    setSessionsHasMore(payload.sessionsHasMore === true);
+    setSessionsNextOffset(payload.sessionsNextOffset ?? payload.sessions?.length ?? 0);
+  }, [event.id, payload]);
+  const loadMoreSessions = async () => {
+    if (sessionsLoading || !sessionsHasMore) return;
+    setSessionsLoading(true);
+    setSessionsError(null);
+    try {
+      const query = new URLSearchParams({ sessionsOffset: String(sessionsNextOffset), sessionsLimit: '32' });
+      const eventPageSlug = payload.eventPageRoute?.slug || payload.eventPage?.slug || event.slug;
+      const response = await fetch(`/api/public/events/${encodeURIComponent(eventPageSlug)}?${query.toString()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Не удалось загрузить даты');
+      const page = await response.json() as PublicEventPageDto;
+      setSessions((current) => {
+        const knownIds = new Set(current.map((session) => session.id));
+        return [...current, ...(page.sessions ?? []).filter((session) => !knownIds.has(session.id))];
+      });
+      setSessionsNextOffset(page.sessionsNextOffset ?? sessionsNextOffset + (page.sessions?.length ?? 0));
+      setSessionsHasMore(page.sessionsHasMore === true);
+      setSessionsExpanded(true);
+    } catch {
+      setSessionsError('Не удалось загрузить следующие даты. Попробуйте ещё раз.');
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
   const [nowMs, setNowMs] = React.useState(() => Date.now());
   React.useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
@@ -126,7 +160,7 @@ export function EventBuyCard({ payload }: { payload: PublicEventPageDto }) {
   const scheduleSessions = [...(sessions as EventSession[]).flatMap((session) => expandSessionPurchaseVariants(session))]
     .filter((session) => !isStartedTcSession(session, nowMs, event.purchaseProvider))
     .sort(compareSessionsByStartsAt)
-    .slice(0, EVENT_PAGE_NEAREST_SLOTS);
+    .slice(0, sessionsExpanded ? undefined : EVENT_PAGE_NEAREST_SLOTS);
   const allFlexible =
     scheduleSessions.length > 0 &&
     scheduleSessions.every((session) => isFlexibleScheduleSession(session));
@@ -275,6 +309,16 @@ export function EventBuyCard({ payload }: { payload: PublicEventPageDto }) {
                 showSessionVenue={showSessionVenue}
               />
             )
+          ) : null}
+          {(sessionsHasMore || sessionsExpanded) ? (
+            <div className="mt-3 text-center">
+              {sessionsHasMore ? (
+                <button type="button" onClick={loadMoreSessions} disabled={sessionsLoading} className="text-sm font-medium text-primary underline disabled:opacity-60">
+                  {sessionsLoading ? 'Загружаем даты…' : sessionsExpanded ? 'Загрузить ещё даты' : 'Показать все даты'}
+                </button>
+              ) : null}
+              {sessionsError ? <p role="alert" className="mt-2 text-xs text-red-700">{sessionsError}</p> : null}
+            </div>
           ) : null}
 
           <div className="mt-6">

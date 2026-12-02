@@ -131,6 +131,8 @@ export interface PublicCatalogListItemDto extends PurchaseFields {
   /** Stable EventPage slug only when published and explicitly indexable. */
   eventPageIndexableSlug?: string | null;
   groupKey?: string | null;
+  /** Bounded display IDs only; backend retains the complete group identity. */
+  groupEventIds?: string[];
   groupedEventsCount?: number;
   sessionCount?: number;
   /** Cities count for cross-city merged events (excluding current city). */
@@ -443,6 +445,9 @@ export interface PublicEventPageDto extends ApiEnvelope {
     vacant?: number | null;
     sourceStatus?: string | null;
   }>;
+  sessionsOffset?: number;
+  sessionsNextOffset?: number;
+  sessionsHasMore?: boolean;
   offers: PublicOfferDto[];
   ticketPrices?: PublicTicketPriceDto[];
   purchaseOptions?: PublicPurchaseOptionDto[];

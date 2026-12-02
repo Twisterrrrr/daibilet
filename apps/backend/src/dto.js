@@ -4498,7 +4498,7 @@ export async function buildCatalogSessions(db, searchParams) {
     !forceRefresh && publicCatalogCache?.catalogFacets
       ? publicCatalogCache.catalogFacets
       : buildCatalogFacets(coverSessions);
-  const rows = coverSessions.filter((session) => {
+  const baseRows = coverSessions.filter((session) => {
     if (destination && destination !== 'all' && session.destination !== destination) return false;
     if (city && city !== 'all' && session.city !== city && session.destination !== city) return false;
     if (category && category !== 'all' && session.category !== category && !pickCatalogSubcategories(session).includes(category)) return false;
@@ -4509,9 +4509,6 @@ export async function buildCatalogSessions(db, searchParams) {
       );
       if (sessionLandings.some((slug) => excludeLandingSet.has(slug))) return false;
     }
-    if (dateFrom || dateTo) {
-      if (!matchesCatalogDateRange(session, dateFrom, dateTo)) return false;
-    } else if (date && date !== 'all' && !matchesCatalogDate(session, date)) return false;
     if (!matchesCatalogPrice(session, minPrice, maxPrice)) return false;
     if (Number.isFinite(ageMax) && ageMax >= 0 && !matchesCatalogAgeLimit(session, ageMax)) return false;
     if (!query) return true;
@@ -4520,7 +4517,18 @@ export async function buildCatalogSessions(db, searchParams) {
       .join(' ')
       .toLowerCase()
       .includes(query);
-    });
+  });
+  const rows = dateFrom || dateTo
+    ? await (async () => {
+        const { filterPublicCatalogSessionsByDateRange } = await import('./public-catalog.dto.js');
+        return filterPublicCatalogSessionsByDateRange(baseRows, {
+          ...(dateFrom ? { from: dateFrom } : {}),
+          ...(dateTo ? { to: dateTo } : {}),
+        });
+      })()
+    : date && date !== 'all'
+      ? baseRows.filter((session) => matchesCatalogDate(session, date))
+      : baseRows;
 
   const sorted = sortCatalogSessions(rows, sort);
   const arranged =
@@ -4967,7 +4975,63 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   };
 }
 
-export async function buildPublicEventPage(db, eventSlugOrId) {
+const PUBLIC_EVENT_SESSION_PAGE_SIZE = 32;
+
+export async function loadPublicEventSessionPage(db, groupEventIds, pageLimit = PUBLIC_EVENT_SESSION_PAGE_SIZE, pageOffset = 0) {
+  return db.query(
+    `
+      with unique_sessions as (
+        select distinct on (session.id)
+          session.id,
+          session."eventId",
+          session."startsAt",
+          session."endsAt",
+          session."sourceStatus",
+          session."priceFromRub",
+          session."ticketsVacant",
+          session."externalId",
+          session_event."sourceStatus" as "eventSourceStatus",
+          coalesce(nullif(session_venue."editorialTitle", ''), session_venue.title) as "venueTitle",
+          session_venue.address as "venueAddress",
+          session_source_link."externalId" as "eventExternalId",
+          session_source.code as "eventSourceCode",
+          session_offer."sourceCode" as "offerSourceCode",
+          session_offer.title as "offerTitle",
+          session_offer."priceRub" as "offerPriceRub",
+          session_offer."widgetUrl" as "offerWidgetUrl",
+          session_offer."deeplinkUrl" as "offerDeeplinkUrl",
+          session_offer.active as "offerActive"
+        from "EventSession" session
+        left join "Event" session_event on session_event.id = session."eventId"
+        left join "Venue" session_venue on session_venue.id = session_event."venueId"
+        left join "EventSourceLink" session_source_link on session_source_link."eventId" = session."eventId"
+        left join "Source" session_source on session_source.id = session_source_link."sourceId"
+        left join lateral (
+          select "sourceCode", title, "priceRub", "widgetUrl", "deeplinkUrl", active
+          from "EventOffer"
+          where "eventId" = session."eventId" and active is not false
+          order by ("priceRub" >= $2) desc nulls last, "priceRub" asc nulls last
+          limit 1
+        ) session_offer on true
+        where session."eventId" = any($1)
+          and ${ACTIVE_SESSION_SQL}
+        order by session.id, session_source_link."externalId" asc nulls last
+      )
+      select * from unique_sessions
+      order by "startsAt" asc nulls last, id asc
+      limit $3 offset $4
+    `,
+    [groupEventIds, MIN_DISPLAY_PRICE_RUB, pageLimit, pageOffset],
+  );
+}
+
+export async function buildPublicEventPage(
+  db,
+  eventSlugOrId,
+  { sessionsOffset = 0, sessionsLimit = PUBLIC_EVENT_SESSION_PAGE_SIZE } = {},
+) {
+  const pageOffset = clampNumber(sessionsOffset, 0, 5000, 0);
+  const pageLimit = clampNumber(sessionsLimit, 1, PUBLIC_EVENT_SESSION_PAGE_SIZE, PUBLIC_EVENT_SESSION_PAGE_SIZE);
   const cachedCatalogSessions = publicCatalogCache?.sessions || null;
   let catalogSessions = cachedCatalogSessions;
   const eventPageRoute = await readPublicEventPageRouteBySlug(db, eventSlugOrId);
@@ -5122,53 +5186,7 @@ export async function buildPublicEventPage(db, eventSlugOrId) {
   ]);
 
   const [sessionsResult, offersResult, sessionCountResult] = await Promise.all([
-    db.query(
-      `
-        select
-          session.id,
-          session."eventId",
-          session."startsAt",
-          session."endsAt",
-          session."sourceStatus",
-          session."priceFromRub",
-          session."ticketsVacant",
-          session."externalId",
-          session_event."sourceStatus" as "eventSourceStatus",
-          coalesce(nullif(session_venue."editorialTitle", ''), session_venue.title) as "venueTitle",
-          session_venue.address as "venueAddress",
-          session_source_link."externalId" as "eventExternalId",
-          session_source.code as "eventSourceCode",
-          session_offer."sourceCode" as "offerSourceCode",
-          session_offer.title as "offerTitle",
-          session_offer."priceRub" as "offerPriceRub",
-          session_offer."widgetUrl" as "offerWidgetUrl",
-          session_offer."deeplinkUrl" as "offerDeeplinkUrl",
-          session_offer.active as "offerActive"
-        from "EventSession" session
-        left join "Event" session_event on session_event.id = session."eventId"
-        left join "Venue" session_venue on session_venue.id = session_event."venueId"
-        left join "EventSourceLink" session_source_link on session_source_link."eventId" = session."eventId"
-        left join "Source" session_source on session_source.id = session_source_link."sourceId"
-        left join lateral (
-          select
-            "sourceCode",
-            title,
-            "priceRub",
-            "widgetUrl",
-            "deeplinkUrl",
-            active
-          from "EventOffer"
-          where "eventId" = session."eventId" and active is not false
-          order by ("priceRub" >= $2) desc nulls last, "priceRub" asc nulls last
-          limit 1
-        ) session_offer on true
-        where session."eventId" = any($1)
-          and ${ACTIVE_SESSION_SQL}
-        order by session."startsAt" asc nulls last
-        limit 5
-      `,
-      [groupEventIds, MIN_DISPLAY_PRICE_RUB],
-    ),
+    loadPublicEventSessionPage(db, groupEventIds, pageLimit, pageOffset),
     db.query(
       `
         select
@@ -5221,7 +5239,7 @@ export async function buildPublicEventPage(db, eventSlugOrId) {
       .filter((offer) => offer.sourceCode || offer.priceRub != null || offer.widgetUrl || offer.deeplinkUrl),
   );
   const primaryOffer = primaryOfferByEventId.get(representativeRow.id) || publicOffers.find((offer) => offer.active) || publicOffers[0] || null;
-  const totalSessionCount = targetPublicSession?.sessionCount || Number(sessionCountResult.rows[0]?.count || 0) || sessionsResult.rows.length;
+  const totalSessionCount = Number(sessionCountResult.rows[0]?.count ?? sessionsResult.rows.length);
   const eventPriceFrom = displayPriceFrom(
     targetPublicSession?.priceFrom,
     event.priceFromRub,
@@ -5350,6 +5368,7 @@ export async function buildPublicEventPage(db, eventSlugOrId) {
       purchaseUrlSource: sessionPurchase.urlSource,
     };
   });
+  const pageSessions = sessions.slice(0, pageLimit);
   const widgetOnlySessions = sessions.length === 0
     && isOpenDateCatalogRow({ kind: event.kind, sourceStatus: event.sourceStatus })
     && purchase.ready
@@ -5369,7 +5388,7 @@ export async function buildPublicEventPage(db, eventSlugOrId) {
         purchaseUrlSource: purchase.urlSource,
       }]
     : [];
-  const publicSessions = sessions.length ? sessions : widgetOnlySessions;
+  const publicSessions = pageSessions.length ? pageSessions : widgetOnlySessions;
   let lastSessionAt = null;
   if (publicSessions.length === 0) {
     const scheduleHistory = await db.query(
@@ -5421,6 +5440,9 @@ export async function buildPublicEventPage(db, eventSlugOrId) {
   return {
     generatedAt: new Date().toISOString(),
     event: baseEvent,
+    sessionsOffset: pageOffset,
+    sessionsNextOffset: pageOffset + pageLimit,
+    sessionsHasMore: pageOffset + pageSessions.length < totalSessionCount,
     eventPageRoute: eventPageRoute ? {
       slug: eventPageRoute.slug,
       status: eventPageRoute.status,
@@ -8010,20 +8032,6 @@ function matchesCatalogAgeLimit(session, ageMax) {
   return limit <= ageMax;
 }
 
-function matchesCatalogDateRange(session, dateFrom, dateTo) {
-  const from = dateFrom ? startOfLocalDay(new Date(dateFrom)) : null;
-  const to = dateTo ? startOfLocalDay(new Date(dateTo)) : null;
-  if (!from && !to) return true;
-  if (isOpenDateCatalogRow(session)) return true;
-
-  const startsAt = new Date(session.startsAt);
-  if (!Number.isFinite(startsAt.getTime())) return false;
-  const eventDay = startOfLocalDay(startsAt);
-  if (from && eventDay < from) return false;
-  if (to && eventDay > to) return false;
-  return true;
-}
-
 function matchesCatalogPrice(session, minPrice, maxPrice) {
   const price = session.priceFrom;
   const min = Number(minPrice);
@@ -8052,10 +8060,6 @@ function matchesCatalogDate(session, dateFilter) {
   if (dateFilter === 'evening') return session.timeBucket === 'evening' || session.timeBucket === 'night';
 
   return true;
-}
-
-function startOfLocalDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 function mapPublicSession(row) {
