@@ -589,6 +589,8 @@ existing rewrite batches during transition. Schedule the existing editorial
 registry refresh after successful normalization; the registry/export remain
 owned by the existing workflow.
 
-**Status:** Implemented locally on `codex/product-registry-targeted-20261203`;
-pending PR review and staged validation. No production sync or SEO migration
-was run.
+**Status:** Implemented on `codex/product-registry-targeted-20261203`. Historical
+unversioned approved hashes compare as v1 description-only; new batches and
+accepted revisions record v2. PostgreSQL savepoint and editorial import
+regressions run only on disposable databases. No production sync, SEO
+migration, or deploy was run.

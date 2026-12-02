@@ -45,20 +45,37 @@ as if they were canonical products.
 `isActive` requires either an upcoming non-cancelled session with an active
 offer or a currently valid open-date product with an active offer.
 `activeSlots` counts only upcoming dated sessions meeting that rule. A price,
-offer or session-date change does not affect `sourceHash`. The current content
-hash contract v2 uses normalized effective title, description, and age limit
+offer or session-date change does not affect `sourceHash`. Content hash
+contract v2 uses normalized effective title, description, and age limit
 (`EventOverride` title/description when present, otherwise the source Event
 fields). HTML/whitespace formatting is normalized. Adding price, inventory,
 session schedule, timestamps, or unordered ticket options does not trigger a
 rewrite. Adding another linked Event with the same canonical source fields
-does not trigger a rewrite. A substantive title, description, or age-limit
-change sets
-`sourceHashStatus=SOURCE_CHANGED` and `rewriteStatus=NEEDS_REVIEW` when the prior
-rewrite source hash is known.
+does not trigger a rewrite. For v2 approvals, a substantive title,
+description, or age-limit change sets `sourceHashStatus=SOURCE_CHANGED` and
+`rewriteStatus=NEEDS_REVIEW`. V1 approvals can detect description changes only;
+their missing title/age history is not treated as evidence of a change.
 
-Historical batches that contain the earlier description-only hash remain
-importable with a compatibility check. New registry exports and imports use
-the v2 content hash and the importer rechecks it transactionally before writing.
+`sourceHashVersion=1` is the historical description-only hash; missing version
+metadata on existing approvals is interpreted as v1. The registry compares
+those approvals against the current normalized description only. This avoids
+claiming that the title or age limit changed when their historical values were
+not stored, while still detecting a real description change. V1 batches must
+contain one distinct description and are checked against that description.
+They cannot attest what the original title or age limit was; after acceptance,
+the importer archives current source facts and writes the canonical v2 hash.
+
+New register exports and batches set `sourceHashVersion=2` and use the
+normalized effective title, description, and age limit. The importer rechecks
+that canonical value transactionally before writing and records the version
+beside the new hash. A stale source description is rejected even for a v1
+batch.
+
+`NEEDS_REVIEW` remains in the review queue and can be selected into an editor
+batch. The batch carries the observed approved hash/version; the importer only
+replaces the current approved text if that marker is unchanged, then records a
+new v2 hash and an audit revision. A changed marker or a stale source batch is
+rejected.
 
 Quality/uniqueness scores, model, rule version and rewrite date are read from
 the active marker. They remain `null` for historical rewrites where no evidence

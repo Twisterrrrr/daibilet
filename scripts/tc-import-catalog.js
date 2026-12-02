@@ -34,6 +34,19 @@ function getPool() {
 
 const TICKETSCLOUD_SOURCE_ID = "src_ticketscloud";
 
+class CatalogRowError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = "CatalogRowError";
+    this.rowError = true;
+    this.details = details;
+  }
+}
+
+function normalizeExternalId(value) {
+  return String(value ?? "").trim();
+}
+
 const CATEGORIES = [
   ["cat_excursions", "ekskursii", "Экскурсии", 10],
   ["cat_museums_art", "muzei-i-art", "Музеи и арт", 20],
@@ -91,8 +104,8 @@ function assertProviderMetadataSnapshot(catalog, providerMetadata, catalogSnapsh
       `Ticketscloud provider metadata count mismatch: catalog=${catalog.length}, metadata=${providerMetadata?.length ?? "invalid"}`,
     );
   }
-  const catalogIds = new Set(catalog.map((event) => String(event.externalId)));
-  const metadataIds = providerMetadata.map((item) => String(item?.externalId || "").trim());
+  const catalogIds = new Set(catalog.map((event) => normalizeExternalId(event.externalId)));
+  const metadataIds = providerMetadata.map((item) => normalizeExternalId(item?.externalId));
   const uniqueMetadataIds = new Set(metadataIds.filter(Boolean));
   if (
     metadataIds.some((id) => !id || !catalogIds.has(id)) ||
@@ -115,7 +128,7 @@ function assertCatalogSnapshot(catalog, summary) {
     );
   }
 
-  const ids = catalog.map((event) => String(event?.externalId || "").trim());
+  const ids = catalog.map((event) => normalizeExternalId(event?.externalId));
   const missingIds = ids.filter((id) => !id).length;
   const uniqueIds = new Set(ids.filter(Boolean));
   if (missingIds || uniqueIds.size !== catalog.length) {
@@ -128,7 +141,7 @@ function assertCatalogSnapshot(catalog, summary) {
 function validateCatalogEvent(event) {
   const errors = [];
   if (!event || typeof event !== "object" || Array.isArray(event)) return ["event must be an object"];
-  const externalId = String(event.externalId || "").trim();
+  const externalId = normalizeExternalId(event.externalId);
   if (!externalId || externalId.length > 160) errors.push("externalId is required and must be <= 160 characters");
   if (typeof event.title !== "string" || !event.title.trim()) errors.push("title is required");
   if (event.description != null && typeof event.description !== "string") errors.push("description must be a string");
@@ -156,7 +169,7 @@ async function importCatalogEvents(catalog, options = {}) {
   const skipMissingFromCatalog = Boolean(options.skipMissingFromCatalog);
   const summary = options.summary ?? null;
   const metadataByExternalId = new Map(
-    (options.providerMetadata || []).map((item) => [String(item.externalId), item]),
+    (options.providerMetadata || []).map((item) => [normalizeExternalId(item.externalId), { ...item, externalId: normalizeExternalId(item.externalId) }]),
   );
 
   const stats = {
@@ -246,13 +259,9 @@ async function importCatalogEvents(catalog, options = {}) {
     );
     stats.snapshotLinkedEvents = snapshotCoverageResult.rows[0]?.count ?? 0;
     stats.snapshotMissingLinks = importedExternalIds.size - stats.snapshotLinkedEvents;
-    if (!stats.partial && stats.snapshotMissingLinks !== 0) {
-      throw new Error(
-        `Ticketscloud import coverage check failed: snapshot=${importedExternalIds.size}, linked=${stats.snapshotLinkedEvents}`,
-      );
-    }
+    assertCatalogCoverage([...importedExternalIds], stats.snapshotLinkedEvents);
 
-    if (!skipMissingFromCatalog && !stats.partial) {
+    if (shouldReconcileMissingCatalogRows({ partial: stats.partial, skipMissingFromCatalog })) {
       const missingResult = await client.query(
         `
           select count(*)::int as count
@@ -299,7 +308,7 @@ async function importCatalogEvents(catalog, options = {}) {
             error = CASE WHEN $4 = 'FAILED' THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
         where id = $1
       `,
-      [syncId, new Date().toISOString(), JSON.stringify(stats), stats.partial ? "FAILED" : "SUCCESS"],
+      [syncId, new Date().toISOString(), JSON.stringify(stats), catalogSyncRunStatus(stats.partial)],
     );
     await client.query("COMMIT");
     return stats;
@@ -335,18 +344,20 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
   const cityIdCache = new Map();
   for (let index = 0; index < catalog.length; index += 1) {
     const event = catalog[index];
-    const externalId = String(event?.externalId || "").trim();
+    const externalId = normalizeExternalId(event?.externalId);
     const validationErrors = validateCatalogEvent(event);
     if (validationErrors.length) {
       result.rejectedEvents.push({ externalId: externalId || null, row: index + 1, stage: "validation", reasons: validationErrors });
       continue;
     }
+    const normalizedEvent = { ...event, externalId };
     await client.query("SAVEPOINT tc_event_import");
     let rowStats;
     let metadataRows = 0;
+    const cityCacheBeforeRow = new Map(cityIdCache);
     try {
-      rowStats = await persistEvent(event, cityIdCache, summary);
-      const metadata = metadataByExternalId.get(String(event.externalId));
+      rowStats = await persistEvent(normalizedEvent, cityIdCache, summary);
+      const metadata = metadataByExternalId.get(externalId);
       if (metadata) {
         await persistMetadata(metadata);
         metadataRows = 1;
@@ -355,8 +366,10 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
     } catch (error) {
       await client.query("ROLLBACK TO SAVEPOINT tc_event_import");
       await client.query("RELEASE SAVEPOINT tc_event_import");
-      // Never downgrade PostgreSQL failures (including integrity/connectivity) to row rejects.
-      if (error?.code) throw error;
+      cityIdCache.clear();
+      for (const [key, value] of cityCacheBeforeRow) cityIdCache.set(key, value);
+      // Only errors explicitly marked as row-level input problems are isolated.
+      if (!(error instanceof CatalogRowError) && error?.rowError !== true) throw error;
       result.rejectedEvents.push({ externalId, row: index + 1, stage: "normalization_or_write", reasons: [error instanceof Error ? error.message : String(error)] });
       continue;
     }
@@ -373,6 +386,21 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
     else result.eventsWithoutWidgetUrl += 1;
   }
   return result;
+}
+
+function shouldReconcileMissingCatalogRows({ partial, skipMissingFromCatalog }) {
+  return !partial && !skipMissingFromCatalog;
+}
+
+function assertCatalogCoverage(importedExternalIds, linkedCount) {
+  const missing = importedExternalIds.length - Number(linkedCount || 0);
+  if (missing !== 0) {
+    throw new Error(`Ticketscloud import coverage check failed: snapshot=${importedExternalIds.length}, linked=${linkedCount}`);
+  }
+}
+
+function catalogSyncRunStatus(partial) {
+  return partial ? "FAILED" : "SUCCESS";
 }
 
 async function importProviderMetadata(providerMetadata, options = {}) {
@@ -399,7 +427,7 @@ async function importProviderMetadata(providerMetadata, options = {}) {
         };
         const payloadText = JSON.stringify(payload);
         return {
-          externalId: String(metadata.externalId),
+          externalId: normalizeExternalId(metadata.externalId),
           payload,
           payloadHash: sha256(payloadText),
         };
@@ -437,7 +465,8 @@ async function importProviderMetadata(providerMetadata, options = {}) {
 
 async function importCatalogEvent(client, event, summary, cityIdCache) {
   const rowStats = { eventId: null, sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: false };
-  const externalId = String(event.externalId);
+  const externalId = normalizeExternalId(event.externalId);
+  event = { ...event, externalId };
   const eventId = id("evt", externalId);
   rowStats.eventId = eventId;
   const venue = event.venue || {};
@@ -908,7 +937,7 @@ function sha256(value) {
 }
 
 async function upsertTicketscloudProviderMetadata(client, metadata) {
-  const externalId = String(metadata.externalId);
+  const externalId = normalizeExternalId(metadata.externalId);
   const payloadText = JSON.stringify({
     organizerId: metadata.organizerId || null,
     seller: metadata.seller || null,
@@ -931,6 +960,11 @@ async function upsertTicketscloudProviderMetadata(client, metadata) {
 module.exports = {
   assertCatalogSnapshot,
   validateCatalogEvent,
+  CatalogRowError,
+  normalizeExternalId,
+  shouldReconcileMissingCatalogRows,
+  assertCatalogCoverage,
+  catalogSyncRunStatus,
   processCatalogEventRows,
   assertProviderMetadataSnapshot,
   importCatalogEvent,

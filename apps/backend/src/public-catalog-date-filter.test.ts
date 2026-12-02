@@ -131,10 +131,10 @@ test('sessionMatchesCatalogDayRange: open-date excluded on explicit day', () => 
 });
 
 test('sessionMatchesCatalogPresetDate: today preset', () => {
-  const todayIso = new Date();
-  const y = todayIso.getFullYear();
-  const m = String(todayIso.getMonth() + 1).padStart(2, '0');
-  const d = String(todayIso.getDate()).padStart(2, '0');
-  const startsAt = `${y}-${m}-${d}T15:00:00.000Z`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value;
+  const startsAt = `${part('year')}-${part('month')}-${part('day')}T12:00:00+03:00`;
   assert.equal(sessionMatchesCatalogPresetDate(baseSession({ startsAt }), 'today'), true);
 });

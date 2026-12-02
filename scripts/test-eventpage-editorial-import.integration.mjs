@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { importAdminEventPageEditorialBatch } from '../apps/backend/src/event-pages.js';
 import { eventPageDraftEditorialRouteSql } from '../apps/backend/src/event-page-editorial-route-contract.js';
-import { editorialSourceHash } from '../apps/backend/src/editorial-text.js';
+import { EDITORIAL_SOURCE_HASH_VERSION, editorialPageSourceHash, editorialSourceHash } from '../apps/backend/src/editorial-text.js';
 
 const databaseUrl = process.env.EVENTPAGE_EDITORIAL_TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error('Set EVENTPAGE_EDITORIAL_TEST_DATABASE_URL to a disposable PostgreSQL database');
@@ -121,6 +121,11 @@ try {
   assert.equal(imported.slug, 'test-one');
   assert.equal(imported.content.retained, 'keep');
   assert.equal(imported.content.activeEditorialText.status, 'ACTIVE_EDITORIAL_REWRITE');
+  assert.equal(imported.content.activeEditorialText.sourceHashVersion, EDITORIAL_SOURCE_HASH_VERSION);
+  assert.equal(imported.content.activeEditorialText.sourceHash, editorialPageSourceHash([
+    { title: 'Test one', description: '<p>Source &amp; description</p>', ageLimit: null },
+    { title: 'Test one second slot', description: '<p>Source &amp; description</p>', ageLimit: null },
+  ]));
   assert.equal(imported.content.sourceArchive.usedAsEditorialContent, false);
   assert.equal(imported.content.sourceArchive.sources[0].description, '<p>Source &amp; description</p>');
   assert.equal(imported.status, 'DRAFT', 'editorial import must not publish a draft page');
@@ -131,6 +136,36 @@ try {
   assert.equal(Number((await pool.query('SELECT count(*) FROM "EventPageRevision" WHERE "eventPageId"=$1', ['page-1'])).rows[0].count), 2, 'archive and active revision must both be audited');
   assert.deepEqual((await pool.query('SELECT path,kind,source FROM "EventPageRoute" WHERE "eventPageId"=$1', ['page-1'])).rows,
     [{ path: '/events/test-one', kind: 'CANDIDATE', source: 'event-page-draft' }], 'import must preserve the candidate route without promotion');
+
+  await setup();
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db,
+    { packageId: 'legacy-batch-description-changed', importable: [item(1, 1, 'Changed source description')] }, 'test'),
+  /Effective source changed/u, 'description-only legacy batches still detect a substantive source-description change');
+  assert.equal(Number((await pool.query('SELECT count(*) FROM "EventPageRevision"')).rows[0].count), 0,
+    'a stale legacy batch writes no content or revisions');
+
+  await setup();
+  const oldApprovedHash = hash('Old approved source description');
+  await pool.query(`UPDATE "EventPage" SET content = jsonb_set(content, '{activeEditorialText}', $1::jsonb) WHERE id='page-1'`,
+    [JSON.stringify({ status: 'ACTIVE_EDITORIAL_REWRITE', sourceHash: oldApprovedHash })]);
+  const reviewItem = item(1, 1, 'Source & description');
+  reviewItem.sourceHash = editorialPageSourceHash([
+    { title: 'Test one', description: '<p>Source &amp; description</p>', ageLimit: null },
+    { title: 'Test one second slot', description: '<p>Source &amp; description</p>', ageLimit: null },
+  ]);
+  reviewItem.sourceHashVersion = EDITORIAL_SOURCE_HASH_VERSION;
+  reviewItem.hasActiveRewriteMarker = true;
+  reviewItem.rewriteSourceHash = oldApprovedHash;
+  reviewItem.rewriteSourceHashVersion = 1;
+  reviewItem.rewriteStatus = 'NEEDS_REVIEW';
+  const reviewed = await importAdminEventPageEditorialBatch(db,
+    { packageId: 'legacy-approved-rewrite-review', sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION, importable: [reviewItem] }, 'test');
+  assert.equal(reviewed.written, 1, 'an explicitly selected NEEDS_REVIEW row can be revised');
+  const reviewedPage = (await pool.query('SELECT content FROM "EventPage" WHERE id=$1', ['page-1'])).rows[0];
+  assert.equal(reviewedPage.content.activeEditorialText.sourceHashVersion, EDITORIAL_SOURCE_HASH_VERSION);
+  assert.equal(reviewedPage.content.activeEditorialText.sourceHash, reviewItem.sourceHash,
+    'accepting a review stores the new canonical hash instead of the legacy input hash');
+  assert.equal(reviewedPage.content.activeEditorialText.status, 'ACTIVE_EDITORIAL_REWRITE');
 
   await setup();
   await pool.query(`INSERT INTO "EventPageRoute" ("eventPageId",path,kind,source) VALUES ('page-2','/events/test-one','CANDIDATE','event-page-draft')`);
@@ -168,7 +203,9 @@ try {
   console.log(JSON.stringify({ ok: true, database: identity.rows[0].database, batchSize: 100,
     dryRun: true, dryRunTransactionReadOnly: true, contentOnlyImport: true, revisionAudit: true, groupedDraftCandidateRoute: true,
     candidateRoutePreserved: true, routeOwnerConflictRejected: true, missingCandidateRejected: true,
-    noncanonicalCandidateRejected: true, constantRoundTrips: { dryRun: 2, import: 4 }, transactionRollback: true }, null, 2));
+    noncanonicalCandidateRejected: true, legacyHashBatchAccepted: true, canonicalHashStoredAfterLegacyBatch: true,
+    staleLegacyDescriptionRejected: true, needsReviewRevisionAccepted: true,
+    constantRoundTrips: { dryRun: 2, import: 4 }, transactionRollback: true }, null, 2));
 } finally {
   await pool.end();
 }

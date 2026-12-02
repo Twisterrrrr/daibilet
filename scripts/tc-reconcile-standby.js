@@ -67,8 +67,8 @@ async function main() {
   console.log(
     JSON.stringify(
       {
-        ok: true,
-        mode: "standby-reconcile",
+        ok: !importStats.partial,
+        mode: importStats.partial ? "standby-reconcile-partial" : "standby-reconcile",
         source: TICKETSCLOUD_SOURCE_ID,
         endpoint,
         byStatus,
@@ -81,4 +81,5 @@ async function main() {
       2,
     ),
   );
+  if (importStats.partial) process.exitCode = 1;
 }

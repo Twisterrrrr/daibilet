@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { performance } from 'node:perf_hooks';
-import { editorialPlainText, editorialSourceHash } from '../apps/backend/src/editorial-text.js';
+import { EDITORIAL_SOURCE_HASH_VERSION, editorialPageSourceHash, editorialPlainText, editorialSourceHash } from '../apps/backend/src/editorial-text.js';
 import { eventPageDraftEditorialRouteSql } from '../apps/backend/src/event-page-editorial-route-contract.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,6 +119,10 @@ function selectRewriteSourceHash(marker, content) {
     ?? null;
 }
 
+function selectRewriteSourceHashVersion(marker, content) {
+  return Number(marker?.sourceHashVersion ?? content?.sourceArchive?.sourceHashVersion ?? 1);
+}
+
 function priorityFor({ isActive, nextSessionAt, newlyAddedSinceLatestSync }) {
   if (!isActive) return { priority: 'P3', priorityReason: 'NO_CURRENT_SALEABLE_SESSION' };
   if (newlyAddedSinceLatestSync) return { priority: 'P1', priorityReason: 'ADDED_IN_LATEST_SUCCESSFUL_SYNC' };
@@ -128,19 +132,22 @@ function priorityFor({ isActive, nextSessionAt, newlyAddedSinceLatestSync }) {
   return { priority: 'P2', priorityReason: 'ACTIVE_AND_SALEABLE_SOON' };
 }
 
-function statusFor({ marker, sourceHash, rewriteSourceHash, hasSource, eventCount }) {
+function statusFor({ marker, sourceHash, legacySourceHash, rewriteSourceHash, rewriteSourceHashVersion, hasSource, eventCount }) {
   if (marker?.status !== 'ACTIVE_EDITORIAL_REWRITE') {
     if (!eventCount || !hasSource) return { rewriteStatus: 'BLOCKED', sourceHashStatus: 'NO_SOURCE' };
     return { rewriteStatus: 'PENDING', sourceHashStatus: 'NOT_REWRITTEN' };
   }
   if (!rewriteSourceHash) return { rewriteStatus: 'APPROVED', sourceHashStatus: 'LEGACY_UNVERIFIED' };
-  if (rewriteSourceHash !== sourceHash) return { rewriteStatus: 'NEEDS_REVIEW', sourceHashStatus: 'SOURCE_CHANGED' };
+  const comparisonHash = rewriteSourceHashVersion === 1 ? legacySourceHash : sourceHash;
+  if (rewriteSourceHash !== comparisonHash) return { rewriteStatus: 'NEEDS_REVIEW', sourceHashStatus: 'SOURCE_CHANGED' };
   return { rewriteStatus: 'APPROVED', sourceHashStatus: 'MATCH' };
 }
 
 function mapRowsToProducts(rows, syncBySource, activeClaims) {
   const products = new Map();
   const batchSources = new Map();
+  const hashContractDiff = [];
+  const hashContractStatusCounts = { old: {}, new: {} };
   for (const row of rows) {
     let page = products.get(row.eventPageId);
     if (!page) {
@@ -179,6 +186,7 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
         nextSessionAt: null,
         newlyAddedSinceLatestSync: false,
         _sourceVariants: new Map(),
+        _legacySourceVariants: new Map(),
         _sources: [],
         _marker: marker,
         _content: row.pageContent,
@@ -195,6 +203,8 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
           page._sourceVariants.set(digest, source);
         }
         source.eventIds.push(...(sourceRow.eventIds || []));
+        const legacyDigest = editorialSourceHash(sourceRow.description, 1);
+        if (!page._legacySourceVariants.has(legacyDigest)) page._legacySourceVariants.set(legacyDigest, sourceRow.description);
       }
     }
 
@@ -235,6 +245,7 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
       eventIds: unique(source.eventIds),
       text: source.text,
       plainText: source.plainText,
+      sourceFields: source.sourceFields,
     })).sort((a, b) => a.sourceHash.localeCompare(b.sourceHash));
     const sourceHash = page._sources.length === 1
       ? page._sources[0].sourceHash
@@ -245,10 +256,26 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
     const rewriteText = extractRewriteText(page._content);
     const rewriteLength = rewriteText.length || null;
     const rewriteSourceHash = selectRewriteSourceHash(page._marker, page._content);
+    const rewriteSourceHashVersion = selectRewriteSourceHashVersion(page._marker, page._content);
+    const legacySourceHash = editorialPageSourceHash([...page._legacySourceVariants.values()].map((description) => ({ description })), 1);
     const hasSource = page.sourceEventCount > 0;
     const isActive = page.activeSlots > 0 || page.openDateProducts > 0;
-    const status = statusFor({ marker: page._marker, sourceHash, rewriteSourceHash, hasSource, eventCount: page.eventCount });
-    const claimed = activeClaims.has(page.eventPageId) && status.rewriteStatus === 'PENDING';
+    const status = statusFor({ marker: page._marker, sourceHash, legacySourceHash, rewriteSourceHash, rewriteSourceHashVersion, hasSource, eventCount: page.eventCount });
+    const preVersioningStatus = statusFor({ marker: page._marker, sourceHash, legacySourceHash, rewriteSourceHash,
+      rewriteSourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION, hasSource, eventCount: page.eventCount });
+    hashContractStatusCounts.old[preVersioningStatus.rewriteStatus] = (hashContractStatusCounts.old[preVersioningStatus.rewriteStatus] || 0) + 1;
+    hashContractStatusCounts.new[status.rewriteStatus] = (hashContractStatusCounts.new[status.rewriteStatus] || 0) + 1;
+    if (preVersioningStatus.rewriteStatus !== status.rewriteStatus) {
+      hashContractDiff.push({
+        eventPageId: page.eventPageId,
+        slug: page.slug,
+        oldRewriteStatus: preVersioningStatus.rewriteStatus,
+        newRewriteStatus: status.rewriteStatus,
+        storedSourceHashVersion: rewriteSourceHashVersion,
+        hashContractOnly: preVersioningStatus.rewriteStatus === 'NEEDS_REVIEW' && status.rewriteStatus === 'APPROVED',
+      });
+    }
+    const claimed = activeClaims.has(page.eventPageId) && (status.rewriteStatus === 'PENDING' || status.rewriteStatus === 'NEEDS_REVIEW');
     if (claimed) status.rewriteStatus = 'IN_PROGRESS';
     const syncStatus = priorityFor({ isActive, nextSessionAt: page.nextSessionAt, newlyAddedSinceLatestSync: page.newlyAddedSinceLatestSync });
     const metrics = markerMetrics(page._marker);
@@ -263,7 +290,7 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
     if (page.relatedActiveRewrite) eligibilityBlockers.push('RELATED_EVENTPAGE_HAS_ACTIVE_REWRITE');
     if (page.sourceVariantCount > 1) eligibilityBlockers.push('CONFLICTING_EFFECTIVE_SOURCE_DESCRIPTIONS');
     if (!isActive) eligibilityBlockers.push('NO_ACTIVE_SALEABLE_PRODUCT');
-    if (status.rewriteStatus !== 'PENDING' && status.rewriteStatus !== 'IN_PROGRESS') eligibilityBlockers.push(`REWRITE_STATUS_${status.rewriteStatus}`);
+    if (!['PENDING', 'NEEDS_REVIEW', 'IN_PROGRESS'].includes(status.rewriteStatus)) eligibilityBlockers.push(`REWRITE_STATUS_${status.rewriteStatus}`);
     if (claimed) eligibilityBlockers.push('ALREADY_CLAIMED');
     const eligibleForRewrite = eligibilityBlockers.length === 0;
 
@@ -292,7 +319,9 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
       rewriteStatus: status.rewriteStatus,
       hasActiveRewriteMarker: page._marker?.status === 'ACTIVE_EDITORIAL_REWRITE',
       sourceHash,
+      sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION,
       rewriteSourceHash,
+      rewriteSourceHashVersion,
       sourceHashStatus: status.sourceHashStatus,
       originalLength,
       rewriteLength,
@@ -310,7 +339,7 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
     batchSources.set(page.eventPageId, page._sources);
     return entry;
   }).sort((a, b) => a.slug.localeCompare(b.slug) || a.eventPageId.localeCompare(b.eventPageId));
-  return { entries, batchSources };
+  return { entries, batchSources, hashContractDiff, hashContractStatusCounts };
 }
 
 function toQueueCsv(entries) {
@@ -323,8 +352,8 @@ function toQueueCsv(entries) {
   const columns = [
     'eventPageId', 'sourceEventIds', 'slug', 'url', 'title', 'city', 'category',
     'productType', 'provider', 'isActive', 'activeSlots', 'nextSessionAt',
-    'priority', 'priorityReason', 'rewriteStatus', 'sourceHashStatus', 'sourceHash',
-    'rewriteSourceHash', 'originalLength', 'rewriteLength', 'qualityScore',
+    'priority', 'priorityReason', 'rewriteStatus', 'sourceHashStatus', 'sourceHashVersion', 'sourceHash',
+    'rewriteSourceHashVersion', 'rewriteSourceHash', 'originalLength', 'rewriteLength', 'qualityScore',
     'uniquenessScore', 'model', 'rulesVersion', 'rewrittenAt',
   ];
   return `${[columns.join(','), ...queue.map((item) => columns.map((key) => csvCell(item[key])).join(','))].join('\r\n')}\r\n`;
@@ -773,6 +802,7 @@ async function main() {
   if (args['dry-run'] && (args.claim || args['release-claim'] || args.batch)) {
     throw new Error('--dry-run cannot be combined with --batch/--claim/--release-claim');
   }
+  if (args['hash-diff'] && !args['dry-run']) throw new Error('--hash-diff requires --dry-run');
   mkdirSync(editorialDir, { recursive: true });
   const releaseLock = await acquireLock(path.join(editorialDir, '.rewrite-register.lock'));
   try {
@@ -794,7 +824,7 @@ async function main() {
       const selected = selectBatchCandidates(preflightEntries, batchLimit);
       return { candidateEventPageIds: selected.map((entry) => entry.eventPageId), candidateSources: await readBatchSources(client, selected, timings) };
     } : null);
-    const { entries, batchSources } = mapRowsToProducts(snapshot.pageRows, syncMap(snapshot.syncRows), claimedPageIds);
+    const { entries, batchSources, hashContractDiff, hashContractStatusCounts } = mapRowsToProducts(snapshot.pageRows, syncMap(snapshot.syncRows), claimedPageIds);
 
     if (args['dry-run']) {
       console.log(JSON.stringify({
@@ -803,6 +833,16 @@ async function main() {
         database: snapshot.identity.database,
         checkedAt: snapshot.identity.checkedAt,
         ...countEntries(entries),
+        ...(args['hash-diff'] ? {
+          hashContractDiff: {
+            oldStatusCounts: hashContractStatusCounts.old,
+            newStatusCounts: hashContractStatusCounts.new,
+            changedStatuses: hashContractDiff.length,
+            falseNeedsReviewTransitions: hashContractDiff.filter((row) => row.hashContractOnly).length,
+            rows: hashContractDiff.slice(0, 50),
+            truncated: hashContractDiff.length > 50,
+          },
+        } : {}),
         unlinkedEventCount: snapshot.unlinkedEventCount,
         activeUnlinkedEventCount: snapshot.activeUnlinkedEventCount,
         queryTimings: snapshot.timings,
@@ -839,7 +879,8 @@ async function main() {
         atomicWrite(claimsPath, `${JSON.stringify({ updatedAt: new Date().toISOString(), claims }, null, 2)}\n`);
       }
       const workBatch = {
-        schemaVersion: 1,
+        schemaVersion: 2,
+        sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION,
         generatedAt: new Date().toISOString(),
         claimId,
         agent: String(args.agent || 'unspecified'),
@@ -850,6 +891,7 @@ async function main() {
           sourceDescriptions: (batchSources.get(entry.eventPageId) || []).map((source) => ({
             sourceEventIds: source.eventIds,
             sourceHash: source.sourceHash,
+            sourceFields: source.sourceFields,
             description: source.text,
           })),
         })),
@@ -911,7 +953,8 @@ function countEntries(entries) {
 
 async function writeRegistry(entries, snapshot, claims, extra = {}) {
   const registry = {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION,
     generatedAt: new Date().toISOString(),
     databaseCheckedAt: snapshot.identity.checkedAt,
     database: snapshot.identity.database,
@@ -935,7 +978,7 @@ async function writeRegistry(entries, snapshot, claims, extra = {}) {
   atomicWrite(path.join(snapshotsDir, `claims-${stamp}.json.gz`), gzipSync(Buffer.from(JSON.stringify({ claims, ...extra })), { level: 9 }));
 }
 
-export { CLOSED_SESSION_STATES, getProductQueries };
+export { CLOSED_SESSION_STATES, getProductQueries, mapRowsToProducts, selectBatchCandidates, statusFor, toQueueCsv };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {

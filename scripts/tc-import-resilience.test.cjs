@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateCatalogEvent, processCatalogEventRows } = require('./tc-import-catalog.js');
+const { validateCatalogEvent, processCatalogEventRows, CatalogRowError } = require('./tc-import-catalog.js');
 
 function event(externalId, overrides = {}) {
   return { externalId, title: `Event ${externalId}`, description: 'Source text', status: 'PUBLIC', eventType: 'recurring', tags: [], ticketSets: [], venue: {}, category: {}, ...overrides };
@@ -34,7 +34,7 @@ test('rolls back only row savepoint for application-level failure', async () => 
   const client = fakeClient();
   const result = await processCatalogEventRows(client, [event('bad'), event('ok')], {
     persistEvent: async (item) => {
-      if (item.externalId === 'bad') throw new Error('malformed source payload');
+      if (item.externalId === 'bad') throw new CatalogRowError('malformed source payload');
       return { eventId: 'evt_ok', sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: false };
     },
     persistMetadata: async () => {},
@@ -50,4 +50,71 @@ test('does not suppress PostgreSQL data or integrity failures', async () => {
   await assert.rejects(() => processCatalogEventRows(client, [event('bad')], {
     persistEvent: async () => { throw dbError; }, persistMetadata: async () => {},
   }), (error) => error === dbError);
+});
+
+test('only explicitly classified catalog row failures are isolated', async () => {
+  const client = fakeClient();
+  await assert.rejects(() => processCatalogEventRows(client, [event('bad')], {
+    persistEvent: async () => { throw new Error('unexpected programming error'); },
+  }), /unexpected programming error/);
+  assert.ok(client.calls.includes('ROLLBACK TO SAVEPOINT tc_event_import'));
+});
+
+test('rolls city cache back together with the database savepoint', async () => {
+  const client = fakeClient();
+  const cacheValues = [];
+  const result = await processCatalogEventRows(client, [event('bad'), event('good')], {
+    persistEvent: async (item, cityCache) => {
+      if (item.externalId === 'bad') {
+        cityCache.set('city-new', 'city-new');
+        throw new CatalogRowError('test-only row failure after city creation');
+      }
+      cacheValues.push(cityCache.has('city-new'));
+      cityCache.set('city-new', 'city-new');
+      return { eventId: 'event-good', sessions: 0, offers: 0, tags: 0, venue: false, city: true, hasWidgetUrl: true };
+    },
+  });
+  assert.deepEqual(cacheValues, [false]);
+  assert.deepEqual(result.importedExternalIds, ['good']);
+  assert.equal(result.rejectedEvents.length, 1);
+});
+
+test('normalizes external ID once for validation, row writes, metadata and coverage IDs', async () => {
+  const written = [];
+  const metadata = [];
+  const normalized = await processCatalogEventRows(fakeClient(), [event('  tc-42  ')], {
+    metadataByExternalId: new Map([['tc-42', { externalId: 'tc-42' }]]),
+    persistEvent: async (item) => { written.push(item.externalId); return { eventId: 'event-42', sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: true }; },
+    persistMetadata: async (item) => metadata.push(item.externalId),
+  });
+  assert.deepEqual(written, ['tc-42']);
+  assert.deepEqual(metadata, ['tc-42']);
+  assert.deepEqual(normalized.importedExternalIds, ['tc-42']);
+});
+
+test('coverage remains mandatory for successfully imported IDs on a partial run', () => {
+  const { assertCatalogCoverage } = require('./tc-import-catalog.js');
+  assert.throws(() => assertCatalogCoverage(['good'], 0), /coverage check failed/u);
+  assert.doesNotThrow(() => assertCatalogCoverage(['good'], 1));
+});
+
+test('partial full snapshots never run missing-row deactivation', () => {
+  const { shouldReconcileMissingCatalogRows } = require('./tc-import-catalog.js');
+  assert.equal(shouldReconcileMissingCatalogRows({ partial: true, skipMissingFromCatalog: false }), false);
+  assert.equal(shouldReconcileMissingCatalogRows({ partial: false, skipMissingFromCatalog: false }), true);
+  assert.equal(shouldReconcileMissingCatalogRows({ partial: false, skipMissingFromCatalog: true }), false);
+});
+
+test('snapshot and provider metadata identity checks use the same trimmed external ID', () => {
+  const { assertCatalogSnapshot, assertProviderMetadataSnapshot } = require('./tc-import-catalog.js');
+  const catalog = [event(' tc-1 ')];
+  assert.doesNotThrow(() => assertCatalogSnapshot(catalog, { counts: { events: 1 } }));
+  assert.doesNotThrow(() => assertProviderMetadataSnapshot(catalog, [{ externalId: 'tc-1' }], 'same', 'same'));
+  assert.throws(() => assertCatalogSnapshot([event('tc-1'), event(' tc-1 ')], null), /identity check failed/u);
+});
+
+test('partial sync run status is always FAILED', () => {
+  const { catalogSyncRunStatus } = require('./tc-import-catalog.js');
+  assert.equal(catalogSyncRunStatus(true), 'FAILED');
+  assert.equal(catalogSyncRunStatus(false), 'SUCCESS');
 });

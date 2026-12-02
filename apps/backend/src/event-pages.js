@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { editorialSourceHash } from './editorial-text.js';
+import { EDITORIAL_SOURCE_HASH_VERSION, editorialPageSourceHash, editorialSourceHash } from './editorial-text.js';
 import { eventPageDraftEditorialRouteSql } from './event-page-editorial-route-contract.js';
 
 const EDITORIAL_STATUSES = new Set(['DRAFT', 'REVIEW', 'READY']);
@@ -438,7 +438,17 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       if (page.slug !== item.slug.replace(/^\/events\//u, '')) throw new Error(`EventPage/slug mismatch: ${item.slug}`);
       if (page.status !== 'DRAFT' || page.isIndexable !== false || page.publishedAt != null) throw new Error(`Only DRAFT/noindex EventPages can be imported: ${item.slug}`);
       if (page.canonicalPath && page.canonicalPath !== `/events/${page.slug}`) throw new Error(`EventPage has a non-canonical path: ${item.slug}`);
-      if (page.content?.activeEditorialText?.status === 'ACTIVE_EDITORIAL_REWRITE') throw new Error(`Active editorial rewrite already exists: ${item.slug}`);
+      const existingMarker = page.content?.activeEditorialText;
+      if (existingMarker?.status === 'ACTIVE_EDITORIAL_REWRITE') {
+        const markerHash = existingMarker.rewriteSourceHash ?? existingMarker.sourceHash ?? null;
+        const markerVersion = Number(existingMarker.sourceHashVersion ?? page.content?.sourceArchive?.sourceHashVersion ?? 1);
+        if (!['NEEDS_REVIEW', 'IN_PROGRESS'].includes(item.rewriteStatus) || !item.hasActiveRewriteMarker || item.rewriteSourceHash !== markerHash
+          || Number(item.rewriteSourceHashVersion ?? 1) !== markerVersion) {
+          throw new Error(`Active editorial rewrite changed since review: ${item.slug}`);
+        }
+      } else if (item.hasActiveRewriteMarker) {
+        throw new Error(`Active editorial rewrite disappeared since review: ${item.slug}`);
+      }
       const expectedEventIds = [...(item.sourceEventIds || [item.eventId])].sort();
       const actualEventIds = [...page.linkedEventIds].sort();
       if (actualEventIds.length !== expectedEventIds.length || actualEventIds.some((id, index) => id !== expectedEventIds[index])) throw new Error(`EventPage ↔ Event ID relation changed: ${item.slug}`);
@@ -450,18 +460,21 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       if (page.relatedHasRewrite) throw new Error(`A related tour EventPage already has an active rewrite: ${item.slug}`);
       if (page.hasUnresolvedDuplicate) throw new Error(`Unresolved duplicate product: ${item.slug}`);
       if (page.hasMergeConflict) throw new Error(`Unresolved merge group: ${item.slug}`);
-      if (page.sourceVariantCount > 1) throw new Error(`Conflicting effective descriptions: ${item.slug}`);
       const sourceRows = (page.effectiveSources || []).filter((source) => typeof source.description === 'string' && source.description.trim());
-      const canonicalSourceHashes = [...new Set(sourceRows.map((source) =>
-        editorialSourceHash({ title: source.title, description: source.description, ageLimit: source.ageLimit })))];
-      const legacySourceHashes = [...new Set(sourceRows.map((source) => editorialSourceHash(source.description)))];
-      if (!sourceRows.length || page.sourceVariantCount > 1 || canonicalSourceHashes.length !== 1
-        || (canonicalSourceHashes[0] !== item.sourceHash && !(legacySourceHashes.length === 1 && legacySourceHashes[0] === item.sourceHash))) {
+      const batchHashVersion = Number(item.sourceHashVersion ?? batch.sourceHashVersion ?? 1);
+      const canonicalSourceHash = editorialPageSourceHash(sourceRows, EDITORIAL_SOURCE_HASH_VERSION);
+      const legacySourceHash = editorialPageSourceHash(sourceRows, 1);
+      const legacyDescriptionVariantCount = new Set(sourceRows.map((source) => editorialSourceHash(source.description, 1))).size;
+      const sourceHashMatches = batchHashVersion === 1
+        ? legacyDescriptionVariantCount === 1 && legacySourceHash === item.sourceHash
+        : batchHashVersion === EDITORIAL_SOURCE_HASH_VERSION && canonicalSourceHash === item.sourceHash;
+      if (!sourceRows.length || !sourceHashMatches || !canonicalSourceHash) {
         throw new Error(`Effective source changed or conflicts since review: ${item.slug}`);
       }
       const state = { events: page.linkState, routes: page.routeState, tourGroupId: page.tourGroupId ?? null,
-        sourceDescriptions: sourceRows.map((source) => ({ eventId: source.eventId, sourceHash: item.sourceHash, usedAsEditorialContent: false })) };
-      preflight.push({ item, page, sourceRows, state });
+        sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION,
+        sourceDescriptions: sourceRows.map((source) => ({ eventId: source.eventId, sourceHash: canonicalSourceHash, sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION, usedAsEditorialContent: false })) };
+      preflight.push({ item, page, sourceRows, state, canonicalSourceHash });
     }
 
     if (dryRun) return { ok: true, dryRun: true, checked: preflight.length, written: 0, pages: preflight.map(({ item }) => ({ eventPageId: item.eventPageId, slug: item.slug, sourceEventIds: item.sourceEventIds || [item.eventId] })) };
@@ -470,15 +483,17 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
     const revisionsToInsert = [];
     const applied = [];
     const now = new Date().toISOString();
-    for (const { item, page, sourceRows, state } of preflight) {
+    for (const { item, page, sourceRows, state, canonicalSourceHash } of preflight) {
       const baseVersion = Number(page.maxRevisionVersion || 0);
       const archivedSources = sourceRows.map((source) => ({ eventId: source.eventId, title: source.title, description: source.description,
-        ageLimit: source.ageLimit, sourceHash: editorialSourceHash({ title: source.title, description: source.description, ageLimit: source.ageLimit }), usedAsEditorialContent: false }));
+        ageLimit: source.ageLimit, sourceHash: editorialSourceHash({ title: source.title, description: source.description, ageLimit: source.ageLimit }),
+        sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION, usedAsEditorialContent: false }));
       const content = {
         ...(page.content && typeof page.content === 'object' && !Array.isArray(page.content) ? page.content : {}),
         sourceArchive: {
           ...(page.content?.sourceArchive && typeof page.content.sourceArchive === 'object' ? page.content.sourceArchive : {}),
           originalArchived: true,
+          sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION,
           usedAsEditorialContent: false,
           archivedAt: now,
           sources: [...(Array.isArray(page.content?.sourceArchive?.sources) ? page.content.sourceArchive.sources : []), ...archivedSources],
@@ -489,7 +504,8 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
         ],
         activeEditorialText: {
           status: 'ACTIVE_EDITORIAL_REWRITE', field: 'sections', originalArchived: true,
-          batch: batch.packageId || batch.sourcePackage || 'editorial-import', sourceHash: item.sourceHash,
+          batch: batch.packageId || batch.sourcePackage || 'editorial-import', sourceHash: canonicalSourceHash,
+          sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION,
           qualityScore: item.qualityScore ?? null, qualityScoreBreakdown: item.qualityScoreBreakdown ?? null,
           rulesVersion: batch.rulesVersion || 'eventpage-editorial-v1', rewrittenAt: now,
         },
@@ -498,7 +514,7 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       const activeRevisionContent = pageSnapshot({ ...page, content });
       const batchLabel = batch.packageId || batch.sourcePackage || 'batch';
       const archiveState = { ...state, sourceDescriptions: archivedSources.map(({ eventId, sourceHash, usedAsEditorialContent }) => ({ eventId, sourceHash, usedAsEditorialContent })) };
-      const activeState = { ...state, effectiveSourceHash: item.sourceHash, importedEventIds: item.sourceEventIds || [item.eventId] };
+      const activeState = { ...state, effectiveSourceHash: canonicalSourceHash, sourceHashVersion: EDITORIAL_SOURCE_HASH_VERSION, importedEventIds: item.sourceEventIds || [item.eventId] };
       changes.push({ eventPageId: page.id, content });
       revisionsToInsert.push(
         { id: randomUUID(), eventPageId: page.id, version: baseVersion + 1, content: oldRevisionContent, sourceSnapshot: archiveState,
