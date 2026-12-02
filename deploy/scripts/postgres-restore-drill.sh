@@ -16,9 +16,11 @@ STAGING_DB="${STAGING_DB_NAME:-daibilet_staging}"
 STAGING_USER="${STAGING_DB_USER:-daibilet}"
 STAGING_PORT="${STAGING_DB_PORT:-5438}"
 STAGING_NETWORK="${STAGING_DOCKER_NETWORK:-daibilet-staging-net}"
+STAGING_COMPOSE_PROJECT="${STAGING_COMPOSE_PROJECT:-}"
 SECRETS_DIR="${APP_DIR}/var/secrets"
 STAGING_PW_FILE="${SECRETS_DIR}/staging-postgres.password"
 LOG="${PG_RESTORE_DRILL_LOG:-/var/log/daibilet/postgres-restore-drill.log}"
+BACKUP_STATE_DIR="${PG_BACKUP_STATE_DIR:-/var/lib/daibilet/postgres-backup}"
 DUMP="${DUMP:-}"
 
 log() {
@@ -38,6 +40,18 @@ chmod 700 "$SECRETS_DIR"
 # shellcheck source=postgres-backup-common.sh
 source "${APP_DIR}/deploy/scripts/postgres-backup-common.sh"
 
+mkdir -p "$BACKUP_STATE_DIR"
+chmod 700 "$BACKUP_STATE_DIR"
+if ! command -v flock >/dev/null 2>&1; then
+  log "ERROR: flock is required to serialize backup and restore operations"
+  exit 1
+fi
+exec 9>"${BACKUP_STATE_DIR}/backup.lock"
+if ! flock -s -n 9; then
+  log "ERROR: a backup is in progress; retry the restore drill later"
+  exit 1
+fi
+
 if [[ -z "$DUMP" ]]; then
   if [[ -L "${BACKUP_DIR}/LATEST.dump" ]]; then
     DUMP="$(readlink -f "${BACKUP_DIR}/LATEST.dump")"
@@ -56,10 +70,18 @@ if [[ ! -s "$DUMP" ]]; then
   exit 1
 fi
 
+if ! pg_verify_backup_checksum "$DUMP"; then
+  log "ERROR: checksum verification failed before restore"
+  exit 1
+fi
+
 if ! docker ps --format '{{.Names}}' | grep -qx "$PROD_CONTAINER"; then
   log "ERROR: prod container not running: $PROD_CONTAINER"
   exit 1
 fi
+
+log "verify dump format $(basename "$DUMP")"
+pg_verify_custom_dump "$PROD_CONTAINER" "$DUMP"
 
 if [[ ! -f "$STAGING_PW_FILE" ]]; then
   openssl rand -hex 24 >"$STAGING_PW_FILE"
@@ -68,6 +90,11 @@ if [[ ! -f "$STAGING_PW_FILE" ]]; then
 fi
 STAGING_POSTGRES_PASSWORD="$(cat "$STAGING_PW_FILE")"
 export STAGING_POSTGRES_PASSWORD
+export STAGING_PG_CONTAINER STAGING_DB_NAME STAGING_DB_USER
+export STAGING_DB_PORT="$STAGING_PORT" STAGING_DOCKER_NETWORK="$STAGING_NETWORK"
+if [[ -n "$STAGING_COMPOSE_PROJECT" ]]; then
+  export COMPOSE_PROJECT_NAME="$STAGING_COMPOSE_PROJECT"
+fi
 
 docker network inspect "$STAGING_NETWORK" >/dev/null 2>&1 || docker network create "$STAGING_NETWORK" >/dev/null
 
@@ -76,9 +103,6 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$STAGING_CONTAINER"; then
   docker compose -f deploy/docker-compose.staging-db.yml up -d
   sleep 5
 fi
-
-log "verify dump $(basename "$DUMP")"
-pg_verify_custom_dump "$PROD_CONTAINER" "$DUMP"
 
 log "prod counts (read-only)"
 prod_counts="$(docker exec "$PROD_CONTAINER" psql -U "$PROD_USER" -d "$PROD_DB" -At -F, -c \
@@ -107,4 +131,15 @@ if [[ "$prod_counts" != "$staging_counts" ]]; then
 fi
 
 log "DRILL OK dump=$(basename "$DUMP") counts=${staging_counts} staging=127.0.0.1:${STAGING_PORT}/${STAGING_DB}"
+mkdir -p "$BACKUP_STATE_DIR"
+chmod 700 "$BACKUP_STATE_DIR"
+restore_verified_tmp="${BACKUP_STATE_DIR}/restore-verified.$$"
+{
+  printf 'verified_at=%s\n' "$(date -u +%s)"
+  printf 'dump=%s\n' "$(basename "$DUMP")"
+  printf 'counts=%s\n' "$staging_counts"
+  printf 'staging_db=%s\n' "$STAGING_DB"
+} > "$restore_verified_tmp"
+chmod 600 "$restore_verified_tmp"
+mv -f "$restore_verified_tmp" "${BACKUP_STATE_DIR}/last-restore-verified"
 echo "Restore drill passed. Staging DB ready at 127.0.0.1:${STAGING_PORT}/${STAGING_DB}"
