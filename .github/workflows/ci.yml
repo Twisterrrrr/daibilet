@@ -123,6 +123,7 @@ jobs:
 
       - name: Syntax check deploy and import scripts
         run: |
+          node --test scripts/api-healthcheck.test.mjs
           node --test scripts/crawler-infra.test.mjs
           node --test scripts/smoke-indexability-prod.test.mjs
           python3 deploy/scripts/switch-web-upstream.test.py
@@ -136,6 +137,7 @@ jobs:
           bash deploy/scripts/test-maintain-web-disk.sh
           bash -n scripts/deploy-msk-web.sh
           bash -n deploy/cron/crawler-log-monitor.sh
+          bash -n deploy/cron/api-healthcheck.sh
           bash -n deploy/cron/indexnow-sitemaps.sh
           node --check scripts/tc-import-catalog.js
           node --check scripts/sync-invariants-check.js
