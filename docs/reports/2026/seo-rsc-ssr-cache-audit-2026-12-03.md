@@ -24,7 +24,7 @@
 - Первый запуск crawler monitor в run 469776 обнаружил 9 накопленных Googlebot 5xx и 0 ReferenceError за интервал с 05:56 UTC. Монитор сдвинул watermark; повторный attempt того же run прошел успешно, новых событий после watermark не найдено. Crawler matrix в обоих attempts была зеленой.
 - После добавления static sitemap warmup deployment run `46981548686` завершился на более раннем public health gate: `/`, `/events`, `/cities` вернули 200, `/api/health` ответил 502. Позднее post-deploy live probe и прямой loopback probe к API оба вернули 200; public health после краткого интервала ответил за 0.15 с. Состояние указывает на transient 5xx, но причина на уровне API не исследовалась (это отдельная задача API OOM/performance).
 
-В PR #83 добавлен static sitemap warmup после swap с таймаутом до 120 с перед public smoke, сохранив cache-speed gate `<5 с`; warmup завершился успешно в run `46981548686`. Для transient API health gate отдельный follow-up PR добавляет ограниченные повторные попытки до 30 с, сохраняя требование HTTP 200. Повторный deployment run нужен для общей проверки этих двух gates. Измерить холодный origin path и upstream calls, прежде чем менять порог или генератор.
+В PR #83 добавлен static sitemap warmup после swap с таймаутом до 120 с перед public smoke, сохранив cache-speed gate `<5 с`; warmup venue прошёл за 32.52 с, static за 51.10 с в run `46981548686`. Cache-speed smoke после этого не выполнялся: preceding API health gate ответил 502. Для transient API health gate follow-up PR #85 добавляет ограниченные повторные попытки до 30 с, сохраняя требование HTTP 200. Повторный deployment run нужен для общей проверки двух gates. Измерить холодный origin path и upstream calls, прежде чем менять порог или генератор.
 
 ## Runtime-результаты
 
