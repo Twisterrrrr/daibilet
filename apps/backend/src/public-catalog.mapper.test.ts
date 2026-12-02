@@ -7,7 +7,7 @@ import {
   resolveCatalogEventPageSlug,
   type PublicCatalogMappingRow,
 } from './public-catalog.mapper.js';
-import { prismaWallTimeToIso } from './public-datetime.js';
+import { formatTime, normalizeStartsAt } from './public-datetime.js';
 
 function futureSlotIso(hoursFromNow = 48): string {
   return new Date(Date.now() + hoursFromNow * 3_600_000).toISOString();
@@ -59,6 +59,22 @@ test('uses one representative EventPage URL for the whole group unless links con
     samePage[0]!,
     { eventId: 'event-b', eventPageId: 'page-2', slug: 'another-page' },
   ]), null);
+});
+
+test('retains the complete internal Event group, including IDs beyond the former 12-item preview', () => {
+  const groupEventIds = Array.from({ length: 100 }, (_, index) => `event-${index + 1}`);
+  const mapped = mapGroupedPublicSession(catalogRow({
+    groupEventIds,
+    groupedEventsCount: groupEventIds.length,
+    sessionCount: 137,
+  }));
+
+  assert.ok(mapped);
+  assert.deepEqual(mapped.groupEventIds, groupEventIds);
+  assert.equal(mapped.groupEventIds?.[12], 'event-13');
+  assert.equal(mapped.groupEventIds?.[99], 'event-100');
+  assert.equal(mapped.groupedEventsCount, 100);
+  assert.equal(mapped.sessionCount, 137);
 });
 
 test('skips teplohod placeholder image and falls back to venue hero', () => {
@@ -264,10 +280,23 @@ test('dated TicketsCloud without schedule does not get fake open-date labels', (
   assert.notEqual(result.dateLabel, 'Открытая дата');
   assert.notEqual(result.timeLabel, 'В виджете');
 });
-test('converts imported Moscow wall time to the real UTC instant', () => {
-  const prismaTimestamp = new Date('2026-07-10T16:30:00.000Z');
+test('preserves a slot UTC instant and formats it in Vladivostok local time', () => {
+  const startsAt = '2026-12-10T12:00:00.000Z';
+  const row = catalogRow({
+    city: 'Владивосток',
+    citySlug: 'vladivostok',
+    startsAt,
+    upcomingSlots: [{ eventId: 'evt-vvo', startsAt }],
+  });
+  const result = mapGroupedPublicSession(row);
 
-  assert.equal(prismaWallTimeToIso(prismaTimestamp), '2026-07-10T13:30:00.000Z');
+  assert.ok(result);
+  assert.equal(normalizeStartsAt(startsAt), startsAt);
+  assert.equal(result.startsAt, startsAt);
+  assert.equal(result.upcomingSlots?.[0]?.startsAt, startsAt);
+  assert.equal(result.timeZone, 'Asia/Vladivostok');
+  assert.equal(result.timeLabel, formatTime(startsAt, 'Asia/Vladivostok'));
+  assert.equal(result.timeLabel, '22:00');
 });
 
 test('catalog mapper keeps Date and ISO string startsAt on the same UTC clock', () => {
@@ -291,7 +320,7 @@ test('catalog mapper keeps Date and ISO string startsAt on the same UTC clock', 
   assert.equal(fromDate.upcomingSlots?.[0]?.timeLabel, fromDate.timeLabel);
 });
 
-test('catalog mapper drops same-event −3h phantom next to real MSK slot', () => {
+test('catalog mapper preserves each source slot instant even when same Event ID slots differ by three hours', () => {
   const realIso = futureSlotIso(48);
   const phantomIso = new Date(Date.parse(realIso) - 3 * 3_600_000).toISOString();
   const nextIso = new Date(Date.parse(realIso) + 24 * 3_600_000).toISOString();
@@ -309,12 +338,12 @@ test('catalog mapper drops same-event −3h phantom next to real MSK slot', () =
     }),
   );
   assert.ok(result);
-  assert.equal(result.startsAt, realIso);
+  assert.equal(result.startsAt, phantomIso);
   assert.deepEqual(
     result.upcomingSlots?.map((slot) => slot.startsAt),
-    [realIso, nextIso],
+    [phantomIso, realIso, nextIso],
   );
-  assert.equal(result.upcomingSlots?.[0]?.timeLabel, result.upcomingSlots?.[1]?.timeLabel);
+  assert.notEqual(result.upcomingSlots?.[0]?.timeLabel, result.upcomingSlots?.[1]?.timeLabel);
 });
 
 test('drops bus subcategory labels from river cruise cards', () => {

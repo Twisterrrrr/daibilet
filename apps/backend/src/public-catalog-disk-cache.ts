@@ -19,8 +19,8 @@ export type PublicCatalogDiskIndexes = {
 };
 
 export interface PublicCatalogDiskSnapshot {
-  /** v1 = sessions only; v2 = sessions + indexes */
-  version: 1 | 2;
+  /** v3 also guarantees complete groupEventIds for backend filtering/hydration. */
+  version: 1 | 2 | 3;
   builtAt: number;
   expiresAt: number;
   staleUntil: number;
@@ -114,7 +114,7 @@ export async function loadPublicCatalogDiskCacheWithStat(
 
 function parsePublicCatalogDiskSnapshot(raw: string): PublicCatalogDiskSnapshot | null {
   const parsed = JSON.parse(raw) as PublicCatalogDiskSnapshot;
-  if ((parsed?.version !== 1 && parsed?.version !== 2) || !Array.isArray(parsed.sessions) || !parsed.builtAt) {
+  if ((parsed?.version !== 1 && parsed?.version !== 2 && parsed?.version !== 3) || !Array.isArray(parsed.sessions) || !parsed.builtAt) {
     return null;
   }
   return parsed;
@@ -178,7 +178,7 @@ export function writePublicCatalogDiskCache(snapshot: PublicCatalogDiskSnapshot)
 
   const payload: PublicCatalogDiskSnapshot = {
     ...snapshot,
-    version: snapshot.indexes ? 2 : snapshot.version || 1,
+    version: snapshot.version === 3 ? 3 : snapshot.indexes ? 2 : snapshot.version || 1,
     sessionsBytes,
   };
 

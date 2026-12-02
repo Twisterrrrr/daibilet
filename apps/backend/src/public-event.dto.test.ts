@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import test from 'node:test';
+import pg from 'pg';
+import { prisma } from '@daibilet/db';
+import { loadPublicEventSessionPage } from './dto.js';
 
 import {
   buildTepEventIdFromTrailingToken,
@@ -10,6 +14,41 @@ import {
   publicSlug,
   resolveTicketTariffEventIds,
 } from './public-event.dto.js';
+
+test('EventPage session paging returns the 65th and later slots', async () => {
+  const id = `session-page-${randomUUID()}`;
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const db = { query: (text: string, params: unknown[]) => pool.query(text, params) };
+  const startsAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  const sessionIds = Array.from({ length: 70 }, (_, index) => `${id}-session-${String(index + 1).padStart(3, '0')}`);
+
+  try {
+    await prisma.event.create({ data: { id, slug: id, title: 'Pagination fixture', kind: 'RECURRING' } });
+    await prisma.eventSession.createMany({
+      data: sessionIds.map((sessionId, index) => ({
+        id: sessionId,
+        eventId: id,
+        startsAt: new Date(startsAt + index * 60 * 60 * 1000),
+        sourceStatus: 'PUBLIC',
+      })),
+    });
+
+    const first = await loadPublicEventSessionPage(db, [id], 32, 0);
+    const second = await loadPublicEventSessionPage(db, [id], 32, 32);
+    const third = await loadPublicEventSessionPage(db, [id], 32, 64);
+    const loaded = [...first.rows, ...second.rows, ...third.rows];
+
+    assert.equal(loaded.length, 70);
+    assert.deepEqual(loaded.map((session) => session.id), sessionIds);
+    assert.equal(third.rows[0]?.id, sessionIds[64]);
+    assert.equal(third.rows[5]?.id, sessionIds[69]);
+  } finally {
+    await prisma.eventSession.deleteMany({ where: { eventId: id } });
+    await prisma.event.delete({ where: { id } });
+    await pool.end();
+    await prisma.$disconnect();
+  }
+});
 
 test('ticket tariff scope excludes dated EventPage slot membership', () => {
   const datedSlots = Array.from({ length: 151 }, (_, index) => `slot-${index + 1}`);

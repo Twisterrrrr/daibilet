@@ -107,6 +107,7 @@ export interface PublicCatalogListItemDto extends PurchaseFields {
   slug?: string | null;
   eventPageSlug?: string | null;
   groupKey?: string | null;
+  groupEventIds?: string[];
   groupedEventsCount?: number;
   sessionCount?: number;
   upcomingSlots?: Array<
@@ -300,6 +301,9 @@ export interface PublicEventPageDto extends ApiEnvelope {
     vacant?: number | null;
     sourceStatus?: string | null;
   }>;
+  sessionsOffset?: number;
+  sessionsNextOffset?: number;
+  sessionsHasMore?: boolean;
   offers: PublicOfferDto[];
   ticketPrices?: PublicTicketPriceDto[];
   purchaseOptions?: PublicPurchaseOptionDto[];
