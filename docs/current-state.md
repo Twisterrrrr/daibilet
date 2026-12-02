@@ -8,6 +8,7 @@
 
 ## Последние подтверждённые срезы
 
+- **P0 DTO и backup, production на 02.12.2026:** PR #77/#78 восстановили backup daemon: свежий архив прошёл checksum, `pg_restore --list` и изолированный restore drill (Event 176 574, Venue 5 958, ExternalOrder 395). После открытия исходящего доступа успешно выполнены полный TEP и TicketsCloud sync. DTO v3 и EventPage pagination выпущены workflow #46915479301 (SHA `3131b625`) и #46923647351 (SHA `7eb19f679d4cb48e9d5659cc0da643daa6e1b356`). Четыре плановые пересборки после релизов завершились успешно за 24,8-27 с; текущий snapshot v3 содержит 3 892 записи и занимает 24 915 195 байт. В последнем цикле systemd MemoryPeak 529 MB, swap 0. Web/API активны, корневой диск заполнен на 68%. Public smoke и deploy verify прошли; финальный post-deploy observation зафиксировал два кратких синтетических Googlebot 500 на холодном `/places/c/moskva`, затем маршрут восстановился и вернул 200. Это отслеживается issue #76; crawler health включён. Сравнительный baseline/Intl benchmark пока не подтверждён и остаётся открытым; полный отчёт и ограничения: [стабильность DTO и выпуск P0](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md). Read-only аудит входящих firewall правил - [issue #80](https://github.com/Twisterrrrr/daibilet/issues/80).
 - **Тематические лендинги, production на 29.11.2026:** релиз `e58546ead`
   включает `/novyj-god`, `/kontserty` и `/detyam-i-semyam`. В динамической
   `landings-v2.xml` опубликовано 68 URL: все 68 проверены на HTTP 200,
@@ -21,7 +22,7 @@
   влияния/отсутствия влияния maintenance; live cgroup-счётчики отдельного
   запуска без maintenance не сняты. В локальной ветке CLI теперь вызывает
   `disconnectPrisma()` через `finally`; целевые тесты и backend typecheck прошли.
-  Production не менялся. Причина 91-секундного хвоста пока не доказана. См. [отчёт DTO
+  Это исторический срез до выпуска P0 02.12; актуальный статус приведён выше. См. [отчёт DTO
   stability](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
 - **Медиа событий, read-only аудит 29.11.2026:** `EventSession` не хранит
   обложки по каждой строке; event assets занимают около 236 MiB, точных SHA-256

@@ -4,6 +4,20 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-02 - Восстановление backup, синхронизация и выпуск DTO P0
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| OPS.BACKUP-RECOVERY | Починить автоматический backup, подтвердить запуск cron daemon, архив и восстановление в отдельную БД | Критический | ✅ PR #77/#78; `daibilet-20261202T130201Z.dump`, checksum и `pg_restore --list` проверены; изолированный restore drill сверил Event 176 574, Venue 5 958, ExternalOrder 395. Старые архивы не удалялись |
+| OPS.PROVIDER-SYNC-NETWORK | После восстановления исходящего доступа проверить поставщиков и провести контролируемую синхронизацию | Критический | ✅ DNS/HTTPS до GitHub, TicketsCloud, Teplohod доступны; полный TEP sync завершён с exit 0, полный TicketsCloud sync - с `worker.job.done` (54 225 импортированных событий); post-sync каталог и API проверены |
+| PERF.CATALOG-DTO-P0-ROLLOUT | Выпустить snapshot v3, Intl cache и pagination EventPage; проверить API, расписание, фильтрацию, timezone, покупку и штатные rebuild | Критический | ✅ PR #79, SHA `7eb19f679d4cb48e9d5659cc0da643daa6e1b356`; workflow #46923647351: build, public smoke и deploy verify успешны. 4 штатных rebuild после релизов: 24,8-27 с, snapshot v3, swap 0. API показал 32+4 актуальных слота, `purchaseReady` и непустые URL; тест-покупок не было. Два синтетических Googlebot 500 при холодном прогреве восстановились; issue #76, crawler health включён |
+| PERF.CATALOG-DTO-INTL-BENCH | Сравнить полный catalog-only rebuild baseline и Intl cache на одной репрезентативной БД/лимитах, минимум 10 повторов для измерения вариативности | Высокий | ⏳ Не подтверждён: доступная локальная БД содержит 99 Event, 30 EventSession, 1 EventPage и является малой фикстурой. Подготовить обезличенную catalog-only копию; production не профилировать |
+| PERF.CATALOG-DTO-PREPUBLICATION | RCA прежних timeout до публикации: отделить память, swap/PSI, I/O и PostgreSQL waits на репрезентативной копии | Высокий | 🔄 Текущие четыре live rebuild прошли штатно, но не объясняют исторические timeout и не заменяют catalog-only RCA; лимиты и timeout не менялись |
+| OPS.COLD-START-CATALOG | Устранить холодный старт каталога за пределами короткого request timeout без отключения crawler health | Высокий | ⏳ Отдельный [issue #76](https://github.com/Twisterrrrr/daibilet/issues/76) |
+| SEC.MSK-INGRESS-AUDIT | Read-only аудит входящих cloud Firewall правил и доступных сервисов; без изменения правил | Средний | ⏳ Отдельный [issue #80](https://github.com/Twisterrrrr/daibilet/issues/80); inbound rules в этой операции не менялись |
+
+Подробные факты, ограничения измерений и откат: [отчёт DTO stability и выпуска P0](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md).
+
 ## 2026-11-29 - Стабилизация DTO-кэша каталога
 
 После выпуска инструментирования `e4ffc6e94` выполнено 13 попыток: 9 полностью

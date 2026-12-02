@@ -138,16 +138,47 @@ DB-backed smoke запускался штатным systemd wrapper command (`no
 
 Правка остаётся локальной до review; production deployment не выполнялся. Сценарии таймаута до публикации не объяснены и остаются отдельной диагностической задачей.
 
-## Release attempt and production gates - 2026-12-02
+## P0: восстановление сети, backup и выпуск пагинации EventPage - 02.12.2026
 
-PR #74 is merged at `87305d394725b2f387d42a4563730c115ed8b69b`. GitHub Actions run [46870316675](https://github.com/Twisterrrrr/daibilet/actions/runs/46870316675) built the web artifact successfully, but the MSK swap failed before checkout/reset: the host could not resolve `github.com` during the remote `git fetch`. No release occurred. Production remains at `ab366d5bb3c0f576916f3177489dc8eddeab0bf6`; web and API are active. Delayed checks reported public probes and Googlebot/YandexBot routes as HTTP 200, with zero bot 5xx/reference errors.
+### Сеть и резервное копирование
 
-The active catalog snapshot remains v2, 22,616,738 bytes, last written 2026-12-02 11:13:29 UTC. A scheduled rebuild at 11:37:05 UTC ended with `status=124` at 11:40:08; the snapshot did not change and v3 was not generated. The local 10-run Intl-cache benchmark is not a production post-release measurement.
+После изменения владельцем исходящих правил cloud Firewall MSK повторно проверены DNS и HTTPS-подключения к GitHub, TicketsCloud и Teplohod. Все три направления доступны. Входящие правила не менялись; их read-only аудит вынесен отдельно в [issue #80](https://github.com/Twisterrrrr/daibilet/issues/80).
 
-Before the release attempt, the existing v2 snapshot was copied to `/opt/daibilet/var/cache/public-catalog-dto.pre-p0-20261202.v2.json`; size and SHA-256 matched. Production checkout drift was also archived outside `/opt/daibilet` at `/root/daibilet-production-drift-20261202T112732Z`, root-owned mode 0700 with mode-0600 archive and diff files. No `git reset`, `git clean`, tracked-file edit, or deletion was performed. The checkout still contains 8 modified tracked files and 4 untracked files; these require reconciliation before any future deployment because the deploy script resets tracked files to the requested SHA.
+Исправление backup-контура выпущено PR #77 (`e9d79f5`) и PR #78 (`3131b62`). Cron daemon выполнил установленную задачу. Получен архив `daibilet-20261202T130201Z.dump` размером 258 530 758 байт; контрольная сумма совпала с фактически записанным файлом, `pg_restore --list` успешно прочитал структуру архива. Отдельный restore drill в новом изолированном Docker volume завершился успешно. Проверенная выборочная сверка восстановленной БД: Event 176 574, Venue 5 958, ExternalOrder 395. Существующий staging volume не затрагивался, старые архивы не удалялись.
 
-The last backup archive is `daibilet-20261130T055703Z.dump` (249,387,876 bytes). Its stored size and SHA-256 match the sidecar marker; the restore marker records a successful drill for this dump. It is now older than 24 hours. Cron logs show `/etc/cron.d/daibilet-postgres-backup` was rejected on 2026-11-30 because it has no final LF, so cron ignored the whole file. No production backup or restore was run during this release attempt. Backup hardening and runbook updates are isolated in [PR #77](https://github.com/Twisterrrrr/daibilet/pull/77), still awaiting CI/review.
+### Синхронизация поставщиков
 
-The 2026-12-02 TicketsCloud sync failed with gRPC DNS error for `simple.ticketscloud.com`; Teplohod failed to connect to `api.teplohod.info:443`. Read-only checks also found DNS queries and direct HTTPS connections from MSK to GitHub and both providers timing out, while local OUTPUT rules allow traffic and the route points to the default gateway. No DNS configuration or firewall rule was changed. The syncs were not retried because the host currently cannot reach the upstreams.
+После восстановления сетевого доступа полный TEP sync завершился с кодом 0. Полный TicketsCloud sync завершился штатным событием `worker.job.done`; импортировано 54 225 событий, длительность около 31 минуты 13 секунд. Post-sync warm/rebuild и проверка публичного API завершились успешно. Повторный полный импорт после этого не запускался.
 
-**P0 status: not released.** Resume after reconciling production drift and restoring MSK outbound DNS/HTTPS. Then rerun the штатный deployment workflow, verify v2→v3 readiness and route/purchase smoke checks, observe multiple rebuild cycles, and retry provider syncs only after upstream connectivity succeeds. Issue [#76](https://github.com/Twisterrrrr/daibilet/issues/76) tracks the separate empty-cache cold-start timeout.
+### Выпуск DTO и контракта EventPage
+
+Первый релиз DTO v3 выпущен штатным workflow Deploy MSK web #46915479301 на SHA `3131b62511090dfc9a45be2eb295522132be37f2`. После него snapshot v3 был создан, а публичные каталог и API прошли smoke-проверки.
+
+PR #79 с исправлением пагинации EventPage прошёл CI и выпущен workflow #46923647351 на SHA `7eb19f679d4cb48e9d5659cc0da643daa6e1b356`. Изменение разделяет полный состав группы и публичные страницы выдачи: группировка, фильтры, расписание, рейтинг, доступность и данные покупки рассчитываются до пагинации. Курсор/offset и размер страницы учитываются в ключе кэша. DTO-кэш v2 перед переключением сохранён в качестве откатной копии; схема БД не менялась.
+
+DB-backed регрессионные тесты на изолированной базе подтвердили группы из 100 Event ID и сеансы за пределами 64: подходящий слот из 13-го/100-го связанного Event и 65-й/последующие сеансы доступны через пагинацию. Полный backend TS suite: 316 тестов; backend typecheck, web typecheck, web tests, Next build, admin build и CI прошли.
+
+На production после актуального sync у проверенного события осталось 36 актуальных сеансов. HTTP API вернул 32 + 4 записи по страницам; третья страница с offset 64 пуста. Все 36 ID уникальны, `purchaseReady=true`, purchase URL заполнен; платежи не выполнялись. Для данной EventPage полный набор связан с 49 Event ID. Передаваемый слот сохранён как UTC instant, а пользовательское отображение проверено в `Europe/Moscow` без изменения исходного времени.
+
+### Runtime после релиза
+
+После первого релиза timer был включён, snapshot v3 сохранён. Успешные плановые циклы после выпуска:
+
+| UTC | Итог | Время | Каталог / представленные события / слоты | RSS процесса | Swap |
+|---|---|---:|---:|---:|---:|
+| 16:04:23-16:04:50 | success | 27 с | 3 891 / 31 130 / 32 140 | около 253 MB | 0 |
+| 16:12:37-16:13:03 | success | 26 с | 3 902 / 31 142 / 32 322 | около 450 MB | 0 |
+| 16:25:30-16:25:55 | success | 24,84 с | 3 891 / 31 130 / 32 140 | sampled peak 751 MB | historical cgroup peak для этого запуска отдельно не сохранён |
+| 16:33:43-16:34:09 | success | около 26 с | 3 892 каталоговые записи в опубликованном snapshot | systemd MemoryPeak 528 588 800 bytes | 0 |
+
+Последний опубликованный файл `public-catalog-dto.json` имеет `version=3`, 3 892 каталоговые записи, размер 24 915 195 байт. DTO timer включён; web и API активны. Корневая файловая система заполнена на 68%. Значения RSS, полученные worker sampler и cgroup/systemd peak, измеряют разные уровни и не взаимозаменяемы.
+
+Deploy workflow #46923647351 прошёл build, swap, public smoke и deploy verify. Итоговый post-deploy observation шаг отметил два синтетических Googlebot 500 при прогреве холодного `/places/c/moskva`; smoke восстановился после трёх попыток, последующая проверка вернула 200, `referenceErrors=0`. Наблюдение классифицировано как краткий cold-start риск, для него существует [issue #76](https://github.com/Twisterrrrr/daibilet/issues/76). Crawler health не отключали. Сервисный smoke после выпуска: главная и `/events` HTTP 200; web и API активны. Это не трактуется как полностью зелёный deploy workflow: финальный observation остаётся с предупреждением.
+
+### Откат и оставшиеся границы
+
+Код можно откатить повторным штатным Deploy MSK web на `3131b62511090dfc9a45be2eb295522132be37f2`; до релиза сохранён отдельный v3 snapshot backup (`public-catalog-dto.pre-pagination-20261202.v3.json`, SHA-256 `14da620799b850320b1c5fe6ce3c281988c45690a96587250b36cd004b77ba8c`). PR #79 не содержит миграций БД. После отката старый web-код должен сочетаться только с сохранённым snapshot, как в исходном релизе; перед направлением трафика нужно проверить готовность кэша штатным механизмом.
+
+Текущая production EventPage содержит 36 сеансов, поэтому live-слота №65 сейчас нет. Доступность 65-го и последующих слотов доказана изолированным DB-backed тестом на репрезентативной фикстуре, а не заявляется как live наблюдение.
+
+Сравнительный полный catalog-only benchmark baseline против Intl cache на одной и той же репрезентативной базе в доступных отчётах/артефактах не найден. Запущенная локальная БД `daibilet-catalog-bench` для этого непригодна: в ней 99 Event, 30 EventSession и 1 EventPage; это fixture, а не production-like каталог. Поэтому четыре успешных live rebuild после двух релизов подтверждают текущую эксплуатационную работу, но не доказывают причинный выигрыш Intl-кэша или прохождение исходного требования о сравнительном benchmark. Перед таким выводом потребуется отдельная обезличенная catalog-only копия и идентичный baseline/optimized прогон под одинаковыми лимитами.
