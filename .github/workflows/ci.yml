@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [integrate/mvp-launch, feat/next-monorepo, main, master]
   pull_request:
