@@ -4,6 +4,21 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-03 - Production API SIGKILL/OOM
+
+Read-only расследование подтвердило, что пять SIGKILL 02.12 (20:51, 20:56,
+21:02, 21:37 и 22:12 UTC) были вызваны `api-healthcheck.sh` после двух
+неуспешных liveness probes. Отдельный OOM API в 20:04:31 UTC подтверждён
+kernel/systemd; cgroup достигал примерно 1.9 GiB RAM и 512 MiB swap. Источник
+роста памяти неизвестен. Повторные recovery до 22:12 показывают, что production
+API нестабилен; один успешный probe после последнего restart не закрывает
+двухчасовую/24-часовую acceptance. Production config не менялся. Подробности:
+[отчёт расследования](./reports/2026/production-api-sigkill-oom-investigation-2026-12-03.md).
+
+Основная открытая продуктово-техническая задача остаётся `PERF.CATALOG-API-TIMEOUT`
+ниже; отдельную дублирующую задачу не создавать. Runtime/systemd drift и cron
+parity остаются частью `OPS.PREFLIGHT-ENGINEERING-GATE`.
+
 ## 2026-12-03 - SEO Infrastructure: RSC & SSR Cache Audit
 
 Prompt 0: **CONDITIONAL GO**. Staging runtime подтвердил корректное разделение HTML/RSC и cache HIT на части маршрутов, но приемка ограничена застоявшимся staging snapshot и таймаутом API health. Подробные измерения и ограничения: [отчёт RSC/SSR cache](./reports/2026/seo-rsc-ssr-cache-audit-2026-12-03.md).
@@ -22,7 +37,7 @@ PR #81 (`14e8f1d9b0065af0128330220fd0a342e70d82a2`) смержен после з
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
 | REL.PR81-PROD-ACCEPTANCE | Закрыть acceptance выпуска PR #81: установить и сверить healthcheck/cron, сохранить API/SSR/crawler проверки, проверить snapshot v3 | Высокий | 🟡 Web и cron установлены; cron запускался каждую минуту с 20:10 по 20:16 UTC, liveness 200. Workflow завершился с ошибкой content/cache gate; crawler alert затем зарегистрировал три Googlebot 500 и API OOM-рестарт. Сейчас сервис восстановлен, но полный acceptance не пройден. |
-| PERF.CATALOG-API-TIMEOUT | Разобрать подтверждённые SSR 500: таймауты Next.js → `127.0.0.1:4000`, OOM-kill API 20:04 UTC и связанные bot 5xx; Issue #76 оставить открытым | Высокий | ⏳ Логи установили `ConnectTimeoutError` до 10 секунд; API перезапущен systemd и сейчас отвечает 200. Синтетическая повторная проверка трёх URL из Googlebot-alert получила 404; маршруты требуют классификации. Изменения кода/лимитов в рамках приёмки не делались. За 19:06–20:06 UTC: Googlebot 3/141 5xx, YandexBot 0/54, Bingbot 13/81. |
+| PERF.CATALOG-API-TIMEOUT | Разобрать подтверждённые SSR 500: таймауты Next.js → `127.0.0.1:4000`, OOM-kill API 20:04 UTC и связанные bot 5xx; Issue #76 оставить открытым | Высокий | ⏳ Обновлено 03.12: healthcheck подтверждён как источник пяти SIGKILL после двойного 12-секундного timeout; API до recovery достигал 1.8 GiB cgroup RAM. OOM был отдельным событием на cgroup cap; источник роста памяти неизвестен. В 22:12 был очередной kill, после него один `/api/health` ответил 200. Stability `FAIL`, prod release `NO GO`; live лимиты расходятся с Git. См. [отчёт](./reports/2026/production-api-sigkill-oom-investigation-2026-12-03.md). |
 | OPS.PREFLIGHT-ENGINEERING-GATE | Встроить в Preflight & Engineering Quality Gate учёт production drift и parity OS cron с репозиторием; staging должен иметь DTO v3 и представительный каталог до нагрузочной/cold-start приёмки | Высокий | ⏳ Системный разрыв подтверждён: web workflow меняет `.next`, но не гарантирует чистоту server worktree и синхронизацию `/etc/cron.d`; во время выпуска старый внешний `flock` блокировал внутренний lock PR #81, и проверки каждую минуту пропускались. Staging оставался на DTO v2 и 8 сеансах против production v3 и 32 936 представленных слотов. Не реализовывать в рамках текущей приёмки. |
 
 ## 2026-11-29 - Стабилизация DTO-кэша каталога

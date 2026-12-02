@@ -18,8 +18,20 @@ function fixture(responses, options = {}) {
   const responseFile = join(root, 'responses');
   const restartState = join(root, 'last-restart');
   const deployLock = join(appDir, 'var', 'lock', 'daibilet-web-deploy.lock');
+  const cgroupRoot = join(root, 'cgroup');
+  const cgroupDir = join(cgroupRoot, 'daibilet-api-test');
   mkdirSync(bin, { recursive: true });
   mkdirSync(join(appDir, 'var', 'lock'), { recursive: true });
+  mkdirSync(cgroupDir, { recursive: true });
+  writeFileSync(join(cgroupDir, 'memory.current'), '1800000000');
+  writeFileSync(join(cgroupDir, 'memory.peak'), '1900000000');
+  writeFileSync(join(cgroupDir, 'memory.high'), '1887436800');
+  writeFileSync(join(cgroupDir, 'memory.max'), '2147483648');
+  writeFileSync(join(cgroupDir, 'memory.swap.current'), '536870912');
+  writeFileSync(join(cgroupDir, 'memory.swap.max'), '536870912');
+  writeFileSync(join(cgroupDir, 'memory.events'), 'low 0\nhigh 2\nmax 1\noom 0\noom_kill 0\n');
+  writeFileSync(join(cgroupDir, 'memory.stat'), 'anon 1700000000\nfile 1000\n');
+  writeFileSync(join(cgroupDir, 'cgroup.procs'), '4242\n');
   writeFileSync(responseFile, `${responses.join('\n')}\n`);
 
   const shims = {
@@ -35,10 +47,16 @@ status="\${response%% *}"
 if [[ "$status" =~ ^[45][0-9][0-9]$ ]]; then exit 22; fi
 `,
     systemctl: `#!/usr/bin/env bash
-if [[ "$1" == show ]]; then printf '4242\\n'; exit 0; fi
+if [[ "$1" == show ]]; then
+  if [[ "$*" == *ControlGroup* ]]; then printf '/daibilet-api-test\\n'; else printf '4242\\n'; fi
+  exit 0
+fi
 if [[ "$1" == kill || "$1" == reset-failed || "$1" == start || "$1" == restart ]] \
   && /usr/bin/flock -n "$DEPLOY_LOCK" -c true; then
   printf 'deploy lock was not held during %s\\n' "$1" >> "$SYSTEMCTL_ACTIONS"
+fi
+if [[ "$1" == kill ]] && ! grep -q 'RECOVERY diagnostics:' "$HEALTH_LOG"; then
+  printf 'diagnostics missing before kill\\n' >> "$SYSTEMCTL_ACTIONS"
 fi
 printf '%s\\n' "$*" >> "$SYSTEMCTL_ACTIONS"
 `,
@@ -60,6 +78,7 @@ printf '%s\\n' "\${PROCESS_AGE:-120}"
     APP_DIR: appDir,
     DAIBILET_API_HEALTH_URL: 'http://127.0.0.1:39999/api/health',
     DAIBILET_API_HEALTH_LOG: join(root, 'health.log'),
+    DAIBILET_API_CGROUP_ROOT: cgroupRoot,
     DAIBILET_API_SERVICE: 'daibilet-api-test',
     DAIBILET_API_HEALTH_CONFIRM_DELAY_SEC: '0',
     DAIBILET_API_HEALTH_RESTART_STATE: restartState,
@@ -68,6 +87,7 @@ printf '%s\\n' "\${PROCESS_AGE:-120}"
     CURL_COUNT: calls,
     CURL_RESPONSES: responseFile,
     SYSTEMCTL_ACTIONS: actions,
+    HEALTH_LOG: join(root, 'health.log'),
     DEPLOY_LOCK: deployLock,
     ...options.env,
   };
@@ -133,8 +153,19 @@ test('two consecutive failed liveness probes trigger exactly one restart', () =>
     assert.equal(readFileSync(f.calls, 'utf8'), '2');
     assert.deepEqual(actionsOf(f), ['kill -s SIGKILL daibilet-api-test', 'reset-failed daibilet-api-test', 'start daibilet-api-test']);
     assert.doesNotMatch(readFileSync(f.actions, 'utf8'), /deploy lock was not held/);
+    assert.doesNotMatch(readFileSync(f.actions, 'utf8'), /diagnostics missing/);
     assert.match(readFileSync(f.restartState, 'utf8'), /^\d+$/);
+    assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /cgroup_current=1800000000/);
+    assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /cgroup_swap=536870912\/536870912/);
+    assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /memory_events=low 0,high 2,max 1,oom 0,oom_kill 0,/);
   } finally { f.cleanup(); }
+});
+
+test('canonical cron does not wrap the script in its own single-flight lock', () => {
+  const crontab = readFileSync(join(repoRoot, 'deploy/cron/daibilet-tasks'), 'utf8');
+  const apiEntries = crontab.split('\n').filter((line) => line.includes('api-healthcheck.sh') && !line.trim().startsWith('#'));
+  assert.equal(apiEntries.length, 1, 'API healthcheck must have exactly one cron entry');
+  assert.doesNotMatch(apiEntries[0], /flock\s+-n\s+\/var\/lock\/daibilet-api-health\.lock/);
 });
 
 test('fast HTTP 500 followed by HTTP 200 does not restart API', () => {

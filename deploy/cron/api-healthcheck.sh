@@ -24,6 +24,55 @@ log_msg() {
   logger -t daibilet-api-health "$msg" 2>/dev/null || true
 }
 
+# Capture a bounded, secret-free snapshot before a health-triggered kill. This
+# helps distinguish a blocked event loop from cgroup/host memory pressure.
+record_runtime_diagnostics() {
+  local main_pid control_group cgroup_dir memory_current memory_peak memory_high
+  local memory_max swap_current swap_max memory_events anon_bytes host_available host_psi
+  local process_summary="" pid process
+
+  main_pid="$(systemctl show -p MainPID --value "$API_SERVICE" 2>/dev/null || echo 0)"
+  main_pid="$(echo "$main_pid" | tr -d '[:space:]')"
+  control_group="$(systemctl show -p ControlGroup --value "$API_SERVICE" 2>/dev/null || true)"
+  if [[ "$control_group" == /* && "$control_group" != *".."* ]]; then
+    cgroup_dir="${DAIBILET_API_CGROUP_ROOT:-/sys/fs/cgroup}${control_group}"
+  else
+    cgroup_dir=""
+  fi
+
+  cgroup_file() {
+    local name="$1"
+    if [[ -n "$cgroup_dir" && -r "$cgroup_dir/$name" ]]; then
+      cat "$cgroup_dir/$name" 2>/dev/null || echo na
+    else
+      echo na
+    fi
+  }
+  memory_current="$(cgroup_file memory.current)"
+  memory_peak="$(cgroup_file memory.peak)"
+  memory_high="$(cgroup_file memory.high)"
+  memory_max="$(cgroup_file memory.max)"
+  swap_current="$(cgroup_file memory.swap.current)"
+  swap_max="$(cgroup_file memory.swap.max)"
+  memory_events="$(cgroup_file memory.events | tr '\n' ',')"
+  anon_bytes="$(cgroup_file memory.stat | awk '$1 == "anon" { print $2; found = 1 } END { if (!found) print "na" }')"
+
+  if [[ -n "$cgroup_dir" && -r "$cgroup_dir/cgroup.procs" ]]; then
+    while read -r pid; do
+      [[ "$pid" =~ ^[1-9][0-9]*$ ]] || continue
+      process="$(ps -p "$pid" -o pid=,etime=,%cpu=,rss=,stat=,comm= 2>/dev/null | tr -s ' ' | sed 's/^ //')"
+      [[ -n "$process" ]] && process_summary="${process_summary:+;}${process}"
+    done < <(head -8 "$cgroup_dir/cgroup.procs")
+  elif [[ "$main_pid" =~ ^[1-9][0-9]*$ ]]; then
+    process_summary="$(ps -p "$main_pid" -o pid=,etime=,%cpu=,rss=,stat=,comm= 2>/dev/null | tr -s ' ' | sed 's/^ //')"
+  fi
+  [[ -n "$process_summary" ]] || process_summary=na
+
+  host_available="$(awk '$1 == "MemAvailable:" { print $2 }' /proc/meminfo 2>/dev/null || echo na)"
+  host_psi="$(awk '$1 == "some" { print $2 "," $3 "," $4 }' /proc/pressure/memory 2>/dev/null || echo na)"
+  log_msg "RECOVERY diagnostics: pid=${main_pid:-na} process=${process_summary} cgroup_current=${memory_current} cgroup_peak=${memory_peak} cgroup_high=${memory_high} cgroup_max=${memory_max} cgroup_anon_bytes=${anon_bytes} cgroup_swap=${swap_current}/${swap_max} memory_events=${memory_events} host_mem_available_kb=${host_available:-na} host_psi_some=${host_psi:-na}"
+}
+
 # Own the single-flight lock here so direct/manual invocations and cron share
 # the same protection. The cron entry must not wrap this script in another flock.
 exec 8>"$HEALTHCHECK_LOCK"
@@ -133,6 +182,7 @@ if [[ -f "$RESTART_STATE" ]]; then
 fi
 
 MSG="API hung (TTFB=${TTFB:-na} curl=${CODE}). Executing SIGKILL+start ${API_SERVICE}."
+record_runtime_diagnostics
 log_msg "$MSG"
 
 if [ "${DAIBILET_API_HEALTH_DRY_RUN:-0}" = "1" ]; then
