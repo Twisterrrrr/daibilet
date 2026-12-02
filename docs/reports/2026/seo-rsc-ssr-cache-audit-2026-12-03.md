@@ -23,7 +23,7 @@
 - Значит, подтверждено окно медленной выдачи после очистки cache при swap, а не постоянное отсутствие cache: deployment workflow после swap прогревает venue sitemap, но static chunk впервые запрашивается в public smoke. Сам статический route объявлен `force-dynamic`/`revalidate=0`, поэтому первый ответ зависит от nginx proxy cache; его builder последовательно перебирает intent × city count checks. Это правдоподобный источник дорогой холодной генерации, но количество/длительность отдельных upstream-запросов не снимались, поэтому причинность к 21-секундному хвосту не доказана.
 - Первый запуск crawler monitor в run 469776 обнаружил 9 накопленных Googlebot 5xx и 0 ReferenceError за интервал с 05:56 UTC. Монитор сдвинул watermark; повторный attempt того же run прошел успешно, новых событий после watermark не найдено. Crawler matrix в обоих attempts была зеленой.
 
-Минимальный deployment follow-up: отдельно прогревать `/sitemaps/static.xml` после swap и сохранять cache-speed gate; затем измерить холодный origin path и upstream calls, прежде чем менять порог или генератор. Это открытый вопрос CI/deploy, не production config change.
+Минимальный deployment follow-up добавлен в PR #83: прогреть `/sitemaps/static.xml` после swap с таймаутом до 120 с перед public smoke, сохранив cache-speed gate `<5 с`. Измерить холодный origin path и upstream calls, прежде чем менять порог или генератор. Изменение пока не подтверждено новым production deployment run.
 
 ## Runtime-результаты
 
