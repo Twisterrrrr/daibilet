@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { importAdminEventPageEditorialBatch } from '../apps/backend/src/event-pages.js';
+import { eventPageDraftEditorialRouteSql } from '../apps/backend/src/event-page-editorial-route-contract.js';
 import { editorialSourceHash } from '../apps/backend/src/editorial-text.js';
 
 const databaseUrl = process.env.EVENTPAGE_EDITORIAL_TEST_DATABASE_URL;
@@ -10,12 +11,17 @@ const { Pool } = createRequire(new URL('../packages/db/package.json', import.met
 const pool = new Pool({ connectionString: databaseUrl, max: 1, application_name: 'eventpage-editorial-import-integration-test' });
 const db = {
   queryCount: 0,
+  transactionSettings: [],
   query(text, params) { this.queryCount += 1; return pool.query(text, params); },
   async transaction(callback) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const value = await callback({ query: (text, params) => { this.queryCount += 1; return client.query(text, params); } });
+      const value = await callback({ query: (text, params) => {
+        this.queryCount += 1;
+        if (/^SET TRANSACTION/u.test(text)) this.transactionSettings.push(text);
+        return client.query(text, params);
+      } });
       await client.query('COMMIT');
       return value;
     } catch (error) {
@@ -27,6 +33,14 @@ const db = {
 
 function hash(value) {
   return editorialSourceHash(value);
+}
+
+async function registryRouteEligibility(pageId) {
+  const routeSql = eventPageDraftEditorialRouteSql('page');
+  const result = await pool.query(`SELECT page.status='DRAFT' AND page."isIndexable" IS FALSE
+    AND page."publishedAt" IS NULL AND (${routeSql.eligible}) AS eligible
+    FROM "EventPage" page WHERE page.id=$1`, [pageId]);
+  return result.rows[0]?.eligible === true;
 }
 
 async function setup() {
@@ -57,14 +71,16 @@ async function setup() {
     INSERT INTO "EventSession" ("eventId","startsAt","isActive") VALUES
       ('event-1',now()+interval '10 days',true),('event-1b',now()+interval '11 days',true),('event-2',now()+interval '10 days',true);
     INSERT INTO "EventPageRoute" ("eventPageId",path,kind) VALUES
-      ('page-1','/events/test-one','CURRENT'),('page-2','/events/test-two','CURRENT');
+      ('page-1','/events/test-one','CANDIDATE'),('page-2','/events/test-two','CANDIDATE');
+    UPDATE "EventPageRoute" SET source='event-page-draft' WHERE kind='CANDIDATE';
     INSERT INTO "EventPage" (id, slug, title) SELECT 'page-'||n, 'test-'||n, 'Test '||n FROM generate_series(3,100) n;
     INSERT INTO "Event" (id,title,description,status,"primaryCityId","venueId")
       SELECT 'event-'||n, 'Test '||n, 'Source '||n, 'PUBLISHED', 'city-'||n, 'venue-'||n FROM generate_series(3,100) n;
     INSERT INTO "EventPageEvent" ("eventPageId","eventId") SELECT 'page-'||n, 'event-'||n FROM generate_series(3,100) n;
     INSERT INTO "EventOffer" ("eventId",active) SELECT 'event-'||n,true FROM generate_series(3,100) n;
     INSERT INTO "EventSession" ("eventId","startsAt","isActive") SELECT 'event-'||n,now()+interval '10 days',true FROM generate_series(3,100) n;
-    INSERT INTO "EventPageRoute" ("eventPageId",path,kind) SELECT 'page-'||n, '/events/test-'||n, 'CURRENT' FROM generate_series(3,100) n;
+    INSERT INTO "EventPageRoute" ("eventPageId",path,kind,source)
+      SELECT 'page-'||n, '/events/test-'||n, 'CANDIDATE', 'event-page-draft' FROM generate_series(3,100) n;
   `);
 }
 
@@ -82,13 +98,18 @@ try {
   const identity = await pool.query('SELECT current_database() AS database');
   if (!/^daibilet_editorial_test/u.test(identity.rows[0].database)) throw new Error('Refusing to run integration tests against a non-test database');
   await setup();
+  assert.equal(await registryRouteEligibility('page-1'), true, 'registry contract accepts a grouped DRAFT/noindex page with its owned CANDIDATE route');
   const hundredItems = Array.from({ length: 100 }, (_, index) => item(index + 1, index + 1));
   db.queryCount = 0;
   const dryRun = await importAdminEventPageEditorialBatch(db, { packageId: 'integration-test', importable: hundredItems }, 'test', { dryRun: true });
   assert.equal(dryRun.checked, 100);
   assert.equal(dryRun.written, 0);
   assert.equal(db.queryCount, 2, 'a 100-page dry-run uses a constant query count (SET + one bulk preflight)');
+  assert.equal(db.transactionSettings.at(-1), 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY',
+    'dry-run preflight must be enforced as a read-only PostgreSQL transaction');
   assert.equal(Number((await pool.query('SELECT count(*) FROM "EventPageRevision"')).rows[0].count), 0, 'dry-run must not create revisions');
+  assert.deepEqual((await pool.query('SELECT kind FROM "EventPageRoute" WHERE "eventPageId"=$1', ['page-1'])).rows, [{ kind: 'CANDIDATE' }],
+    'grouped DRAFT route stays CANDIDATE after dry-run');
 
   db.queryCount = 0;
   const applied100 = await importAdminEventPageEditorialBatch(db, { packageId: 'integration-test', importable: hundredItems }, 'test');
@@ -102,10 +123,36 @@ try {
   assert.equal(imported.content.activeEditorialText.status, 'ACTIVE_EDITORIAL_REWRITE');
   assert.equal(imported.content.sourceArchive.usedAsEditorialContent, false);
   assert.equal(imported.content.sourceArchive.sources[0].description, '<p>Source &amp; description</p>');
+  assert.equal(imported.status, 'DRAFT', 'editorial import must not publish a draft page');
+  assert.equal(imported.isIndexable, false, 'editorial import must not enable indexing');
   assert.deepEqual(imported.content.sourceArchive.sources.map((source) => source.eventId), ['event-1', 'event-1b']);
   assert.equal((await pool.query('SELECT count(*)::int AS count FROM "EventPageEvent" WHERE "eventPageId"=$1', ['page-1'])).rows[0].count, 2,
     'a grouped product keeps its full EventPage ↔ Event mapping');
   assert.equal(Number((await pool.query('SELECT count(*) FROM "EventPageRevision" WHERE "eventPageId"=$1', ['page-1'])).rows[0].count), 2, 'archive and active revision must both be audited');
+  assert.deepEqual((await pool.query('SELECT path,kind,source FROM "EventPageRoute" WHERE "eventPageId"=$1', ['page-1'])).rows,
+    [{ path: '/events/test-one', kind: 'CANDIDATE', source: 'event-page-draft' }], 'import must preserve the candidate route without promotion');
+
+  await setup();
+  await pool.query(`INSERT INTO "EventPageRoute" ("eventPageId",path,kind,source) VALUES ('page-2','/events/test-one','CANDIDATE','event-page-draft')`);
+  assert.equal(await registryRouteEligibility('page-1'), false, 'registry contract rejects a canonical route claimed by another page');
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db,
+    { packageId: 'integration-route-owner-conflict', importable: [item(1, 1, 'Source & description')] }, 'test', { dryRun: true }),
+  /Canonical route is owned by another EventPage/u, 'route owned by a different page must fail preflight');
+  assert.equal(Number((await pool.query('SELECT count(*) FROM "EventPageRevision"')).rows[0].count), 0, 'route conflict dry-run writes no revisions');
+
+  await setup();
+  await pool.query(`DELETE FROM "EventPageRoute" WHERE "eventPageId"='page-2'`);
+  assert.equal(await registryRouteEligibility('page-2'), false, 'registry contract rejects a draft page without a canonical candidate');
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db,
+    { packageId: 'integration-missing-candidate-route', importable: [item(2, 2)] }, 'test', { dryRun: true }),
+  /Canonical CANDIDATE route is missing/u, 'DRAFT page without its candidate route must fail preflight');
+
+  await setup();
+  await pool.query(`INSERT INTO "EventPageRoute" ("eventPageId",path,kind,source) VALUES ('page-1','/events/old-test-one','CANDIDATE','event-page-draft')`);
+  assert.equal(await registryRouteEligibility('page-1'), false, 'registry contract rejects non-canonical candidate routes');
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db,
+    { packageId: 'integration-noncanonical-candidate-route', importable: [item(1, 1, 'Source & description')] }, 'test', { dryRun: true }),
+  /conflicting CANDIDATE route/u, 'non-canonical candidate route must fail preflight');
 
   await setup();
   const firstRollback = item(1, 1, 'Source & description');
@@ -118,8 +165,10 @@ try {
   const rollbackCheck = await pool.query(`SELECT (SELECT count(*) FROM "EventPageRevision")::int AS revisions,
     (SELECT count(*) FROM "EventPage" WHERE content->'activeEditorialText'->>'status'='ACTIVE_EDITORIAL_REWRITE')::int AS rewritten`);
   assert.deepEqual(rollbackCheck.rows[0], { revisions: 0, rewritten: 0 }, 'all pages and revisions must roll back together');
-  console.log(JSON.stringify({ ok: true, database: identity.rows[0].database, assertions: 18, batchSize: 100,
-    dryRun: true, contentOnlyImport: true, revisionAudit: true, constantRoundTrips: { dryRun: 2, import: 4 }, transactionRollback: true }, null, 2));
+  console.log(JSON.stringify({ ok: true, database: identity.rows[0].database, batchSize: 100,
+    dryRun: true, dryRunTransactionReadOnly: true, contentOnlyImport: true, revisionAudit: true, groupedDraftCandidateRoute: true,
+    candidateRoutePreserved: true, routeOwnerConflictRejected: true, missingCandidateRejected: true,
+    noncanonicalCandidateRejected: true, constantRoundTrips: { dryRun: 2, import: 4 }, transactionRollback: true }, null, 2));
 } finally {
   await pool.end();
 }

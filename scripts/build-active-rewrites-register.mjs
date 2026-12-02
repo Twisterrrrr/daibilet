@@ -32,6 +32,7 @@ import { gzipSync } from 'node:zlib';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { performance } from 'node:perf_hooks';
 import { editorialPlainText, editorialSourceHash } from '../apps/backend/src/editorial-text.js';
+import { eventPageDraftEditorialRouteSql } from '../apps/backend/src/event-page-editorial-route-contract.js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const editorialDir = path.resolve(process.env.DAIBILET_EDITORIAL_DATA_DIR || path.join(rootDir, 'data/ticketscloud/editorial'));
@@ -156,6 +157,9 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
         canonicalPath: row.canonicalPath ?? null,
         tourGroupId: row.tourGroupId ?? null,
         canonicalConflict: Boolean(row.canonicalConflict),
+        hasCanonicalCandidateRoute: Boolean(row.hasCanonicalCandidateRoute),
+        conflictingRouteOwner: Boolean(row.hasConflictingRouteOwner),
+        noncanonicalCandidateRoute: Boolean(row.hasNoncanonicalCandidateRoute),
         currentRouteConflict: Boolean(row.currentRouteConflict),
         relatedActiveRewrite: Boolean(row.relatedActiveRewrite),
         mergeGroupConflict: Boolean(row.mergeGroupConflict),
@@ -249,6 +253,10 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
     const metrics = markerMetrics(page._marker);
     const eligibilityBlockers = [];
     if (page.canonicalConflict || page.currentRouteConflict) eligibilityBlockers.push('NON_CANONICAL_PAGE');
+    if (page.pageStatus !== 'DRAFT' || page.isIndexable !== false || page.publishedAt) eligibilityBlockers.push('NOT_DRAFT_NOINDEX');
+    if (page.conflictingRouteOwner) eligibilityBlockers.push('CANONICAL_ROUTE_OWNED_BY_ANOTHER_EVENTPAGE');
+    if (page.noncanonicalCandidateRoute) eligibilityBlockers.push('NONCANONICAL_CANDIDATE_ROUTE');
+    if (!page.hasCanonicalCandidateRoute) eligibilityBlockers.push('DRAFT_CANONICAL_CANDIDATE_ROUTE_MISSING');
     if (page.mergeGroupConflict) eligibilityBlockers.push('UNRESOLVED_MERGE_GROUP');
     if (page.unresolvedDuplicate) eligibilityBlockers.push('UNRESOLVED_DUPLICATE_PRODUCT');
     if (page.relatedActiveRewrite) eligibilityBlockers.push('RELATED_EVENTPAGE_HAS_ACTIVE_REWRITE');
@@ -356,6 +364,7 @@ async function acquireLock(filePath) {
 }
 
 function getProductQueries() {
+  const draftRouteContract = eventPageDraftEditorialRouteSql('p');
   return {
     pages: `
       WITH page_source_stats AS (
@@ -393,6 +402,9 @@ function getProductQueries() {
           COALESCE(page_source_stats.source_events, 0) AS "sourceEventCount",
           p."updatedAt" AS "pageUpdatedAt", p."tourGroupId",
           (p."canonicalPath" IS NOT NULL AND p."canonicalPath" <> '/events/' || p.slug) AS "canonicalConflict",
+          (${draftRouteContract.hasCanonicalCandidateRoute}) AS "hasCanonicalCandidateRoute",
+          (${draftRouteContract.hasConflictingRouteOwner}) AS "hasConflictingRouteOwner",
+          (${draftRouteContract.hasNoncanonicalCandidateRoute}) AS "hasNoncanonicalCandidateRoute",
           EXISTS (SELECT 1 FROM "EventPageRoute" bad_route WHERE bad_route."eventPageId" = p.id
             AND bad_route.kind = 'CURRENT' AND bad_route.path <> '/events/' || p.slug) AS "currentRouteConflict",
           EXISTS (SELECT 1 FROM "EventPage" sibling WHERE p."tourGroupId" IS NOT NULL
