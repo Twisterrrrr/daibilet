@@ -4,6 +4,17 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-03 - SEO Infrastructure: RSC & SSR Cache Audit
+
+Prompt 0: **CONDITIONAL GO**. Staging runtime подтвердил корректное разделение HTML/RSC и cache HIT на части маршрутов, но приемка ограничена застоявшимся staging snapshot и таймаутом API health. Подробные измерения и ограничения: [отчёт RSC/SSR cache](./reports/2026/seo-rsc-ssr-cache-audit-2026-12-03.md).
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| SEO.RSC-SSR-CACHE-ACCEPTANCE | Устранить broad `/events` query cache bypass для RSC и исключить деградированный fallback 200 из nginx cache; повторить HTML/RSC и API outage/recovery regression на staging | Высокий | ⏳ подтверждено: `/events?_rsc=...` всегда BYPASS; fallback `/kazan` оставался nginx HIT более 372 с после восстановления API. Минимальные рекомендации и замеры в отчёте; production не менялся |
+| SEO.EVENTPAGE-STAGING-INVALIDATION | Подтвердить редакционное обновление EventPage → Next ISR revalidation → nginx invalidation → полный HTML/RSC на staging | Высокий | ⏳ не пройдено: два доступных опубликованных slug не отдавали полноценную detail-страницу из-за staging API timeout; редакционные данные не менялись. Существующая процедура `OPS.EVENT-REVALIDATE` остаётся описанием процесса, этот пункт — непокрытая staging acceptance |
+| SEO.RSC-PREFETCH-PILOT | Сравнить стандартный `next/link` с выборочным `prefetch=false` на массовых карточках и длинном списке через browser navigation timings, request count и transfer bytes | Средний | ⏳ выполнен только HTTP RSC transport probe: 242,650 B на PDP, prefetch MISS ~182 мс/HIT ~174 мс; browser transition и массовый список не измерены. Глобальное отключение не выполнялось |
+| OPS.DEPLOY-STATIC-SITEMAP-COLD | Убрать post-swap cold latency `/sitemaps/static.xml` из deployment acceptance, сохранив cache-speed gate; измерить холодный origin path до изменения порога | Высокий | 🔄 PR #83 добавляет отдельный static sitemap warmup после swap (max-time 120 с) перед smoke; gate `<5 с` не ослабляется. Требуется проверить итоговую deployment workflow после merge. Основание: run `46975096722` - после swap первый запрос >60 с, второй 21.38 с; позже crawler matrix `46977666572` проверил static за 0.486/0.475 с. Вероятная цена последовательного intent×city builder не измерена. См. runtime-отчёт |
+
 ## 2026-12-02 - Приёмка PR #81 и Preflight & Engineering Quality Gate
 
 PR #81 (`14e8f1d9b0065af0128330220fd0a342e70d82a2`) смержен после зелёного CI. Web artifact развернут workflow `46947867956`, но post-deploy gate завершился ошибкой: crawler content assertions и `/sitemaps/static.xml` cached TTFB check (`999s`). Три Googlebot 500 совпали с 10-секундными connect timeout Next.js к API loopback; в 20:04 UTC API был убит OOM-killer и перезапущен systemd. Сейчас liveness и основные SSR-маршруты 200, snapshot v3 целостен. Issue #76 остаётся открытым. Production drift сохранён вне `/opt/daibilet` и классифицирован.
