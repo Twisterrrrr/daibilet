@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { editorialSourceHash } from './editorial-text.js';
+import { eventPageDraftEditorialRouteSql } from './event-page-editorial-route-contract.js';
 
 const EDITORIAL_STATUSES = new Set(['DRAFT', 'REVIEW', 'READY']);
 const ROUTE_KINDS = new Set(['CANDIDATE', 'HISTORICAL', 'CURRENT']);
@@ -345,9 +346,12 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
   const allSourceEventIds = items.flatMap((item) => item.sourceEventIds || [item.eventId]);
   const uniqueEvents = new Set(allSourceEventIds);
   if (uniquePages.size !== items.length || uniqueEvents.size !== allSourceEventIds.length) throw new Error('Editorial batch contains duplicate EventPage or Event IDs');
+  const draftRouteContract = eventPageDraftEditorialRouteSql('page');
 
   return db.transaction(async ({ query }) => {
-    await query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
+    await query(dryRun
+      ? 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY'
+      : 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
     const result = await query(`
       SELECT page.*,
         COALESCE(links.rows, '[]'::jsonb) AS "linkState",
@@ -356,7 +360,10 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
         COALESCE(sources.variants, 0) AS "sourceVariantCount",
         COALESCE(availability."hasSaleable", false) AS "hasSaleable",
         COALESCE(routes.rows, '[]'::jsonb) AS "routeState",
-        COALESCE(routes."hasCanonicalRoute", false) AS "hasCanonicalRoute",
+        (${draftRouteContract.hasCanonicalCandidateRoute}) AS "hasCanonicalCandidateRoute",
+        (${draftRouteContract.hasConflictingRouteOwner}) AS "hasConflictingRouteOwner",
+        (${draftRouteContract.hasNoncanonicalCandidateRoute}) AS "hasNoncanonicalCandidateRoute",
+        COALESCE(routes."hasNoncanonicalCurrentRoute", false) AS "hasNoncanonicalCurrentRoute",
         COALESCE(related."hasRewrite", false) AS "relatedHasRewrite",
         COALESCE(duplicates.has, false) AS "hasUnresolvedDuplicate",
         COALESCE(merges.has, false) AS "hasMergeConflict",
@@ -391,7 +398,7 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       ) availability ON true
       LEFT JOIN LATERAL (
         SELECT jsonb_agg(jsonb_build_object('path', route.path, 'kind', route.kind, 'source', route.source, 'createdAt', route."createdAt") ORDER BY route."createdAt") AS rows,
-          bool_or(route.path = '/events/' || page.slug AND route.kind = 'CURRENT') AS "hasCanonicalRoute"
+          bool_or(route.kind = 'CURRENT' AND route.path <> '/events/' || page.slug) AS "hasNoncanonicalCurrentRoute"
         FROM "EventPageRoute" route WHERE route."eventPageId" = page.id
       ) routes ON true
       LEFT JOIN LATERAL (
@@ -417,7 +424,7 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       LEFT JOIN LATERAL (SELECT MAX(version)::int AS max_version FROM "EventPageRevision" WHERE "eventPageId" = page.id) revisions ON true
       WHERE page.id = ANY($1::text[])
       ORDER BY page.id
-      FOR UPDATE OF page
+      ${dryRun ? '' : 'FOR UPDATE OF page'}
     `, [items.map((item) => item.eventPageId)]);
     const pagesById = new Map(result.rows.map((page) => [page.id, page]));
     if (pagesById.size !== items.length) throw new Error(`Some EventPages are missing: expected ${items.length}, found ${pagesById.size}`);
@@ -431,7 +438,10 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       const expectedEventIds = [...(item.sourceEventIds || [item.eventId])].sort();
       const actualEventIds = [...page.linkedEventIds].sort();
       if (actualEventIds.length !== expectedEventIds.length || actualEventIds.some((id, index) => id !== expectedEventIds[index])) throw new Error(`EventPage ↔ Event ID relation changed: ${item.slug}`);
-      if (!page.hasCanonicalRoute) throw new Error(`Canonical CURRENT route is missing: ${item.slug}`);
+      if (page.hasConflictingRouteOwner) throw new Error(`Canonical route is owned by another EventPage: ${item.slug}`);
+      if (page.hasNoncanonicalCandidateRoute) throw new Error(`EventPage has a conflicting CANDIDATE route: ${item.slug}`);
+      if (page.hasNoncanonicalCurrentRoute) throw new Error(`EventPage has a conflicting CURRENT route: ${item.slug}`);
+      if (!page.hasCanonicalCandidateRoute) throw new Error(`Canonical CANDIDATE route is missing: ${item.slug}`);
       if (!page.hasSaleable) throw new Error(`No active saleable product remains: ${item.slug}`);
       if (page.relatedHasRewrite) throw new Error(`A related tour EventPage already has an active rewrite: ${item.slug}`);
       if (page.hasUnresolvedDuplicate) throw new Error(`Unresolved duplicate product: ${item.slug}`);
