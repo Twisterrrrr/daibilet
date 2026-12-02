@@ -132,9 +132,11 @@ test('sessionMatchesCatalogDayRange: open-date excluded on explicit day', () => 
 
 test('sessionMatchesCatalogPresetDate: today preset', () => {
   const todayIso = new Date();
-  const y = todayIso.getFullYear();
-  const m = String(todayIso.getMonth() + 1).padStart(2, '0');
-  const d = String(todayIso.getDate()).padStart(2, '0');
+  const today = getLocalDateParts(todayIso, 'Europe/Moscow');
+  assert.ok(today);
+  const y = today.year;
+  const m = String(today.month).padStart(2, '0');
+  const d = String(today.day).padStart(2, '0');
   const startsAt = `${y}-${m}-${d}T15:00:00.000Z`;
   assert.equal(sessionMatchesCatalogPresetDate(baseSession({ startsAt }), 'today'), true);
 });
