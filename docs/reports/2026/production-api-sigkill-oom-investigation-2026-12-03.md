@@ -361,17 +361,21 @@ hash; если backend код уже установлен, контролиру�
 
 ### Регрессионные проверки
 
-- Успешно: backend typecheck; runtime diagnostics tests (2/2); Bash syntax
-  checks; `git diff --check`.
-- Полный локальный `pnpm backend:test:ts`: 314/318 прошли. Четыре теста,
-  требующие PostgreSQL, не запустились из-за отсутствующего локального DB
-  (`ECONNREFUSED`); production DB не использовалась.
-- GitHub Actions run `47043009058` на итоговом кодовом head `495664898eda9410a72900d315d282c2641352dc`
-  завершился успешно: backend typecheck/tests, web tests/typecheck/build, admin
-  build, deploy/script syntax checks и PostgreSQL integration job зелёные.
-- Два предыдущих прогона выявили и исправили ошибки ожиданий тестовой fixture
-  `oom-watch.test.mjs` (fake Docker output и swap value); production watcher не
-  менялся. Итоговый полный прогон подтвердил исправления.
+- Успешно локально на финальных review fixes: backend typecheck; runtime
+  diagnostics tests (4/4); `node --check` обоих shell integration test files;
+  Bash syntax и `git diff --check`.
+- Полный локальный `pnpm backend:test:ts` ранее показал 314/318; четыре
+  PostgreSQL-зависимых теста не подключились к отсутствующей локальной DB
+  (`ECONNREFUSED`). Финальный GitHub CI запускал backend suite с PostgreSQL job.
+- GitHub Actions run `47046181966` на code head
+  `2334ca829bff2ebb0d9febc5caf06170f6720e66` завершился успешно: backend
+  typecheck/tests, web tests/typecheck/build, admin build, deploy/script checks и
+  PostgreSQL integration job зелёные. Проверены общий sample timeout,
+  disappearing/unreadable files, diagnostic command failures, route groups и
+  env-disable switch.
+- Два предыдущих прогона обнаружили и помогли исправить тестовые ожидания
+  `oom-watch.test.mjs` (fake Docker output и swap fixture). Итоговый полный
+  прогон после исправлений зелёный.
 
 ## Метод и границы
 
