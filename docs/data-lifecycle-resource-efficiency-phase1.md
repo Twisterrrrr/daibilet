@@ -59,6 +59,11 @@ Production web потреблял около 2.1–2.2 GiB при MemoryHigh=220
 Подтверждено, что legacy adoption читала и парсила snapshot повторно, принимала индексы только для версии 2, хотя DTO worker публикует версию 3. Локальная реализация передаёт state canonical DTO cache в adoption и разрешает reuse индексов только для точного session-array reference с соответствующим `builtAt` и поддерживаемой версией. Случайная равная длина массива не используется как признак идентичности; при отсутствующих/неподходящих индексах остаётся локальная пересборка.
 
 Эти изменения пока только в изолированной ветке. Production/staging acceptance не выполнялась и запрещена в рамках этого эксперимента; полный CI/PR review ещё pending.
+Legacy runtime audit подтвердил достижимые fallback-вызовы из `/api/public/home`, `/api/public/events`, `/api/catalog/sessions` и `/api/admin/dashboard`. Они перехватывали любые ошибки основного DB builder и могли отвечать prototype-данными как HTTP 200. Локально эти пути удалены; ошибки проходят к общему HTTP 500 handler. Файлы `apps/public/data.js` (193,983 B) и `apps/admin/data.js` (6,050,084 B) остались неизменными; обращений к ним из `apps/backend/src/server.js` после правки нет.
+
+`jsonCache` после удаления fallback используется только единственным hard-coded вызовом `readJson('data/ticketscloud/summary.public.json')`, то есть его ключевой набор в текущем коде ограничен одной записью, а не трафиком. Сам JSON в этой worktree отсутствует, поэтому размер/retention его production payload не измерены. `publicResponseCache` имеет TTL 5 минут и лимит 80 записей, но не ограничивает суммарный размер payload; истёкшие элементы удаляются при доступе или при вытеснении FIFO. Нужны локальные замеры payload/heap прежде чем менять политику.
+
+Полный backend suite на этой машине: 317 passed, 4 failed из-за состояния локальной тестовой БД: ECONNREFUSED, отсутствующая таблица `EventPage` и отсутствующая колонка `Venue.editorialTitle` (два venue cases). Это не production/staging; пересоздание/миграция базы не выполнялись. Backend typecheck и целевой snapshot cache suite прошли.
 ## Phase 1 — Eliminate Redundant Work & Legacy Runtime Dependencies
 
 ### 1. Цель
