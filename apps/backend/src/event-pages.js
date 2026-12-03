@@ -396,7 +396,7 @@ async function readPage(query, id) {
     LIMIT 100
   `, [id]);
   const routes = await query(`SELECT id, path, kind, source, "createdAt" FROM "EventPageRoute" WHERE "eventPageId" = $1 ORDER BY "createdAt"`, [id]);
-  const revisions = await query(`SELECT id, version, content, "sourceSnapshot", "changeNote", "createdBy", "createdAt" FROM "EventPageRevision" WHERE "eventPageId" = $1 ORDER BY version DESC`, [id]);
+  const revisions = await query(`SELECT id, version, content, "sourceSnapshot", "changeNote", "createdBy", "createdAt" FROM "EventPageRevision" WHERE "eventPageId" = $1 ORDER BY version DESC LIMIT 20`, [id]);
   return {
     ...pageResult.rows[0],
     tourGroup: tourGroupResult.rows[0] || null,
@@ -473,6 +473,52 @@ export async function assignAdminEventPageTourGroup(db, pageId, rawTourGroupId) 
 
 export async function getAdminEventPage(db, id) {
   return readPage((text, params) => db.query(text, params), id);
+}
+
+/** Bounded DTO for the external editorial gateway; omits admin routing/candidate internals. */
+export async function getEditorialEventPage(db, id) {
+  const page = await db.query(`
+    SELECT page.id, page.slug, page.title, page.summary, page."heroImageUrl", page.content,
+      page."seoH1", page."seoTitle", page."seoDescription", page.status, page."publishedAt", page."updatedAt",
+      COALESCE((SELECT max(revision.version) FROM "EventPageRevision" revision WHERE revision."eventPageId" = page.id), 0)::int AS version,
+      (SELECT count(*)::int FROM "EventPageEvent" link WHERE link."eventPageId" = page.id) AS "sourceEventCount",
+      COALESCE((
+        SELECT jsonb_agg(item.payload ORDER BY item.position)
+        FROM (
+          SELECT link.position, jsonb_build_object(
+            'title', event.title,
+            'sourceDescription', left(COALESCE(event.description, ''), 3000),
+            'editorialDescription', left(COALESCE(override.description, ''), 3000),
+            'city', city.title,
+            'venue', venue.title,
+            'address', venue.address
+          ) AS payload
+          FROM "EventPageEvent" link
+          JOIN "Event" event ON event.id = link."eventId"
+          LEFT JOIN "EventOverride" override ON override."eventId" = event.id
+          LEFT JOIN "City" city ON city.id = event."primaryCityId"
+          LEFT JOIN "Venue" venue ON venue.id = event."venueId"
+          WHERE link."eventPageId" = page.id
+          ORDER BY link.position, link."createdAt"
+          LIMIT 20
+        ) item
+      ), '[]'::jsonb) AS "sourceEvents",
+      COALESCE((
+        SELECT jsonb_agg(jsonb_build_object(
+          'version', history.version,
+          'changeNote', history."changeNote",
+          'actorId', history."createdBy",
+          'createdAt', history."createdAt"
+        ) ORDER BY history.version DESC)
+        FROM (
+          SELECT version, "changeNote", "createdBy", "createdAt"
+          FROM "EventPageRevision" WHERE "eventPageId" = page.id
+          ORDER BY version DESC LIMIT 20
+        ) history
+      ), '[]'::jsonb) AS revisions
+    FROM "EventPage" page WHERE page.id = $1
+  `, [id]);
+  return page.rows[0] ?? null;
 }
 
 export async function findAdminEventPageByEvent(db, eventId) {

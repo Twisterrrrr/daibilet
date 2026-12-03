@@ -33,8 +33,9 @@ EventPage save разрешён только для `DRAFT` и `REVIEW`, выз�
 - `DAIBILET_EDITORIAL_READ_TOKEN` задаёт отдельный токен чтения.
 - `DAIBILET_EDITORIAL_WRITE_TOKEN` задаёт отдельный токен draft write.
 - Credentials передаются как `Authorization: Bearer ...`; проверка токена constant-time.
+- При включённом Gateway запуск завершается явной ошибкой, если любой токен отсутствует, короче 32 символов, содержит крайние пробелы или read/write токены совпадают. Значения секретов не попадают в текст ошибок и логи. Kill switch с выключенным Gateway не требует credentials.
 - Пустые токены всегда запрещают доступ. Read token не даёт write-доступа.
-- Ограничения: 120 запросов чтения/мин и 30 записей/мин на credential; максимум JSON body 250 KB; page queue ограничена 30 записями.
+- Ограничения: 120 запросов чтения/мин и 30 записей/мин на credential; максимум JSON body 250 KB и JSON response 350 KB; page queue ограничена 30 записями. EventPage DTO ограничивает source facts и revision history последними 20, не отдаёт admin routes, review candidates и snapshots. Destination PDP Gateway DTO содержит до 20 записей аудита без snapshot body и внутренних SEO/canonical/indexability полей.
 - Tokens должны быть случайными, раздельными для staging/prod, храниться только в secret manager, ротироваться раздельно и никогда не попадать в Git/логи/ответы.
 - Backend слушает loopback. Наружу публикуется только HTTPS reverse proxy либо MCP tunnel. Порт PostgreSQL не открывается.
 - Выключение: `DAIBILET_EDITORIAL_API_ENABLED=0` и перезапуск backend. Для немедленного отзыва доступа также удалить токены.
@@ -52,7 +53,7 @@ EventPage save разрешён только для `DRAFT` и `REVIEW`, выз�
 
 ### `GET /api/editorial/v1/event-pages/{id}`
 
-Возвращает существующий EventPage DTO и revision history из доменного сервиса. Не содержит orders, tickets или buyer PII.
+Возвращает ограниченный EventPage DTO: до 20 исходных событий и последних 20 revision metadata. Не содержит orders, tickets, buyer PII, admin review candidates, routes или source snapshots.
 
 ### `PATCH /api/editorial/v1/event-pages/{id}/draft`
 
@@ -67,7 +68,7 @@ EventPage save разрешён только для `DRAFT` и `REVIEW`, выз�
 }
 ```
 
-Slug, hero image, SEO, canonical, indexability, status, события, слоты и поставщики остаются из текущей записи. `activeEditorialText` marker сохраняется при обновлении контента. Схема EventPage дополнительно применяется доменным сервисом.
+Slug, hero image, SEO, canonical, indexability, status, события, слоты и поставщики остаются из текущей записи. `activeEditorialText` marker всегда восстанавливается из текущей записи; если его нет, входящий marker удаляется. Схема EventPage дополнительно применяется доменным сервисом.
 
 ### `GET /api/editorial/v1/destinations/{cities|regions}/{id}/pdp`
 
@@ -75,9 +76,11 @@ Slug, hero image, SEO, canonical, indexability, status, события, слот
 
 ### `PATCH /api/editorial/v1/destinations/{cities|regions}/{id}/pdp`
 
-Требует write token и `If-Match` с текущей версией. Для нового документа ожидаемая версия `0`. Gateway принимает строгий поднабор полей `summary`, `heroImageUrl`, `content`, `changeNote`; перед сохранением сохраняет прежние SEO/canonical значения. DTO контента проверяется действующей `saveDestinationPdpPayloadSchema` из `@daibilet/contracts/city-pdp`. Статус и SEO indexability через этот метод не передаются; опубликованный snapshot остаётся отдельным.
+Требует write token и `If-Match` с текущей версией. Для нового документа ожидаемая версия `0`. Gateway принимает строгий поднабор полей `summary`, `heroImageUrl`, `content`, `changeNote`; перед сохранением сохраняет прежние SEO/canonical значения. Весь payload, включая URL `heroImageUrl`, проверяется поднабором действующей `saveDestinationPdpPayloadSchema` из `@daibilet/contracts/city-pdp`. Статус и SEO indexability через этот метод не передаются; опубликованный snapshot остаётся отдельным. Запись блокирует строку владельца City/Region внутри транзакции, поэтому параллельные запросы для новой и существующей версии сериализуются; проигравший запрос получает 409. Revision содержит единый `actorId=editorial-gateway` и changeNote.
 
 Ошибки: `401 unauthorized`, `404 not_found`, `409 version_conflict`, `413 request_body_too_large`, `429 rate_limited`, `400` для некорректного JSON/DTO.
+
+Backend проверяет `If-Match` повторно внутри save path. Version conflict возвращается как HTTP 409, включая уникальный конфликт при конкурентном создании. Integration тест `pnpm --filter @daibilet/backend test:integration:editorial` требует отдельную пустую локальную БД `daibilet_editorial_test` на `127.0.0.1:5544`; он отказывается запускаться с любым другим host/port/database.
 
 Полный OpenAPI контракт: [editorial-gateway.openapi.json](./editorial-gateway.openapi.json).
 

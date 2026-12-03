@@ -10,6 +10,16 @@ Backend MVP реализован изолированно от незаверш�
 См. [Editorial Gateway v1](./editorial-gateway.md). Production deploy и запись
 не выполнялись.
 
+Security/integrity hardening для PR #92: закрыты server-owned rewrite marker,
+startup validation раздельных credentials (32+ символа), atomic Destination
+PDP version check включая concurrent create, общий URL schema для hero image,
+bounded DTO/ответ (350 KB) и actorId audit. Backend typecheck и целевые unit
+tests прошли. Полный backend suite: 328/328 на отдельной временной БД; DB
+integration: конкурентный create и update дали по одному HTTP 200 и HTTP 409;
+65 актуальных миграций применены. Первый suite без DATABASE_URL завершился
+324/328 из-за недоступной/устаревшей локальной БД, повторный запуск на свежей
+БД прошёл. `git diff --check` чистый. Staging/production не затрагивались.
+
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
 | CONT.EDITORIAL-GATEWAY-STAGING | Поднять/подтвердить staging endpoint и credentials; подключить ChatGPT Site/plugin; пройти test read → draft save → reread, version conflict и revocation. Сверить Plus/Sites permissions владельца | Высокий | ⏳ Код локально готов; фактический staging/API ChatGPT acceptance не выполнялся |

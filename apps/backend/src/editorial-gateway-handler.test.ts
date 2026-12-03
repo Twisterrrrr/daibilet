@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Readable } from 'node:stream';
-import { createEditorialGatewayHandler } from './editorial-gateway-handler.js';
+import { createEditorialGatewayHandler, validateEditorialGatewayConfig } from './editorial-gateway-handler.js';
 import type { RouteContext } from './routing.js';
 
 function requestContext(pathname: string, method = 'GET', options: { token?: string; body?: unknown; ifMatch?: string } = {}) {
@@ -41,6 +41,26 @@ test('editorial gateway is independently disabled and read credentials cannot wr
   assert.equal(noWriteScope.result().statusCode, 401);
 });
 
+test('enabled gateway requires two distinct long credentials and errors never include secrets', () => {
+  validateEditorialGatewayConfig({ enabled: false, readToken: '', writeToken: '' });
+  const readToken = 'R'.repeat(32);
+  const writeToken = 'W'.repeat(32);
+  validateEditorialGatewayConfig({ enabled: true, readToken, writeToken });
+  for (const config of [
+    { enabled: true, readToken: '', writeToken },
+    { enabled: true, readToken, writeToken: '' },
+    { enabled: true, readToken: 'short', writeToken },
+    { enabled: true, readToken, writeToken: readToken },
+  ]) {
+    assert.throws(() => validateEditorialGatewayConfig(config), (error: unknown) => {
+      const message = (error as Error).message;
+      assert.equal(message.includes(readToken), false);
+      assert.equal(message.includes(writeToken), false);
+      return true;
+    });
+  }
+});
+
 test('event page reads require read token and expose no buyer/order routes', async () => {
   let reads = 0;
   const handler = createEditorialGatewayHandler(dependencies({ async getEventPage() { reads += 1; return { id: 'page-1' }; } }));
@@ -75,6 +95,45 @@ test('event page draft requires matching If-Match version before domain write', 
   assert.equal(writes, 1);
   assert.equal(writtenPayload?.expectedVersion, 4);
   assert.deepEqual((writtenPayload?.content as Record<string, unknown>).activeEditorialText, { status: 'ACTIVE_EDITORIAL_REWRITE', version: 2 });
+});
+
+test('event page draft cannot create a rewrite marker when current page has none', async () => {
+  let savedContent: Record<string, unknown> | undefined;
+  const handler = createEditorialGatewayHandler(dependencies({
+    async getEventPage() { return { id: 'page-2', slug: 'page', title: 'Old', summary: null, status: 'DRAFT', content: { sections: [] }, revisions: [{ version: 1 }] }; },
+    async updateEventPage(_id: string, payload: Record<string, unknown>) { savedContent = payload.content as Record<string, unknown>; return null; },
+  }));
+  const patch = requestContext('/api/editorial/v1/event-pages/page-2/draft', 'PATCH', {
+    token: 'write-secret', ifMatch: '1', body: { title: 'New', summary: null, content: { sections: [], activeEditorialText: { status: 'ACTIVE_EDITORIAL_REWRITE', version: 99 } } },
+  });
+  await handler(patch.context);
+  assert.equal(patch.result().statusCode, 200);
+  assert.equal(Object.hasOwn(savedContent ?? {}, 'activeEditorialText'), false);
+});
+
+test('destination PDP rejects unsafe hero image URLs using the shared Admin schema', async () => {
+  let writes = 0;
+  const handler = createEditorialGatewayHandler(dependencies({
+    prisma: { destinationPdpDocument: { async findUnique() { return null; } } },
+    async saveDestinationPdp() { writes += 1; return null; },
+  }));
+  for (const heroImageUrl of ['javascript:alert(1)', '//evil.example/image.jpg', 'ftp://example.com/image.jpg']) {
+    const patch = requestContext('/api/editorial/v1/destinations/cities/city-1/pdp', 'PATCH', {
+      token: 'write-secret', ifMatch: '0', body: { heroImageUrl, content: { introText: 'Draft' } },
+    });
+    await assert.rejects(async () => { await handler(patch.context); }, /invalid_editorial_payload/);
+  }
+  assert.equal(writes, 0);
+});
+
+test('gateway bounds response size and returns a small error body', async () => {
+  const handler = createEditorialGatewayHandler(dependencies({
+    async getEventPage() { return { id: 'page-large', content: { text: 'x'.repeat(400_000) } }; },
+  }));
+  const request = requestContext('/api/editorial/v1/event-pages/page-large', 'GET', { token: 'read-secret' });
+  await handler(request.context);
+  assert.equal(request.result().statusCode, 500);
+  assert.deepEqual(request.result().body, { error: 'editorial_response_too_large' });
 });
 
 test('city PDP draft uses optimistic version and rejects SEO/canonical mass assignment', async () => {

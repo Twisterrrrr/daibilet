@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient } from '@daibilet/db';
-import type { DestinationPdpType } from '@daibilet/contracts/city-pdp';
+import { saveDestinationPdpPayloadSchema, type DestinationPdpType } from '@daibilet/contracts/city-pdp';
 import { sendJson } from './http.js';
 import { matchPath, type RouteContext } from './routing.js';
 import type { TypedRouteHandler } from './validated-handler.js';
@@ -15,13 +15,11 @@ const pageDraftSchema = z.object({
   content: z.record(z.string(), z.unknown()),
   changeNote: z.string().trim().max(1000).optional(),
 }).strict();
-const destinationDraftSchema = z.object({
-  summary: z.string().trim().max(3000).nullable().optional(),
-  heroImageUrl: z.string().trim().max(2048).nullable().optional(),
-  content: z.record(z.string(), z.unknown()),
-  changeNote: z.string().trim().max(1000).nullable().optional(),
-}).strict();
+const destinationDraftSchema = saveDestinationPdpPayloadSchema
+  .pick({ summary: true, heroImageUrl: true, content: true, changeNote: true })
+  .strict();
 const MAX_BODY_BYTES = 250_000;
+const MAX_RESPONSE_BYTES = 350_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 120;
 const requestBuckets = new Map<string, { startedAt: number; count: number }>();
@@ -30,6 +28,20 @@ export interface EditorialGatewayConfig {
   enabled: boolean;
   readToken: string;
   writeToken: string;
+}
+
+export function validateEditorialGatewayConfig(config: EditorialGatewayConfig): void {
+  if (!config.enabled) return;
+  const minLength = 32;
+  if (config.readToken.length < minLength || config.readToken.trim() !== config.readToken) {
+    throw new Error(`Editorial Gateway enabled: DAIBILET_EDITORIAL_READ_TOKEN must be at least ${minLength} characters with no surrounding whitespace`);
+  }
+  if (config.writeToken.length < minLength || config.writeToken.trim() !== config.writeToken) {
+    throw new Error(`Editorial Gateway enabled: DAIBILET_EDITORIAL_WRITE_TOKEN must be at least ${minLength} characters with no surrounding whitespace`);
+  }
+  if (safeEqualToken(config.readToken, config.writeToken)) {
+    throw new Error('Editorial Gateway enabled: read and write credentials must be different');
+  }
 }
 export interface EditorialGatewayDependencies {
   prisma: PrismaClient;
@@ -47,20 +59,20 @@ export function createEditorialGatewayHandler(deps: EditorialGatewayDependencies
   return async (context: RouteContext) => {
     if (!context.pathname.startsWith('/api/editorial/v1/')) return false;
     if (!deps.config.enabled) {
-      sendJson(context.response, { error: 'editorial_gateway_disabled' }, { statusCode: 404 });
+      sendGatewayJson(context, { error: 'editorial_gateway_disabled' }, 404);
       return true;
     }
     const write = context.method === 'PATCH' || context.method === 'POST' || context.method === 'DELETE';
     if (!authorized(context, write ? deps.config.writeToken : deps.config.readToken)) {
-      sendJson(context.response, { error: 'unauthorized' }, { statusCode: 401 });
+      sendGatewayJson(context, { error: 'unauthorized' }, 401);
       return true;
     }
     if (!withinRateLimit(context, write)) {
-      sendJson(context.response, { error: 'rate_limited' }, { statusCode: 429 });
+      sendGatewayJson(context, { error: 'rate_limited' }, 429);
       return true;
     }
     if (context.pathname === '/api/editorial/v1/context' && context.method === 'GET') {
-      sendJson(context.response, {
+      sendGatewayJson(context, {
         apiVersion: 'v1',
         supported: ['event-page read/draft', 'city/region PDP read/draft'],
         writePolicy: 'Draft writes only; publishing and SEO/indexability controls are not exposed.',
@@ -95,7 +107,7 @@ export function createEditorialGatewayHandler(deps: EditorialGatewayDependencies
         id: row.id, slug: row.slug, title: row.title, status: row.status,
         city: row.city, region: row.region, version: Number(row.version), updatedAt: row.updatedAt,
       }));
-      sendJson(context.response, { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, limit });
+      sendGatewayJson(context, { items, nextCursor: hasMore ? items.at(-1)?.id ?? null : null, limit });
       return true;
     }
     const page = matchPath(context.pathname, pagePath);
@@ -103,38 +115,48 @@ export function createEditorialGatewayHandler(deps: EditorialGatewayDependencies
     const destination = matchPath(context.pathname, destinationPath);
     if (page?.[0] && context.method === 'GET') {
       const result = await deps.getEventPage(page[0]);
-      if (!result) sendJson(context.response, { error: 'event_page_not_found' }, { statusCode: 404 });
-      else sendJson(context.response, result);
+      if (!result) sendGatewayJson(context, { error: 'event_page_not_found' }, 404);
+      else sendGatewayJson(context, result);
       return true;
     }
     if (pageDraft?.[0] && context.method === 'PATCH') {
       const current = await deps.getEventPage(pageDraft[0]);
-      if (!current) { sendJson(context.response, { error: 'event_page_not_found' }, { statusCode: 404 }); return true; }
+      if (!current) { sendGatewayJson(context, { error: 'event_page_not_found' }, 404); return true; }
       if (!['DRAFT', 'REVIEW'].includes(String(current.status))) {
-        sendJson(context.response, { error: 'only_unpublished_drafts_can_be_saved' }, { statusCode: 409 });
+        sendGatewayJson(context, { error: 'only_unpublished_drafts_can_be_saved' }, 409);
         return true;
       }
       const expected = parseIfMatch(context.request.headers['if-match']);
       const actual = Number(current.revisions?.[0]?.version ?? 0);
       if (expected === null || expected !== actual) {
-        sendJson(context.response, { error: 'version_conflict', expectedVersion: expected, currentVersion: actual }, { statusCode: 409 });
+        sendGatewayJson(context, { error: 'version_conflict', expectedVersion: expected, currentVersion: actual }, 409);
         return true;
       }
       const body = await parseBoundedJsonBody(pageDraftSchema, context);
-      const content = body.content as Record<string, unknown>;
-      if (current.content?.activeEditorialText) {
+      const content = { ...body.content };
+      if (Object.hasOwn(current.content ?? {}, 'activeEditorialText')) {
         content.activeEditorialText = current.content.activeEditorialText;
+      } else {
+        delete content.activeEditorialText;
       }
-      const updated = await deps.updateEventPage(pageDraft[0], {
-        slug: current.slug, title: body.title, summary: body.summary,
-        heroImageUrl: current.heroImageUrl, content,
-        seoH1: current.seoH1, seoTitle: current.seoTitle,
-        seoDescription: current.seoDescription, canonicalPath: current.canonicalPath,
-        expectedVersion: expected,
-        changeNote: body.changeNote ? `Editorial Gateway: ${body.changeNote}` : 'Editorial Gateway draft save',
-      }, 'editorial-gateway');
+      try {
+        await deps.updateEventPage(pageDraft[0], {
+          slug: current.slug, title: body.title, summary: body.summary,
+          heroImageUrl: current.heroImageUrl, content,
+          seoH1: current.seoH1, seoTitle: current.seoTitle,
+          seoDescription: current.seoDescription, canonicalPath: current.canonicalPath,
+          expectedVersion: expected,
+          changeNote: body.changeNote ? `Editorial Gateway: ${body.changeNote}` : 'Editorial Gateway draft save',
+        }, 'editorial-gateway');
+      } catch (error) {
+        if (getStatusCode(error) === 409) {
+          sendGatewayJson(context, { error: 'version_conflict' }, 409);
+          return true;
+        }
+        throw error;
+      }
       deps.invalidatePublicCaches('editorial gateway event page draft');
-      sendJson(context.response, updated);
+      sendGatewayJson(context, await deps.getEventPage(pageDraft[0]));
       return true;
     }
     if (destination?.[0] && destination?.[1] && context.method === 'PATCH') {
@@ -146,7 +168,7 @@ export function createEditorialGatewayHandler(deps: EditorialGatewayDependencies
       const expected = parseIfMatch(context.request.headers['if-match']);
       const actual = current?.version ?? 0;
       if (expected === null || expected !== actual) {
-        sendJson(context.response, { error: 'version_conflict', expectedVersion: expected, currentVersion: actual }, { statusCode: 409 });
+        sendGatewayJson(context, { error: 'version_conflict', expectedVersion: expected, currentVersion: actual }, 409);
         return true;
       }
       const body = await parseBoundedJsonBody(destinationDraftSchema, context);
@@ -154,14 +176,22 @@ export function createEditorialGatewayHandler(deps: EditorialGatewayDependencies
         ...body,
         summary: body.summary === undefined ? current?.summary ?? null : body.summary,
         heroImageUrl: body.heroImageUrl === undefined ? current?.heroImageUrl ?? null : body.heroImageUrl,
-        changeNote: body.changeNote ?? 'Editorial Gateway draft save',
+        changeNote: body.changeNote ? `Editorial Gateway: ${body.changeNote}` : 'Editorial Gateway draft save',
         seoH1: current?.seoH1 ?? null,
         seoTitle: current?.seoTitle ?? null,
         seoDescription: current?.seoDescription ?? null,
         canonicalPath: current?.canonicalPath ?? null,
       };
-      const document = await deps.saveDestinationPdp(type, destination[1], payload, expected);
-      sendJson(context.response, { document });
+      try {
+        const document = await deps.saveDestinationPdp(type, destination[1], payload, expected);
+        sendGatewayJson(context, { document: toGatewayDestinationDocument(document) });
+      } catch (error) {
+        if (getStatusCode(error) === 409) {
+          sendGatewayJson(context, { error: 'version_conflict' }, 409);
+          return true;
+        }
+        throw error;
+      }
       return true;
     }
     if (destination?.[0] && destination?.[1] && context.method === 'GET') {
@@ -173,10 +203,10 @@ export function createEditorialGatewayHandler(deps: EditorialGatewayDependencies
           seoDescription: true, status: true, version: true, updatedAt: true, revisions: { orderBy: { version: 'desc' }, take: 10,
             select: { version: true, snapshot: true, changeNote: true, createdAt: true } } },
       });
-      sendJson(context.response, { document });
+      sendGatewayJson(context, { document: toGatewayDestinationDocument(document) });
       return true;
     }
-    sendJson(context.response, { error: 'not_found' }, { statusCode: 404 });
+    sendGatewayJson(context, { error: 'not_found' }, 404);
     return true;
   };
 }
@@ -207,6 +237,55 @@ function authorized(context: RouteContext, configuredToken: string): boolean {
   const left = createHash('sha256').update(token).digest();
   const right = createHash('sha256').update(configuredToken).digest();
   return timingSafeEqual(left, right);
+}
+
+function safeEqualToken(left: string, right: string): boolean {
+  const leftDigest = createHash('sha256').update(left).digest();
+  const rightDigest = createHash('sha256').update(right).digest();
+  return timingSafeEqual(leftDigest, rightDigest);
+}
+
+function getStatusCode(error: unknown): number | null {
+  if (!error || typeof error !== 'object') return null;
+  const value = (error as { statusCode?: unknown }).statusCode;
+  return typeof value === 'number' ? value : null;
+}
+
+function sendGatewayJson(context: RouteContext, payload: unknown, statusCode = 200): void {
+  const body = JSON.stringify(payload);
+  if (Buffer.byteLength(body, 'utf8') > MAX_RESPONSE_BYTES) {
+    sendJson(context.response, { error: 'editorial_response_too_large' }, { statusCode: 500 });
+    return;
+  }
+  context.response.writeHead(statusCode, {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, PATCH, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization, if-match',
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+  });
+  context.response.end(body);
+}
+
+function toGatewayDestinationDocument(document: any) {
+  return {
+    id: document.id,
+    summary: document.summary,
+    heroImageUrl: document.heroImageUrl,
+    content: document.content,
+    seoH1: document.seoH1,
+    seoTitle: document.seoTitle,
+    seoDescription: document.seoDescription,
+    status: document.status,
+    version: document.version,
+    updatedAt: document.updatedAt,
+    revisions: (document.revisions || []).slice(0, 20).map((revision: any) => ({
+      version: revision.version,
+      changeNote: revision.changeNote,
+      actorId: revision.actorId,
+      createdAt: revision.createdAt,
+    })),
+  };
 }
 
 function parseIfMatch(value: string | string[] | undefined): number | null {
