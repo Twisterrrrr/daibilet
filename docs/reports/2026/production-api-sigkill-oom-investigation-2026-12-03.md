@@ -556,3 +556,45 @@ API/catalog/PDP smoke, crawler health и рестарты.
 
 До снятия блокеров production release - **NO GO**. Изолированная локальная
 разработка Prompt 1 может продолжаться.
+
+## Диагностическая установка и первое двухчасовое наблюдение
+
+### Установка 03.12.2026
+
+PR #86 принят и влит merge-коммитом `76cff3ef49c7532bfcdc866a741a018044899893` после успешного CI и проверки mergeability. Точечная установка завершена 03.12.2026; подготовленный rollback backup `/root/daibilet-api-stability-backup/20261203T094432Z` проверен по SHA-256 до применения. Live `server.js` и `dto.js` изменены только проверенными diff из merge-коммита, без замены production-only изменений. После установки контрольные суммы совпали с Git:
+
+| Файл | SHA-256 |
+|---|---|
+| `apps/backend/src/server.js` | `e6cd6dca56a2a838197064f749fe649f3e3f594b96739fb05b2b192889fa96da` |
+| `apps/backend/src/dto.js` | `d19508d1ac9752b258b32117c8d56030fc846447ede91eafdbd4cbd7b689d27c` |
+| `apps/backend/src/runtime-diagnostics.js` | `3c87118327691618b78176bb4129de7622c4c6448cb9bcef6cd33eeb1c99d20c` |
+| `deploy/cron/api-healthcheck.sh` | `90d635b5d794f2aec2305aaeb3654d4bf39ac285ac43d7f457ff152901b8ef2f` |
+| `deploy/scripts/oom-watch.sh` | `8910c582de167f2fdbd77be12414ea49d1a5923402b2934e6458a9e1d00d6dc1` |
+
+Staging QA shell `142353` и его дочерний `curl` `142372` были повторно подтверждены по PPID, времени старта и команде; SIGTERM отправлен только дочернему `curl`, shell завершился сам. Staging API/web остановлены. API unit завершился только после своего штатного `TimeoutStopSec=90s`, когда systemd автоматически эскалировал остановку зависших процессов в SIGKILL; вручную SIGKILL к этим процессам не применялся. Сейчас `daibilet-api-staging.service` failed/inactive, `daibilet-web-staging.service` inactive, оба отключены от автозапуска. Staging PostgreSQL оставлен работающим и healthy. Таймер staging web disk maintenance временно остановлен и отключён на время 24-часового окна, чтобы исключить cache maintenance из наблюдения; после контрольного среза его следует вернуть.
+
+До остановки staging (09:49:55 UTC) host `MemAvailable` был около 2.95 GiB, swap занят примерно 2.00 GiB, memory PSI some/full avg10 около 58%/44%. После остановки staging API/web (около 09:52:40 UTC) `MemAvailable` вырос до 4.45 GiB, swap снизился примерно до 0.37 GiB, PSI some/full avg10 был около 11%/10%, а позднее упал до 0%. Поздние срезы за окно показывали 4.2-5.0 GiB доступной памяти, занятый swap около 0.39 GiB и нулевые memory PSI avg10. Страница swap-in/out не менялась большую часть окна; небольшие краткие изменения page-in были на уровне нескольких MiB, без устойчивого swap-out. Это отличает остаточно занятый swap от прежнего активного swapping.
+
+### Контролируемый рестарт и smoke
+
+В 10:02:27 UTC production API был один раз контролируемо перезапущен: systemd MainPID сменился с `707606` на `822006`; последующих неплановых рестартов не было (`NRestarts=0`). Production web и PostgreSQL не перезапускались. Проверены `/api/health` (200), публичный каталог `/api/public/events?limit=1` (200) и одна публичная event PDP (200). Node runtime diagnostics появились в журнале фактически используемого `server-entry.ts`; в логах только агрегированные безопасные route groups и числовые метрики.
+
+Не запускались общий web deploy, миграции, PR #84/#90 rollout, каталогный sync, принудительный DTO rebuild, cache purge, swapoff или изменение лимитов. DTO worker отработал штатные расписания; все проверенные циклы завершились успешно, без swap, с наблюдавшимися peak около 34-393 MiB. Production API/web и оба PostgreSQL продолжали штатно работать.
+
+### Наблюдение 10:05:12-12:05:12 UTC
+
+- В kernel journal и `oom-watch` за окно нет OOM или SIGKILL. Production API оставался на PID `822006`, `NRestarts=0`; systemd start time 10:02:27 UTC даёт uptime примерно 2 ч 3 мин к концу окна. Liveness heartbeat в 11:05 и 12:05 UTC успешны; recovery не запускался.
+- За окно Nginx access log содержит 4,543 запроса и 0 ответов 5xx; среди запросов с распознанным crawler User-Agent также 0 ответов 5xx. Выборка `crawler-monitor.log` за 10:06-11:06 UTC показывает `bot5xx=0`, `referenceErrors=0`. Следующий часовой crawler-monitor срез ещё не был записан к 12:05 UTC, поэтому dedicated monitor не покрывает весь интервал; этот пробел не заменяется отсутствием Nginx 5xx.
+- API `memory.events` оставался `oom=0`, `oom_kill=0`, `max=0`; API cgroup PSI some/full avg10 был 0. Текущий RSS/cgroup API обычно возвращался к ~0.8-1.0 GiB, но повторялись короткие пики: process RSS до ~1.30 GB, heapUsed до ~0.61 GB, external около 9-10 MiB. Максимальный cgroup `memory.peak` за окно около 1.38 GiB. Во время отдельных пиков CPU API накапливал примерно 10-23 CPU-секунды за минутный интервал, event-loop p99 кратко достигал ~111 ms; после этого RSS снижался, без устойчивого монотонного роста.
+- Некоторые пики совпадали с обычными пачками публичных PDP/catalog запросов; диагностические route groups не содержат URL. Например, около 11:43 UTC было 59 PDP запросов за минуту, RSS около 1.30 GB, heap около 606 MiB и CPU ~14 секунд; позднее RSS быстро вернулся ниже 1 GB. Это временная корреляция, не доказательство конкретной причины.
+- Host memory PSI avg10 оставался 0, `MemAvailable` обычно 4.3-5.0 GiB. Swap оставался занят примерно на 0.39 GiB, устойчивых page-in/page-out потоков не было. API health в выборочных проверках возвращал 200, обычно за 2-8 ms; отдельные проверки во время коротких пиков достигали ~0.5-0.8 s и следующие сразу возвращались к миллисекундам.
+- Production web cgroup держался около `MemoryHigh=2200M` (текущий usage в некоторых срезах ~2.1-2.2 GiB). Его исторический счётчик `memory.events high` увеличился примерно с 126 до 667 между срезами, хотя текущий host PSI был 0; это требует отдельного наблюдения и не указывает на OOM.
+- Диагностическое поле `rss_kb` в `oom-watch` считывает RSS systemd `MainPID` (~60 MiB, launcher), а не дочерний Node PID; реальный Node RSS корректно присутствует в runtime diagnostics. Поэтому `rss_kb` из watch нельзя интерпретировать как RSS Node до исправления поля в отдельном follow-up. Cgroup current/peak остаются корректными.
+
+### Вывод по первой приёмке и следующие шаги
+
+Остановка staging дала значительное улучшение доступного host запаса и снижение занятости swap; это подтверждает, что постоянная совместная работа staging является существенным ресурсным конкурентом. Но поскольку staging и API не тестировались в прежнем пиковом инциденте под контролируемым A/B, это не доказывает, что staging вызвал прежние API OOM/SIGKILL. Непосредственная причина исторических API OOM остаётся неизвестной. Повторяющиеся API RSS/heap bursts коррелируют с обычным трафиком, но устойчивой утечки или конкретной операции пока не доказано.
+
+Двухчасовое окно не выявило OOM, SIGKILL, рестартов, memory pressure или HTTP 5xx, однако краткие повторные RSS/heap/CPU пики и частичные логи dedicated crawler monitor не дают закрыть все критерии длительной стабильности. **Production stability и release readiness остаются NO GO до 24-часового контроля и дальнейшего объяснения повторных пиков.** Следующий контрольный срез назначен на 04.12.2026 около 10:05 UTC; сверить kernel/systemd/API journals, Node diagnostics, cgroup/host PSI и swap counters, crawler monitor и штатные DTO циклы. После сбора контрольных данных снова включить `daibilet-web-staging-disk-maintenance.timer`; staging API/web оставить выключенными до явного QA-запроса.
+
+Rollback выполняется по сохранённому и SHA-256 проверенному backup в `/root/daibilet-api-stability-backup/20261203T094432Z`: восстановить только затронутые диагностические файлы через отдельные проверенные атомарные замены, затем сверить hashes и выполнить лишь согласованный restart API, если менялись runtime-файлы. Production web, БД, лимиты и staging PostgreSQL при rollback не менять.
