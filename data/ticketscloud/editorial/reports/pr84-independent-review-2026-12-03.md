@@ -59,11 +59,11 @@ Entity Resolution remains **PENDING**; no links, slugs, canonical paths, or SEO 
 
 ## Mergeability follow-up
 
-After `git fetch origin`, `origin/feat/next-monorepo` had advanced by two commits (`9bd0fd7e1` PR #83 documentation and `644581b8e` PR #85 CI/deploy workflow) beyond the PR's previous base. GitHub reported `mergeable=CONFLICTING`. A no-write merge-tree identified exactly two conflicts: `apps/backend/src/public-catalog-date-filter.test.ts` and `docs/Tasktracker.md`. Resolution retains the base branch's Moscow-local date fixture, both Tasktracker entries (RSC audit and PR #84), and the base branch's workflow/docs changes. No files from parallel work were discarded. The merge is local only until the conflict-resolution commit is pushed; CI must run on that resulting SHA.
+After `git fetch origin`, `origin/feat/next-monorepo` had advanced by two commits (`9bd0fd7e1` PR #83 documentation and `644581b8e` PR #85 CI/deploy workflow) beyond the PR's previous base. GitHub reported `mergeable=CONFLICTING`. A no-write merge-tree identified exactly two conflicts: `apps/backend/src/public-catalog-date-filter.test.ts` and `docs/Tasktracker.md`. Resolution retains the base branch's Moscow-local date fixture, both Tasktracker entries (RSC audit and PR #84), and the base branch's workflow/docs changes. No files from parallel work were discarded. Conflict-resolution merge commit `432bf7cd0` was pushed without force-push. GitHub now reports `mergeable=MERGEABLE`; `mergeStateStatus=UNSTABLE` while final checks were running. Full CI run [47036546552](https://github.com/Twisterrrrr/daibilet/actions/runs/47036546552) passed on that commit, all three jobs green.
 
 ## Release safeguards and remaining gates
 
-No production sync, production database operation, SEO migration, deploy, merge, or automatic URL consolidation was performed. The current acceptance data and integration databases are disposable isolated copies. Re-run/inspect PR checks on the pushed head. Entity Resolution requires a fresh isolated sample with the named target records. Production release remains a separate owner-controlled decision.
+No production sync, production database operation, SEO migration, deploy, PR merge, or automatic URL consolidation was performed. The current acceptance data and integration databases are disposable isolated copies. Entity Resolution requires a fresh isolated sample with the named target records and source hash fields. Production release remains a separate owner-controlled decision.
 
 ## Acceptance status
 
@@ -73,6 +73,6 @@ No production sync, production database operation, SEO migration, deploy, merge,
 - Rewrite registry: **PASS** (workflow tests and sample diff; active rewrite markers absent from sample)
 - Entity Resolution: **PENDING** (target records absent from available sample)
 - CI: **PASS** (run 46984114396; all three jobs green)
-- Merge conflicts: **PRESENT** until the prepared base-branch merge is committed and pushed
-- Merge readiness: **NO GO** until conflict-resolution CI is green and fresh rewrite/Entity Resolution samples are supplied/reviewed
+- Merge conflicts: **NONE** (base integration commit `432bf7cd0`; GitHub `mergeable=MERGEABLE`)
+- Merge readiness: **NO GO** until fresh rewrite/Entity Resolution samples are supplied and reviewed
 - Production release readiness: **NO GO**; no production sync/SEO review or deploy was requested/performed
