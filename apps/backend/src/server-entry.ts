@@ -9,7 +9,8 @@ import { buildAdminEventDetailDto, buildAdminEventsListDto } from './admin-event
 import { applyApprovedEventChangeRequest } from './event-change-request-applier.js';
 import { reviewEventChangeRequest } from './event-change-request-review.js';
 import { createAdminLandingsRouteHandler } from './admin-landings-handler.js';
-import { createAdminDestinationPdpRouteHandler } from './destination-pdp-handler.js';
+import { createAdminDestinationPdpRouteHandler, saveDestinationPdpDraft } from './destination-pdp-handler.js';
+import { createEditorialGatewayHandler } from './editorial-gateway-handler.js';
 import { createAdminOrdersRouteHandler } from './admin-orders-handler.js';
 import { createAdminOrdersReadRouteHandler } from './admin-orders-read-handler.js';
 import { buildAdminOrdersListDto } from './admin-orders.dto.js';
@@ -95,6 +96,19 @@ const server = startServer({
       }),
       createAdminDestinationPdpRouteHandler({
         prisma,
+        invalidatePublicCaches,
+      }),
+      createEditorialGatewayHandler({
+        prisma,
+        db,
+        config: {
+          enabled: env.DAIBILET_EDITORIAL_API_ENABLED === '1',
+          readToken: env.DAIBILET_EDITORIAL_READ_TOKEN || '',
+          writeToken: env.DAIBILET_EDITORIAL_WRITE_TOKEN || '',
+        },
+        getEventPage: (id) => import('./event-pages.js').then(({ getAdminEventPage }) => getAdminEventPage(db, id)),
+        updateEventPage: (id, payload, actorId) => import('./event-pages.js').then(({ updateAdminEventPage }) => updateAdminEventPage(db, id, payload, actorId ?? null)),
+        saveDestinationPdp: (type, id, payload, expectedVersion) => saveDestinationPdpDraft(prisma, type, id, payload as never, expectedVersion),
         invalidatePublicCaches,
       }),
       createAdminEventsReadRouteHandler({

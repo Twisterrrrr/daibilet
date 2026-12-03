@@ -105,7 +105,7 @@ export function createAdminDestinationPdpRouteHandler(
 
     if (context.method === 'PATCH' && action === null) {
       const payload = await parseJsonBody(saveDestinationPdpPayloadSchema, context.request);
-      const document = await saveDocument(deps.prisma, type, ownerId, payload);
+      const document = await saveDestinationPdpDraft(deps.prisma, type, ownerId, payload);
       deps.invalidatePublicCaches('destination PDP editorial save');
       sendJson(context.response, { document: toDocumentDto(document), readiness: checkDestinationPdpReadiness(document.content) });
       return true;
@@ -210,15 +210,19 @@ function toDocumentDto(document: NonNullable<Awaited<ReturnType<typeof findDocum
   };
 }
 
-async function saveDocument(
+export async function saveDestinationPdpDraft(
   prisma: PrismaClient,
   type: DestinationPdpType,
   ownerId: string,
   payload: ReturnType<typeof saveDestinationPdpPayloadSchema.parse>,
+  expectedVersion?: number,
 ) {
   const content = destinationPdpContentSchema.parse(payload.content);
   return prisma.$transaction(async (tx) => {
     const existing = await tx.destinationPdpDocument.findUnique({ where: ownerWhere(type, ownerId) });
+    if (expectedVersion != null && (existing?.version ?? 0) !== expectedVersion) {
+      throw httpError(409, 'destination_pdp_version_conflict');
+    }
     const nextVersion = (existing?.version ?? 0) + 1;
     const nextStatus = existing && ['READY', 'PUBLISHED', 'HIDDEN'].includes(existing.status) ? 'REVIEW' : existing?.status ?? 'DRAFT';
     const data = {

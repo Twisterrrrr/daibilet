@@ -1,0 +1,107 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Daibilet Editorial Gateway",
+    "version": "1.0.0",
+    "description": "Bounded editorial read and draft-write API. No publication, commerce, buyer data, arbitrary SQL, or database access."
+  },
+  "servers": [{ "url": "https://{host}", "variables": { "host": { "default": "staging-api.example.invalid" } } }],
+  "security": [{ "EditorialRead": [] }],
+  "components": {
+    "securitySchemes": {
+      "EditorialRead": { "type": "http", "scheme": "bearer", "description": "DAIBILET_EDITORIAL_READ_TOKEN" },
+      "EditorialWrite": { "type": "http", "scheme": "bearer", "description": "Separate DAIBILET_EDITORIAL_WRITE_TOKEN; use only on PATCH tools." }
+    },
+    "parameters": {
+      "IfMatchVersion": { "name": "If-Match", "in": "header", "required": true, "schema": { "type": "string", "pattern": "^\"?[0-9]+\"?$" }, "description": "Current revision version from GET; use 0 for a new destination PDP." }
+    },
+    "schemas": {
+      "PageDraft": {
+        "type": "object", "additionalProperties": false, "required": ["title", "summary", "content"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "summary": { "type": ["string", "null"], "maxLength": 4000 },
+          "content": { "type": "object", "additionalProperties": true },
+          "changeNote": { "type": "string", "maxLength": 1000 }
+        }
+      },
+      "DestinationPdpContent": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "introTitle": { "type": ["string", "null"], "maxLength": 240 },
+          "introText": { "type": ["string", "null"], "maxLength": 8000 },
+          "regionBrief": { "type": ["string", "null"], "maxLength": 5000 },
+          "mustSee": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/PlaceItem" } },
+          "sights": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/PlaceItem" } },
+          "regionTopPlaces": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/PlaceItem" } },
+          "significantSuburbs": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/SuburbItem" } },
+          "routes": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/RouteItem" } },
+          "travelText": { "type": ["string", "null"], "maxLength": 5000 },
+          "faq": { "type": "array", "maxItems": 50, "items": { "$ref": "#/components/schemas/FaqItem" } },
+          "gallery": { "type": "array", "maxItems": 40, "items": { "$ref": "#/components/schemas/MediaItem" } },
+          "sources": { "type": "array", "maxItems": 100, "items": { "$ref": "#/components/schemas/SourceItem" } }
+        }
+      },
+      "PlaceItem": {
+        "type": "object", "additionalProperties": false, "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 240 }, "description": { "type": ["string", "null"], "maxLength": 3000 },
+          "cityName": { "type": ["string", "null"], "maxLength": 160 }, "address": { "type": ["string", "null"], "maxLength": 500 },
+          "href": { "type": ["string", "null"], "maxLength": 2048 }, "imageUrl": { "type": ["string", "null"], "maxLength": 2048 },
+          "imageAlt": { "type": ["string", "null"], "maxLength": 300 }, "sourceUrl": { "type": ["string", "null"], "maxLength": 2048 }
+        }
+      },
+      "SuburbItem": {
+        "type": "object", "additionalProperties": false, "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 240 }, "description": { "type": ["string", "null"], "maxLength": 3000 },
+          "cityName": { "type": ["string", "null"], "maxLength": 160 }, "address": { "type": ["string", "null"], "maxLength": 500 },
+          "href": { "type": ["string", "null"], "maxLength": 2048 }, "imageUrl": { "type": ["string", "null"], "maxLength": 2048 },
+          "imageAlt": { "type": ["string", "null"], "maxLength": 300 }, "sourceUrl": { "type": ["string", "null"], "maxLength": 2048 },
+          "travelVector": { "type": ["string", "null"], "maxLength": 500 }, "travelTime": { "type": ["string", "null"], "maxLength": 160 }
+        }
+      },
+      "RouteItem": {
+        "type": "object", "additionalProperties": false, "required": ["title"],
+        "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 240 }, "description": { "type": ["string", "null"], "maxLength": 3000 }, "duration": { "type": ["string", "null"], "maxLength": 160 }, "distance": { "type": ["string", "null"], "maxLength": 160 }, "stops": { "type": "array", "maxItems": 40, "items": { "type": "string", "maxLength": 240 } }, "imageUrl": { "type": ["string", "null"], "maxLength": 2048 }, "sourceUrl": { "type": ["string", "null"], "maxLength": 2048 } }
+      },
+      "FaqItem": { "type": "object", "additionalProperties": false, "required": ["question", "answer"], "properties": { "question": { "type": "string", "minLength": 1, "maxLength": 500 }, "answer": { "type": "string", "minLength": 1, "maxLength": 3000 }, "sourceUrl": { "type": ["string", "null"], "maxLength": 2048 } } },
+      "MediaItem": { "type": "object", "additionalProperties": false, "required": ["url", "alt"], "properties": { "url": { "type": "string", "maxLength": 2048 }, "alt": { "type": "string", "minLength": 1, "maxLength": 300 }, "caption": { "type": ["string", "null"], "maxLength": 500 }, "credit": { "type": ["string", "null"], "maxLength": 300 }, "sourceUrl": { "type": ["string", "null"], "maxLength": 2048 } } },
+      "SourceItem": { "type": "object", "additionalProperties": false, "required": ["title", "url"], "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 240 }, "url": { "type": "string", "maxLength": 2048 }, "checkedAt": { "type": ["string", "null"], "format": "date" } } },
+      "Error": { "type": "object", "properties": { "error": { "type": "string" } }, "required": ["error"] }
+    }
+  },
+  "paths": {
+    "/api/editorial/v1/context": {
+      "get": { "operationId": "get_editorial_context", "responses": { "200": { "description": "Supported tools, sources of truth, and write restrictions." }, "401": { "description": "Invalid or missing read token." } } }
+    },
+    "/api/editorial/v1/queue": {
+      "get": {
+        "operationId": "get_content_queue", "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 10 } },
+          { "name": "cursor", "in": "query", "schema": { "type": "string" } }
+        ], "responses": { "200": { "description": "Bounded EventPage editorial queue." } }
+      }
+    },
+    "/api/editorial/v1/event-pages/{id}": {
+      "get": { "operationId": "get_event_page", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "EventPage and revision history." }, "404": { "description": "EventPage not found." } } }
+    },
+    "/api/editorial/v1/event-pages/{id}/draft": {
+      "patch": {
+        "operationId": "save_event_page_draft", "security": [{ "EditorialWrite": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "$ref": "#/components/parameters/IfMatchVersion" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PageDraft" } } } },
+        "responses": { "200": { "description": "Saved draft and new revision." }, "400": { "description": "Invalid payload." }, "401": { "description": "Write token required." }, "409": { "description": "Version conflict." } }
+      }
+    },
+    "/api/editorial/v1/destinations/{type}/{id}/pdp": {
+      "parameters": [{ "name": "type", "in": "path", "required": true, "schema": { "type": "string", "enum": ["cities", "regions"] } }, { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "operationId": "get_city_or_region_hub", "responses": { "200": { "description": "Destination PDP draft and recent revision history." }, "401": { "description": "Read token required." } } },
+      "patch": {
+        "operationId": "save_city_or_region_hub_draft", "security": [{ "EditorialWrite": [] }], "parameters": [{ "$ref": "#/components/parameters/IfMatchVersion" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["content"], "properties": { "summary": { "type": ["string", "null"], "maxLength": 3000 }, "heroImageUrl": { "type": ["string", "null"], "maxLength": 2048 }, "content": { "$ref": "#/components/schemas/DestinationPdpContent" }, "changeNote": { "type": ["string", "null"], "maxLength": 1000 } } } } } },
+        "responses": { "200": { "description": "Saved draft and revision; published snapshot remains separate." }, "400": { "description": "Invalid payload." }, "401": { "description": "Write token required." }, "409": { "description": "Version conflict." } }
+      }
+    }
+  }
+}

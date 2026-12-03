@@ -4,6 +4,18 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-03 - Editorial Gateway
+
+Backend MVP реализован изолированно от незавершённых изменений рабочей копии.
+См. [Editorial Gateway v1](./editorial-gateway.md). Production deploy и запись
+не выполнялись.
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| CONT.EDITORIAL-GATEWAY-STAGING | Поднять/подтвердить staging endpoint и credentials; подключить ChatGPT Site/plugin; пройти test read → draft save → reread, version conflict и revocation. Сверить Plus/Sites permissions владельца | Высокий | ⏳ Код локально готов; фактический staging/API ChatGPT acceptance не выполнялся |
+| CONT.EDITORIAL-GATEWAY-BATCH | После staging acceptance спроектировать persistent batch/idempotency/audit/rollback только для разрешённых редакционных полей; добавить владельческое подтверждение production publish | Высокий | ⏳ Не реализовано; publish/batch/rollback tools намеренно не экспортированы |
+| CONT.EDITORIAL-GATEWAY-SOURCES | Добавить безопасные read/write пути к файловым городским/региональным hub packs, Venue/Place PDP и route/transport после определения владельческого workflow и источников истины | Средний | ⏳ Эти сущности остаются вне write surface; см. source map |
+
 ## 2026-12-03 - Production API SIGKILL/OOM
 
 Read-only расследование подтвердило, что пять SIGKILL 02.12 (20:51, 20:56,

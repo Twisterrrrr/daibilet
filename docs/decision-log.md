@@ -7,6 +7,14 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-03 — Editorial Gateway MVP boundary
+
+**Decision:** Add an independently disabled, separately bearer-authenticated API in the existing TypeScript backend. Reuse EventPage and DestinationPdp domain services and PostgreSQL revisions. Expose bounded editorial reads and draft writes only. Keep file-backed city/venue editorial registries read-only until a safe repository-backed publishing path exists. Do not expose buyer, order, ticket, supplier, finance, arbitrary SQL, slug/canonical/indexability, batch publish, or rollback operations.
+
+**Concurrency and publication:** Require `If-Match` versions on writes and check them within the domain transaction. EventPage draft writes are restricted to DRAFT/REVIEW. Destination PDP edits keep published snapshots separate. Production enablement remains off by default and publish tools are not part of this MVP.
+
+**Status:** Implemented locally on `codex/editorial-gateway-20261203`, branched from `origin/feat/next-monorepo` SHA `76cff3ef49c7532bfcdc866a741a018044899893`. ChatGPT Sites/MCP access, staging acceptance, and external publishing remain unverified. See [Editorial Gateway v1](./editorial-gateway.md).
+
 ## 2026-11-24 — Dynamic landing sitemap rollout
 
 **Decision:** Introduce an internal provider → shared indexability filter → canonical-path renderer for landing sitemap entries. Pilot it through `/sitemaps/landings-v2.xml` with New Year only; derive its city and region candidates from the live New Year catalogue facets and resolve counts through the same loader as the public page. Remove the New Year family from the legacy `landings.xml` while the pilot is active, so the sitemap index never lists duplicate URLs. Do not migrate other landing families until their provider and indexability rules are reviewed. After live verification, move the generator behind the existing `landings.xml` URL and retire the temporary `landings-v2.xml` endpoint.

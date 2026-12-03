@@ -53,6 +53,8 @@
 5. [operations/README.md](./operations/README.md) — инструкции по выпуску, backup, health и incidents.
 6. [Diary.md](./Diary.md) — исторический журнал, не использовать как источник текущего статуса.
 
+Редакционная интеграция: [Editorial Gateway v1](./editorial-gateway.md) и [OpenAPI](./editorial-gateway.openapi.json). Документ описывает backend MVP и ограничения, а не подтверждённое staging/production подключение.
+
 ## Свежие отчёты
 
 - [Архив проверок, выпусков и snapshots](./reports/README.md)

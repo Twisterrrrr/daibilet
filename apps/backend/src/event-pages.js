@@ -268,7 +268,11 @@ function normalizePage(payload, { creating = false } = {}) {
     canonicalPath: optionalText(payload.canonicalPath, 'canonicalPath', 1000),
     isIndexable: payload.isIndexable == null ? undefined : Boolean(payload.isIndexable),
     changeNote: optionalText(payload.changeNote, 'changeNote', 1000),
+    expectedVersion: payload.expectedVersion == null ? undefined : Number(payload.expectedVersion),
   };
+  if (page.expectedVersion !== undefined && (!Number.isSafeInteger(page.expectedVersion) || page.expectedVersion < 0)) {
+    throw new Error('expectedVersion must be a non-negative integer');
+  }
   if (page.canonicalPath && (!page.canonicalPath.startsWith('/events/') || page.canonicalPath.includes('?') || page.canonicalPath.includes('#'))) {
     throw new Error('canonicalPath must be a path under /events without query or fragment');
   }
@@ -1422,11 +1426,18 @@ export async function createAdminEventPage(db, payload, actorId = null) {
   });
 }
 
+/** @param {string|null} [actorId=null] */
 export async function updateAdminEventPage(db, id, payload, actorId = null) {
   const page = normalizePage(payload);
   return db.transaction(async ({ query }) => {
     const existing = await query(`SELECT id, status FROM "EventPage" WHERE id = $1 FOR UPDATE`, [id]);
     if (!existing.rows.length) return null;
+    if (page.expectedVersion !== undefined) {
+      const version = await query(`SELECT COALESCE(MAX(version), 0) AS version FROM "EventPageRevision" WHERE "eventPageId" = $1`, [id]);
+      if (Number(version.rows[0]?.version ?? 0) !== page.expectedVersion) {
+        throw Object.assign(new Error('event_page_version_conflict'), { statusCode: 409 });
+      }
+    }
     if (page.isIndexable === true && page.status !== 'READY' && existing.rows[0].status !== 'READY') {
       throw new Error('Only READY EventPages can be indexable');
     }
