@@ -7,6 +7,7 @@ import test from 'node:test';
 import {
   loadPublicCatalogDiskCache,
   loadPublicCatalogDiskCacheWithStat,
+  resolveCatalogRebuildLockPath,
   resolveCatalogRebuildMode,
   resolvePublicCatalogDiskCachePath,
   writePublicCatalogDiskCache,
@@ -50,6 +51,25 @@ test('resolvePublicCatalogDiskCachePath honors env override', () => {
     assert.equal(resolvePublicCatalogDiskCachePath(), '/tmp/daibilet-catalog-test.json');
   } finally {
     restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', prev);
+  }
+});
+
+test('catalog rebuild lock follows the snapshot path and honors explicit override', () => {
+  const previousSnapshot = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE;
+  const previousLock = process.env.DAIBILET_CATALOG_REBUILD_LOCK;
+  try {
+    process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = '/tmp/production/public-catalog-dto.json';
+    delete process.env.DAIBILET_CATALOG_REBUILD_LOCK;
+    assert.equal(resolveCatalogRebuildLockPath(), '/tmp/production/public-catalog-dto.json.lock');
+
+    process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = '/tmp/staging/public-catalog-dto.json';
+    assert.equal(resolveCatalogRebuildLockPath(), '/tmp/staging/public-catalog-dto.json.lock');
+
+    process.env.DAIBILET_CATALOG_REBUILD_LOCK = '/run/daibilet/catalog.lock';
+    assert.equal(resolveCatalogRebuildLockPath(), '/run/daibilet/catalog.lock');
+  } finally {
+    restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', previousSnapshot);
+    restoreEnv('DAIBILET_CATALOG_REBUILD_LOCK', previousLock);
   }
 });
 

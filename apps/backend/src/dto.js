@@ -7135,8 +7135,8 @@ function schedulePublicCatalogRebuild(db, reason = 'refresh') {
   publicCatalogBuildPromise = (async () => {
     const startedAt = Date.now();
     try {
-      const rows = await loadCanonicalPublicCatalogSessions(db, reason);
-      await adoptCanonicalCatalogSessions(rows, reason);
+      const { rows, indexState } = await loadCanonicalPublicCatalogSessions(db, reason);
+      await adoptCanonicalCatalogSessions(rows, reason, indexState);
       console.log(
         `Public catalog legacy cache adopted from DTO (${reason}): ${rows.length} sessions in ${Date.now() - startedAt}ms`,
       );
@@ -7158,8 +7158,9 @@ function schedulePublicCatalogRebuild(db, reason = 'refresh') {
 async function loadCanonicalPublicCatalogSessions(db, reason) {
   const forceRefresh = reason === 'force-refresh';
   try {
-    const { getPublicCatalogSessions } = await import('./public-catalog.dto.js');
-    return await getPublicCatalogSessions(forceRefresh, { hydrateSlots: false });
+    const { getPublicCatalogSessions, getPublicCatalogLegacyIndexState } = await import('./public-catalog.dto.js');
+    const rows = await getPublicCatalogSessions(forceRefresh, { hydrateSlots: false });
+    return { rows, indexState: getPublicCatalogLegacyIndexState(rows) };
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     const stale = publicCatalogCache?.sessions;
@@ -7168,7 +7169,7 @@ async function loadCanonicalPublicCatalogSessions(db, reason) {
       console.warn(
         `Canonical catalog load failed (${reason}), serving stale legacy cache (${stale.length} sessions): ${detail}`,
       );
-      return stale;
+      return { rows: stale, indexState: null };
     }
 
     const now = Date.now();
@@ -7186,7 +7187,7 @@ async function loadCanonicalPublicCatalogSessions(db, reason) {
     console.error(
       `CRITICAL P1: Canonical catalog load failed (${reason}), legacy inline SQL fallback: ${detail}`,
     );
-    return publicCatalogSessionsFast(db);
+    return { rows: await publicCatalogSessionsFast(db), indexState: null };
   }
 }
 
@@ -7254,7 +7255,7 @@ export function hydratePublicCatalogLegacyIndexes(sessions, serialized) {
   };
 }
 
-async function adoptCanonicalCatalogSessions(rows, _reason) {
+async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
   const now = Date.now();
   const prev = publicCatalogCache;
   const sameBlob = Boolean(prev?.sessions && rows === prev.sessions);
@@ -7272,13 +7273,18 @@ async function adoptCanonicalCatalogSessions(rows, _reason) {
     catalogFacets = prev.catalogFacets;
     builtAt = prev.builtAt || now;
   } else {
-    // Prefer prebuilt indexes from disk v2 (Catalog Worker) - no Map rebuild on API.
+    // Reuse indexes only when the canonical DTO cache confirms this exact array
+    // and revision. This avoids another snapshot read/parse and rejects indexes
+    // from an older publication with a coincidentally equal session count.
     let hydrated = null;
     try {
-      const { loadPublicCatalogDiskCache } = await import('./public-catalog-disk-cache.js');
-      const disk = loadPublicCatalogDiskCache();
-      if (disk?.version === 2 && disk.indexes && (disk.sessions === rows || disk.sessions?.length === rows.length)) {
-        hydrated = hydratePublicCatalogLegacyIndexes(rows, disk.indexes);
+      if (
+        indexState &&
+        indexState.indexes &&
+        indexState.builtAt > 0 &&
+        (indexState.snapshotVersion === 2 || indexState.snapshotVersion === 3)
+      ) {
+        hydrated = hydratePublicCatalogLegacyIndexes(rows, indexState.indexes);
       }
     } catch {
       hydrated = null;
@@ -7289,9 +7295,9 @@ async function adoptCanonicalCatalogSessions(rows, _reason) {
       venueIndex = hydrated.venueIndex;
       slugIndex = hydrated.slugIndex;
       catalogFacets = hydrated.catalogFacets;
-      builtAt = now;
+      builtAt = indexState?.builtAt || now;
       console.log(
-        `Public catalog legacy indexes hydrated from disk v2 (${rows.length} sessions)`,
+        `Public catalog legacy indexes reused from canonical revision ${indexState.snapshotVersion} (${rows.length} sessions)`,
       );
     } else {
       // Yield between heavy index maps so health/HTTP can run mid-adopt.

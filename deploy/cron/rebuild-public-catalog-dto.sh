@@ -8,7 +8,6 @@ set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/daibilet}"
 LOG_DIR="${LOG_DIR:-/var/log/daibilet}"
-LOCK_FILE="${LOCK_FILE:-/var/lock/daibilet-catalog-dto-rebuild.lock}"
 NICE_N="${CATALOG_DTO_REBUILD_NICE:-15}"
 REASON="${1:-cron}"
 
@@ -22,6 +21,13 @@ if [[ -f ".env" ]]; then
   set +a
 fi
 
+SNAPSHOT_PATH="${DAIBILET_PUBLIC_CATALOG_DISK_CACHE:-${APP_DIR}/var/cache/public-catalog-dto.json}"
+LOCK_FILE="${DAIBILET_CATALOG_REBUILD_LOCK:-${SNAPSHOT_PATH}.lock}"
+mkdir -p "$(dirname "$SNAPSHOT_PATH")" "$(dirname "$LOCK_FILE")"
+
+# Make API child, post-sync, timer, and cron resolve the same lock path.
+export DAIBILET_CATALOG_REBUILD_LOCK="$LOCK_FILE"
+
 # Worker always builds inline in this process (never spawn another child).
 export DAIBILET_CATALOG_REBUILD_MODE=inline
 unset DAIBILET_WEB_PORT || true
@@ -29,7 +35,7 @@ unset NEXT_RUNTIME || true
 
 exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) skip: previous catalog dto rebuild still running"
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) skip: another catalog dto rebuild holds ${LOCK_FILE}"
   exit 0
 fi
 
@@ -38,7 +44,6 @@ RUN_STARTED_MS="$(date +%s%3N)"
 RUN_ID="dto-${BASHPID}-${RUN_STARTED_MS}"
 export DAIBILET_CATALOG_REBUILD_RUN_ID="${RUN_ID}"
 LAST_SUCCESS_AGE_MS="unknown"
-SNAPSHOT_PATH="${DAIBILET_PUBLIC_CATALOG_DISK_CACHE:-${APP_DIR}/var/cache/public-catalog-dto.json}"
 if [[ -f "${SNAPSHOT_PATH}" ]]; then
   CACHE_MTIME="$(stat -c %Y "${SNAPSHOT_PATH}" 2>/dev/null || true)"
   if [[ "${CACHE_MTIME}" =~ ^[0-9]+$ ]]; then
