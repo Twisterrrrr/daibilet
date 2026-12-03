@@ -229,14 +229,12 @@ hash; если backend код уже установлен, контролиру�
 - Полный локальный `pnpm backend:test:ts`: 314/318 прошли. Четыре теста,
   требующие PostgreSQL, не запустились из-за отсутствующего локального DB
   (`ECONNREFUSED`); production DB не использовалась.
-- GitHub Actions run `47041263412` на head `ca87069b31776b90e9cf9799b04d26b5a35c2205`:
-  backend tests/typecheck, web tests/typecheck и PostgreSQL buyer-ticket-mail job
-  завершились успешно; web build ещё выполнялся на момент обновления отчёта.
-  Итоговый CI status будет отражён после завершения workflow.
-- Два последующих прогона выявили и исправили две ошибки тестовой fixture
-  `oom-watch.test.mjs` (формат fake Docker output и ожидаемое значение swap).
-  Сам production watcher не менялся. Полный CI на head после последнего
-  исправления ещё не появился на момент фиксации этого отчёта.
+- GitHub Actions run `47043009058` на итоговом кодовом head `495664898eda9410a72900d315d282c2641352dc`
+  завершился успешно: backend typecheck/tests, web tests/typecheck/build, admin
+  build, deploy/script syntax checks и PostgreSQL integration job зелёные.
+- Два предыдущих прогона выявили и исправили ошибки ожиданий тестовой fixture
+  `oom-watch.test.mjs` (fake Docker output и swap value); production watcher не
+  менялся. Итоговый полный прогон подтвердил исправления.
 
 ## Метод и границы
 
