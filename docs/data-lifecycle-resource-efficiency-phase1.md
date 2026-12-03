@@ -64,6 +64,7 @@ Legacy runtime audit подтвердил достижимые fallback-вызо
 `jsonCache` после удаления fallback используется только единственным hard-coded вызовом `readJson('data/ticketscloud/summary.public.json')`, то есть его ключевой набор в текущем коде ограничен одной записью, а не трафиком. Сам JSON в этой worktree отсутствует, поэтому размер/retention его production payload не измерены. `publicResponseCache` имеет TTL 5 минут и лимит 80 записей, но не ограничивает суммарный размер payload; истёкшие элементы удаляются при доступе или при вытеснении FIFO. Нужны локальные замеры payload/heap прежде чем менять политику.
 
 Полный backend suite на этой машине: 317 passed, 4 failed из-за состояния локальной тестовой БД: ECONNREFUSED, отсутствующая таблица `EventPage` и отсутствующая колонка `Venue.editorialTitle` (два venue cases). Это не production/staging; пересоздание/миграция базы не выполнялись. Backend typecheck и целевой snapshot cache suite прошли.
+RSS monitoring исправлен только в локальном исходнике отдельным изменением: sampler ищет Node PID в `cgroup.procs`, читает его `VmRSS` и записывает соответствующий PID; launcher `MainPID` остаётся отдельным полем. Fixture отличает launcher RSS 500 KiB от дочернего Node RSS 321,000 KiB. `scripts/oom-watch.test.mjs` прошёл 6/6 на локальном Linux-совместимом shell. Production-диагностика PR #86 не менялась и не устанавливалась.
 ## Phase 1 — Eliminate Redundant Work & Legacy Runtime Dependencies
 
 ### 1. Цель

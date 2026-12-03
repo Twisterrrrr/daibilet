@@ -8,9 +8,9 @@
 
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
-| PERF.DATA-LIFECYCLE-PHASE1 | Выполнить локальный изолированный аудит и безопасные исправления DTO/API/cache/legacy по приоритетам P0→P1; отдельно оценивать суммарную нагрузку worker + API и неизменившийся каталог/изменение одной сущности | Высокий | 🔄 локально реализованы единый lock, exact-revision index reuse и удаление runtime prototype fallback; backend typecheck passed, полный suite 317/321 из-за локальной БД; CI/Linux concurrency acceptance pending |
+| PERF.DATA-LIFECYCLE-PHASE1 | Выполнить локальный изолированный аудит и безопасные исправления DTO/API/cache/legacy по приоритетам P0→P1; отдельно оценивать суммарную нагрузку worker + API и неизменившийся каталог/изменение одной сущности | Высокий | 🔄 локально реализованы единый lock, exact-revision index reuse, удаление runtime prototype fallback и RSS child-process sampling; backend typecheck passed, oom-watch 6/6, полный suite 317/321 из-за локальной БД; CI/Linux concurrency acceptance pending |
 | PERF.PROD-WEB-MEMORYHIGH | Исследовать SSR/RSC, параллельные рендеры, кеши, удержание данных, sitemap warmup и cache regeneration по доступным локальным данным; production и лимиты не менять | Средний | ⏳ гипотезы, требуется локальное исследование |
-| PERF.RSS-MONITORING | Исправить локально RSS-съём для фактического дочернего Node процесса; не менять установленную диагностику PR #86 | Средний | ⏳ отдельное безопасное исправление |
+| PERF.RSS-MONITORING | Исправить локально RSS-съём для фактического дочернего Node процесса; не менять установленную диагностику PR #86 | Средний | ✅ локально: cgroup Node PID/VmRSS, тест 6/6; production не менялся |
 | OPS.API-24H-OBSERVATION | Продолжить отдельное 24-часовое наблюдение production API и сообщить результат без причинных выводов сверх телеметрии | Средний | ⏳ отдельная операционная задача |
 
 Основание, ограничения и обязательные измерения: [план Data Lifecycle Phase 1](./data-lifecycle-resource-efficiency-phase1.md). Двухчасовое наблюдение не доказывает устранение исторических OOM. Staging API/web не запускать; не изменять production/staging, не делать deploy, не форсировать DTO rebuild и не проводить нагрузочные тесты на MSK.

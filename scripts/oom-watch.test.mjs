@@ -26,10 +26,17 @@ function fixture() {
   for (const unit of ['daibilet-api', 'daibilet-web', 'daibilet-api-staging', 'daibilet-web-staging', 'daibilet-catalog-dto-rebuild']) {
     const dir = join(cgroups, unit);
     mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'cgroup.procs'), '1234\n1235\n');
     writeFileSync(join(dir, 'memory.stat'), 'anon 100000\nfile 20000\n');
     writeFileSync(join(dir, 'memory.events'), 'low 0\nhigh 3\nmax 0\noom 0\noom_kill 0\n');
     writeFileSync(join(dir, 'memory.pressure'), 'some avg10=0.0 avg60=0.0 avg300=0.0 total=0\nfull avg10=0.0 avg60=0.0 avg300=0.0 total=0\n');
   }
+  mkdirSync(join(proc, '1234'), { recursive: true });
+  mkdirSync(join(proc, '1235'), { recursive: true });
+  writeFileSync(join(proc, '1234', 'comm'), 'npm\n');
+  writeFileSync(join(proc, '1234', 'status'), 'Name:\tnpm\nVmRSS:\t500 kB\n');
+  writeFileSync(join(proc, '1235', 'comm'), 'node\n');
+  writeFileSync(join(proc, '1235', 'status'), 'Name:\tnode\nVmRSS:\t321000 kB\n');
   const shims = {
     systemctl: `#!/usr/bin/env bash
 if [[ "\${OOM_WATCH_TEST_HANG_SYSTEMCTL:-0}" == "1" ]]; then /bin/sleep 5; fi
@@ -49,7 +56,8 @@ echo "MemoryHigh=150000000"
 echo "MemoryMax=200000000"
 echo "MemorySwapCurrent=0"
 `,
-    ps: '#!/usr/bin/env bash\nprintf "321000\\n"\n',
+    ps: '#!/usr/bin/env bash\nprintf "500\\n"\n',
+    flock: '#!/usr/bin/env bash\nexit 0\n',
     docker: '#!/usr/bin/env bash\necho "docker=pg mem=100MiB / 8GiB cpu=1.0%"\n',
     timeout: '#!/usr/bin/env bash\nexec /usr/bin/timeout "$@"\n',
     vmstat: '#!/usr/bin/env bash\necho "r b swpd free buff cache si so bi bo in cs us sy id wa st gu"\necho "0 0 0 100 0 0 0 0 0 0 0 0 1 1 98 0 0 0"\n',
@@ -87,7 +95,7 @@ test('one-shot snapshot captures service cgroup, host pressure, swap counters an
     assert.match(log, /pswpin_pages=10 pswpout_pages=20/);
     assert.match(log, /psi_memory=.*psi_cpu=.*psi_io=/);
     assert.match(log, /iowait_pct=0/);
-    assert.match(log, /daibilet-api\[state=active,pid=1234,rss_kb=321000,cur=100000000/);
+    assert.match(log, /daibilet-api\[state=active,pid=1234,node_pid=1235,rss_kb=321000,cur=100000000/);
     assert.match(log, /anon=100000,file=20000,events=low 0,high 3,/);
     assert.match(log, /docker=pg/);
     assert.match(log, /diagnostic_errors=journalctl/);

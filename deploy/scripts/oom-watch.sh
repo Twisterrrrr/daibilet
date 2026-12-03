@@ -39,10 +39,35 @@ show_property() {
   awk -F= -v key="$key" '$1 == key { sub(/^[^=]*=/, ""); print; exit }' <<<"$details"
 }
 
+read_node_process() {
+  local cgdir="$1" process_pid comm rss node_pid='' node_rss=0
+  if [[ ! -r "$cgdir/cgroup.procs" ]]; then
+    printf 'n/a n/a\n'
+    return 0
+  fi
+  while IFS= read -r process_pid; do
+    [[ "$process_pid" =~ ^[1-9][0-9]*$ ]] || continue
+    [[ -r "$PROC_ROOT/$process_pid/comm" && -r "$PROC_ROOT/$process_pid/status" ]] || continue
+    comm="$(tr -d '\n' <"$PROC_ROOT/$process_pid/comm" 2>/dev/null || true)"
+    [[ "$comm" == node || "$comm" == nodejs ]] || continue
+    rss="$(awk '$1 == "VmRSS:" {print $2; exit}' "$PROC_ROOT/$process_pid/status" 2>/dev/null || true)"
+    [[ "$rss" =~ ^[0-9]+$ ]] || continue
+    if (( rss > node_rss )); then
+      node_pid="$process_pid"
+      node_rss="$rss"
+    fi
+  done <"$cgdir/cgroup.procs"
+  if [[ -n "$node_pid" ]]; then
+    printf '%s %s\n' "$node_pid" "$node_rss"
+  else
+    printf 'n/a n/a\n'
+  fi
+}
+
 sample_once() {
   local ts swap_used_mib swap_in swap_out loadavg mem_pressure cpu_pressure io_pressure iowait_pct
   local vmstat_output docker_output journal_output
-  local unit state pid cg current peak high max swap anon file events cgroup_pressure rss details
+  local unit state pid cg current peak high max swap anon file events cgroup_pressure node_pid rss details
   local cgdir
   local -a alerts=() unit_summary=() diagnostic_errors=()
   ts="$(date -u -Iseconds)"
@@ -102,13 +127,12 @@ sample_once() {
         events="$(tr '\n' ',' 2>/dev/null <"$cgdir/memory.events" || echo n/a)"
       fi
       cgroup_pressure="$(read_pressure_file "$cgdir/memory.pressure")"
+      read -r node_pid rss < <(read_node_process "$cgdir")
+    else
+      node_pid=n/a
+      rss=n/a
     fi
-    rss=n/a
-    if [[ "$pid" =~ ^[1-9][0-9]*$ ]]; then
-      rss="$(ps -o rss= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
-      [[ -n "$rss" ]] || rss=n/a
-    fi
-    unit_summary+=("${unit}[state=${state:-na},pid=${pid:-na},rss_kb=${rss},cur=${current:-na},peak=${peak:-na},high=${high:-na},max=${max:-na},swap=${swap:-na},anon=${anon},file=${file},events=${events},psi=${cgroup_pressure}]")
+    unit_summary+=("${unit}[state=${state:-na},pid=${pid:-na},node_pid=${node_pid},rss_kb=${rss},cur=${current:-na},peak=${peak:-na},high=${high:-na},max=${max:-na},swap=${swap:-na},anon=${anon},file=${file},events=${events},psi=${cgroup_pressure}]")
     if [[ "$current" =~ ^[0-9]+$ && "$high" =~ ^[0-9]+$ && "$high" -gt 0 ]]; then
       local threshold
       threshold="$(awk -v h="$high" -v r="$MEM_HIGH_RATIO" 'BEGIN { printf "%.0f", h * r }')"
