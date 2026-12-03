@@ -56,6 +56,7 @@
 ## Свежие отчёты
 
 - [Архив проверок, выпусков и snapshots](./reports/README.md)
+- [SEO Infrastructure: RSC и SSR cache audit - 03.12.2026](./reports/2026/seo-rsc-ssr-cache-audit-2026-12-03.md)
 - [Стабильность DTO-пересборки каталога - 29.11.2026](./reports/2026/catalog-dto-rebuild-stability-2026-11-29.md)
 - [Аудит хранения обложек событий - 29.11.2026](./reports/2026/event-image-storage-audit-2026-11-29.md)
 - [Новогодний лендинг: production SEO и производительность - 25.11.2026](./new-year-landing-seo-and-performance-2026-11-25.md)

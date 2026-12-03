@@ -238,6 +238,9 @@ jobs:
           curl -fsS --retry 2 --retry-delay 5 --max-time 120 \
             -o /dev/null -w 'venue sitemap warmup HTTP %{http_code} in %{time_total}s\n' \
             https://daibilet.ru/sitemaps/venues.xml
+          curl -fsS --retry 2 --retry-delay 5 --max-time 120 \
+            -o /dev/null -w 'static sitemap warmup HTTP %{http_code} in %{time_total}s\n' \
+            https://daibilet.ru/sitemaps/static.xml
 
       - name: Public smoke (prod URL)
         if: ${{ inputs.skip_swap != true }}
@@ -248,7 +251,8 @@ jobs:
             echo "${path} → ${code}"
             test "$code" = "200"
           done
-          curl -fsS -o /dev/null -w "api health %{http_code}\n" https://daibilet.ru/api/health
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 30 --max-time 8 \
+            -o /dev/null -w "api health %{http_code}\n" https://daibilet.ru/api/health
           city_code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://daibilet.ru/api/public/cities/moskva)"
           echo "city API → ${city_code}"
           test "$city_code" = "200"

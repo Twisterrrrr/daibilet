@@ -40,6 +40,27 @@ The available staging snapshot was queried read-only. The hash-contract dry-run 
 
 Entity Resolution remains **PENDING**. The isolated snapshot did not contain the required Harry Potter SPb combo/special-page records or Reptile Zoo records, and no fresh isolated export containing those records was available. No product links, slugs, canonical URLs, or SEO statuses were changed. Therefore the requested target-specific dry-run cannot be claimed complete.
 
+## Final data acceptance follow-up (2026-12-03)
+
+Read-only inspection was repeated against local isolated PostgreSQL databases `daibilet_staging`, `daibilet_acceptance_20261203`, and `daibilet_baseline`. All three contain the same sparse sample: 50 EventPages, 8,762 Events, and 0 current `ACTIVE_EDITORIAL_REWRITE` markers. Current EventPage/Event/source/session queries found 0 target rows matching the Harry Potter museum/combo, New Year combo, or Reptile Zoo criteria. A broader New Year keyword search returned 11 unrelated holiday-show rows; none matched a combo. There are 580 source-link rows without `metaExternalId` across the full isolated EventSourceLink table, and 0 target rows among them. No candidate merge row was available to inspect for EventPage/Event/source IDs, sessions, slug, or canonical.
+
+The latest checked-in historical active-rewrite index is `all-active-eventpage-rewrites-production-2026-11-26.json` (`checkedAt=2026-11-26T07:34:10Z`): 19,269 event rows across 1,973 EventPages. This archival index contains active-marker status and identifiers/titles only; it has no stored source hash, hash version, source description, or provider/metaExternalId payload. It is not a fresh data snapshot and cannot be used for the requested per-record old-v1/current-v1/current-v2 comparison. The three fresh local clones contain no active markers. Therefore the historical rewrite table/diff has 0 eligible rows from the fresh clones; real source-change count and contract-only false transition count are **not measurable (N/A), not verified as zero**. Historical rewrite compatibility remains **PENDING** until an isolated fresh export includes marker hash/version and corresponding source fields. No EventPage text, marker, or database rows were changed.
+
+The exact target-specific entity table from the available fresh sample contains no rows:
+
+| Candidate group | EventPage/Event/source/session rows | Assessment |
+|---|---:|---|
+| Harry Potter museum, combo 1-7, special page | 0 | No current candidate/ambiguity can be assessed |
+| New Year combos | 0 | 11 generic holiday-show matches are not combo candidates |
+| Reptile Zoo, all represented cities | 0 | No current candidate/ambiguity can be assessed |
+| Target candidates without `metaExternalId` | 0 | 580 missing-meta rows exist globally, none match target criteria |
+
+Entity Resolution remains **PENDING**; no links, slugs, canonical paths, or SEO statuses were changed.
+
+## Mergeability follow-up
+
+After `git fetch origin`, `origin/feat/next-monorepo` had advanced by two commits (`9bd0fd7e1` PR #83 documentation and `644581b8e` PR #85 CI/deploy workflow) beyond the PR's previous base. GitHub reported `mergeable=CONFLICTING`. A no-write merge-tree identified exactly two conflicts: `apps/backend/src/public-catalog-date-filter.test.ts` and `docs/Tasktracker.md`. Resolution retains the base branch's Moscow-local date fixture, both Tasktracker entries (RSC audit and PR #84), and the base branch's workflow/docs changes. No files from parallel work were discarded. The merge is local only until the conflict-resolution commit is pushed; CI must run on that resulting SHA.
+
 ## Release safeguards and remaining gates
 
 No production sync, production database operation, SEO migration, deploy, merge, or automatic URL consolidation was performed. The current acceptance data and integration databases are disposable isolated copies. Re-run/inspect PR checks on the pushed head. Entity Resolution requires a fresh isolated sample with the named target records. Production release remains a separate owner-controlled decision.
@@ -48,9 +69,10 @@ No production sync, production database operation, SEO migration, deploy, merge,
 
 - TC sync resilience: **PASS**
 - Transactional integrity: **PASS**
-- Editorial hash backward compatibility: **PASS**, with documented v1 title/age provenance limitation
+- Editorial hash backward compatibility: **PENDING** (no current active markers in fresh clones; latest available archive lacks stored/current hashes and source text)
 - Rewrite registry: **PASS** (workflow tests and sample diff; active rewrite markers absent from sample)
 - Entity Resolution: **PENDING** (target records absent from available sample)
 - CI: **PASS** (run 46984114396; all three jobs green)
-- Merge readiness: **NO GO** until CI is green and the required Entity Resolution dry-run is supplied/reviewed
+- Merge conflicts: **PRESENT** until the prepared base-branch merge is committed and pushed
+- Merge readiness: **NO GO** until conflict-resolution CI is green and fresh rewrite/Entity Resolution samples are supplied/reviewed
 - Production release readiness: **NO GO**; no production sync/SEO review or deploy was requested/performed
