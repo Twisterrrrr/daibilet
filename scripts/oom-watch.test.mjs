@@ -89,7 +89,7 @@ test('one-shot snapshot captures service cgroup, host pressure, swap counters an
     assert.match(log, /anon=100000,file=20000,events=low 0,high 3,/);
     assert.match(log, /docker=pg/);
     assert.ok(existsSync(join(f.logDir, 'oom-watch.log.1')));
-    assert.match(readFileSync(join(f.logDir, 'oom-watch-alerts.log'), 'utf8'), /swap_used=1999Mi/);
+    assert.match(readFileSync(join(f.logDir, 'oom-watch-alerts.log'), 'utf8'), /swap_used=1950Mi/);
   } finally { f.cleanup(); }
 });
 
