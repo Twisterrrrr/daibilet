@@ -53,6 +53,10 @@
 5. [operations/README.md](./operations/README.md) — инструкции по выпуску, backup, health и incidents.
 6. [Diary.md](./Diary.md) — исторический журнал, не использовать как источник текущего статуса.
 
+## Свежие планы
+
+- [Data Lifecycle & Resource Efficiency — Phase 1](./data-lifecycle-resource-efficiency-phase1.md)
+
 ## Свежие отчёты
 
 - [Архив проверок, выпусков и snapshots](./reports/README.md)
