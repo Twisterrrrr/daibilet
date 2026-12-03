@@ -123,6 +123,7 @@ jobs:
 
       - name: Syntax check deploy and import scripts
         run: |
+          python3 deploy/nginx/test_events_seo_patch.py
           node --test scripts/api-healthcheck.test.mjs
           node --test scripts/crawler-infra.test.mjs
           node --test scripts/smoke-indexability-prod.test.mjs
