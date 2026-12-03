@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { startRuntimeDiagnostics } from './runtime-diagnostics.js';
+import { isRuntimeDiagnosticsEnabled, startRuntimeDiagnostics } from './runtime-diagnostics.js';
 import { spawn } from 'node:child_process';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -1321,7 +1321,9 @@ export function startServer(options = {}) {
     && configuredDiagnosticsInterval <= 300
     ? configuredDiagnosticsInterval
     : 60;
-  startRuntimeDiagnostics({ server, getCacheSizes: getDtoCacheSizes, intervalMs: diagnosticsIntervalSec * 1000 });
+  if (isRuntimeDiagnosticsEnabled()) {
+    startRuntimeDiagnostics({ server, getCacheSizes: getDtoCacheSizes, intervalMs: diagnosticsIntervalSec * 1000 });
+  }
   const listen = () => server.listen(serverPort, host, () => {
     console.log(`Daibilet backend listening on http://${host}:${serverPort}`);
     // Avoid double full warm (startup + post-sync). Opt-in via DAIBILET_PUBLIC_STARTUP_WARM=1.

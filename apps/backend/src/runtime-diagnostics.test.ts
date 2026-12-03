@@ -1,7 +1,27 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { startRuntimeDiagnostics } from './runtime-diagnostics.js';
+import { classifyRouteGroup, isRuntimeDiagnosticsEnabled, startRuntimeDiagnostics } from './runtime-diagnostics.js';
+
+test('runtime diagnostics can be disabled through its environment switch', () => {
+  assert.equal(isRuntimeDiagnosticsEnabled('0'), false);
+  assert.equal(isRuntimeDiagnosticsEnabled('false'), false);
+  assert.equal(isRuntimeDiagnosticsEnabled('off'), false);
+  assert.equal(isRuntimeDiagnosticsEnabled('1'), true);
+  assert.equal(isRuntimeDiagnosticsEnabled(''), true);
+});
+
+test('public requests are counted by fixed route groups without retaining path details', () => {
+  assert.equal(classifyRouteGroup('/api/public/home'), 'api_catalog');
+  assert.equal(classifyRouteGroup('/api/public/events'), 'api_catalog');
+  assert.equal(classifyRouteGroup('/api/public/events/event-slug'), 'api_event_pdp');
+  assert.equal(classifyRouteGroup('/api/public/events/freshness'), 'api_other');
+  assert.equal(classifyRouteGroup('/api/public/cities/city-slug'), 'api_cities');
+  assert.equal(classifyRouteGroup('/api/public/destinations'), 'api_cities');
+  assert.equal(classifyRouteGroup('/api/public/venues/venue-slug'), 'api_venues');
+  assert.equal(classifyRouteGroup('/api/public/search/results'), 'api_search');
+  assert.equal(classifyRouteGroup('/api/public/articles/article-slug'), 'api_other');
+});
 
 test('runtime diagnostics emits bounded memory, event-loop, CPU, request and cache aggregates only', async () => {
   const server = new EventEmitter();

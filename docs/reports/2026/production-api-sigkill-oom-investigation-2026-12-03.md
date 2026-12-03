@@ -37,8 +37,8 @@
   journal видны четыре последующих healthcheck SIGKILL из предыдущего раздела.
   Так как cgroup counters сбрасываются при перезапуске, вывод о числе OOM основан
   на kernel journal и проверенных API `memory.events`, не на одном текущем cgroup.
-- В 05:18 оба проверенных staging systemd unit (`daibilet-stage-api` и
-  `daibilet-stage-web`) были `inactive`, MainPID=0. Это текущее состояние
+- В 05:18 оба проверенных staging systemd unit (`daibilet-api-staging.service` и
+  `daibilet-web-staging.service`) были `inactive`, MainPID=0. Это текущее состояние
   отличается от среза 05:10, когда оба были активны. Операция остановки не
   выполнялась в рамках расследования; источник изменения состояния не установлен.
 - Счётчики `/proc/vmstat` накопительные, сами по себе не доказывают активный
@@ -56,6 +56,34 @@ API оставался active с тем же MainPID `553149`, `ExecMainStartTim
 четырьмя новыми healthcheck kills это не позволяет считать восстановление
 устойчивым и усиливает вывод о продолжающемся анонимном memory growth, но не
 устанавливает, какой код/запрос/внешнее выделение его вызывает.
+
+### Сверка staging units и production entrypoint (05:43 UTC)
+
+Read-only запросы к MSK подтвердили staging unit names
+`daibilet-api-staging.service` и `daibilet-web-staging.service`; systemd `Names=`
+для обоих содержит только canonical name, aliases не обнаружены. Оба были active
+в 05:43 UTC; прежнее состояние inactive в 05:18 уже изменилось без действий этого
+расследования. Staging PostgreSQL отдельный и этой проверкой не останавливался.
+
+В 05:43 оба staging unit были active (`MainPID=113683` и `105915`). В 05:18 они
+были inactive. Между точками состояние изменилось без действий Phase 2; режим
+on-demand остаётся рекомендацией, а не уже действующей политикой.
+
+Production API unit `/etc/systemd/system/daibilet-api.service` запускает
+`/usr/bin/env npm --prefix apps/backend run start:ts` из `/opt/daibilet`, то есть
+`tsx src/server-entry.ts`. Этот entrypoint импортирует `startServer` из
+`apps/backend/src/server.js` и вызывает его. `startServer` создаёт HTTP server и
+подключает `startRuntimeDiagnostics`, поэтому диагностический код включён в
+фактически используемую API цепочку. Переменная
+`DAIBILET_API_DIAGNOSTICS=0` добавлена как явное отключение измерений; по
+умолчанию они включены с минутным интервалом.
+
+В API runtime route groups используются фиксированные значения: `api_catalog`,
+`api_event_pdp`, `api_cities`, `api_venues`, `api_search`, `api_other`, плюс
+отдельные ранее существовавшие группы health/admin/provider/db/auth. Для событий
+используется только форма пути без query; маршрут, параметры и содержимое запроса
+не сохраняются. Например `/api/public/events/{slug}` даёт только группу
+`api_event_pdp`, а неизвестные публичные endpoints попадают в `api_other`.
 
 ### Состояние с момента предыдущего среза
 
@@ -188,20 +216,118 @@ rewrite production limits. No limits or unit files were changed during this work
   differenced to identify active swapping. Optional `--watch 30|60 DURATION` is
   capped at one hour; each existing log rotates at 4 MiB and retains one `.1` copy.
   The regular cron cadence remains unchanged.
+- One complete `oom-watch.sh` sample now runs in a child process under a single
+  15-second `timeout` (TERM, then 2-second kill grace). Per-unit systemd queries
+  are capped at one second. A sample-wide timeout logs `SAMPLE_FAILED`; individual
+  command failures are listed in `diagnostic_errors`. Neither fails cron or
+  recovery. Files that disappear or are unreadable are emitted as `n/a`; the
+  sample continues. Unit names are the verified
+  `daibilet-api-staging` and `daibilet-web-staging`.
 - `api-healthcheck.sh` logs both failed probes; diagnostic collection runs under
   a 3-second timeout plus 1-second kill grace and failure does not block recovery.
   MainPID is read under a 2-second timeout and compared immediately before kill;
   if it changed, the replacement process is left alone. Existing recovery
   thresholds and cooldown are unchanged.
-- API runtime diagnostics emit one aggregate line per minute: RSS, JS heap used /
+- API runtime diagnostics emit one aggregate line per minute by default, and can
+  be disabled with `DAIBILET_API_DIAGNOSTICS=0`: RSS, JS heap used /
   total, external, arrayBuffers, event-loop delay and utilization, CPU deltas,
   active request count, fixed route-group counts and numeric DTO cache sizes.
   No URL/query, body, user value or secrets are logged; no heap snapshot is taken.
+  The new diagnostics module is not installed on production yet: the baseline
+  capture found `/opt/daibilet/apps/backend/src/runtime-diagnostics.js` absent.
 
 `api-healthcheck.test.mjs` covers diagnostic timeout failure, continuation of
 recovery, both probe values and PID change. `oom-watch.test.mjs` covers cgroup/host
-fields, rotation and watch interval bounds. `runtime-diagnostics.test.ts` covers
-metric fields, aggregation and collection-failure containment.
+fields, disappearing files, the shared sample timeout, rotation and watch interval
+bounds. `runtime-diagnostics.test.ts` covers the disable switch, six public route
+groups, metric fields, aggregation and collection-failure containment.
+
+### Staging on-demand operation (proposal, not executed)
+
+Use only `daibilet-api-staging.service` and `daibilet-web-staging.service`; no
+aliases exist. Leave the staging PostgreSQL container/database separate and
+available. Start the two application units only for an approved staging session:
+
+```sh
+sudo systemctl start daibilet-api-staging.service daibilet-web-staging.service
+sudo systemctl is-active daibilet-api-staging.service daibilet-web-staging.service
+```
+
+After QA, stop them to release their resident memory and swap:
+
+```sh
+sudo systemctl stop daibilet-web-staging.service daibilet-api-staging.service
+```
+
+This does not change enablement, unit files, limits, DB state, or cron. Staging
+deployment currently builds on MSK; before running it, reserve an owner-approved
+window and confirm no production deployment/shadow operation or DTO rebuild is
+active. Wait until the current DTO job completes, finish the staging build/QA,
+then stop the two app units. DTO runs every eight minutes; if it cannot safely be
+serialized against the build, defer the staging build rather than changing the
+timer or unit limits. Production user traffic continues, so watch API health,
+RSS/cgroup and host PSI during any staging work and stop the staging session if
+pressure/recovery warnings recur. Finance host `.159` is excluded.
+
+### Rollout preservation, installation and rollback (owner approval required)
+
+Before any installation, create a root-only timestamped backup directory and save
+the exact current API unit plus drop-ins, the existing API healthcheck/oom-watch
+scripts, and the live backend `server.js`, `dto.js`, and `server-entry.ts`; record
+SHA-256, owner, mode, systemd `ExecStart`/`WorkingDirectory`, `systemctl cat`
+output, current MainPID, cgroup counters and active cron rows. Never copy or print
+`.env` contents. Confirm the approved PR SHA and check the existing deploy lock,
+DTO activity and staging-build activity. Keep these backups outside the release
+checkout with mode `0700` directory and `0600` files.
+
+An initial read-only rollback baseline was captured at
+`D:\coding\_scratch\2026-12-03\production-api-stability-rollout-baseline`;
+it includes the listed scripts/source/unit files, relevant cron row, unit output,
+remote and local SHA-256 manifests, and confirms copied-file hashes match MSK.
+`runtime-diagnostics.js` was absent at capture. This local baseline is not part of
+the PR; take a fresh backup immediately before any later approved installation.
+
+Install only the changed diagnostic files from the approved PR SHA: the two shell
+scripts plus backend `server.js`, `dto.js`, and `runtime-diagnostics.js`. Use
+temporary files on the same filesystem and atomic rename; preserve existing cron
+cadence, unit files/drop-ins, all memory limits, and recovery thresholds. Do not
+run the general web deployment, PR #84, RSC/SSR artifacts, PostgreSQL restart,
+DTO rebuild or catalog sync. Verify installed hashes/mode, shell syntax, one
+bounded watcher sample, `n/a` behavior, healthy API response and Node aggregate
+line. The only planned restart is a controlled restart of `daibilet-api` after
+the backend source files are installed; staging and PostgreSQL are not restarted.
+
+For rollback, restore the backed-up scripts and backend source by hash using
+atomic rename. If backend files were restored, restart only `daibilet-api` in a
+controlled window and verify health. Restore any explicitly changed diagnostic
+environment value, but do not alter limits, recovery thresholds, staging unit
+state or PostgreSQL. This procedure is a prepared plan; no production files,
+configuration, services or installation state were changed during Phase 2.
+
+### Post-install observation and acceptance
+
+Use existing journald, the existing five-minute `oom-watch` cron/logs and the new
+minute-level API aggregate logs. For the initial two-hour window, sample cgroup
+and host metrics at 30-second intervals in two consecutive one-hour watcher runs;
+this spans about 15 routine DTO cycles (observed cadence eight minutes, runs about
+20 seconds) and ordinary production traffic. Keep the existing Node metrics at
+60 seconds. At 2 hours, export only the bounded diagnostic lines and relevant
+5xx/crawler/restart counters to the existing restricted incident record. At 24
+hours, repeat the same extraction from the retained journals and watcher logs;
+verify retention covers the full interval before interpreting absence of events.
+
+At both checkpoints compare timestamped API RSS/heapUsed/heapTotal/external/
+arrayBuffers, event-loop delay/utilization, active request counts and fixed route
+groups, numeric DTO cache sizes, API cgroup memory.current/peak/events/PSI, host
+PSI and swap-in/out deltas, staging/DTO/PostgreSQL state, HTTP 5xx, crawler errors
+and restart history. A 2-hour acceptance must include ordinary user traffic and
+at least one full DTO cycle; the 24-hour control must include the normal daily
+traffic range and additional DTO cycles. Passing requires zero unplanned SIGKILL
+and OOM, no sustained unexplained RSS rise, no repeated liveness timeouts, no
+prolonged critical memory PSI, and no HTTP/crawler degradation. If an incident
+recurs, preserve the matching time window and correlate all series before
+assigning a cause; do not raise memory limits or redesign DTO architecture on
+incomplete evidence.
 
 ### Точечная установка после независимого review и согласования окна
 

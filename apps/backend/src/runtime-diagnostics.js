@@ -1,5 +1,27 @@
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 
+const DISABLED_VALUES = new Set(['0', 'false', 'no', 'off']);
+
+export function isRuntimeDiagnosticsEnabled(value = process.env.DAIBILET_API_DIAGNOSTICS) {
+  return !DISABLED_VALUES.has(String(value ?? '').trim().toLowerCase());
+}
+
+export function classifyRouteGroup(pathname) {
+  if (pathname === '/api/health') return 'api_health';
+  if (/^\/api\/public\/events\/[^/]+$/.test(pathname) && pathname !== '/api/public/events/freshness') return 'api_event_pdp';
+  if (pathname === '/api/public/events' || pathname === '/api/public/home' || pathname === '/api/public/landings-catalog') return 'api_catalog';
+  if (pathname === '/api/public/destinations' || /^\/api\/public\/cities\/[^/]+$/.test(pathname)) return 'api_cities';
+  if (pathname === '/api/public/venues' || pathname.startsWith('/api/public/venues/')) return 'api_venues';
+  if (pathname === '/api/public/search' || pathname.startsWith('/api/public/search/')) return 'api_search';
+  if (pathname.startsWith('/api/admin')) return 'api_admin';
+  if (pathname.startsWith('/api/v1/tc')) return 'api_ticketscloud';
+  if (pathname.startsWith('/api/v1/tep')) return 'api_teplohod';
+  if (pathname.startsWith('/api/db/')) return 'api_database';
+  if (pathname.startsWith('/api/auth/') || pathname.startsWith('/api/account/') || pathname.startsWith('/api/user/auth/')) return 'api_auth_account';
+  if (pathname.startsWith('/api/')) return 'api_other';
+  return 'non_api';
+}
+
 /**
  * Start bounded, content-free API process diagnostics. The returned function
  * stops the timer and event-loop histogram for tests and graceful shutdown.
@@ -15,21 +37,7 @@ export function startRuntimeDiagnostics({ server, getCacheSizes, intervalMs = 60
   server.on('request', (request, response) => {
     activeRequests += 1;
     const pathname = String(request.url || '/').split('?', 1)[0];
-    const routeGroup = pathname === '/api/health'
-      ? 'api_health'
-      : pathname.startsWith('/api/admin')
-        ? 'api_admin'
-        : pathname.startsWith('/api/v1/tc')
-          ? 'api_ticketscloud'
-          : pathname.startsWith('/api/v1/tep')
-            ? 'api_teplohod'
-            : pathname.startsWith('/api/db/')
-              ? 'api_database'
-              : pathname.startsWith('/api/auth/') || pathname.startsWith('/api/account/') || pathname.startsWith('/api/user/auth/')
-                ? 'api_auth_account'
-                : pathname.startsWith('/api/')
-                  ? 'api_other'
-                  : 'non_api';
+    const routeGroup = classifyRouteGroup(pathname);
     routeGroupCounts[routeGroup] = (routeGroupCounts[routeGroup] || 0) + 1;
     response.once('close', () => { activeRequests = Math.max(0, activeRequests - 1); });
   });
