@@ -91,6 +91,33 @@ HTML и Flight-ответы не смешивались при чередова�
 - Не подтверждена редакционная ISR/nginx-инвалидация EventPage.
 - Не завершен browser-level prefetch=false pilot.
 
+## Targeted fixes: 03.12.2026
+
+Локальная реализация выполнена в изолированной ветке поверх свежего `origin/feat/next-monorepo` SHA `79a8e07421292cc38f299865c5a6f8e475a26971`; production и staging конфигурации не менялись.
+
+- **Fallback cache safety — локальный fix готов, runtime acceptance заблокирована.** В `app/cities/[slug]/page.tsx` временная недоступность больше не возвращается успешной fallback-страницей: render выбрасывает ошибку до создания нового HTML/RSC 200. Это должно оставить успешный ISR entry нетронутым при revalidation error, а 200-only nginx cache не должен принять outage response. Добавлен regression guard. На staging не повторялись отказ и recovery: API health loopback превысил 4 с, swap был полностью занят; отказные прогоны небезопасны до восстановления health/headroom и повторной проверки изоляции.
+- **RSC cache isolation — локальный nginx patch готов, runtime acceptance заблокирована.** Query map пропускает через cache только `/events?_rsc=<token>` без других query args. Пользовательские фильтры, включая комбинации до/после `_rsc`, остаются bypass. `_rsc` остаётся частью default `$request_uri` key; `Vary` не игнорируется и не скрывается; auth bypass/no-store остаются. Regex smoke покрывает policy. Для production исправления нет: действующая production конфигурация не менялась и должна применяться отдельным согласованным deployment после проверки staging.
+- **Editorial invalidation — не проверена**, staging API health timeout блокирует цепочку EventPage update → ISR → nginx. Тестовые редакционные изменения не выполнялись.
+- **Prefetch pilot — не завершён.** Нет browser-level сравнения стандартного `next/link` и выборочного `prefetch=false`, перехода после клика, счётчиков API/Next и длинного списка.
+- **Cold sitemap performance — полный upstream profile не снят.** Ранее наблюдавшийся cold warmup 28.79 с остаётся ориентиром, но число и длительность upstream calls и дубли не измерялись. Генератор и deployment gates не менялись.
+
+### Статусы приёмки
+
+| Направление | Статус | Основание / следующий критерий |
+|---|---|---|
+| Deployment pipeline | ✅ Принят отдельно | PR #88/#89 и production deploy run `47037921949` прошли; targeted fixes pipeline не меняют |
+| Fallback cache safety | 🟡 Локально исправлено, staging не принято | Regression guard проходит; требуется isolated outage/recovery на здоровом staging с проверкой HTML/RSC и ранее прогретого контента |
+| RSC cache isolation | 🟡 Локальная policy исправлена, staging не принято | Regex smoke проходит; проверить cache MISS/HIT, Content-Type, `Vary`, router/prefetch variants и фильтры через активную изолированную nginx конфигурацию |
+| Editorial invalidation | ⏳ Не проверено | Нужны рабочие staging API и репрезентативная EventPage, без production edits |
+| Prefetch pilot | ⏳ Не проверено | Нужна браузерная выборка/стенд с обычными и selective `prefetch=false` ссылками |
+| Cold sitemap performance | ⏳ Частичная метрика | Есть общий warmup 28.79 с; нужны isolated call count/durations и duplicate analysis |
+| Staging acceptance | ⛔ Заблокирована | На последнем read-only осмотре API health loopback не уложился в 4 с; host swap 2047/2047 MiB занят (RAM available около 3.2 GiB). Условие продолжения: стабильный API health и подтверждённый headroom; до этого не делать отказ, тяжелую сборку, sync или cache purge на MSK |
+| Production release readiness | 🚫 Не готово для этих fixes | Production nginx/runtime не менялся; необходимы staging acceptance и отдельное разрешение на production rollout |
+
+**Prompt 0 остаётся CONDITIONAL GO.** Staging блокер конкретен: API health timeout и исчерпанный swap на MSK; для продолжения нужны восстановленный API health, согласованный безопасный ресурсный headroom и свежий репрезентативный staging snapshot. Расследование API OOM/stability остаётся отдельной задачей.
+
+Локальная проверка targeted изменений: `python deploy/nginx/test_events_seo_patch.py` прошёл; `node <tsx>/dist/cli.mjs --test src/lib/isr-chrome-dynamic-apis.test.ts` из `apps/web` прошёл 9/9; `git diff --check` прошёл. Это не заменяет staging runtime acceptance.
+
 ## Безопасность и границы
 
 Production не подвергался искусственному отказу и его nginx/configuration не менялись. После аудита по разрешению владельца выполнен стандартный web deploy SHA `46cec4c7`; изменённые относительно предыдущего deployed SHA файлы были документационными. DTO, продуктовая модель, SEO-статусы и `robots.txt` не менялись. Staging DB backup создан до штатного deploy. `.staging-access`, environment-файлы и пользовательские данные оставлены на месте; staging cache загрязнение теста очищено только адресно.
