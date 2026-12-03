@@ -24,6 +24,154 @@
 данные, БД и сервисы в ходе расследования не менялись. Deploy, rebuild, sync,
 нагрузочный тест и heap snapshot не запускались.
 
+## Phase 2 - read-only срез 03.12.2026, 05:10 UTC
+
+### Состояние с момента предыдущего среза
+
+- После SIGKILL в 22:12:27 UTC появились ещё четыре healthcheck SIGKILL:
+  00:05:27, 02:08:20, 02:46:27 и 04:52:27. Все четыре имеют соответствующую
+  строку `API hung ... curl=28` в установленном `api-health.log`; kernel journal
+  новых OOM не показывает. Cgroup API после последнего запуска имеет `oom=0`,
+  `oom_kill=0`, `max=0`. `NRestarts=1` не отражает количество kill: healthcheck
+  выполняет `systemctl reset-failed`, поэтому для истории использован journal.
+- На срезе 05:10 API был active, последний `ExecMainStartTimestamp` - 04:52:32,
+  uptime около 18 минут. `/api/health` в 05:10 ответил 200 за 2.2 ms. Тот же API
+  cgroup вырос с 440-476 MB current / 945 MB peak около 05:02 до 981 MB current /
+  1.12 GB peak; Node PID 553177 имел RSS 965 MB, anon 952 MB, file 16 MB. Это
+  быстрый post-recovery рост, но без Node heap counters нельзя разделить JS heap
+  и external/native allocations. Новая короткая точка не закрывает acceptance.
+- В 04:51:27-04:51:54 независимо шла web deployment операция: был запущен
+  временный `daibilet-web-deploy-shadow`, production web стартовал в 04:51:32,
+  shadow к 05:02 уже inactive. API healthcheck SIGKILL пришёл в 04:52:27. Это
+  временное совпадение, а не доказательство, что deploy вызвал зависание.
+- Staging API и web оставались active без systemd restart: с 02.12 20:40:46 и
+  20:33:17 соответственно. Не найдено staging build/restart в проверенном окне.
+  DTO one-shot runs стартовали около 04:40, 04:48 и 04:56 UTC, каждый завершился
+  примерно за 20 секунд. Их cgroup отдельный от API.
+
+### Память и конкурирующие ресурсы
+
+Снимки отличаются по времени и не складываются в один одновременный максимум.
+Значения systemd - bytes, переведённые в GiB/MiB для читаемости.
+
+| Объект | Наблюдение | Live systemd budget |
+|---|---:|---:|
+| Host | RAM 7.8 GiB; swap занят 2047 из 2048 MiB. `MemAvailable` колебался от 3.3 GiB в 05:10 до 4.1 GiB в 05:02 | swap 2 GiB |
+| Production API | До restart в 04:43: current 1.38 GB (1.29 GiB), anon 1.37 GB, file 0.17 MB, swap 0; API cgroup PSI был 0. Новый cgroup в 05:10: current 0.91 GiB, peak 1.04 GiB; process RSS 965 MiB, anon 0.89 GiB, file 16 MiB, swap 0, `memory.events` oom/max 0, PSI 0 | High 1800 MiB, Max 2048 MiB, SwapMax 512 MiB |
+| Production web | После внешнего web deployment в 05:02: current 1.11 GiB, peak 1.14 GiB | High 2200 MiB, Max 3072 MiB, SwapMax infinity |
+| Staging API | В 05:10: current 1.03 GiB RAM, process RSS 971 MiB, anon 0.88 GiB, swap 1.63 GiB; cgroup PSI `some/full avg10=71.25%`, `avg60=88.70%`, `avg300=92.14%`. `memory.events`: high 632223, max/oom/oom_kill 0 | High 900 MiB, Max 1200 MiB, SwapMax infinity |
+| Staging web | Около 0.36 GiB RAM; process RSS 333 MiB, swap 0; peak около 0.60 GiB | High 900 MiB, Max 1200 MiB, SwapMax infinity |
+| DTO rebuild | Последние старты видны в 04:40/04:48/04:56, примерно по 20 секунд; длительность намного меньше 8-минутной периодичности | High 2500 MiB, Max 3500 MiB, SwapMax 1024 MiB |
+| PostgreSQL | Последний раз Docker stats сняты в 04:35: prod около 290 MiB, staging около 66 MiB | Docker cgroups; не systemd units |
+
+Host memory PSI заметно менялся между срезами: `full avg10` был около 79-90% в
+04:42-04:43, около 18% в 04:51, 72% в 05:02 и 88% в 05:10; `some avg10` в 05:10
+был около 89%. Это серьёзный, но переменный memory pressure. Заполненный swap не
+означает непрерывный swap I/O: в 04:43 `vmstat` показал короткий burst около
+841/1622 KiB/s swap-in/out, в 04:51 счётчик за 12 секунд вырос только на 14
+страниц swap-in и не вырос по swap-out, а в 05:02 первый секундный ряд снова
+показал около 840/1619 KiB/s и следующие ряды почти нулевые. В этих же коротких
+`vmstat` рядах CPU idle был 82-100%, iowait 0%; host CPU PSI был низким/умеренным,
+I/O PSI около нуля или ниже 1%. Следовательно, текущий evidence больше указывает
+на memory reclaim/throttling и bursts swapping, чем на постоянный CPU или disk
+I/O saturation.
+
+В 04:57 nginx access logs содержали 11600 запросов после cutoff, 9 ответов 5xx
+(0.078%): нормализованные группы - venue pages 5, other pages 2, `/api/health` 2.
+Оба `/api/health` 502 пришлись на восстановления API (22:12:33 и 04:52:33); четыре
+из пяти venue 500 пришлись на 02:08:20, ещё один - на 04:52:27. User-Agent
+выборка Googlebot/Bingbot/YandexBot не дала 5xx в этом окне. Выделенный
+`crawler-alerts.jsonl` устарел: последняя запись 02.12 21:45 UTC; текущий
+`crawler-monitor.log` также не содержит свежего завершённого среза. Поэтому
+отсутствие crawler errors по dedicated monitor подтвердить нельзя.
+
+### Причины и оставшиеся гипотезы
+
+- Прямой инициатор последних четырёх SIGKILL подтверждён: healthcheck после двух
+  `curl=28` liveness timeouts. OOM не происходил в этих четырёх событиях.
+- Сильная гипотеза конкуренции ресурсов: staging API постоянно занимает более
+  1 GiB RAM, держит примерно 1.6 GiB swap и имеет высокий собственный memory PSI;
+  host memory PSI также высок. Вдобавок в 04:52 API kill совпал с production web
+  deploy. Но API cgroup не показывал OOM, API memory pressure в 04:43 был 0, и
+  логи не связывают конкретный API запрос или worker с ростом RSS. Ни staging,
+  ни DTO, ни deploy не объявляются установленной причиной.
+- API live `NODE_OPTIONS` включает `--report-on-signal` с исключением env/network,
+  но SIGKILL не даёт Node обработать сигнал и выпустить report. В report directory
+  есть старые Node reports; у последующих stall нет пригодного периодического
+  ряда JS heap. Production heap snapshot не снимался.
+- Исторические backend request logs не сохраняют групповые request counters;
+  nginx данные выше - публичные HTTP маршруты и не заменяют per-request backend
+  API telemetry. PR добавляет агрегирование только по фиксированным безопасным
+  route groups без URL/query/body.
+
+### Ресурсный план MSK 8 GiB RAM / 2 GiB swap
+
+| Вариант | Ожидаемый запас и ограничения | Оценка |
+|---|---|---|
+| A - production и staging постоянно активны | При обоих активных окружениях `MemAvailable` колебался от 3.3 до 4.1 GiB, но host swap оставался почти полным, а memory PSI достигал avg10 88-90%. Сумма live MemoryHigh production/staging/DTO около 8.1 GiB, а MemoryMax около 10.8 GiB без PostgreSQL и OS; limits - caps, не зарезервированная RAM, но одновременно допустимые пики явно переобязаны для хоста 8 GiB. | Не считать безопасным режимом в период тяжелых production операций; текущие stalls показывают недостаток наблюдаемого запаса. |
+| B - staging остановлен по умолчанию и включается по необходимости | Ожидаемый эффект по текущему срезу: вернуть около 1.38 GiB resident RAM и освободить до 1.63 GiB swap после остановки staging API/web; staging PostgreSQL потребляет ещё десятки MiB. При тех же условиях это дало бы примерно 4.7-5.5 GiB apparent `MemAvailable`, но reclaim и последующая нагрузка не дают считать это гарантией. Сериализовать staging QA с DTO rebuild и production deploy/shadow window. | Рекомендация до лета 2027. Использовать существующие systemd units и отдельные каталоги/БД; не переводить проект на Compose ради этой меры. |
+| C - 16 GiB | Исключён владельцем до лета 2027. | Не рассматривается для текущего решения. |
+
+Не объединять production и staging PostgreSQL: текущая экономия от остановки
+staging DB измеряется десятками MiB, а смешивание баз повышает риск записи/чтения
+не того окружения. Один Nginx уже обслуживает сайт; новый reverse proxy не нужен.
+Перенос staging на finance host `.159` не рассматривается: этот хост находится
+в отдельном finance-контуре и не входит в разрешённую зону изменения этой задачи.
+
+On-demand запуск потребует lifecycle шага: `deploy-staging-next.sh` сейчас
+выполняет на MSK `pnpm install`, `db:generate`, `db:deploy`, backend/admin builds,
+`web:build`, затем перезапускает уже active staging API/web; если units остановлены,
+скрипт только печатает warning и не запускает их. Этот staging build не запускался
+в ходе расследования. Одного выключения сервисов недостаточно, чтобы защитить
+хост от build peak: до переработки пайплайна staging deploy надо проводить в
+согласованное окно, запускать после DTO job, не совмещать с production shadow
+deploy и после QA выключать staging снова. Поскольку DTO timer повторяется каждые
+8 минут, устойчивое решение - добавить проверяемую сериализацию/отложенный DTO
+run на время staging build либо собирать staging artifacts в CI; изменение timer,
+pipeline или units требует отдельного review и здесь не применялось.
+
+### Согласованный live systemd manifest - черновик для review
+
+Этот список фиксирует текущее live состояние, а не согласованные новые значения.
+Перед установкой production unit/drop-in надо сверить именно с утверждённой
+версией manifest; не копировать defaults из Git поверх live drift автоматически.
+
+| Unit | Live MemoryHigh / MemoryMax / MemorySwapMax | Repo baseline |
+|---|---|---|
+| `daibilet-api` | 1800M / 2048M / 512M | 1200M / 1536M / 512M |
+| `daibilet-web` | 2200M / 3072M / infinity | 1100M / 1400M / infinity |
+| `daibilet-api-staging` | 900M / 1200M / infinity | 900M / 1200M / infinity |
+| `daibilet-web-staging` | 900M / 1200M / infinity | 900M / 1200M / infinity |
+| `daibilet-catalog-dto-rebuild` | 2500M / 3500M / 1024M | 900M / 1200M / infinity |
+
+Owner must decide targets for API, web and DTO rows whose live values differ.
+After approval the deployment workflow should compare effective `systemctl show`
+values with this manifest and stop with a diff on drift; it should not silently
+rewrite production limits. No limits or unit files were changed during this work.
+
+## Phase 2 diagnostic patch
+
+- `oom-watch.sh` retains the existing cron/one-shot model, adds cgroup current/peak,
+  events, anon/file, swap, PSI, API PID/RSS, key service states and Docker stats,
+  plus host load, iowait, PSI and cumulative swap counters. The counters can be
+  differenced to identify active swapping. Optional `--watch 30|60 DURATION` is
+  capped at one hour; each existing log rotates at 4 MiB and retains one `.1` copy.
+  The regular cron cadence remains unchanged.
+- `api-healthcheck.sh` logs both failed probes; diagnostic collection runs under
+  a 3-second timeout plus 1-second kill grace and failure does not block recovery.
+  MainPID is read under a 2-second timeout and compared immediately before kill;
+  if it changed, the replacement process is left alone. Existing recovery
+  thresholds and cooldown are unchanged.
+- API runtime diagnostics emit one aggregate line per minute: RSS, JS heap used /
+  total, external, arrayBuffers, event-loop delay and utilization, CPU deltas,
+  active request count, fixed route-group counts and numeric DTO cache sizes.
+  No URL/query, body, user value or secrets are logged; no heap snapshot is taken.
+
+`api-healthcheck.test.mjs` covers diagnostic timeout failure, continuation of
+recovery, both probe values and PID change. `oom-watch.test.mjs` covers cgroup/host
+fields, rotation and watch interval bounds. `runtime-diagnostics.test.ts` covers
+metric fields, aggregation and collection-failure containment.
+
 ## Метод и границы
 
 Проверены приложенный запрос, `docs/current-state.md`, `docs/Tasktracker.md`,

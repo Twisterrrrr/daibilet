@@ -16,6 +16,8 @@ function fixture(responses, options = {}) {
   const calls = join(root, 'curl-count');
   const actions = join(root, 'systemctl-actions');
   const responseFile = join(root, 'responses');
+  const mainPidFile = join(root, 'main-pid');
+  const diagnosticsTimeoutCalls = join(root, 'diagnostics-timeout-calls');
   const restartState = join(root, 'last-restart');
   const deployLock = join(appDir, 'var', 'lock', 'daibilet-web-deploy.lock');
   const cgroupRoot = join(root, 'cgroup');
@@ -31,7 +33,10 @@ function fixture(responses, options = {}) {
   writeFileSync(join(cgroupDir, 'memory.swap.max'), '536870912');
   writeFileSync(join(cgroupDir, 'memory.events'), 'low 0\nhigh 2\nmax 1\noom 0\noom_kill 0\n');
   writeFileSync(join(cgroupDir, 'memory.stat'), 'anon 1700000000\nfile 1000\n');
+  writeFileSync(join(cgroupDir, 'memory.pressure'), 'some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n');
+  writeFileSync(join(cgroupDir, 'memory.pressure'), 'some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n');
   writeFileSync(join(cgroupDir, 'cgroup.procs'), '4242\n');
+  writeFileSync(mainPidFile, '4242');
   writeFileSync(responseFile, `${responses.join('\n')}\n`);
 
   const shims = {
@@ -48,17 +53,27 @@ if [[ "$status" =~ ^[45][0-9][0-9]$ ]]; then exit 22; fi
 `,
     systemctl: `#!/usr/bin/env bash
 if [[ "$1" == show ]]; then
-  if [[ "$*" == *ControlGroup* ]]; then printf '/daibilet-api-test\\n'; else printf '4242\\n'; fi
+  if [[ "$*" == *ControlGroup* ]]; then printf '/daibilet-api-test\\n'; else cat "$MAIN_PID_FILE"; printf '\\n'; fi
   exit 0
 fi
 if [[ "$1" == kill || "$1" == reset-failed || "$1" == start || "$1" == restart ]] \
   && /usr/bin/flock -n "$DEPLOY_LOCK" -c true; then
   printf 'deploy lock was not held during %s\\n' "$1" >> "$SYSTEMCTL_ACTIONS"
 fi
-if [[ "$1" == kill ]] && ! grep -q 'RECOVERY diagnostics:' "$HEALTH_LOG"; then
+if [[ "$1" == kill ]] && ! grep -Eq 'RECOVERY diagnostics' "$HEALTH_LOG"; then
   printf 'diagnostics missing before kill\\n' >> "$SYSTEMCTL_ACTIONS"
 fi
 printf '%s\\n' "$*" >> "$SYSTEMCTL_ACTIONS"
+`,
+    timeout: `#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "$DIAGNOSTICS_TIMEOUT_CALLS"
+while [[ "$1" == --* ]]; do shift; done
+shift # duration
+if [[ "\${DIAGNOSTICS_TIMEOUT_MODE:-}" == fail && "$*" == *--diagnostics-only* ]]; then exit 124; fi
+"$@"
+status=$?
+if [[ "\${DIAGNOSTICS_TIMEOUT_MODE:-}" == pid-change && "$*" == *--diagnostics-only* ]]; then printf '4343' > "$MAIN_PID_FILE"; fi
+exit "$status"
 `,
     ps: `#!/usr/bin/env bash
 printf '%s\\n' "\${PROCESS_AGE:-120}"
@@ -87,6 +102,8 @@ printf '%s\\n' "\${PROCESS_AGE:-120}"
     CURL_COUNT: calls,
     CURL_RESPONSES: responseFile,
     SYSTEMCTL_ACTIONS: actions,
+    MAIN_PID_FILE: mainPidFile,
+    DIAGNOSTICS_TIMEOUT_CALLS: diagnosticsTimeoutCalls,
     HEALTH_LOG: join(root, 'health.log'),
     DEPLOY_LOCK: deployLock,
     ...options.env,
@@ -156,6 +173,9 @@ test('two consecutive failed liveness probes trigger exactly one restart', () =>
     assert.doesNotMatch(readFileSync(f.actions, 'utf8'), /diagnostics missing/);
     assert.match(readFileSync(f.restartState, 'utf8'), /^\d+$/);
     assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /cgroup_current=1800000000/);
+    assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /cgroup_psi=some avg10=0.00/);
+    assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /host_swap_counters=/);
+    assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /PROBE failure: first_http=na first_ttfb=na first_curl=7; retry_http=na retry_ttfb=na retry_curl=7 confirmed_pid=4242/);
     assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /cgroup_swap=536870912\/536870912/);
     assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /memory_events=low 0,high 2,max 1,oom 0,oom_kill 0,/);
   } finally { f.cleanup(); }
@@ -185,6 +205,29 @@ test('two fast HTTP 503 responses trigger recovery despite low TTFB', () => {
     const result = f.run();
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(actionsOf(f).slice(0, 1), ['kill -s SIGKILL daibilet-api-test']);
+  } finally { f.cleanup(); }
+});
+
+test('diagnostics timeout is bounded and does not prevent recovery', () => {
+  const f = fixture(['fail', 'fail'], { env: { DIAGNOSTICS_TIMEOUT_MODE: 'fail', DAIBILET_API_DIAGNOSTICS_TIMEOUT_SEC: '2' } });
+  try {
+    const result = f.run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(actionsOf(f).slice(0, 1), ['kill -s SIGKILL daibilet-api-test']);
+    const log = readFileSync(join(f.root, 'health.log'), 'utf8');
+    assert.match(log, /RECOVERY diagnostics unavailable/);
+    assert.match(log, /first_http=na first_ttfb=na first_curl=7; retry_http=na retry_ttfb=na retry_curl=7/);
+    assert.match(readFileSync(join(f.root, 'diagnostics-timeout-calls'), 'utf8'), /2s/);
+  } finally { f.cleanup(); }
+});
+
+test('PID change after failed-probe confirmation prevents killing the replacement process', () => {
+  const f = fixture(['fail', 'fail'], { env: { DIAGNOSTICS_TIMEOUT_MODE: 'pid-change' } });
+  try {
+    const result = f.run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(actionsOf(f), []);
+    assert.match(readFileSync(join(f.root, 'health.log'), 'utf8'), /MainPID changed after failed-probe confirmation/);
   } finally { f.cleanup(); }
 });
 

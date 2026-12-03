@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { startRuntimeDiagnostics } from './runtime-diagnostics.js';
 import { spawn } from 'node:child_process';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -86,6 +87,7 @@ import {
   publicVenueSlug,
   publicVenuePageTemplate,
   clearPublicDataCaches,
+  getDtoCacheSizes,
   warmPublicCatalogCache,
   runLandingAudit,
   updateAdminEventOverride,
@@ -1313,6 +1315,13 @@ export function startServer(options = {}) {
   const serverPort = Number(options.port || port);
   const requestHandler = options.handler || handleRequest;
   const server = createServer(requestHandler);
+  const configuredDiagnosticsInterval = Number(process.env.DAIBILET_API_DIAGNOSTICS_INTERVAL_SEC || 60);
+  const diagnosticsIntervalSec = Number.isInteger(configuredDiagnosticsInterval)
+    && configuredDiagnosticsInterval >= 30
+    && configuredDiagnosticsInterval <= 300
+    ? configuredDiagnosticsInterval
+    : 60;
+  startRuntimeDiagnostics({ server, getCacheSizes: getDtoCacheSizes, intervalMs: diagnosticsIntervalSec * 1000 });
   const listen = () => server.listen(serverPort, host, () => {
     console.log(`Daibilet backend listening on http://${host}:${serverPort}`);
     // Avoid double full warm (startup + post-sync). Opt-in via DAIBILET_PUBLIC_STARTUP_WARM=1.
