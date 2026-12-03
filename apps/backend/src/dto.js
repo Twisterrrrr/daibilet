@@ -2210,6 +2210,21 @@ async function getCachedAdminGroupedEvents(db) {
   return scheduleAdminGroupedEventsRebuild(db, cached.items ? 'hard-expire' : 'cold');
 }
 
+/** Return aggregate DTO cache sizes only; never expose cached content. */
+export function getDtoCacheSizes() {
+  return {
+    publicHomeSessions: publicHomeCache?.payload?.sessions?.length ?? 0,
+    publicHomeVenues: publicHomeCache?.payload?.venues?.length ?? 0,
+    publicEventRows: publicEventRowsCache?.rows?.length ?? 0,
+    publicCatalogSessions: publicCatalogCache?.sessions?.length ?? 0,
+    adminSourcesKeys: adminSourcesCache.payload && typeof adminSourcesCache.payload === 'object'
+      ? Object.keys(adminSourcesCache.payload).length
+      : 0,
+    adminLandingRows: adminLandingsBaseCache.allRows?.length ?? 0,
+    adminGroupedEvents: adminGroupedEventsCache.items?.length ?? 0,
+  };
+}
+
 /** Soft-invalidate: keep last payload for instant SWR responses while rebuild runs. */
 export function invalidateAdminGroupedEventsCache(db = null, reason = 'invalidate') {
   if (adminGroupedEventsCache.items) {
