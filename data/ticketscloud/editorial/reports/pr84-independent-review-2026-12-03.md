@@ -32,7 +32,7 @@ GitHub Actions run [46977555332](https://github.com/Twisterrrrr/daibilet/actions
 
 At final-review rerun, the 20-test unit group passed. The two PostgreSQL integration commands could not be repeated from this worktree because the local PostgreSQL container no longer publishes host port 5434. Their prior isolated PostgreSQL runs passed as listed above; CI is configured to execute both against disposable PostgreSQL service databases on each PR run.
 
-The workflow now includes `editorial-text.test.js`, `tc-import-resilience.test.cjs`, the rewrite-register tests, and both PostgreSQL regression scripts. No checks were disabled or weakened. CI for the new branch head is pending push and must be checked before calling CI accepted.
+The workflow includes `editorial-text.test.js`, `tc-import-resilience.test.cjs`, the rewrite-register tests, and both PostgreSQL regression scripts. No checks were disabled or weakened. Full GitHub Actions run [46984114396](https://github.com/Twisterrrrr/daibilet/actions/runs/46984114396) passed on commit `527609919402bc3f601b5c13484818cb42a7e439`: `validate-build-test`, `buyer-ticket-mail-db-test`, and `catalog-postgres-integration` all succeeded. `workflow_dispatch` was enabled to make this full acceptance run explicitly triggerable for the PR branch.
 
 ## Read-only data checks
 
@@ -51,6 +51,6 @@ No production sync, production database operation, SEO migration, deploy, merge,
 - Editorial hash backward compatibility: **PASS**, with documented v1 title/age provenance limitation
 - Rewrite registry: **PASS** (workflow tests and sample diff; active rewrite markers absent from sample)
 - Entity Resolution: **PENDING** (target records absent from available sample)
-- CI: **PENDING** for the pushed head
+- CI: **PASS** (run 46984114396; all three jobs green)
 - Merge readiness: **NO GO** until CI is green and the required Entity Resolution dry-run is supplied/reviewed
 - Production release readiness: **NO GO**; no production sync/SEO review or deploy was requested/performed
