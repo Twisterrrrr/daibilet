@@ -25,8 +25,6 @@ export interface PublicCatalogDiskSnapshot {
   staleUntil: number;
   sessions: PublicSessionDto[];
   indexes?: PublicCatalogDiskIndexes;
-  /** Byte length of previous good write (anomaly guard). */
-  sessionsBytes?: number;
 }
 
 const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
@@ -161,24 +159,9 @@ export function writePublicCatalogDiskCache(snapshot: PublicCatalogDiskSnapshot)
     }
   }
 
-  const sessionsBytesStartedAt = performance.now();
-  const sessionsBytesCpuStartedAt = process.cpuUsage();
-  const sessionsBytes = Buffer.byteLength(JSON.stringify(snapshot.sessions), 'utf8');
-  const sessionsBytesCpu = process.cpuUsage(sessionsBytesCpuStartedAt);
-  console.log(JSON.stringify({
-    event: 'public_catalog_snapshot_write_stage',
-    runId: process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || null,
-    stage: 'measure_sessions_json_bytes',
-    elapsedMs: Math.round(performance.now() - sessionsBytesStartedAt),
-    cpuMs: Math.round((sessionsBytesCpu.user + sessionsBytesCpu.system) / 1000),
-    serializedBytes: sessionsBytes,
-    memoryRssBytes: process.memoryUsage().rss,
-  }));
-
   const payload: PublicCatalogDiskSnapshot = {
     ...snapshot,
     version: snapshot.version === 3 ? 3 : snapshot.indexes ? 2 : snapshot.version || 1,
-    sessionsBytes,
   };
 
   // Atomic write: write tmp then rename so readers never see a partial JSON

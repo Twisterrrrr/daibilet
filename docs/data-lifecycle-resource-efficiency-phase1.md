@@ -65,6 +65,16 @@ Legacy runtime audit подтвердил достижимые fallback-вызо
 
 Полный backend suite на этой машине: 317 passed, 4 failed из-за состояния локальной тестовой БД: ECONNREFUSED, отсутствующая таблица `EventPage` и отсутствующая колонка `Venue.editorialTitle` (два venue cases). Это не production/staging; пересоздание/миграция базы не выполнялись. Backend typecheck и целевой snapshot cache suite прошли.
 RSS monitoring исправлен только в локальном исходнике отдельным изменением: sampler ищет Node PID в `cgroup.procs`, читает его `VmRSS` и записывает соответствующий PID; launcher `MainPID` остаётся отдельным полем. Fixture отличает launcher RSS 500 KiB от дочернего Node RSS 321,000 KiB. `scripts/oom-watch.test.mjs` прошёл 6/6 на локальном Linux-совместимом shell. Production-диагностика PR #86 не менялась и не устанавливалась.
+### P1 source-only review: web и API (03.12.2026)
+
+В Next-коде типовые публичные cache TTL составляют 300 секунд, Event PDP — 7 200 секунд. Catalog Data Cache ключуется нормализованным query; `getHomeCatalog` ограничивает загрузку 40 карточками, promo strip получает до 8 статей. `staticGenerationMaxConcurrency=1` ограничивает build-time generation, но не задаёт лимит параллельных production SSR/RSC запросов. Этот source review не измеряет фактическое число одновременных render’ов или память Next Data Cache.
+
+Sitemap code имеет явные пределы: event chunk до 45 000 URL получает каталог страницами по 200; venue sitemap получает страницы до 10 000 записей, держит один module snapshot 5 минут и coalesces параллельный rebuild. При формировании XML создаются дополнительные массивы/Map/Set и итоговая строка. Это конкретные пути для отдельного memory profile при прогреве sitemap, но сами лимиты и код не доказывают связь с наблюдавшимися 2.1–2.2 GiB или ростом `memory.events high`.
+
+Backend public response cache ограничен 80 ключами и TTL 5 минут, но не байтами; `/api/public/events` допускает разные query keys. Source review подтверждает возможную ограниченную по числу записей, но не по размеру payload, ретенцию. Одновременность PDP/catalog запросов, временные аллокации, heap/external breakdown и GC возврат после пиков здесь не измерялись. Пример 59 PDP-запросов за минуту — request count, а не доказательство 59 одновременных обработчиков.
+
+P1 runtime-memory investigation остаётся pending: нужен локальный catalog fixture/DB и профиль, который синхронизирует sitemap/cache regeneration, CSR/RSC/PDP сценарии и DTO worker/API метрики. На MSK такой профиль не запускать; production web и лимиты не менять. Причины MemoryHigh и API bursts не установлены.
+Snapshot serialization inspection found `sessionsBytes` was produced only by `JSON.stringify(snapshot.sessions)` and had no runtime reader. Local P1 change removes this field and its standalone size pass; total serialized payload bytes remain in the existing `serialize_snapshot_json` stage, and atomic rename/last-known-good guards are unchanged. The targeted test verifies sessions are stringified once as part of the full payload. This proves one redundant serialization pass was removed; realistic CPU/RSS savings remain unmeasured because no isolated representative catalog fixture is available.
 ## Phase 1 — Eliminate Redundant Work & Legacy Runtime Dependencies
 
 ### 1. Цель

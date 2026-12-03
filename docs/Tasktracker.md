@@ -8,8 +8,8 @@
 
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
-| PERF.DATA-LIFECYCLE-PHASE1 | Выполнить локальный изолированный аудит и безопасные исправления DTO/API/cache/legacy по приоритетам P0→P1; отдельно оценивать суммарную нагрузку worker + API и неизменившийся каталог/изменение одной сущности | Высокий | 🔄 локально реализованы единый lock, exact-revision index reuse, удаление runtime prototype fallback и RSS child-process sampling; backend typecheck passed, oom-watch 6/6, полный suite 317/321 из-за локальной БД; CI/Linux concurrency acceptance pending |
-| PERF.PROD-WEB-MEMORYHIGH | Исследовать SSR/RSC, параллельные рендеры, кеши, удержание данных, sitemap warmup и cache regeneration по доступным локальным данным; production и лимиты не менять | Средний | ⏳ гипотезы, требуется локальное исследование |
+| PERF.DATA-LIFECYCLE-PHASE1 | Выполнить локальный изолированный аудит и безопасные исправления DTO/API/cache/legacy по приоритетам P0→P1; отдельно оценивать суммарную нагрузку worker + API и неизменившийся каталог/изменение одной сущности | Высокий | 🔄 локально реализованы единый lock, exact-revision index reuse, удаление prototype fallback, RSS child-process sampling и устранена лишняя сериализация sessionsBytes; backend typecheck passed, targeted cache 7/7, oom-watch 6/6, полный suite 317/321 из-за локальной БД; CI/Linux concurrency acceptance pending |
+| PERF.PROD-WEB-MEMORYHIGH | Исследовать SSR/RSC, параллельные рендеры, кеши, удержание данных, sitemap warmup и cache regeneration по доступным локальным данным; production и лимиты не менять | Средний | 🔄 source review завершён: sitemap bounded (10k venues/45k events), 5m venue snapshot, response cache 80 keys; runtime profile и причинность MemoryHigh pending |
 | PERF.RSS-MONITORING | Исправить локально RSS-съём для фактического дочернего Node процесса; не менять установленную диагностику PR #86 | Средний | ✅ локально: cgroup Node PID/VmRSS, тест 6/6; production не менялся |
 | OPS.API-24H-OBSERVATION | Продолжить отдельное 24-часовое наблюдение production API и сообщить результат без причинных выводов сверх телеметрии | Средний | ⏳ отдельная операционная задача |
 

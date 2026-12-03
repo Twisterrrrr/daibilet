@@ -111,6 +111,7 @@ test('writePublicCatalogDiskCache replaces the snapshot on success and preserves
     const firstSnapshot = loadPublicCatalogDiskCache();
     const firstSnapshotBytes = fs.readFileSync(filePath);
     assert.equal(firstSnapshot?.sessions?.[0]?.id, 'a');
+    assert.equal(JSON.parse(firstSnapshotBytes.toString('utf8')).sessionsBytes, undefined);
 
     assert.equal(
       writePublicCatalogDiskCache({
@@ -142,6 +143,41 @@ test('writePublicCatalogDiskCache replaces the snapshot on success and preserves
     assert.equal(loaded?.sessions?.[0]?.id, 'b');
   } finally {
     restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', prevEnv);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('writePublicCatalogDiskCache serializes sessions only as part of the snapshot payload', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daibilet-catalog-serialize-'));
+  const filePath = path.join(dir, 'public-catalog-dto.json');
+  const previousPath = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE;
+  const originalStringify = JSON.stringify;
+  const sessions = [{ id: 'serialize-once' } as never];
+  let standaloneSessionsPasses = 0;
+  let payloadPasses = 0;
+  try {
+    process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = filePath;
+    JSON.stringify = ((value: unknown, replacer?: unknown, space?: unknown) => {
+      if (value === sessions) standaloneSessionsPasses += 1;
+      if (value && typeof value === 'object' && (value as { sessions?: unknown }).sessions === sessions) {
+        payloadPasses += 1;
+      }
+      return originalStringify.call(JSON, value, replacer as never, space as never);
+    }) as typeof JSON.stringify;
+
+    const now = Date.now();
+    assert.equal(writePublicCatalogDiskCache({
+      version: 3,
+      builtAt: now,
+      expiresAt: now + 60_000,
+      staleUntil: now + 120_000,
+      sessions,
+    }), true);
+    assert.equal(standaloneSessionsPasses, 0);
+    assert.equal(payloadPasses, 1);
+  } finally {
+    JSON.stringify = originalStringify;
+    restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', previousPath);
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
