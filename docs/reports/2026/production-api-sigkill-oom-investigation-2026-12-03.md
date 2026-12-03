@@ -233,6 +233,10 @@ hash; если backend код уже установлен, контролиру�
   backend tests/typecheck, web tests/typecheck и PostgreSQL buyer-ticket-mail job
   завершились успешно; web build ещё выполнялся на момент обновления отчёта.
   Итоговый CI status будет отражён после завершения workflow.
+- Два последующих прогона выявили и исправили две ошибки тестовой fixture
+  `oom-watch.test.mjs` (формат fake Docker output и ожидаемое значение swap).
+  Сам production watcher не менялся. Полный CI на head после последнего
+  исправления ещё не появился на момент фиксации этого отчёта.
 
 ## Метод и границы
 
