@@ -251,6 +251,7 @@ function normalizeEventPageBatchAppendIds(value) {
 
 function normalizePage(payload, { creating = false } = {}) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Invalid EventPage payload');
+  const hasContent = Object.prototype.hasOwnProperty.call(payload, 'content');
   const hasHeroImageUrl = Object.prototype.hasOwnProperty.call(payload, 'heroImageUrl');
   const heroImageUrl = hasHeroImageUrl ? optionalText(payload.heroImageUrl, 'heroImageUrl', 2000) : undefined;
   if (heroImageUrl && !heroImageUrl.startsWith('/') && !/^https:\/\//iu.test(heroImageUrl)) {
@@ -263,7 +264,8 @@ function normalizePage(payload, { creating = false } = {}) {
     summary: optionalText(payload.summary, 'summary', 4000),
     heroImageUrl: creating ? (heroImageUrl ?? null) : heroImageUrl,
     hasHeroImageUrl: creating || hasHeroImageUrl,
-    content: normalizeContent(payload.content ?? {}),
+    content: hasContent ? normalizeContent(payload.content) : creating ? normalizeContent({}) : undefined,
+    hasContent,
     seoH1: optionalText(payload.seoH1, 'seoH1', 500),
     seoTitle: optionalText(payload.seoTitle, 'seoTitle', 500),
     seoDescription: optionalText(payload.seoDescription, 'seoDescription', 2000),
@@ -1361,7 +1363,7 @@ export async function ensureDraftEventPageForEvent(client, eventId, { skipEventA
   return { created: true, id: page.id, slug: page.slug };
 }
 
-export async function publishAdminEventPage(db, id, actorId = null) {
+export async function publishAdminEventPage(db, id, actorId = null, { skipReadback = false } = {}) {
   return db.transaction(async ({ query }) => {
     const existing = await query(`SELECT * FROM "EventPage" WHERE id = $1 FOR UPDATE`, [id]);
     const page = existing.rows[0];
@@ -1373,10 +1375,10 @@ export async function publishAdminEventPage(db, id, actorId = null) {
       String(section?.body || '').trim() || (Array.isArray(section?.items) && section.items.some((item) => String(item?.title || '').trim() || String(item?.description || '').trim())),
     );
     if (!hasText) throw new Error('EventPage needs editorial text before publishing');
-    await query(`UPDATE "EventPage" SET "publishedAt" = COALESCE("publishedAt", now()), "updatedAt" = now() WHERE id = $1`, [id]);
+    const published = await query(`UPDATE "EventPage" SET "publishedAt" = COALESCE("publishedAt", now()), "updatedAt" = now() WHERE id = $1 RETURNING *`, [id]);
     const sourceState = await currentSourceState(query, id);
-    await appendPageRevision(query, id, page, { changeNote: 'Опубликован текст EventPage', actorId, sourceState });
-    return readPage(query, id);
+    await appendPageRevision(query, id, published.rows[0], { changeNote: 'Опубликован текст EventPage', actorId, sourceState });
+    return skipReadback ? published.rows[0] : readPage(query, id);
   });
 }
 
@@ -1620,7 +1622,7 @@ export async function createAdminEventPage(db, payload, actorId = null) {
   });
 }
 
-export async function updateAdminEventPage(db, id, payload, actorId = null) {
+export async function updateAdminEventPage(db, id, payload, actorId = null, { skipReadback = false } = {}) {
   const page = normalizePage(payload);
   return db.transaction(async ({ query }) => {
     const existing = await query(`SELECT id, status FROM "EventPage" WHERE id = $1 FOR UPDATE`, [id]);
@@ -1631,17 +1633,17 @@ export async function updateAdminEventPage(db, id, payload, actorId = null) {
     const updated = await query(`
       UPDATE "EventPage" SET slug = $2, title = $3, summary = $4,
         "heroImageUrl" = CASE WHEN $5::boolean THEN $6 ELSE "heroImageUrl" END,
-        content = $7::jsonb,
+        content = CASE WHEN $14::boolean THEN $7::jsonb ELSE content END,
         "seoH1" = $8, "seoTitle" = $9, "seoDescription" = $10, "canonicalPath" = $11,
         status = COALESCE($12, status),
         "publishedAt" = CASE WHEN COALESCE($12, status) = 'READY' THEN "publishedAt" ELSE NULL END,
         "isIndexable" = COALESCE($13, "isIndexable"),
         "updatedAt" = now()
       WHERE id = $1 RETURNING *
-    `, [id, page.slug, page.title, page.summary, page.hasHeroImageUrl, page.heroImageUrl ?? null, JSON.stringify(page.content), page.seoH1, page.seoTitle, page.seoDescription, page.canonicalPath, page.status ?? null, page.isIndexable ?? null]);
+    `, [id, page.slug, page.title, page.summary, page.hasHeroImageUrl, page.heroImageUrl ?? null, page.hasContent ? JSON.stringify(page.content) : null, page.seoH1, page.seoTitle, page.seoDescription, page.canonicalPath, page.status ?? null, page.isIndexable ?? null, page.hasContent]);
     const sourceState = await currentSourceState(query, id);
     await appendPageRevision(query, id, updated.rows[0], { changeNote: page.changeNote, actorId, sourceState });
-    return readPage(query, id);
+    return skipReadback ? updated.rows[0] : readPage(query, id);
   });
 }
 
