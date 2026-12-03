@@ -26,6 +26,26 @@
 
 ## Phase 2 - read-only срез 03.12.2026, 05:10 UTC
 
+### Контрольная точка 05:18 UTC
+
+- API active, `ExecMainStartTimestamp=04:52:32`, health `200` (TTFB 26.6 ms),
+  `MemoryCurrent=1,034,604,544` bytes (~0.96 GiB). С момента контрольного
+  запроса в 05:10 cgroup memory вырос ещё примерно на 54 MB; причина роста всё
+  ещё не установлена. Host memory PSI оставался высоким: `some avg10=87.41%`,
+  `full avg10=83.79%`.
+- Kernel journal с 22:12:27 UTC не содержит `oom-kill`/`Killed process`; в API
+  journal видны четыре последующих healthcheck SIGKILL из предыдущего раздела.
+  Так как cgroup counters сбрасываются при перезапуске, вывод о числе OOM основан
+  на kernel journal и проверенных API `memory.events`, не на одном текущем cgroup.
+- В 05:18 оба проверенных staging systemd unit (`daibilet-stage-api` и
+  `daibilet-stage-web`) были `inactive`, MainPID=0. Это текущее состояние
+  отличается от среза 05:10, когда оба были активны. Операция остановки не
+  выполнялась в рамках расследования; источник изменения состояния не установлен.
+- Счётчики `/proc/vmstat` накопительные, сами по себе не доказывают активный
+  swapping в момент чтения. Текущая активность должна оцениваться разностью
+  счётчиков за интервал, вместе с `vmstat` и PSI; поэтому занятый swap остаётся
+  отдельным показателем от swap-in/out rate.
+
 ### Состояние с момента предыдущего среза
 
 - После SIGKILL в 22:12:27 UTC появились ещё четыре healthcheck SIGKILL:
@@ -171,6 +191,48 @@ rewrite production limits. No limits or unit files were changed during this work
 recovery, both probe values and PID change. `oom-watch.test.mjs` covers cgroup/host
 fields, rotation and watch interval bounds. `runtime-diagnostics.test.ts` covers
 metric fields, aggregation and collection-failure containment.
+
+### Точечная установка после независимого review и согласования окна
+
+1. Снять live hashes/copies текущих `/opt/daibilet/deploy/cron/api-healthcheck.sh`,
+   `/opt/daibilet/deploy/scripts/oom-watch.sh` и backend `server.js`/`dto.js`;
+   создать root-only backup с timestamp. Сверить выбранный PR SHA и отсутствие
+   активного deploy marker/lock, DTO rebuild и другого staging build.
+2. Атомарно заменить только два диагностических скрипта; не менять cron entry,
+   её 5-минутную cadence, systemd unit/drop-ins, limits или сервисы. Проверить
+   sha256, owner/mode, `bash -n`, одну запись в существующем `oom-watch.log`,
+   bounded rotation и что обычный recovery запускается при ошибке диагностики.
+3. Backend runtime metrics установить отдельным API-only кодовым шагом из того же
+   reviewed SHA и сделать один контролируемый `systemctl restart daibilet-api`;
+   web artifact deployment для этого шага не нужен. Проверить health 200,
+   агрегатную строку без URL/body/env, route-group counters, Node RSS/heap/external,
+   event-loop/CPU и cgroup values. Убедиться, что API MainPID guard не породил
+   kill при смене процесса.
+4. После установки наблюдать 2 часа, затем повторить контроль через 24 часа:
+   отсутствие новых SIGKILL/OOM; непрерывная API liveness; нерастущие без объяснения
+   cgroup current/RSS; swap-in/out и memory PSI в динамике; HTTP/crawler 5xx;
+   DTO/staging/deploy совпадения. Только после выполнения критериев пересмотреть
+   production release readiness; сейчас она остаётся NO GO.
+
+Rollback: восстановить сохранённые версии обоих скриптов и backend файлов по
+hash; если backend код уже установлен, контролируемо перезапустить `daibilet-api`
+на восстановленном коде и проверить health. Cron, systemd units, limits, staging
+и PostgreSQL не затрагивать. При сбое только watcher вернуть его предыдущую
+версию; мониторинг host journal и действующий healthcheck оставить включёнными.
+
+Этот план не запускался: production остаётся read-only в рамках Phase 2.
+
+### Регрессионные проверки
+
+- Успешно: backend typecheck; runtime diagnostics tests (2/2); Bash syntax
+  checks; `git diff --check`.
+- Полный локальный `pnpm backend:test:ts`: 314/318 прошли. Четыре теста,
+  требующие PostgreSQL, не запустились из-за отсутствующего локального DB
+  (`ECONNREFUSED`); production DB не использовалась.
+- GitHub Actions run `47041263412` на head `ca87069b31776b90e9cf9799b04d26b5a35c2205`:
+  backend tests/typecheck, web tests/typecheck и PostgreSQL buyer-ticket-mail job
+  завершились успешно; web build ещё выполнялся на момент обновления отчёта.
+  Итоговый CI status будет отражён после завершения workflow.
 
 ## Метод и границы
 
