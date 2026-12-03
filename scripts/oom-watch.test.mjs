@@ -48,7 +48,7 @@ echo "MemoryMax=200000000"
 echo "MemorySwapCurrent=0"
 `,
     ps: '#!/usr/bin/env bash\nprintf "321000\\n"\n',
-    docker: '#!/usr/bin/env bash\necho "pg mem=100MiB / 8GiB cpu=1.0%"\n',
+    docker: '#!/usr/bin/env bash\necho "docker=pg mem=100MiB / 8GiB cpu=1.0%"\n',
     timeout: '#!/usr/bin/env bash\nshift; exec "$@"\n',
     vmstat: '#!/usr/bin/env bash\necho "r b swpd free buff cache si so bi bo in cs us sy id wa st gu"\necho "0 0 0 100 0 0 0 0 0 0 0 0 1 1 98 0 0 0"\n',
     journalctl: '#!/usr/bin/env bash\nexit 1\n',
