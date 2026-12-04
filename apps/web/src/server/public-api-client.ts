@@ -1,10 +1,20 @@
 import '@/lib/env';
+import { randomUUID } from 'node:crypto';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.DAIBILET_PUBLIC_API_TIMEOUT_MS || 3_000);
 
 export type PublicApiSearchParams =
   | URLSearchParams
   | Record<string, string | number | boolean | string[] | null | undefined>;
+
+export type SsrApiTrace = {
+  requestId: string;
+  route: 'places-city' | 'venue-detail';
+};
+
+export function createSsrApiTrace(route: SsrApiTrace['route']): SsrApiTrace {
+  return { requestId: randomUUID(), route };
+}
 
 export function resolvePublicApiBase(env: NodeJS.ProcessEnv = process.env): string {
   const fromEnv =
@@ -131,6 +141,8 @@ export async function fetchPublicApiJson<T>(
     /** Build-only retries (default 3 in production build, 0 at runtime). */
     retries?: number;
     retryDelayMs?: number;
+    /** Request-scoped SSR diagnostics. Logs omit query strings and response bodies. */
+    ssrTrace?: SsrApiTrace;
     /**
      * When set, use `next.revalidate` instead of `cache: 'no-store'`.
      * Required for fetches inside `unstable_cache` on ISR pages: a bare no-store
@@ -151,6 +163,8 @@ export async function fetchPublicApiJson<T>(
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    const startedAt = performance.now();
+    let httpStatus: number | null = null;
     try {
       if (attempt > 0) {
         console.warn(`[public-api] retry ${attempt}/${retries} ${apiPath}`);
@@ -159,19 +173,25 @@ export async function fetchPublicApiJson<T>(
         headers: {
           Accept: 'application/json',
           'User-Agent': 'daibilet-web-ssr',
+          ...(options.ssrTrace ? { 'X-Request-ID': options.ssrTrace.requestId } : {}),
         },
         ...(revalidateSeconds != null
           ? { next: { revalidate: revalidateSeconds } }
           : { cache: 'no-store' as const }),
         signal: AbortSignal.timeout(timeoutMs),
       });
+      httpStatus = response.status;
 
-      if (options.notFoundAsNull && response.status === 404) return null as T;
+      if (options.notFoundAsNull && response.status === 404) {
+        logSsrApiAttempt(options.ssrTrace, apiPath, attempt, retries, startedAt, httpStatus, 'not_found');
+        return null as T;
+      }
       if (!response.ok) {
         throw new Error(`Public API ${apiPath} failed: HTTP ${response.status}`);
       }
 
       const payload = (await response.json()) as T;
+      logSsrApiAttempt(options.ssrTrace, apiPath, attempt, retries, startedAt, httpStatus, 'ok');
       // Legacy handlers sometimes replied 200 + JSON null for misses.
       if (options.notFoundAsNull && (payload == null || payload === undefined)) {
         return null as T;
@@ -179,7 +199,18 @@ export async function fetchPublicApiJson<T>(
       return payload;
     } catch (error) {
       lastError = error;
-      if (isTimeoutError(error) && attempt < retries) {
+      const retryScheduled = isTimeoutError(error) && attempt < retries;
+      logSsrApiAttempt(
+        options.ssrTrace,
+        apiPath,
+        attempt,
+        retries,
+        startedAt,
+        httpStatus,
+        isTimeoutError(error) ? 'timeout' : httpStatus != null ? 'http_error' : 'network_error',
+        retryScheduled,
+      );
+      if (retryScheduled) {
         await sleep(retryDelayMs * 2 ** attempt);
         continue;
       }
@@ -195,4 +226,33 @@ export async function fetchPublicApiJson<T>(
   }
 
   throw lastError;
+}
+
+function logSsrApiAttempt(
+  trace: SsrApiTrace | undefined,
+  apiPath: string,
+  attempt: number,
+  retries: number,
+  startedAt: number,
+  httpStatus: number | null,
+  outcome: 'ok' | 'not_found' | 'timeout' | 'http_error' | 'network_error',
+  retryScheduled = false,
+): void {
+  if (!trace) return;
+  const event = {
+    event: 'ssr_public_api',
+    requestId: trace.requestId,
+    route: trace.route,
+    endpoint: apiPath.startsWith('/') ? apiPath.split('?')[0] : `/${apiPath.split('?')[0]}`,
+    attempt: attempt + 1,
+    maxAttempts: retries + 1,
+    durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+    httpStatus,
+    outcome,
+    retryScheduled,
+    cacheOutcome: 'next_data_loader_invoked',
+  };
+  const line = JSON.stringify(event);
+  if (outcome === 'ok' || outcome === 'not_found') console.info(line);
+  else console.warn(line);
 }

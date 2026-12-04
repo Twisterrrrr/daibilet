@@ -26,6 +26,8 @@ import { getCachedPublicVenueDto } from '@/server/cached-venue-data';
 import { fetchVenueAdmissionProducts } from '@/server/finance-projection-client';
 import type { FinanceAdmissionListResult } from '@/lib/finance-projection';
 import { withSoftTimeout } from '@/lib/soft-timeout';
+import { createSsrApiTrace, type SsrApiTrace } from '@/server/public-api-client';
+import { SsrDataUnavailableError } from '@/server/places-city-resolver';
 import { buildVenuePageJsonLd } from '@/lib/structured-data';
 import { resolveVenueSeoTitle } from '@/lib/venue-seo';
 import { resolveVenueHeroImage } from '@/lib/city-place-images';
@@ -59,17 +61,31 @@ type VenueDtoLoad =
   | { kind: 'ok'; payload: PublicVenuePageDto }
   | { kind: 'miss' };
 
+const getVenueSsrTrace = cache(() => createSsrApiTrace('venue-detail'));
+
 /**
  * Prefer cached DTO only. Miss → safeNotFound without any bare `cache:'no-store'`
  * fetch (that + notFound on ISR → DYNAMIC_SERVER_USAGE / static-to-dynamic 500).
  * Soft-misses already bypass Data Cache via throw-inside-cache (v7-isr-fetch).
  * Transient failures propagate to ISR: retain the last successful HTML instead of caching a noindex placeholder.
  */
-const loadVenueDto = cache(async (slug: string): Promise<VenueDtoLoad> => {
+const loadVenueDto = cache(async (slug: string, ssrTrace: SsrApiTrace): Promise<VenueDtoLoad> => {
   const key = resolvePlaceSlugAlias(String(slug || '').trim());
   if (!key) return { kind: 'miss' };
 
-  const cached = await getCachedPublicVenueDto(key);
+  let cached: PublicVenuePageDto | null;
+  try {
+    cached = await getCachedPublicVenueDto(key, ssrTrace);
+  } catch (error) {
+    console.warn(JSON.stringify({
+      event: 'ssr_data_unavailable',
+      requestId: ssrTrace.requestId,
+      route: ssrTrace.route,
+      dependency: 'venue_detail',
+      errorType: error instanceof Error ? error.name : 'unknown',
+    }));
+    throw new SsrDataUnavailableError('venue-detail', ssrTrace.requestId);
+  }
   if (cached?.venue) return { kind: 'ok', payload: cached };
   return { kind: 'miss' };
 });
@@ -118,7 +134,7 @@ export async function generateVenueDetailMetadata(slug: string): Promise<Metadat
   } catch {
     decoded = slug;
   }
-  const loaded = await loadVenueDto(decoded);
+  const loaded = await loadVenueDto(decoded, getVenueSsrTrace());
   if (loaded.kind === 'miss') safeNotFound();
   try {
     const payload = loaded.payload;
@@ -220,10 +236,11 @@ export async function VenueDetailPage({
   routeFamily: 'location' | 'institution';
 }) {
   const decodedSlug = decodeURIComponent(slug);
+  const ssrTrace = getVenueSsrTrace();
 
   // DTO first. Never start no-store admission in parallel before miss check:
   // no-store fetch + notFound() on ISR → static-to-dynamic HTTP 500.
-  const loaded = await loadVenueDto(decodedSlug);
+  const loaded = await loadVenueDto(decodedSlug, ssrTrace);
   if (loaded.kind === 'miss') safeNotFound();
 
   let payload = loaded.payload;
@@ -271,7 +288,7 @@ export async function VenueDetailPage({
   return (
     <>
       <JsonLdScripts blocks={jsonLdBlocks} idPrefix="venue-jsonld" />
-      <SiteLayout>
+    <SiteLayout apiTrace={ssrTrace}>
         <VenuePageView
           key={decodedSlug}
           slug={decodedSlug}

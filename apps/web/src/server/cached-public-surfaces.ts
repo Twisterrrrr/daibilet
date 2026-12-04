@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 
 import '@/lib/env';
 import { prisma } from '@/lib/db';
@@ -17,7 +18,11 @@ import {
   DESTINATIONS_CACHE_TAG,
   PUBLIC_SURFACES_CACHE_TAG,
 } from '@/server/cache-config';
-import { fetchPublicApiJson, resolvePublicApiBaseForPath } from '@/server/public-api-client';
+import {
+  fetchPublicApiJson,
+  resolvePublicApiBaseForPath,
+  type SsrApiTrace,
+} from '@/server/public-api-client';
 
 /** Hot catalog DTOs for /podborki, /venues, /locations - short TTL, no Redis yet. */
 export { DESTINATIONS_CACHE_TAG, PUBLIC_SURFACES_CACHE_TAG };
@@ -115,12 +120,14 @@ export async function getCachedLandingsCatalog(city = 'all') {
  * On-demand bust: tag `destinations` via `POST /api/internal/revalidate`
  * `{ "tags": ["destinations", "public-surfaces"] }` (admin city update / catalog warm).
  */
-export async function getCachedDestinations() {
+const getCachedDestinationsForRender = cache(async (ssrTrace?: SsrApiTrace) => {
   const apiBase = resolvePublicApiBaseForPath('/api/public/destinations');
   return unstable_cache(
     () =>
       fetchPublicApiJson<PublicDestinationsPayload>('/api/public/destinations', {
         timeoutMs: 3_000,
+        revalidateSeconds: 86_400,
+        ssrTrace,
       }),
     ['public-destinations-v4-http', apiBase],
     {
@@ -128,6 +135,10 @@ export async function getCachedDestinations() {
       tags: [PUBLIC_SURFACES_CACHE_TAG, DESTINATIONS_CACHE_TAG],
     },
   )();
+});
+
+export function getCachedDestinations(ssrTrace?: SsrApiTrace) {
+  return getCachedDestinationsForRender(ssrTrace);
 }
 
 export async function getCachedVenuesCatalog(
@@ -147,6 +158,8 @@ export async function getCachedVenuesCatalog(
     counts?: boolean;
     /** Retry one transient timeout for server-rendered catalog pages. */
     retries?: number;
+    /** SSR route trace. API query parameters and response bodies are never logged. */
+    ssrTrace?: SsrApiTrace;
   } = {},
 ) {
   const limit = options.limit ?? 24;
@@ -192,8 +205,10 @@ export async function getCachedVenuesCatalog(
       return fetchPublicApiJson<PublicVenuesDto>('/api/public/venues', {
         searchParams,
         timeoutMs: shell ? 3_000 : 5_000,
+        revalidateSeconds: surfaceCacheOptions.revalidate,
         retries: options.retries,
         retryDelayMs: 150,
+        ssrTrace: options.ssrTrace,
       });
     },
     cacheKeyParts,

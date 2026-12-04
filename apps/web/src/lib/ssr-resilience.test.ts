@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+
+const WEB_ROOT = join(import.meta.dirname, '..', '..');
+const read = (relativePath: string) => readFileSync(join(WEB_ROOT, relativePath), 'utf8');
+
+test('city page distinguishes unavailable API from a real missing city and shares the lookup', () => {
+  const page = read('app/places/c/[city]/page.tsx');
+  const destinations = read('src/server/cached-public-surfaces.ts');
+  const resolver = read('src/server/places-city-resolver.ts');
+
+  assert.match(page, /export const revalidate\s*=\s*300/);
+  assert.match(page, /const resolveCity = cache\(/);
+  assert.match(page, /result\.kind === 'missing'\) notFound\(\)/);
+  assert.match(page, /result\.kind === 'unavailable'[\s\S]*?throw new SsrDataUnavailableError/);
+  assert.match(page, /const getPlacesCitySsrTrace = cache\(/);
+  assert.doesNotMatch(page, /noStore\(|unstable_noStore\(|CityUnavailablePage/);
+  assert.match(destinations, /const getCachedDestinationsForRender = cache\(/);
+  assert.match(destinations, /'public-destinations-v4-http'/);
+  assert.match(destinations, /revalidateSeconds: 86_400/);
+  assert.match(destinations, /revalidateSeconds: surfaceCacheOptions\.revalidate/);
+  assert.match(resolver, /catch \(cause\)[\s\S]*?kind: 'unavailable'/);
+  assert.match(resolver, /city\?\.type === 'city' \? \{ kind: 'found'/);
+});
+
+test('venue metadata and page share the cached DTO request and preserve true 404s', () => {
+  const pages = read('src/components/VenuePages.tsx');
+  const venueCache = read('src/server/cached-venue-data.ts');
+
+  assert.match(pages, /const loadVenueDto = cache\(/);
+  assert.match(pages, /loadVenueDto\(decoded, getVenueSsrTrace\(\)\)/);
+  assert.match(pages, /loadVenueDto\(decodedSlug, ssrTrace\)/);
+  assert.match(pages, /throw new SsrDataUnavailableError\('venue-detail'/);
+  assert.match(pages, /if \(loaded\.kind === 'miss'\) safeNotFound\(\)/);
+  assert.match(venueCache, /'public-venue-dto-v8-transient-retry'/);
+  assert.match(venueCache, /timeoutMs: 12_000,[\s\S]*?retries: 1,[\s\S]*?notFoundAsNull: true/);
+  assert.match(venueCache, /throw new VenueDtoMissError\(key\)/);
+  assert.match(venueCache, /throw error instanceof Error \? error : new Error\(msg\)/);
+});
+
+test('SSR API diagnostics carry a bounded correlation ID without query or body logging', () => {
+  const client = read('src/server/public-api-client.ts');
+
+  assert.match(client, /'X-Request-ID': options\.ssrTrace\.requestId/);
+  assert.match(client, /durationMs:/);
+  assert.match(client, /httpStatus,/);
+  assert.match(client, /retryScheduled,/);
+  assert.match(client, /cacheOutcome: 'next_data_loader_invoked'/);
+  assert.match(client, /apiPath\.split\('\?'\)\[0\]/);
+  assert.match(client, /attempt < retries/);
+  assert.doesNotMatch(client, /JSON\.stringify\(payload\)/);
+});

@@ -15,6 +15,7 @@ import { slimDestinationsForLayout } from '@/lib/ssr-lean-payloads';
 import { matchDestination } from '@/lib/selected-city';
 import { withSoftTimeout } from '@/lib/soft-timeout';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
+import type { SsrApiTrace } from '@/server/public-api-client';
 
 /** Global chrome must not block first byte on cold destinations rebuild. */
 const LAYOUT_DESTINATIONS_TIMEOUT_MS = 900;
@@ -30,6 +31,7 @@ export async function SiteLayout({
   initialCity = null,
   chromeVariant = 'default',
   hideHeader = false,
+  apiTrace,
 }: {
   children: React.ReactNode;
   footerVariant?: 'default' | 'compact';
@@ -42,6 +44,8 @@ export async function SiteLayout({
    * become HTTP 500 (DYNAMIC_SERVER_USAGE) on /events/[slug], /cities/*, venues.
    */
   initialCity?: string | null;
+  /** Optional correlation for data reads made while rendering a resilient SSR route. */
+  apiTrace?: SsrApiTrace;
 }) {
   let destinations: PublicDestinationDto[] = [];
   try {
@@ -49,7 +53,7 @@ export async function SiteLayout({
     // into every page RSC, so soft nav used to rebuild destinations on cold workers.
     // Hard timeout: empty header/footer cities beat hung TTFB on every HTML page.
     const payload = await withSoftTimeout(
-      getCachedDestinations(),
+      getCachedDestinations(apiTrace),
       LAYOUT_DESTINATIONS_TIMEOUT_MS,
       EMPTY_DESTINATIONS,
       'site-layout-destinations',
