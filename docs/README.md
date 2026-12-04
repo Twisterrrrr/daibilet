@@ -118,6 +118,7 @@
 | [artist-bios.md](./artist-bios.md) | Био исполнителей: правила, покрытие, батч |
 | [organizer-email-intake.md](./organizer-email-intake.md) | Приём писем организаторов: IMAP → staging → apply |
 | [admin-lovable-v4-mvp-plan.md](./admin-lovable-v4-mvp-plan.md) | План админки |
+| [Content Intelligence: аудит и статус реализации](./content-intelligence/audit-and-implementation-2026-12-03.md) | Реестр, handoff-контракт, промпты, проверки и пилотные гейты |
 
 ## Интеграции
 

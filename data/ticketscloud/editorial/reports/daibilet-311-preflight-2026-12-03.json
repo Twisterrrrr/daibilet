@@ -1,0 +1,327 @@
+{
+  "database": "daibilet",
+  "ok": false,
+  "dryRun": true,
+  "checked": 43,
+  "ready": 0,
+  "blocked": [
+    {
+      "eventPageId": "49c911eb-3081-42fe-920e-5e4b71c55be9",
+      "slug": "/events/formula-lyubvi-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/formula-lyubvi-moskva"
+      ]
+    },
+    {
+      "eventPageId": "5a442b79-8207-4853-8368-5688fc535728",
+      "slug": "/events/metalliada-ballady-metallica-scorpions-ozzy-guns-n-roses-bon-jovi-ghost-pri-svechah-nizhniy-novgorod",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/metalliada-ballady-metallica-scorpions-ozzy-guns-n-roses-bon-jovi-ghost-pri-svechah-nizhniy-novgorod"
+      ]
+    },
+    {
+      "eventPageId": "fe300d6a-6f3e-4c31-982e-384d410e4acd",
+      "slug": "/events/eksklyuzivnoe-tancevalnoe-shou-zhivye-kartiny-moskva",
+      "reasons": [
+        "Active editorial rewrite already exists: /events/eksklyuzivnoe-tancevalnoe-shou-zhivye-kartiny-moskva",
+        "Effective source changed or conflicts since review: /events/eksklyuzivnoe-tancevalnoe-shou-zhivye-kartiny-moskva"
+      ]
+    },
+    {
+      "eventPageId": "c145915f-a5e3-4f01-b756-de91bddfdb9f",
+      "slug": "/events/art-branch-fontany-vina-medvezhi-upryazhki-zimnie-potehi-russkih-gosudarei-sankt-peterburg",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/art-branch-fontany-vina-medvezhi-upryazhki-zimnie-potehi-russkih-gosudarei-sankt-peterburg"
+      ]
+    },
+    {
+      "eventPageId": "a72486d0-918f-40b1-b4f5-63f5067aacde",
+      "slug": "/events/bogemnyi-lyuft-sankt-peterburg",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/bogemnyi-lyuft-sankt-peterburg"
+      ]
+    },
+    {
+      "eventPageId": "3d7c5d2f-bbfa-4f40-b332-d26264dc73aa",
+      "slug": "/events/mushmellow-akusticheskii-vecher-v-moskve-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/mushmellow-akusticheskii-vecher-v-moskve-moskva"
+      ]
+    },
+    {
+      "eventPageId": "ba230a58-d666-49a2-bbac-ca5656139945",
+      "slug": "/events/kvest-shkola-volshebnikov-v-hogvartse-novosibirsk",
+      "reasons": [
+        "Conflicting effective descriptions: /events/kvest-shkola-volshebnikov-v-hogvartse-novosibirsk",
+        "Effective source changed or conflicts since review: /events/kvest-shkola-volshebnikov-v-hogvartse-novosibirsk"
+      ]
+    },
+    {
+      "eventPageId": "d0179494-1298-4140-9ec1-335d2ae3ce24",
+      "slug": "/events/lyubov-gromova-moskva-2",
+      "reasons": [
+        "Unresolved duplicate product: /events/lyubov-gromova-moskva-2",
+        "Effective source changed or conflicts since review: /events/lyubov-gromova-moskva-2"
+      ]
+    },
+    {
+      "eventPageId": "88eebea2-7af6-4c40-9fc5-6466a7047e44",
+      "slug": "/events/artur-berkut-moskva-4",
+      "reasons": [
+        "Unresolved duplicate product: /events/artur-berkut-moskva-4",
+        "Effective source changed or conflicts since review: /events/artur-berkut-moskva-4"
+      ]
+    },
+    {
+      "eventPageId": "19191dbc-3710-4b2a-b0f5-5354e9b7c1de",
+      "slug": "/events/ani-minasi-i-anastasiya-donna-dvoinoi-den-rozhdeniya-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/ani-minasi-i-anastasiya-donna-dvoinoi-den-rozhdeniya-moskva"
+      ]
+    },
+    {
+      "eventPageId": "f9d1354e-6f63-4746-9e30-09b2375da497",
+      "slug": "/events/muzei-vatnoi-igrushki-moskva-2",
+      "reasons": [
+        "Unresolved duplicate product: /events/muzei-vatnoi-igrushki-moskva-2",
+        "Effective source changed or conflicts since review: /events/muzei-vatnoi-igrushki-moskva-2"
+      ]
+    },
+    {
+      "eventPageId": "62bc92a1-ef5a-46ee-9b88-c98e2beb2da0",
+      "slug": "/events/detskoe-shou-fokusov-aleksandra-prahova-kaliningrad",
+      "reasons": [
+        "Unresolved duplicate product: /events/detskoe-shou-fokusov-aleksandra-prahova-kaliningrad",
+        "Conflicting effective descriptions: /events/detskoe-shou-fokusov-aleksandra-prahova-kaliningrad",
+        "Effective source changed or conflicts since review: /events/detskoe-shou-fokusov-aleksandra-prahova-kaliningrad"
+      ]
+    },
+    {
+      "eventPageId": "ca446162-fefb-4ca8-ab0a-6cdb92d84139",
+      "slug": "/events/brigada-sv-patrika-moskva",
+      "reasons": [
+        "Active editorial rewrite already exists: /events/brigada-sv-patrika-moskva"
+      ]
+    },
+    {
+      "eventPageId": "ef6e3bbc-0152-4bcc-a2f3-9d0405f7ac2d",
+      "slug": "/events/depeche-mode-party-with-modeplay-jurgen-gugenson-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/depeche-mode-party-with-modeplay-jurgen-gugenson-moskva"
+      ]
+    },
+    {
+      "eventPageId": "291073de-57a9-47e5-9618-9a9c5f19c977",
+      "slug": "/events/zveroboi-moskva",
+      "reasons": [
+        "Active editorial rewrite already exists: /events/zveroboi-moskva"
+      ]
+    },
+    {
+      "eventPageId": "b78a9883-e4df-443b-a1ab-dccff027b38e",
+      "slug": "/events/hor-solaris-svet-razuma-samara",
+      "reasons": [
+        "Conflicting effective descriptions: /events/hor-solaris-svet-razuma-samara",
+        "Effective source changed or conflicts since review: /events/hor-solaris-svet-razuma-samara"
+      ]
+    },
+    {
+      "eventPageId": "e0c136c5-93a2-40e1-81f0-7e02158f31aa",
+      "slug": "/events/ekskursiya-v-galereyu-zolotoi-vek-sssr-iskusstvo-epohi-muzei-zhivopisca-borisa-semenova-sortavala-2",
+      "reasons": [
+        "Unresolved duplicate product: /events/ekskursiya-v-galereyu-zolotoi-vek-sssr-iskusstvo-epohi-muzei-zhivopisca-borisa-semenova-sortavala-2",
+        "Conflicting effective descriptions: /events/ekskursiya-v-galereyu-zolotoi-vek-sssr-iskusstvo-epohi-muzei-zhivopisca-borisa-semenova-sortavala-2",
+        "Effective source changed or conflicts since review: /events/ekskursiya-v-galereyu-zolotoi-vek-sssr-iskusstvo-epohi-muzei-zhivopisca-borisa-semenova-sortavala-2"
+      ]
+    },
+    {
+      "eventPageId": "f30d93bc-eca2-4214-99bf-e02700803b01",
+      "slug": "/events/vecher-baleta-pri-svechah-sankt-peterburg-3",
+      "reasons": [
+        "Conflicting effective descriptions: /events/vecher-baleta-pri-svechah-sankt-peterburg-3",
+        "Effective source changed or conflicts since review: /events/vecher-baleta-pri-svechah-sankt-peterburg-3"
+      ]
+    },
+    {
+      "eventPageId": "e1bfa3e8-dfde-4cf1-861e-d47978fbaad0",
+      "slug": "/events/nom-s-nomym-godom-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/nom-s-nomym-godom-moskva"
+      ]
+    },
+    {
+      "eventPageId": "92c394dd-1342-4a73-846e-22b30959e3d5",
+      "slug": "/events/kostyumirovannyi-bal-spektakl-geroev-pushkinskih-proizvedenii-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/kostyumirovannyi-bal-spektakl-geroev-pushkinskih-proizvedenii-moskva"
+      ]
+    },
+    {
+      "eventPageId": "ec4bd6df-7ed4-4df4-a5f5-7a79c6b24109",
+      "slug": "/events/tihaya-noch-sankt-peterburg",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/tihaya-noch-sankt-peterburg"
+      ]
+    },
+    {
+      "eventPageId": "a56aef59-58e9-40d3-a5c8-6bb9ea748e8a",
+      "slug": "/events/lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva"
+      ]
+    },
+    {
+      "eventPageId": "5e71044c-b926-41b6-92b1-739341e42bdb",
+      "slug": "/events/vadim-kurylev-zhukovskii-zhukovskiy",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/vadim-kurylev-zhukovskii-zhukovskiy"
+      ]
+    },
+    {
+      "eventPageId": "8529496d-8344-40d1-821f-6fd796d86af8",
+      "slug": "/events/morozko-zelenograd",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/morozko-zelenograd"
+      ]
+    },
+    {
+      "eventPageId": "b337f80f-0593-4b9d-b87d-f5603fb093d2",
+      "slug": "/events/solnyi-koncert-natalii-ivanovoi-arzamas",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/solnyi-koncert-natalii-ivanovoi-arzamas"
+      ]
+    },
+    {
+      "eventPageId": "0049788d-7c23-4ab7-a76a-e26fceaeb8ff",
+      "slug": "/events/boris-berezovskii-i-kamernyi-orkestr-igorya-lermana-naberezhnye-chelny",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/boris-berezovskii-i-kamernyi-orkestr-igorya-lermana-naberezhnye-chelny"
+      ]
+    },
+    {
+      "eventPageId": "ee5e0bf9-bd87-4210-bc45-ac7c2b15a1d8",
+      "slug": "/events/mango-mango-moskva-2",
+      "reasons": [
+        "Unresolved duplicate product: /events/mango-mango-moskva-2",
+        "Effective source changed or conflicts since review: /events/mango-mango-moskva-2"
+      ]
+    },
+    {
+      "eventPageId": "fbfb7a9c-8295-43ce-8f56-eccb3f792472",
+      "slug": "/events/sektor-gaza-tribyut-moskva-chizh-i-so-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/sektor-gaza-tribyut-moskva-chizh-i-so-moskva"
+      ]
+    },
+    {
+      "eventPageId": "e2d8b438-0697-46fa-bac7-c9cf0461324a",
+      "slug": "/events/otkrytyi-mikrofon-tolyatti",
+      "reasons": [
+        "Conflicting effective descriptions: /events/otkrytyi-mikrofon-tolyatti",
+        "Effective source changed or conflicts since review: /events/otkrytyi-mikrofon-tolyatti"
+      ]
+    },
+    {
+      "eventPageId": "fd9916ba-dabe-430d-8809-a0cfdaf02add",
+      "slug": "/events/7000-sem-shtuk-baksov-nizhniy-novgorod",
+      "reasons": [
+        "Active editorial rewrite already exists: /events/7000-sem-shtuk-baksov-nizhniy-novgorod"
+      ]
+    },
+    {
+      "eventPageId": "cbb3d81e-c5c1-454f-8be3-62b9a468fadb",
+      "slug": "/events/dusty-beats-b-side-x-andregraund-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/dusty-beats-b-side-x-andregraund-moskva"
+      ]
+    },
+    {
+      "eventPageId": "2587d44a-be66-4932-a91c-3d7c00b26a10",
+      "slug": "/events/o-ovo-zauryadnyi-koncert-penza",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/o-ovo-zauryadnyi-koncert-penza"
+      ]
+    },
+    {
+      "eventPageId": "0d5e95ef-a7ad-48e5-a4bb-19083a09d1c5",
+      "slug": "/events/polyarnaya-bolezn-penza",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/polyarnaya-bolezn-penza"
+      ]
+    },
+    {
+      "eventPageId": "6d689fbe-1ed4-41d4-9bcd-3f6cb4db3434",
+      "slug": "/events/predchuvstie-zimy-kamernyi-dzhazovyi-vecher-v-istoricheskoi-kvartire-semi-benua-sankt-peterburg",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/predchuvstie-zimy-kamernyi-dzhazovyi-vecher-v-istoricheskoi-kvartire-semi-benua-sankt-peterburg"
+      ]
+    },
+    {
+      "eventPageId": "772f8959-db08-499e-a3c2-81a6bd24d57f",
+      "slug": "/events/otel-fiasko-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/otel-fiasko-moskva"
+      ]
+    },
+    {
+      "eventPageId": "ad995537-1941-4d2a-97ad-af6c6354a5e7",
+      "slug": "/events/familias-hity-russkogo-roka-i-avtorskoe-tvorchestvo-5-dekabrya-bastion-holl-kaliningrad",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/familias-hity-russkogo-roka-i-avtorskoe-tvorchestvo-5-dekabrya-bastion-holl-kaliningrad"
+      ]
+    },
+    {
+      "eventPageId": "900b360b-20d6-4ca3-b876-8e382b79581d",
+      "slug": "/events/mayak-akustika-sankt-peterburg",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/mayak-akustika-sankt-peterburg"
+      ]
+    },
+    {
+      "eventPageId": "98b54f32-a8d7-4601-a74d-f3aeaac96b36",
+      "slug": "/events/nikolai-grinko-moskva",
+      "reasons": [
+        "Active editorial rewrite already exists: /events/nikolai-grinko-moskva"
+      ]
+    },
+    {
+      "eventPageId": "3ce4d750-f53b-4c28-a084-23f48cbbe9dd",
+      "slug": "/events/leto-v-podarok-kukolnyi-spektakl-veselye-skazki-s-lyusei-voronoi-sankt-peterburg",
+      "reasons": [
+        "Active editorial rewrite already exists: /events/leto-v-podarok-kukolnyi-spektakl-veselye-skazki-s-lyusei-voronoi-sankt-peterburg",
+        "Effective source changed or conflicts since review: /events/leto-v-podarok-kukolnyi-spektakl-veselye-skazki-s-lyusei-voronoi-sankt-peterburg"
+      ]
+    },
+    {
+      "eventPageId": "e8dd98fb-8a33-4286-9094-bba00be68d98",
+      "slug": "/events/poeticheskii-vecher-serebryannyi-vek-zimy-moskva",
+      "reasons": [
+        "Active editorial rewrite already exists: /events/poeticheskii-vecher-serebryannyi-vek-zimy-moskva",
+        "Effective source changed or conflicts since review: /events/poeticheskii-vecher-serebryannyi-vek-zimy-moskva"
+      ]
+    },
+    {
+      "eventPageId": "6ada3d2e-cdbe-41d3-8596-62ef4efdd86d",
+      "slug": "/events/kulinarnyi-master-klass-aziya-na-tarelke-sankt-peterburg",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/kulinarnyi-master-klass-aziya-na-tarelke-sankt-peterburg"
+      ]
+    },
+    {
+      "eventPageId": "5d827a81-81ba-4713-9019-fb28f02ee136",
+      "slug": "/events/islam-itlyashev-21-yanvarya-v-arzamase-arzamas",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/islam-itlyashev-21-yanvarya-v-arzamase-arzamas"
+      ]
+    },
+    {
+      "eventPageId": "d0402f30-be90-4b88-b739-218d3b4b2d11",
+      "slug": "/events/infornal-fuck-novosibirsk-26-02-uzdechka-novosibirsk",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/infornal-fuck-novosibirsk-26-02-uzdechka-novosibirsk"
+      ]
+    }
+  ],
+  "written": 0,
+  "pages": []
+}

@@ -19,12 +19,13 @@ import {
   existsSync,
   mkdirSync,
   openSync,
+  readdirSync,
   readFileSync,
   renameSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,6 +34,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { performance } from 'node:perf_hooks';
 import { editorialPlainText, editorialSourceHash } from '../apps/backend/src/editorial-text.js';
 import { eventPageDraftEditorialRouteSql } from '../apps/backend/src/event-page-editorial-route-contract.js';
+import { countDailyEditorialJobs } from './lib/editorial-daily-limit.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const editorialDir = path.resolve(process.env.DAIBILET_EDITORIAL_DATA_DIR || path.join(rootDir, 'data/ticketscloud/editorial'));
@@ -107,6 +109,11 @@ function markerMetrics(marker) {
     qualityScore: marker?.qualityScore ?? marker?.metrics?.qualityScore ?? null,
     model: marker?.model ?? marker?.editor ?? null,
     rulesVersion: marker?.rulesVersion ?? null,
+    jobId: marker?.jobId ?? null,
+    batchId: marker?.batch ?? null,
+    authorPromptVersion: marker?.authorPromptVersion ?? null,
+    editorPromptVersion: marker?.editorPromptVersion ?? marker?.promptVersion ?? null,
+    attempts: marker?.attempts ?? null,
     rewrittenAt: iso(marker?.rewrittenAt ?? marker?.approvedAt ?? null),
   };
 }
@@ -128,7 +135,13 @@ function priorityFor({ isActive, nextSessionAt, newlyAddedSinceLatestSync }) {
   return { priority: 'P2', priorityReason: 'ACTIVE_AND_SALEABLE_SOON' };
 }
 
-function statusFor({ marker, sourceHash, rewriteSourceHash, hasSource, eventCount }) {
+function statusFor({ marker, review, sourceHash, rewriteSourceHash, hasSource, eventCount }) {
+  if (marker?.status !== 'ACTIVE_EDITORIAL_REWRITE' && review?.sourceHash === sourceHash) {
+    if (review.status === 'NEEDS_REVIEW') return { rewriteStatus: 'NEEDS_REVIEW', sourceHashStatus: 'REVIEW_REQUIRED' };
+    if (review.status === 'REJECTED') return { rewriteStatus: 'REJECTED', sourceHashStatus: 'REJECTED' };
+    if (review.status === 'PENDING' && Number(review.attempts || 0) < 3) return { rewriteStatus: 'PENDING', sourceHashStatus: 'REVISION_REQUESTED' };
+    if (review.status === 'PENDING') return { rewriteStatus: 'NEEDS_REVIEW', sourceHashStatus: 'ATTEMPT_LIMIT_REACHED' };
+  }
   if (marker?.status !== 'ACTIVE_EDITORIAL_REWRITE') {
     if (!eventCount || !hasSource) return { rewriteStatus: 'BLOCKED', sourceHashStatus: 'NO_SOURCE' };
     return { rewriteStatus: 'PENDING', sourceHashStatus: 'NOT_REWRITTEN' };
@@ -246,11 +259,13 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
     const rewriteSourceHash = selectRewriteSourceHash(page._marker, page._content);
     const hasSource = page.sourceEventCount > 0;
     const isActive = page.activeSlots > 0 || page.openDateProducts > 0;
-    const status = statusFor({ marker: page._marker, sourceHash, rewriteSourceHash, hasSource, eventCount: page.eventCount });
+    const previousReview = page._content?.lastEditorialReview ?? null;
+    const status = statusFor({ marker: page._marker, review: previousReview, sourceHash, rewriteSourceHash, hasSource, eventCount: page.eventCount });
     const claimed = activeClaims.has(page.eventPageId) && status.rewriteStatus === 'PENDING';
     if (claimed) status.rewriteStatus = 'IN_PROGRESS';
     const syncStatus = priorityFor({ isActive, nextSessionAt: page.nextSessionAt, newlyAddedSinceLatestSync: page.newlyAddedSinceLatestSync });
     const metrics = markerMetrics(page._marker);
+    if (metrics.attempts == null && previousReview?.sourceHash === sourceHash) metrics.attempts = Number(previousReview.attempts || 0);
     const eligibilityBlockers = [];
     if (page.canonicalConflict || page.currentRouteConflict) eligibilityBlockers.push('NON_CANONICAL_PAGE');
     if (page.pageStatus !== 'DRAFT' || page.isIndexable !== false || page.publishedAt) eligibilityBlockers.push('NOT_DRAFT_NOINDEX');
@@ -299,6 +314,12 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
       qualityScore: metrics.qualityScore,
       model: metrics.model,
       rulesVersion: metrics.rulesVersion,
+      jobId: metrics.jobId,
+      batchId: metrics.batchId,
+      authorPromptVersion: metrics.authorPromptVersion,
+      editorPromptVersion: metrics.editorPromptVersion,
+      attempts: metrics.attempts,
+      previousReview: previousReview?.sourceHash === sourceHash ? previousReview : null,
       rewrittenAt: metrics.rewrittenAt,
       sourceVariantCount: page.sourceVariantCount,
       tourGroupId: page.tourGroupId ?? null,
@@ -315,7 +336,7 @@ function mapRowsToProducts(rows, syncBySource, activeClaims) {
 function toQueueCsv(entries) {
   const order = { P1: 0, P2: 1, P3: 2 };
   const queue = entries
-    .filter((item) => item.rewriteStatus === 'IN_PROGRESS' || item.rewriteStatus === 'NEEDS_REVIEW' || item.rewriteStatus === 'BLOCKED' || (item.isActive && item.rewriteStatus === 'PENDING'))
+    .filter((item) => item.rewriteStatus === 'IN_PROGRESS' || item.rewriteStatus === 'NEEDS_REVIEW' || item.rewriteStatus === 'REJECTED' || item.rewriteStatus === 'BLOCKED' || (item.isActive && item.rewriteStatus === 'PENDING'))
     .sort((a, b) => order[a.priority] - order[b.priority]
       || (a.nextSessionAt || '9999').localeCompare(b.nextSessionAt || '9999')
       || a.slug.localeCompare(b.slug));
@@ -324,7 +345,8 @@ function toQueueCsv(entries) {
     'productType', 'provider', 'isActive', 'activeSlots', 'nextSessionAt',
     'priority', 'priorityReason', 'rewriteStatus', 'sourceHashStatus', 'sourceHash',
     'rewriteSourceHash', 'originalLength', 'rewriteLength', 'qualityScore',
-    'uniquenessScore', 'model', 'rulesVersion', 'rewrittenAt',
+    'uniquenessScore', 'model', 'rulesVersion', 'batchId', 'jobId',
+    'authorPromptVersion', 'editorPromptVersion', 'attempts', 'rewrittenAt',
   ];
   return `${[columns.join(','), ...queue.map((item) => columns.map((key) => csvCell(item[key])).join(','))].join('\r\n')}\r\n`;
 }
@@ -345,6 +367,23 @@ function readClaims(filePath) {
   } catch {
     throw new Error(`Cannot parse editorial claims file: ${filePath}`);
   }
+}
+
+function countDailyExports(directory, claims, now = new Date()) {
+  const batchRoot = path.join(directory, 'batches');
+  const manifests = [];
+  if (existsSync(batchRoot)) {
+    for (const entry of readdirSync(batchRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const manifestPath = path.join(batchRoot, entry.name, 'manifest.json');
+      if (!existsSync(manifestPath)) continue;
+      let manifest;
+      try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); }
+      catch { throw new Error(`Cannot count daily export from invalid manifest: ${manifestPath}`); }
+      manifests.push(manifest);
+    }
+  }
+  return countDailyEditorialJobs(manifests, claims, now.toISOString().slice(0, 10));
 }
 
 async function acquireLock(filePath) {
@@ -396,7 +435,7 @@ function getProductQueries() {
       , page_meta AS (
         SELECT p.id AS "eventPageId", p.slug AS "pageSlug", p.title AS "pageTitle", p.summary AS "pageSummary",
           p.status AS "pageStatus", p."isIndexable", p."publishedAt", p."canonicalPath",
-          jsonb_build_object('activeEditorialText', p.content->'activeEditorialText', 'sections', p.content->'sections') AS "pageContent",
+          jsonb_build_object('activeEditorialText', p.content->'activeEditorialText', 'lastEditorialReview', p.content->'lastEditorialReview', 'sections', p.content->'sections') AS "pageContent",
           active_sources.sources AS "pageSourceDescriptions",
           COALESCE(page_source_stats.variants, 0) AS "sourceVariantCount",
           COALESCE(page_source_stats.source_events, 0) AS "sourceEventCount",
@@ -540,7 +579,8 @@ function syncMap(rows) {
 function selectBatchCandidates(entries, limit) {
   return entries.filter((entry) => entry.eligibleForRewrite)
     .sort((a, b) => (a.priority === 'P1' ? 0 : a.priority === 'P2' ? 1 : 2) - (b.priority === 'P1' ? 0 : b.priority === 'P2' ? 1 : 2)
-      || (a.nextSessionAt || '9999').localeCompare(b.nextSessionAt || '9999') || a.slug.localeCompare(b.slug))
+      || (a.nextSessionAt || '9999').localeCompare(b.nextSessionAt || '9999')
+      || a.slug.localeCompare(b.slug) || a.eventPageId.localeCompare(b.eventPageId))
     .slice(0, limit);
 }
 
@@ -549,29 +589,74 @@ async function readBatchSources(client, candidates, timings) {
   const started = performance.now();
   const result = await client.query(`
     SELECT link."eventPageId", event.id AS "eventId",
-      COALESCE(NULLIF(BTRIM(override.description), ''), event.description) AS description
+      COALESCE(NULLIF(BTRIM(override.description), ''), event.description) AS description,
+      jsonb_build_object(
+        'eventId', event.id, 'title', event.title, 'eventKind', event.kind, 'city', city.title,
+        'category', category.title, 'ageLimit', event."ageLimit",
+        'venue', CASE WHEN venue.id IS NULL THEN NULL ELSE jsonb_build_object(
+          'name', venue.title, 'address', venue.address) END,
+        'openDate', CASE WHEN event."openDateValidFrom" IS NOT NULL OR event."openDateValidTo" IS NOT NULL
+          OR COALESCE(event."openDateValidDays", 0) > 0 THEN jsonb_build_object(
+            'validFrom', event."openDateValidFrom", 'validTo', event."openDateValidTo", 'validDays', event."openDateValidDays") END,
+        'scheduledDurationsMinutes', COALESCE((
+          SELECT jsonb_agg(duration.minutes ORDER BY duration.minutes) FROM (
+            SELECT DISTINCT ROUND(EXTRACT(EPOCH FROM (session."endsAt" - session."startsAt")) / 60)::int AS minutes
+            FROM "EventSession" session WHERE session."eventId" = event.id
+              AND session."startsAt" >= now() AND session."endsAt" > session."startsAt"
+              AND session."isActive" IS NOT FALSE AND session."cancelledAt" IS NULL AND session."archivedAt" IS NULL
+              AND LOWER(COALESCE(session."sourceStatus", '')) <> ALL($2::text[])
+          ) duration
+        ), '[]'::jsonb),
+        'verifiedDeparturePlaces', COALESCE((
+          SELECT jsonb_agg(place.item ORDER BY place.title) FROM (
+            SELECT DISTINCT departure.id, departure.title,
+              jsonb_build_object('name', departure.title, 'address', departure.address) AS item
+            FROM "EventSession" session JOIN "TripDeparture" trip ON trip."sessionId" = session.id AND trip.verified IS TRUE
+            JOIN "Venue" departure ON departure.id = trip."departurePlaceId"
+            WHERE session."eventId" = event.id AND session."startsAt" >= now()
+              AND session."isActive" IS NOT FALSE AND session."cancelledAt" IS NULL AND session."archivedAt" IS NULL
+              AND LOWER(COALESCE(session."sourceStatus", '')) <> ALL($2::text[])
+          ) place
+        ), '[]'::jsonb),
+        'sourceReferences', COALESCE((
+          SELECT jsonb_agg(jsonb_build_object('sourceCode', source.code, 'externalId', source_link."externalId",
+            'metaExternalId', source_link."metaExternalId", 'sourceUrl', source_link."sourceUrl")
+            ORDER BY source.code, source_link."externalId")
+          FROM "EventSourceLink" source_link JOIN "Source" source ON source.id = source_link."sourceId"
+          WHERE source_link."eventId" = event.id
+        ), '[]'::jsonb)
+      ) AS facts
     FROM "EventPageEvent" link JOIN "Event" event ON event.id = link."eventId"
     LEFT JOIN "EventOverride" override ON override."eventId" = event.id
+    LEFT JOIN "City" city ON city.id = event."primaryCityId"
+    LEFT JOIN "Category" category ON category.id = event."categoryId"
+    LEFT JOIN "Venue" venue ON venue.id = event."venueId"
     WHERE link."eventPageId" = ANY($1::text[])
     ORDER BY link."eventPageId", link.position, event.id
-  `, [candidates.map((entry) => entry.eventPageId)]);
+  `, [candidates.map((entry) => entry.eventPageId), CLOSED_SESSION_STATES]);
   const byPage = new Map();
   for (const row of result.rows) {
+    let pageData = byPage.get(row.eventPageId);
+    if (!pageData) { pageData = { sources: new Map(), products: new Map() }; byPage.set(row.eventPageId, pageData); }
+    pageData.products.set(row.eventId, row.facts);
     const clean = plainText(row.description);
     if (!clean) continue;
     const sourceHash = sha256(clean);
-    let sources = byPage.get(row.eventPageId);
-    if (!sources) { sources = new Map(); byPage.set(row.eventPageId, sources); }
-    let source = sources.get(sourceHash);
-    if (!source) { source = { sourceHash, text: row.description, plainText: clean, eventIds: [] }; sources.set(sourceHash, source); }
+    let source = pageData.sources.get(sourceHash);
+    if (!source) { source = { sourceHash, text: row.description, plainText: clean, eventIds: [] }; pageData.sources.set(sourceHash, source); }
     source.eventIds.push(row.eventId);
   }
   timings.push({ name: 'batchSources', roundTrips: 1, rows: result.rowCount,
     clientElapsedMs: Math.round((performance.now() - started) * 100) / 100 });
   return candidates.map((entry) => {
-    const variants = [...(byPage.get(entry.eventPageId)?.values() || [])];
+    const data = byPage.get(entry.eventPageId) || { sources: new Map(), products: new Map() };
+    const variants = [...data.sources.values()];
     if (!variants.length || variants.length > 1) throw new Error(`Source missing or conflicting for selected candidate ${entry.slug}`);
-    return { eventPageId: entry.eventPageId, variants: variants.map((variant) => ({ ...variant, eventIds: unique(variant.eventIds) })) };
+    return {
+      eventPageId: entry.eventPageId,
+      variants: variants.map((variant) => ({ ...variant, eventIds: unique(variant.eventIds) })),
+      facts: { products: [...data.products.values()] },
+    };
   });
 }
 
@@ -740,7 +825,7 @@ async function readDirectBatch(databaseUrl, limit, claimedPageIds, { explain = f
 async function main() {
   const args = argsFrom(process.argv.slice(2));
   if (args.help) {
-    console.log('Usage: node scripts/build-active-rewrites-register.mjs [--batch=N --claim --agent=codex] [--profile-batch=N] [--release-claim=ID]');
+    console.log('Usage: node scripts/build-active-rewrites-register.mjs [--claim [--batch=N] [--daily-limit=N] --agent=codex] [--profile-batch=N] [--release-claim=ID]');
     return;
   }
   if (args['profile-batch']) {
@@ -762,6 +847,7 @@ async function main() {
       writes: 0, claimsChanged: false }, null, 2));
     return;
   }
+  loadRootEnv();
   if (args['dry-run'] && (args.claim || args['release-claim'] || args.batch)) {
     throw new Error('--dry-run cannot be combined with --batch/--claim/--release-claim');
   }
@@ -778,15 +864,27 @@ async function main() {
     }
 
     const claimedPageIds = new Set(claims.flatMap((claim) => claim.eventPageIds));
-    const batchLimit = args.batch ? Number(args.batch) : null;
-    if (args.batch && (!Number.isInteger(batchLimit) || batchLimit < 1 || batchLimit > 200)) throw new Error('--batch must be an integer from 1 to 200');
-    if (args.claim && !args.batch) throw new Error('--claim requires --batch=N');
-    const snapshot = await readProductionSnapshot(args.batch ? async ({ client, pageRows, syncRows, timings }) => {
+    const batchRequested = Boolean(args.batch || args.claim);
+    const batchLimit = !batchRequested ? null : args.batch === true || !args.batch ? 25 : Number(args.batch);
+    if (batchRequested && (!Number.isInteger(batchLimit) || batchLimit < 1 || batchLimit > 200)) throw new Error('--batch must be an integer from 1 to 200');
+    if (args.batch && !args.claim) throw new Error('Transfer batch export requires --claim to reserve jobs');
+    const dailyLimit = batchRequested
+      ? Number(args['daily-limit'] == null ? (process.env.DAIBILET_EDITORIAL_DAILY_LIMIT || 200) : args['daily-limit'])
+      : null;
+    if (batchRequested && (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 10_000)) {
+      throw new Error('--daily-limit / DAIBILET_EDITORIAL_DAILY_LIMIT must be an integer from 1 to 10000');
+    }
+    const exportedToday = batchRequested ? countDailyExports(editorialDir, claims) : 0;
+    const dailyRemaining = batchRequested ? dailyLimit - exportedToday : null;
+    if (batchRequested && dailyRemaining <= 0) throw new Error(`Daily editorial export limit reached (${dailyLimit} UTC tasks)`);
+    const effectiveBatchLimit = batchRequested ? Math.min(batchLimit, dailyRemaining) : null;
+    const snapshot = await readProductionSnapshot(batchRequested ? async ({ client, pageRows, syncRows, timings }) => {
       const preflightEntries = mapRowsToProducts(pageRows, syncMap(syncRows), claimedPageIds).entries;
-      const selected = selectBatchCandidates(preflightEntries, batchLimit);
+      const selected = selectBatchCandidates(preflightEntries, effectiveBatchLimit);
       return { candidateEventPageIds: selected.map((entry) => entry.eventPageId), candidateSources: await readBatchSources(client, selected, timings) };
     } : null);
     const { entries, batchSources } = mapRowsToProducts(snapshot.pageRows, syncMap(snapshot.syncRows), claimedPageIds);
+    const batchFacts = new Map();
 
     if (args['dry-run']) {
       console.log(JSON.stringify({
@@ -803,17 +901,19 @@ async function main() {
       return;
     }
 
-    if (args.batch) {
+    if (batchRequested) {
       const candidateById = new Map(entries.map((entry) => [entry.eventPageId, entry]));
       const candidates = (snapshot.additional?.candidateEventPageIds || []).map((id) => candidateById.get(id)).filter(Boolean);
       if (candidates.length !== (snapshot.additional?.candidateEventPageIds || []).length) throw new Error('Candidate set changed inside read-only snapshot');
       const candidateSources = new Map((snapshot.additional?.candidateSources || []).map((item) => [item.eventPageId, item.variants]));
+      const candidateFacts = new Map((snapshot.additional?.candidateSources || []).map((item) => [item.eventPageId, item.facts]));
       for (const candidate of candidates) {
         const sources = candidateSources.get(candidate.eventPageId) || [];
         candidate.sourceHash = sources.length === 1 ? sources[0].sourceHash : null;
         candidate.originalLength = sources.reduce((sum, source) => sum + source.plainText.length, 0);
         candidate.sourceVariantCount = sources.length;
         batchSources.set(candidate.eventPageId, sources);
+        batchFacts.set(candidate.eventPageId, candidateFacts.get(candidate.eventPageId) || { products: [] });
       }
       const claimId = args.claim ? randomUUID() : null;
       if (args.claim && candidates.length) {
@@ -832,13 +932,29 @@ async function main() {
       }
       const workBatch = {
         schemaVersion: 1,
+        batchId: claimId || randomUUID(),
         generatedAt: new Date().toISOString(),
         claimId,
         agent: String(args.agent || 'unspecified'),
         rulesVersion: String(args['rules-version'] || 'eventpage-editorial-v1'),
+        authorPromptVersion: 'ci-author-v1',
+        editorPromptVersion: 'ci-editor-v1',
         databaseCheckedAt: snapshot.identity.checkedAt,
         items: candidates.map((entry) => ({
           ...entry,
+          jobId: randomUUID(),
+          entityType: 'EVENT_PAGE',
+          mode: entry.previousReview?.reviewDecision === 'REVISE' ? 'REVISE' : 'REWRITE',
+          attempt: Number(entry.previousReview?.attempts || 0) + 1,
+          priorReview: entry.previousReview ? {
+            attempts: entry.previousReview.attempts,
+            feedback: entry.previousReview.feedback || [],
+            errors: entry.previousReview.errors || [],
+          } : null,
+          productId: null,
+          facts: batchFacts.get(entry.eventPageId) || { products: [] },
+          sources: (batchFacts.get(entry.eventPageId)?.products || []).flatMap((product) =>
+            (product.sourceReferences || []).map((source) => ({ eventId: product.eventId, ...source }))),
           sourceDescriptions: (batchSources.get(entry.eventPageId) || []).map((source) => ({
             sourceEventIds: source.eventIds,
             sourceHash: source.sourceHash,
@@ -848,11 +964,37 @@ async function main() {
       };
       const batchDir = path.join(editorialDir, 'batches');
       mkdirSync(batchDir, { recursive: true });
-      const batchPath = path.join(batchDir, `rewrite-batch-${new Date().toISOString().replace(/[:.]/gu, '-')}${claimId ? `-${claimId.slice(0, 8)}` : ''}.json`);
+      const batchStamp = new Date().toISOString().replace(/[:.]/gu, '-');
+      const batchPath = path.join(batchDir, `rewrite-batch-${batchStamp}${claimId ? `-${claimId.slice(0, 8)}` : ''}.json`);
       atomicWrite(batchPath, `${JSON.stringify(workBatch)}\n`);
+      const transferDir = path.join(batchDir, workBatch.batchId);
+      mkdirSync(transferDir, { recursive: true });
+      const taskLines = workBatch.items.map((item) => JSON.stringify({
+        schemaVersion: 1, batchId: workBatch.batchId, jobId: item.jobId,
+        entityType: item.entityType, eventPageId: item.eventPageId, productId: item.productId,
+        sourceEventIds: item.sourceEventIds, sourceHash: item.sourceHash, mode: item.mode,
+        attempt: item.attempt, priorReview: item.priorReview,
+        city: item.city, title: item.title, slug: item.slug, url: item.url,
+        sourceDescriptions: item.sourceDescriptions.map((source) => ({
+          sourceEventIds: source.sourceEventIds, sourceHash: source.sourceHash, text: source.description,
+        })),
+        facts: item.facts, sources: item.sources, rulesVersion: workBatch.rulesVersion,
+        authorPromptVersion: workBatch.authorPromptVersion, editorPromptVersion: workBatch.editorPromptVersion,
+      })).join('\n') + (workBatch.items.length ? '\n' : '');
+      const tasksDigest = createHash('sha256').update(taskLines, 'utf8').digest('hex');
+      const orderedJobIds = workBatch.items.map((item) => item.jobId);
+      atomicWrite(path.join(transferDir, 'tasks.jsonl'), taskLines);
+      atomicWrite(path.join(transferDir, 'manifest.json'), `${JSON.stringify({
+        schemaVersion: 1, batchId: workBatch.batchId, generatedAt: workBatch.generatedAt,
+        taskCount: workBatch.items.length, jobIds: orderedJobIds, tasksSha256: tasksDigest,
+        rulesVersion: workBatch.rulesVersion, authorPromptVersion: workBatch.authorPromptVersion,
+        editorPromptVersion: workBatch.editorPromptVersion, leaseId: claimId,
+      }, null, 2)}\n`);
+      atomicWrite(path.join(transferDir, 'READY'), `${workBatch.batchId}\n${tasksDigest}\n`);
       const regenerated = mapRowsToProducts(snapshot.pageRows, syncMap(snapshot.syncRows), claimedPageIds).entries;
       await writeRegistry(regenerated, snapshot, claims, { batchPath, claimId });
-      console.log(JSON.stringify({ ok: true, batchPath, claimId, count: candidates.length, claimed: Boolean(args.claim),
+      console.log(JSON.stringify({ ok: true, batchPath, transferDir, batchId: workBatch.batchId, claimId, count: candidates.length, claimed: Boolean(args.claim),
+        dailyLimit, exportedToday, dailyRemaining,
         candidatePool: countEntries(entries), queryTimings: snapshot.timings,
         databaseCheckedAt: snapshot.identity.checkedAt, unlinkedEventCount: snapshot.unlinkedEventCount,
         activeUnlinkedEventCount: snapshot.activeUnlinkedEventCount }, null, 2));

@@ -72,8 +72,17 @@ node scripts/build-active-rewrites-register.mjs
 # Inspect counts without writing files
 node scripts/build-active-rewrites-register.mjs --dry-run
 
-# Export and claim up to 30 active pending products
+# Export and claim the default 25 active pending products
+node scripts/build-active-rewrites-register.mjs --claim --agent=codex
+
+# Choose another batch size, up to 200
 node scripts/build-active-rewrites-register.mjs --batch=30 --claim --agent=codex
+
+# Dry-run a returned Content Intelligence package
+node scripts/import-editorial-results.mjs --directory=batches/<batchId>
+
+# Apply after review; production also requires --allow-production
+node scripts/import-editorial-results.mjs --directory=batches/<batchId> --apply --allow-production
 
 # Release a claim after the batch has been imported or returned for revision
 node scripts/build-active-rewrites-register.mjs --release-claim=<claimId>
@@ -81,6 +90,10 @@ node scripts/build-active-rewrites-register.mjs --release-claim=<claimId>
 
 Claims are local leases with a 48-hour expiry. A process lock prevents two
 exporters from claiming the same pages concurrently. Batch limits are 200.
+Transfer exports require `--claim`; omitting `--batch` defaults to 25, while
+`--batch=N` is configurable up to 200. Importing and claim release use the same
+process lock. The daily export cap defaults to 200 tasks in UTC; configure it
+with `--daily-limit=N` or `DAIBILET_EDITORIAL_DAILY_LIMIT`.
 
 The generator uses a `REPEATABLE READ READ ONLY` transaction and verifies the
 database identity before exporting. It does not write to the database. Syncs
@@ -112,6 +125,23 @@ queues, claims and generated snapshots are intentionally excluded from that
 static inventory.
 
 ## Batch preflight, content-only import and profiling
+
+The versioned local-worker handoff is documented in
+[`docs/content-intelligence/contract-v1.md`](../../../docs/content-intelligence/contract-v1.md).
+The exporter writes `tasks.jsonl`, `manifest.json` and `READY` to a batch-ID
+directory. `scripts/import-editorial-results.mjs` verifies the result manifest,
+active lease and other result data, imports valid items independently and writes
+`import-report.json`. Export and import must use the same
+`DAIBILET_EDITORIAL_DATA_DIR`. Import is a draft content update only. Repeating
+the same job ID and source hash is an idempotent no-op after live source
+verification; after apply, the lease is released so a later result from the
+same package is rejected.
+
+Prompt versions `ci-author-v1` and `ci-editor-v1` live beside the contract.
+Uniqueness scoring uses normalized four-token shingle Jaccard against task
+source descriptions and completed results from the same batch. This is
+deterministic, but the comparison corpus is not catalog-wide. External and
+historical uniqueness stays `NOT_CHECKED`.
 
 The shared import path is `importAdminEventPageEditorialBatch` in the backend.
 It uses a serializable transaction, one bulk preflight, a content-only update,

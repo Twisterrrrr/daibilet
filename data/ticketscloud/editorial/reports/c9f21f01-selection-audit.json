@@ -1,0 +1,756 @@
+{
+  "claimId": "c9f21f01-0dbe-4f00-9ba8-a315302666ca",
+  "total": 100,
+  "editorialCandidate": 59,
+  "excluded": 41,
+  "files": [
+    {
+      "file": "C:\\Users\\twist\\AppData\\Local\\Temp\\daibilet-approved-imports-2026-12-03\\c9f21f01-part-01.json",
+      "count": 59
+    }
+  ],
+  "excludedRows": [
+    {
+      "position": 1,
+      "eventPageId": "1707ed88-479f-4a51-b672-7dafee551025",
+      "title": "Звуковое СПА в гамаках: гонги и поющие чаши",
+      "score": 88,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 1,
+        "globalPosition": 201,
+        "eventPageId": "1707ed88-479f-4a51-b672-7dafee551025",
+        "title": "Звуковое СПА в гамаках: гонги и поющие чаши",
+        "notes": "Мало сведений о ходе сеанса и противопоказаниях; не заявлять лечебный эффект. Уточнить длительность. Сайт источника: https://medi-tour.ru/gong",
+        "holdRecommended": false
+      }
+    },
+    {
+      "position": 3,
+      "eventPageId": "39f192bc-662c-45e8-850b-a55a330a318c",
+      "title": "ВСЕ СВОИ | VNVNC |3 ДЕКАБРЯ",
+      "score": 91,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 3,
+        "globalPosition": 203,
+        "eventPageId": "39f192bc-662c-45e8-850b-a55a330a318c",
+        "title": "ВСЕ СВОИ | VNVNC |3 ДЕКАБРЯ",
+        "notes": "HOLD: nextSessionAt 17:00Z = 20:00 МСК, а анонс 23:00. Одноразовое событие 3 декабря: проверить актуальность перед импортом. В источнике упоминается «династия», значение не уточнено.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 5,
+      "eventPageId": "c533cdde-39d0-40a7-b9c4-dfd27bf037b8",
+      "title": "ВСЕ СВОИ | VNVNC | 6 ДЕКАБРЯ",
+      "score": 94,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 5,
+        "globalPosition": 205,
+        "eventPageId": "c533cdde-39d0-40a7-b9c4-dfd27bf037b8",
+        "title": "ВСЕ СВОИ | VNVNC | 6 ДЕКАБРЯ",
+        "notes": "HOLD: время анонса расходится с nextSessionAt на 3 часа. Проверить группировку с другими вечеринками VNVNC.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 8,
+      "eventPageId": "00f319cf-8b88-4369-9d4d-e58b6ebdaf82",
+      "title": "Новогодний голубой огонек, концерт на корабле",
+      "score": 95,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 8,
+        "globalPosition": 208,
+        "eventPageId": "00f319cf-8b88-4369-9d4d-e58b6ebdaf82",
+        "title": "Новогодний голубой огонек, концерт на корабле",
+        "notes": "HOLD: описание заявляет показы 13–30 декабря, nextSessionAt 10 декабря. Проверить даты и дубликат slug -2.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 10,
+      "eventPageId": "a6d17336-100d-4929-b445-cc14209a99c9",
+      "title": "Вика Македонская | Белла / Стендап-концерт / 11 декабря / 21:30",
+      "score": 90,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 10,
+        "globalPosition": 210,
+        "eventPageId": "a6d17336-100d-4929-b445-cc14209a99c9",
+        "title": "Вика Македонская | Белла / Стендап-концерт / 11 декабря / 21:30",
+        "notes": "HOLD: Название 21:30, nextSessionAt 15:30Z = 18:30 МСК. Сверить время. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 11,
+      "eventPageId": "e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+      "title": "Лекция \"Русская глава семьи Нобель\"",
+      "score": 97,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 11,
+        "globalPosition": 211,
+        "eventPageId": "e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+        "title": "Лекция \"Русская глава семьи Нобель\"",
+        "notes": "HOLD: Анонс 17:00, nextSessionAt 11:00Z = 14:00 МСК; проверить. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 14,
+      "eventPageId": "766c80d0-f2ed-42dc-b9d1-4a8dd5646cbc",
+      "title": "DECEMBER SOUNDS LIKE MAGIC & HOUSE",
+      "score": 94,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 14,
+        "globalPosition": 214,
+        "eventPageId": "766c80d0-f2ed-42dc-b9d1-4a8dd5646cbc",
+        "title": "DECEMBER SOUNDS LIKE MAGIC & HOUSE",
+        "notes": "HOLD: nextSessionAt 15:00Z = 18:00 МСК. Проверить оба времени.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 17,
+      "eventPageId": "732e21f7-707a-4a34-9166-90f338791bcb",
+      "title": "Неоклассика в исторической атмосфере. Авторский концерт композитора Игоря Дункула: музыка, которая оживает",
+      "score": 97,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 17,
+        "globalPosition": 217,
+        "eventPageId": "732e21f7-707a-4a34-9166-90f338791bcb",
+        "title": "Неоклассика в исторической атмосфере. Авторский концерт композитора Игоря Дункула: музыка, которая оживает",
+        "notes": "HOLD: Анонс 19:30, nextSessionAt 13:30Z = 16:30 МСК; проверить. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 23,
+      "eventPageId": "86cfb3a4-5f03-4506-9507-b156d799a3fc",
+      "title": "ЗНАКОМСТВО СО СВОИМ ЖИВОТНЫМ (Тотем)",
+      "score": 84,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 23,
+        "globalPosition": 223,
+        "eventPageId": "86cfb3a4-5f03-4506-9507-b156d799a3fc",
+        "title": "ЗНАКОМСТВО СО СВОИМ ЖИВОТНЫМ (Тотем)",
+        "notes": "HOLD: недостаточно сведений о процессе, длительности, ограничениях. Не утверждать реальность сверхъестественного воздействия и лечебный эффект.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 26,
+      "eventPageId": "e77b5567-1e41-40cb-b407-3168a44ad045",
+      "title": "Музыкальное лото SMARTY в Москве 16 декабря (среда)",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 26,
+        "globalPosition": 226,
+        "eventPageId": "e77b5567-1e41-40cb-b407-3168a44ad045",
+        "title": "Музыкальное лото SMARTY в Москве 16 декабря (среда)",
+        "notes": "Уточнить актуальность акции и возрастной допуск; не переносить шаблон о семейном выходе без проверки. Цена динамическая.",
+        "holdRecommended": false
+      }
+    },
+    {
+      "position": 27,
+      "eventPageId": "eae61b41-599d-4bfb-9cad-63a233fce72f",
+      "title": "Музыкальное лото Вечер Игр в Москве 16 декабря (среда) — Галерея",
+      "score": 96,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 27,
+        "globalPosition": 227,
+        "eventPageId": "eae61b41-599d-4bfb-9cad-63a233fce72f",
+        "title": "Музыкальное лото Вечер Игр в Москве 16 декабря (среда) — Галерея",
+        "notes": "Удалён ошибочный шаблон про выставку; проверить тип события и условия акции.",
+        "holdRecommended": false
+      }
+    },
+    {
+      "position": 30,
+      "eventPageId": "ef4d54db-62cb-4367-abf4-ce53a02da883",
+      "title": "Проверка материала / 16 декабря / 20:00",
+      "score": 89,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 30,
+        "globalPosition": 230,
+        "eventPageId": "ef4d54db-62cb-4367-abf4-ce53a02da883",
+        "title": "Проверка материала / 16 декабря / 20:00",
+        "notes": "HOLD: Скудное описание программы. Юридическая формулировка сохранена дословно. Проверить время в title. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 33,
+      "eventPageId": "47cbca94-c855-4fa7-a896-8bbbffa2dba8",
+      "title": "Большой стендап / 16 декабря / 21:00",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 33,
+        "globalPosition": 233,
+        "eventPageId": "47cbca94-c855-4fa7-a896-8bbbffa2dba8",
+        "title": "Большой стендап / 16 декабря / 21:00",
+        "notes": "HOLD: Сохранена юридическая формулировка. Проверить время из title. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 34,
+      "eventPageId": "88754093-20f5-4487-8703-0afd0f6836c3",
+      "title": "Дима Гаврилов / Живой подкаст / 16 декабря / 21:30",
+      "score": 90,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 34,
+        "globalPosition": 234,
+        "eventPageId": "88754093-20f5-4487-8703-0afd0f6836c3",
+        "title": "Дима Гаврилов / Живой подкаст / 16 декабря / 21:30",
+        "notes": "HOLD: Короткий источник; проверить время из title. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 35,
+      "eventPageId": "0deda9e3-37b6-49b8-8918-24da600a063d",
+      "title": "Анетта Орлова \"Программа личностного маршрута на 2027 год\"",
+      "score": 85,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 35,
+        "globalPosition": 235,
+        "eventPageId": "0deda9e3-37b6-49b8-8918-24da600a063d",
+        "title": "Анетта Орлова \"Программа личностного маршрута на 2027 год\"",
+        "notes": "HOLD: отсутствует описание содержания; сверить тайминг с расписанием. В Перми nextSessionAt 03:00Z соответствует 08:00, а не 11:00.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 37,
+      "eventPageId": "e54e2c41-aecf-410d-abfc-7f8c591deb06",
+      "title": "YASMI в Екатеринбурге!",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold",
+        "tour relation needs verification"
+      ],
+      "reviewNote": {
+        "position": 37,
+        "globalPosition": 237,
+        "eventPageId": "e54e2c41-aecf-410d-abfc-7f8c591deb06",
+        "title": "YASMI в Екатеринбурге!",
+        "notes": "HOLD: Сверить местное время с nextSessionAt; цена динамическая. nextSessionAt 10:00Z = 15:00 местного времени, анонс 18:00. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 43,
+      "eventPageId": "adb17a22-974a-4191-b579-80a68d9ff0c3",
+      "title": "Дима Гаврилов / Проверочный стендап-концерт / 17 декабря / 19:00",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 43,
+        "globalPosition": 243,
+        "eventPageId": "adb17a22-974a-4191-b579-80a68d9ff0c3",
+        "title": "Дима Гаврилов / Проверочный стендап-концерт / 17 декабря / 19:00",
+        "notes": "HOLD: Сохранена юридическая формулировка. Проверить время из title. Перед импортом сверить время начала.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 48,
+      "eventPageId": "34d53de8-e6c8-40e8-94b8-2e9c2a440cfe",
+      "title": "Михаил Башаков и Борис Плотников / Воронеж",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 48,
+        "globalPosition": 248,
+        "eventPageId": "34d53de8-e6c8-40e8-94b8-2e9c2a440cfe",
+        "title": "Михаил Башаков и Борис Плотников / Воронеж",
+        "notes": "HOLD: исходник содержит несовместимые цены 1800/2000 и от 1700 ₽; брать только актуальные офферы. Сверить дату и время 17 декабря 19:00. nextSessionAt 13:00Z = 16:00 МСК.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 49,
+      "eventPageId": "c74dce3e-ca60-4c0b-84d1-093780c4400f",
+      "title": "Музыкальное лото Вечер Игр в Москве 17 декабря (четверг) — Буховски'с",
+      "score": 96,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 49,
+        "globalPosition": 249,
+        "eventPageId": "c74dce3e-ca60-4c0b-84d1-093780c4400f",
+        "title": "Музыкальное лото Вечер Игр в Москве 17 декабря (четверг) — Буховски'с",
+        "notes": "Сумму обязательного депозита необходимо явно показать до покупки; не путать с ценой билета. Удалён шаблон про концерт.",
+        "holdRecommended": false
+      }
+    },
+    {
+      "position": 50,
+      "eventPageId": "f7d5e999-5285-4192-ad92-16f0fbea67ad",
+      "title": "Павел Федосов",
+      "score": 90,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 50,
+        "globalPosition": 250,
+        "eventPageId": "f7d5e999-5285-4192-ad92-16f0fbea67ad",
+        "title": "Павел Федосов",
+        "notes": "HOLD: исходник указывает 3 декабря в Рязани, загруженный сеанс позже; проверить актуальность описания и дату.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 51,
+      "eventPageId": "cce37a90-9bec-4bea-8fe7-057cb9adca2e",
+      "title": "Предновогодний гастроужин с живой музыкой от Ильи Дуркина",
+      "score": 95,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 51,
+        "globalPosition": 251,
+        "eventPageId": "cce37a90-9bec-4bea-8fe7-057cb9adca2e",
+        "title": "Предновогодний гастроужин с живой музыкой от Ильи Дуркина",
+        "notes": "В анонсе начало в 19:00, по nextSessionAt 16:00 местного времени; сверить. HOLD.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 53,
+      "eventPageId": "efa40b7c-aec9-48c5-aba2-08244831eb46",
+      "title": "Леонид Кулаков и Павел Дедищев",
+      "score": 79,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 53,
+        "globalPosition": 253,
+        "eventPageId": "efa40b7c-aec9-48c5-aba2-08244831eb46",
+        "title": "Леонид Кулаков и Павел Дедищев",
+        "notes": "HOLD: конфликт состава (Леонид Кулаков / Константин Бутаков); второй абзац служебный, до публикации заменить после уточнения. Бутаков в исходнике представлен как финалист «Открытого микрофона», участник StandUp на ТНТ и соведущий «Поколения: Мужчины».",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 55,
+      "eventPageId": "6681ecfe-d8e8-4129-9f26-5fd17e0183b7",
+      "title": "Валентин Малинин (фортепиано). Дебюсси, Равель, Пуленк, Мийо",
+      "score": 97,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 55,
+        "globalPosition": 255,
+        "eventPageId": "6681ecfe-d8e8-4129-9f26-5fd17e0183b7",
+        "title": "Валентин Малинин (фортепиано). Дебюсси, Равель, Пуленк, Мийо",
+        "notes": "HOLD: сверить формулировку источника «Концерт №2 ре мажор для левой руки» Равеля и состав исполнения; не исправлять партитуру без подтверждения. В исходнике также указаны занятия у Плетнёва, Блоха, Герштейна, Юденича, Нерсесьяна, Зеликман.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 56,
+      "eventPageId": "9eb2196e-ce86-4f78-8148-8b99d4ac5edf",
+      "title": "17.12.2026 / Курск /Костя Кулясов и группа АнимациЯ /animaciya.online",
+      "score": 92,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 56,
+        "globalPosition": 256,
+        "eventPageId": "9eb2196e-ce86-4f78-8148-8b99d4ac5edf",
+        "title": "17.12.2026 / Курск /Костя Кулясов и группа АнимациЯ /animaciya.online",
+        "notes": "HOLD: в заголовке и расписании 17 декабря, внутри описания 19 декабря. Сверить адрес Ленина, 77Б, 120 мин, 16+, от 2200 ₽, порядок дат тура.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 60,
+      "eventPageId": "b6febb2c-40be-440f-9c29-f1ed8a4e833f",
+      "title": "Музыкальное лото SMARTY в Москве 17 декабря (четверг)",
+      "score": 97,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 60,
+        "globalPosition": 260,
+        "eventPageId": "b6febb2c-40be-440f-9c29-f1ed8a4e833f",
+        "title": "Музыкальное лото SMARTY в Москве 17 декабря (четверг)",
+        "notes": "Сверить цену от 2500 ₽. Условия оферты сохранены дословно.",
+        "holdRecommended": false
+      }
+    },
+    {
+      "position": 61,
+      "eventPageId": "49778841-0e62-4c68-b1d1-24ce2717c06b",
+      "title": "СЕРДЦЕ НЕПРИНЦЕССЫ",
+      "score": 86,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 61,
+        "globalPosition": 261,
+        "eventPageId": "49778841-0e62-4c68-b1d1-24ce2717c06b",
+        "title": "СЕРДЦЕ НЕПРИНЦЕССЫ",
+        "notes": "HOLD: короткий источник, нет состава, репертуара или формата конкретного выступления.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 64,
+      "eventPageId": "5fc4b638-3c7b-481d-84ec-ce6e55818fde",
+      "title": "Восемь комиков / 17 декабря / 20:00",
+      "score": 94,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 64,
+        "globalPosition": 264,
+        "eventPageId": "5fc4b638-3c7b-481d-84ec-ce6e55818fde",
+        "title": "Восемь комиков / 17 декабря / 20:00",
+        "notes": "HOLD: заголовок 20:00, nextSessionAt соответствует 17:00 МСК. Юридический текст не менять.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 66,
+      "eventPageId": "35a4dff4-7453-422e-a195-68ceff79241c",
+      "title": "Большой стендап / 17 декабря / 21:00",
+      "score": 95,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 66,
+        "globalPosition": 266,
+        "eventPageId": "35a4dff4-7453-422e-a195-68ceff79241c",
+        "title": "Большой стендап / 17 декабря / 21:00",
+        "notes": "HOLD: 21:00 в заголовке / 18:00 МСК по расписанию. Идентичный исходник позиции 80; проверить группировку.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 67,
+      "eventPageId": "e2a372da-46aa-41dc-9580-51354481e637",
+      "title": "Дима Гаврилов / Живой подкаст / 17 декабря / 21:30",
+      "score": 93,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 67,
+        "globalPosition": 267,
+        "eventPageId": "e2a372da-46aa-41dc-9580-51354481e637",
+        "title": "Дима Гаврилов / Живой подкаст / 17 декабря / 21:30",
+        "notes": "HOLD: 21:30 в заголовке, 18:30 МСК по расписанию.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 69,
+      "eventPageId": "49be7ddf-afe0-43eb-848c-c670fa9b94a9",
+      "title": "Кевин Маккой ex Bad Boys Blue",
+      "score": 90,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 69,
+        "globalPosition": 269,
+        "eventPageId": "49be7ddf-afe0-43eb-848c-c670fa9b94a9",
+        "title": "Кевин Маккой ex Bad Boys Blue",
+        "notes": "HOLD: заголовок ex Bad Boys Blue, описание обещает концерт самой группы. Подтвердить реального исполнителя, не обещать оригинальный состав.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 74,
+      "eventPageId": "d3793c03-a0a2-4fb6-884f-65d802e96ee0",
+      "title": "ТЯНУЧЕЕ ИНДИ: The Stockings + Хризалиды",
+      "score": 97,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 74,
+        "globalPosition": 274,
+        "eventPageId": "d3793c03-a0a2-4fb6-884f-65d802e96ee0",
+        "title": "ТЯНУЧЕЕ ИНДИ: The Stockings + Хризалиды",
+        "notes": "HOLD: nextSessionAt соответствует 16:30 местного времени; адрес Ленинградская, 3/1. Проверить цены и тайминг.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 79,
+      "eventPageId": "af02af2f-6864-4dc9-ab01-248ca02e0931",
+      "title": "\"Ананасы в шампанском\"",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 79,
+        "globalPosition": 279,
+        "eventPageId": "af02af2f-6864-4dc9-ab01-248ca02e0931",
+        "title": "\"Ананасы в шампанском\"",
+        "notes": "HOLD: nextSessionAt соответствует 16:00 МСК, раньше заявленного сбора. Игристое упоминается в образном приглашении, не обещать включение в билет.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 80,
+      "eventPageId": "f2cf5c73-72e8-4216-aad8-48b2a35f4a5f",
+      "title": "Большой стендап / 18 декабря / 19:00",
+      "score": 95,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 80,
+        "globalPosition": 280,
+        "eventPageId": "f2cf5c73-72e8-4216-aad8-48b2a35f4a5f",
+        "title": "Большой стендап / 18 декабря / 19:00",
+        "notes": "HOLD: 19:00 в заголовке / 16:00 МСК по расписанию. Идентичный исходник позиции 66; проверить группировку.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 82,
+      "eventPageId": "b9a0360d-cbd8-4368-9d36-8458949b2606",
+      "title": "Дегустация игристых и живая музыка",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 82,
+        "globalPosition": 282,
+        "eventPageId": "b9a0360d-cbd8-4368-9d36-8458949b2606",
+        "title": "Дегустация игристых и живая музыка",
+        "notes": "HOLD: 19:00 в анонсе / 16:00 местного времени по расписанию. Проверить возрастное ограничение для алкогольной дегустации и площадку.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 90,
+      "eventPageId": "2b7eb742-61c3-4462-9555-d1d9b5e761ec",
+      "title": "Музыкальное лото Вечер Игр в Москве 18 декабря (пятница) — Галерея",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 90,
+        "globalPosition": 290,
+        "eventPageId": "2b7eb742-61c3-4462-9555-d1d9b5e761ec",
+        "title": "Музыкальное лото Вечер Игр в Москве 18 декабря (пятница) — Галерея",
+        "notes": "HOLD: удалить ошибочный шаблон выставки из источника через штатный процесс, проверить обязательный депозит и актуальность акции; адрес Новый Арбат, 17, 120 мин, от 2690 ₽. Цена растёт к дате по анонсу.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 92,
+      "eventPageId": "b9b3ca3e-fc8b-4934-98fd-0436964c20d3",
+      "title": "Татьяна Комарова — Предновогодний музыкально-литературный вечер «В кругу друзей» с экскурсией и патефон-шоу в Музее ностальгии на Невском",
+      "score": 97,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 92,
+        "globalPosition": 292,
+        "eventPageId": "b9b3ca3e-fc8b-4934-98fd-0436964c20d3",
+        "title": "Татьяна Комарова — Предновогодний музыкально-литературный вечер «В кругу друзей» с экскурсией и патефон-шоу в Музее ностальгии на Невском",
+        "notes": "Уточнить наличие патефон-шоу как отдельного номера (название обещает, описание — ретро-шоу), полный номер телефона.",
+        "holdRecommended": false
+      }
+    },
+    {
+      "position": 95,
+      "eventPageId": "2d2156b4-c9a9-430a-942c-cfe96be575f7",
+      "title": "Зимняя сказка: Вечер фортепиано",
+      "score": 88,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 95,
+        "globalPosition": 295,
+        "eventPageId": "2d2156b4-c9a9-430a-942c-cfe96be575f7",
+        "title": "Зимняя сказка: Вечер фортепиано",
+        "notes": "HOLD: нет исполнителя, конкретной программы и площадки в описании.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 97,
+      "eventPageId": "c143d6fb-f065-4e21-a946-3865ac5ce7bf",
+      "title": "Свет и Тень любви: Liederkreis, Op. 39",
+      "score": 97,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 97,
+        "globalPosition": 297,
+        "eventPageId": "c143d6fb-f065-4e21-a946-3865ac5ce7bf",
+        "title": "Свет и Тень любви: Liederkreis, Op. 39",
+        "notes": "HOLD: 19:30 в анонсе / 16:30 МСК по nextSessionAt.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 98,
+      "eventPageId": "08340795-2f6d-4143-bd6d-d1fe8a65971e",
+      "title": "#В_СВЕЧАХ: Музыка со вкусом. Оскароносное путешествие",
+      "score": 96,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 98,
+        "globalPosition": 298,
+        "eventPageId": "08340795-2f6d-4143-bd6d-d1fe8a65971e",
+        "title": "#В_СВЕЧАХ: Музыка со вкусом. Оскароносное путешествие",
+        "notes": "HOLD: nextSessionAt соответствует 16:30 МСК; проверить включение меню в конкретный билет, цену от 18000 ₽, 6+.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 99,
+      "eventPageId": "8a7938a3-c7cb-49cd-8d18-af6fc3e51748",
+      "title": "Алексей Сапрыкин «Чтение»",
+      "score": 76,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold",
+        "fewer than two substantive paragraphs"
+      ],
+      "reviewNote": {
+        "position": 99,
+        "globalPosition": 299,
+        "eventPageId": "8a7938a3-c7cb-49cd-8d18-af6fc3e51748",
+        "title": "Алексей Сапрыкин «Чтение»",
+        "notes": "HOLD: практически нет исходных фактов о программе; запросить подробности, не утверждать, что это стендап или чтение конкретных авторов.",
+        "holdRecommended": true
+      }
+    },
+    {
+      "position": 100,
+      "eventPageId": "cd4f38ea-db46-49e8-b428-57430e91e86c",
+      "title": "МОЙ 2008 @ОНИКС",
+      "score": 97,
+      "reasons": [
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 100,
+        "globalPosition": 300,
+        "eventPageId": "cd4f38ea-db46-49e8-b428-57430e91e86c",
+        "title": "МОЙ 2008 @ОНИКС",
+        "notes": "HOLD: начало 21:00 в анонсе / 18:00 по местному времени (UTC+4) из nextSessionAt. Сверить ночной тайминг.",
+        "holdRecommended": true
+      }
+    }
+  ]
+}

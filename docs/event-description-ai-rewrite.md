@@ -1,7 +1,7 @@
 # AI-рерайт описаний событий (admin MVP)
 
 **Дата:** 2026-09-08  
-**Статус:** UI-only MVP (без draft в БД, без batch)
+**Статус:** ручной UI-рерайт остаётся UI-only; пакетный EventPage контур описан в [Content Intelligence contract v1](./content-intelligence/contract-v1.md).
 
 ## Зачем
 
@@ -37,9 +37,10 @@ OPENAI_REWRITE_MODEL=gpt-4.1-mini
 
 Ключ — на **backend** (куда ходит admin API). Без ключа кнопка показывает понятную ошибку, сайт не падает.
 
-## Границы MVP
+## Границы UI-рерайта
 
-- Нет auto-rewrite на sync, нет batch/cron, нет Anthropic dual-provider.
+- Нет auto-rewrite через эту кнопку на sync и нет cron/генерации в runtime.
+- Локальный worker работает через версионированный файловый контракт и не является runtime-зависимостью от конкретной LLM.
 - Нет draft-статуса в БД и нет автосохранения рерайта.
 - SEO override (`seoTitle` / `seoDescription`) уже в схеме — рерайт их не трогает.
 - Rate limit: ~1 запрос / event / 5 с (in-process).

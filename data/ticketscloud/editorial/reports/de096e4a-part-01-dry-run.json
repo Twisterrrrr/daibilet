@@ -1,0 +1,731 @@
+{
+  "database": "daibilet",
+  "ok": false,
+  "dryRun": true,
+  "checked": 100,
+  "ready": 99,
+  "blocked": [
+    {
+      "eventPageId": "3c988476-7a6e-453c-b170-8e17805f49ca",
+      "slug": "/events/solo-na-dvoih-violonchel-i-fortepiano-pri-svechah-moskva",
+      "reasons": [
+        "Effective source changed or conflicts since review: /events/solo-na-dvoih-violonchel-i-fortepiano-pri-svechah-moskva"
+      ]
+    }
+  ],
+  "written": 0,
+  "pages": [
+    {
+      "eventPageId": "b35b5bf7-a586-4a44-ac2a-a85f94c87e52",
+      "slug": "/events/koncert-dlya-samyh-malenkih-v-ozhidanii-novogodnego-chuda-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0d4ac9bb700565b38a23f3"
+      ]
+    },
+    {
+      "eventPageId": "50c8afb1-4739-44d3-9523-7bb09f249016",
+      "slug": "/events/cifrovoi-immunitet-v-epohu-kibervoin-kak-zaschitit-semyu-dengi-i-biznes-intellektualnyi-intens-novosibirsk",
+      "sourceEventIds": [
+        "evt_6ad745817c1a43479e56af12"
+      ]
+    },
+    {
+      "eventPageId": "f0524222-0abd-490f-8f94-dac945dce3d6",
+      "slug": "/events/master-klass-andreya-atlasa-lichnyi-opyt-kak-proiti-put-ot-nouneima-do-hedlainera-vechera-moskva",
+      "sourceEventIds": [
+        "evt_6afec586082abbb42d49f904"
+      ]
+    },
+    {
+      "eventPageId": "76c69776-00ff-4358-a0ed-f8bb0ae0df08",
+      "slug": "/events/ekskursiya-v-ioanno-predtechenskii-monastyr-s-progulkoi-po-ivanovskoi-gorke-moskva",
+      "sourceEventIds": [
+        "evt_6ae33f3d77f94696ebeae314"
+      ]
+    },
+    {
+      "eventPageId": "48eb9d75-29a7-4f08-8057-176abea160ba",
+      "slug": "/events/guitar-party-komsomolsk-na-amure",
+      "sourceEventIds": [
+        "evt_6ad9c641a5cf3641ef6825d3"
+      ]
+    },
+    {
+      "eventPageId": "f637b273-de97-400c-a0c3-1c169eed90bf",
+      "slug": "/events/stendap-ekskursiya-po-peterburgu-na-avtobuse-istoriya-s-yumorom-i-komik-iz-comedy-club-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ad5d98fb70d4288d82d12df",
+        "evt_6ad5d98fb70d4288d82d12e7",
+        "evt_6ad5d990b70d4288d82d12ef",
+        "evt_6ad5d991b70d4288d82d12f7"
+      ]
+    },
+    {
+      "eventPageId": "69bd3b03-b777-4c57-acaa-63f1a893bcdf",
+      "slug": "/events/ekskursiya-po-osobnyaku-myasnikova-sankt-peterburg-2",
+      "sourceEventIds": [
+        "evt_6b0a9de617fc286bd3f53775"
+      ]
+    },
+    {
+      "eventPageId": "cc46bd50-5237-499d-ac1a-ff61f8325fef",
+      "slug": "/events/horisty-petro-art-kvintet-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af3185642c7bea7d27bf682"
+      ]
+    },
+    {
+      "eventPageId": "65a51046-64ce-41c4-8b90-88d070e016c7",
+      "slug": "/events/rospis-ovechki-simvol-novogo-goda-ot-kompanii-artvaibs-s-vidom-na-avroru-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b09c2e7677a0fa7aaf8e7be",
+        "evt_6b09c2e7677a0fa7aaf8e7c6",
+        "evt_6b09c2e8677a0fa7aaf8e7ce",
+        "evt_6b09c2e8677a0fa7aaf8e7d6",
+        "evt_6b09c2e9677a0fa7aaf8e7de",
+        "evt_6b09c2ea677a0fa7aaf8e7e6",
+        "evt_6b09c2ea677a0fa7aaf8e7ee",
+        "evt_6b09c2eb677a0fa7aaf8e7f6",
+        "evt_6b09c2eb677a0fa7aaf8e7fe",
+        "evt_6b09c2ec677a0fa7aaf8e806",
+        "evt_6b09c2ec677a0fa7aaf8e80e",
+        "evt_6b09c2ed677a0fa7aaf8e816",
+        "evt_6b09c2ed677a0fa7aaf8e81e"
+      ]
+    },
+    {
+      "eventPageId": "e0852cca-c887-4c92-aab1-3446bdd0f082",
+      "slug": "/events/tancevalnyi-myuzikl-istoriya-v-otele-tanec-na-dvoih-moskva",
+      "sourceEventIds": [
+        "evt_6ad7b5ff9c4199adcf2d12b9",
+        "evt_6ad7b6039c4199adcf2d1575",
+        "evt_6ad7b60f9c4199adcf2d1da9"
+      ]
+    },
+    {
+      "eventPageId": "26cf5da1-686b-4a15-8f8d-708cc289be28",
+      "slug": "/events/yurii-shutov-russkoe-bandzho-moskva",
+      "sourceEventIds": [
+        "evt_6ae07b651097c5e7ee24a075"
+      ]
+    },
+    {
+      "eventPageId": "77bec524-3543-4534-bcf5-d46dd6d49440",
+      "slug": "/events/ne-hochu-byt-sobakoi-kem-mne-byt-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6afc4818aecda0a1d49d6e39"
+      ]
+    },
+    {
+      "eventPageId": "50f00dd1-bf10-4bed-9054-7ce6961d70f8",
+      "slug": "/events/vosem-lyubyaschih-zhenschin-omsk",
+      "sourceEventIds": [
+        "evt_6b0a4ba16b7768926fe51b4c"
+      ]
+    },
+    {
+      "eventPageId": "4038fe87-765e-4567-aa6c-49616fac1095",
+      "slug": "/events/zaika-zaznaika-domodedovo",
+      "sourceEventIds": [
+        "evt_6afab0119e90463056b73a90"
+      ]
+    },
+    {
+      "eventPageId": "dbc71c40-1274-4541-9567-ad68e2867524",
+      "slug": "/events/avtorskii-koncert-rvi-meha-orkestra-barnaul",
+      "sourceEventIds": [
+        "evt_6ad5b6f2e2ed028164851a7b"
+      ]
+    },
+    {
+      "eventPageId": "b454622c-44b0-478f-b8d8-38bf96b98e39",
+      "slug": "/events/chto-hotel-skazat-avtor-zemlya-emu-puhom-d-fonvizin-brigadir-moskva",
+      "sourceEventIds": [
+        "evt_6b0824505b2f55afd459ebae"
+      ]
+    },
+    {
+      "eventPageId": "239913b3-9c45-477b-b786-7597cf2173d8",
+      "slug": "/events/sam-wick-h-12-dekabrya-h-bar-nebar-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6afbc6dd19b5ddd3fc7149de"
+      ]
+    },
+    {
+      "eventPageId": "1fbd863b-ae80-4366-aa21-f86acfbf82c5",
+      "slug": "/events/stendap-prozharka-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6b02cc40be7a187ab8c83848"
+      ]
+    },
+    {
+      "eventPageId": "8635793b-0edc-41fe-8830-34b68bdf6e1e",
+      "slug": "/events/winter-bloggers-party-moskva",
+      "sourceEventIds": [
+        "evt_6b08069b89008905297e0b7a"
+      ]
+    },
+    {
+      "eventPageId": "bdb850b5-4b3a-4e16-ba20-fe566aa1d53b",
+      "slug": "/events/bolshoi-stendap-magomed-dzhambuev-komik-msk-surgut",
+      "sourceEventIds": [
+        "evt_6b088051d01a8c951a0b2fa3"
+      ]
+    },
+    {
+      "eventPageId": "ee9159f2-d892-4ca4-b01a-ef447477113e",
+      "slug": "/events/frenk-akustika-omsk",
+      "sourceEventIds": [
+        "evt_6aff27eee0ccd9fe9372aba3"
+      ]
+    },
+    {
+      "eventPageId": "b41ac9be-30bc-400b-865a-cf7acb091b34",
+      "slug": "/events/lizer-12-dekabrya-ufa",
+      "sourceEventIds": [
+        "evt_6aa2dd25b1a9e685bca72ddf"
+      ]
+    },
+    {
+      "eventPageId": "c3b5d605-1dba-4535-87ef-47e905f5f116",
+      "slug": "/events/arctic-monkeys-tribute-the-stockings-kitten-heel-surgut",
+      "sourceEventIds": [
+        "evt_6b082cb333d4add1f4e49c22"
+      ]
+    },
+    {
+      "eventPageId": "1d89b975-9100-4295-b98a-976e1608c385",
+      "slug": "/events/biografiya-penza",
+      "sourceEventIds": [
+        "evt_6afe025bf0e0bf27231a4222"
+      ]
+    },
+    {
+      "eventPageId": "a978bf02-356f-443d-917e-79325a099d92",
+      "slug": "/events/ivan-zolo-kazan-12-dekabrya-werk-kazan",
+      "sourceEventIds": [
+        "evt_6a8c085225add93b5f91ad0f"
+      ]
+    },
+    {
+      "eventPageId": "ef933bc1-1d98-4632-8db8-d273d5e45cf3",
+      "slug": "/events/lena-sheri-city-blues-project-moskva",
+      "sourceEventIds": [
+        "evt_6ae378e5184dc3317926bed8"
+      ]
+    },
+    {
+      "eventPageId": "93acdf49-2743-4b6d-95a1-3c4e5e352cb9",
+      "slug": "/events/muzykalnoe-loto-vecher-igr-v-moskve-12-dekabrya-subbota-solo-moskva",
+      "sourceEventIds": [
+        "evt_6ac5afcd50382a062700b837"
+      ]
+    },
+    {
+      "eventPageId": "cb602486-6d1e-487f-b09e-45fc3b476e82",
+      "slug": "/events/nurminskii-solnyi-koncert-tyumen-3-oktyabrya-dom-pechati-tyumen",
+      "sourceEventIds": [
+        "evt_6a21f2dbf082085ddf107e69"
+      ]
+    },
+    {
+      "eventPageId": "6ed84231-f0c2-4061-be7a-7ce18f6fe437",
+      "slug": "/events/raven-fest-moskva",
+      "sourceEventIds": [
+        "evt_6a998840bfd4a231a581209e"
+      ]
+    },
+    {
+      "eventPageId": "5174aac2-6634-41ef-9f48-08b7adf03da5",
+      "slug": "/events/spektakl-pyat-vecherov-po-motivam-odnoimennoi-pesy-aleksandra-volodina-14-ya-vstrecha-so-zritelya-moskva",
+      "sourceEventIds": [
+        "evt_6ade46a2f381dae21b98f981"
+      ]
+    },
+    {
+      "eventPageId": "39afeb8b-f84a-4fe7-9174-ee42890429d1",
+      "slug": "/events/uglystephan-maykop",
+      "sourceEventIds": [
+        "evt_6acf85f6cf230792b716b35d"
+      ]
+    },
+    {
+      "eventPageId": "c257d9ef-4d93-4bcc-9b70-376b516ba520",
+      "slug": "/events/vlastelin-kolec-igra-prestolov-piraty-karibskogo-morya-i-keltskie-legendy-pri-svechah-moskva-4",
+      "sourceEventIds": [
+        "evt_6ae48c2717f18dd1d7e5a5a1"
+      ]
+    },
+    {
+      "eventPageId": "a862c7a3-2bbd-439f-94b4-781e64d77f7f",
+      "slug": "/events/vsegda-ty-budesh-moskva",
+      "sourceEventIds": [
+        "evt_6b0562989f547b17efbb3236"
+      ]
+    },
+    {
+      "eventPageId": "0df51e47-80a8-4e97-bb94-cd70e00e777f",
+      "slug": "/events/yaselki-opernaya-interaktivnaya-vecherinka-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6a6b8071052d6e1cd7f2e7af"
+      ]
+    },
+    {
+      "eventPageId": "a7f0db52-9d7b-4fab-9926-8c8d26b1fabe",
+      "slug": "/events/yasmi-v-krasnodare-krasnodar",
+      "sourceEventIds": [
+        "evt_6b01d198b42ad8a1cb47c8c0"
+      ]
+    },
+    {
+      "eventPageId": "3a9383d0-7196-4acb-9f5d-33cf9009d9a7",
+      "slug": "/events/danya-slobodenyuk-stendap-koncert-12-dekabrya-18-30-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ade5a7ebdc3def1cd6f1986"
+      ]
+    },
+    {
+      "eventPageId": "4b9225b6-704f-4d91-8374-4e1a1493b4a8",
+      "slug": "/events/12-12-grobut-neerg-20-let-vskach-skvoz-les-ryazan",
+      "sourceEventIds": [
+        "evt_6ad0c3251cff96efddacaaef"
+      ]
+    },
+    {
+      "eventPageId": "bfdfb6b7-d39c-409e-aad9-4baf1a2f77ac",
+      "slug": "/events/12-12-khlad-w-uvod-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ae90c3405d12b5716127130"
+      ]
+    },
+    {
+      "eventPageId": "622d5de4-5a11-4df8-82e2-46de3962a50a",
+      "slug": "/events/aleksandr-naidanov-12-dekabrya-v-sankt-peterburge-solnyi-stand-up-koncert-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0347a468dfbb7d7a576311"
+      ]
+    },
+    {
+      "eventPageId": "93513d7b-065d-4dde-bbdb-2e6e2ac29b53",
+      "slug": "/events/blagotvoritelnyi-stendap-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0c0937a8eacfa418aa94f1"
+      ]
+    },
+    {
+      "eventPageId": "5e693a76-e3a6-43d0-b560-bd7b3b6c89ce",
+      "slug": "/events/bleach-theory-ex-was-tribyut-nirvana-i-linkin-park-den-rozhdeniya-solistov-gruppy-moskva",
+      "sourceEventIds": [
+        "evt_6afacc70d37767108898da60"
+      ]
+    },
+    {
+      "eventPageId": "61a68281-ae21-4115-838d-70c9ef4ebc0a",
+      "slug": "/events/deti-eto-schaste-i-vse-takoe-krasnodar",
+      "sourceEventIds": [
+        "evt_6af2ff0927db16c23f30ac89"
+      ]
+    },
+    {
+      "eventPageId": "2fc989e0-ecbb-4eb4-ab06-c58af3493a90",
+      "slug": "/events/dzhaz-klub-nz-rok-koncert-tribyut-dire-straits-v-ispolnenii-kaliningradskoi-gruppy-rock-and-roll-kaliningrad",
+      "sourceEventIds": [
+        "evt_6b042898bccf2ba2acffd9c7"
+      ]
+    },
+    {
+      "eventPageId": "7d1bc226-ebe8-4a90-8571-5584ced651af",
+      "slug": "/events/dzhazovyi-sekstet-bopcorn-moskva",
+      "sourceEventIds": [
+        "evt_6b03de2c6455e5752239e3f2"
+      ]
+    },
+    {
+      "eventPageId": "66482f3e-e92e-434d-a2ab-50d5ad657786",
+      "slug": "/events/koncert-kotoryi-budut-pomnit-krasnodar",
+      "sourceEventIds": [
+        "evt_6aef12ee3fe08539a9fa9a00"
+      ]
+    },
+    {
+      "eventPageId": "dd68909e-4672-4e38-9f97-cfaf17c42918",
+      "slug": "/events/lekciya-princessa-vseh-goroshin-yaei-kusama-moskva",
+      "sourceEventIds": [
+        "evt_6ab6494ddd063090d00c48f4"
+      ]
+    },
+    {
+      "eventPageId": "5f9b208a-1774-44fb-9e0e-7b690cf98ba4",
+      "slug": "/events/mirovye-rok-hity-s-aso-orkestrom-rostov-na-donu",
+      "sourceEventIds": [
+        "evt_6a916de807da27c93da5c79e"
+      ]
+    },
+    {
+      "eventPageId": "60998ac0-b0b0-43fb-b6ea-9a6a25ecb747",
+      "slug": "/events/muzykalnoe-loto-vecher-igr-v-moskve-12-dekabrya-subbota-galereya-moskva",
+      "sourceEventIds": [
+        "evt_6ac5cbbd896ab9f8e1f97628"
+      ]
+    },
+    {
+      "eventPageId": "e2c7c881-7309-4342-838e-c1f0424d39a4",
+      "slug": "/events/polnyi-servis-tolko-dlya-zhenschin-18-moskva",
+      "sourceEventIds": [
+        "evt_6adae3bdfe2cc95b983e5b59"
+      ]
+    },
+    {
+      "eventPageId": "04f9d75b-df73-4790-a5bb-b652b10827a3",
+      "slug": "/events/rroom-finale-2026-moskva",
+      "sourceEventIds": [
+        "evt_6afc6e0d566cece92ab36e83"
+      ]
+    },
+    {
+      "eventPageId": "515116da-1bd1-4650-8dcd-5d9264bc8bc6",
+      "slug": "/events/simfoniya-garri-pottera-i-saundtreki-volshebnyh-mirov-elabuga",
+      "sourceEventIds": [
+        "evt_6af325cbad4de1b8eacc4bc3"
+      ]
+    },
+    {
+      "eventPageId": "307c399e-d6c5-49ab-9a5e-800a37466f32",
+      "slug": "/events/sovershenstvo-shesti-strun-shedevry-klassiki-na-gitare-sofya-druba-koncert-vecherinka-s-ekskursiei-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0b3b81c645f74b6d238374"
+      ]
+    },
+    {
+      "eventPageId": "fb013399-5fdc-485f-97b4-250905b54d34",
+      "slug": "/events/underground-sound-club-black-in-black-sessions-moskva",
+      "sourceEventIds": [
+        "evt_6b073addf1856f528c8cc5fc"
+      ]
+    },
+    {
+      "eventPageId": "881fa3ba-20c2-48b3-a364-c51f7284cc3f",
+      "slug": "/events/vnutri-sobaki-premera-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6acf65456dc1a00e1949d074"
+      ]
+    },
+    {
+      "eventPageId": "beb19f3c-9b06-4649-9e4b-f5429543752b",
+      "slug": "/events/august-v-sankt-peterburge-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af7166be3183e2b0fca6ea4"
+      ]
+    },
+    {
+      "eventPageId": "8707b8fd-f801-484a-9561-5f4f553f582f",
+      "slug": "/events/alabamers-moskva",
+      "sourceEventIds": [
+        "evt_6aa12233cf84c0b639c908cf"
+      ]
+    },
+    {
+      "eventPageId": "710af659-40e8-4c02-ace7-e6041e15c2d9",
+      "slug": "/events/einaudi-i-cimmer-vecher-pri-svechah-moskva-3",
+      "sourceEventIds": [
+        "evt_6ae8faeefb566e550e1be44f"
+      ]
+    },
+    {
+      "eventPageId": "3f772210-32d0-4e6a-9a08-d4407190892d",
+      "slug": "/events/generalnaya-repeticiya-moskva",
+      "sourceEventIds": [
+        "evt_6b087e6cb964e750ed3d85e6"
+      ]
+    },
+    {
+      "eventPageId": "42430b24-ec83-4252-a5ce-47b40cddc470",
+      "slug": "/events/monoliza-v-yaschike-kvartirnik-19-let-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ad75bcbe94308c71fdd2ef2"
+      ]
+    },
+    {
+      "eventPageId": "bee671ba-88c4-41d5-b4c0-5c50e8f3419f",
+      "slug": "/events/ne-xx-moskva",
+      "sourceEventIds": [
+        "evt_6ae31880628409f4294486bd"
+      ]
+    },
+    {
+      "eventPageId": "a4f001a4-a555-46ff-b565-f05256fac3b1",
+      "slug": "/events/peterburgskii-koncert-hilis-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ac65d6ad5d3877c1a202e64"
+      ]
+    },
+    {
+      "eventPageId": "4aaeaaaa-8956-4ab1-a104-b5047e98732b",
+      "slug": "/events/proekt-trombon-i-bariton-maksima-piganova-i-romana-sekacheva-korolev",
+      "sourceEventIds": [
+        "evt_6ae1deaeabcf0865df55f239"
+      ]
+    },
+    {
+      "eventPageId": "786fbbcd-040c-4752-8205-f905ef88133e",
+      "slug": "/events/torba-na-kruche-jagger-lounge-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0193f246fc16dfdf5f8e79"
+      ]
+    },
+    {
+      "eventPageId": "dfb794dd-6b74-4807-a0b5-b53e71b0d1a5",
+      "slug": "/events/tribyut-frenka-sinatry-v-chest-ego-dnya-rozhdeniya-moskva",
+      "sourceEventIds": [
+        "evt_6ae0cf43afcea5f5afcf3f03"
+      ]
+    },
+    {
+      "eventPageId": "063893ad-fc97-45ab-98f0-5c9ae38c5e8b",
+      "slug": "/events/vadim-kurylev-petrozavodsk",
+      "sourceEventIds": [
+        "evt_6af6f8df31a586a7cfd1c0ff"
+      ]
+    },
+    {
+      "eventPageId": "ad12e508-2672-49c0-b893-79494a360e50",
+      "slug": "/events/vzroslyi-stendap-stendap-ot-komikov-30-12-dekabrya-20-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ae247e79921f1b27f209081"
+      ]
+    },
+    {
+      "eventPageId": "8f0d9d63-b498-4d6b-8c98-04b10aef2958",
+      "slug": "/events/ivan-bobrovnikov-stendap-koncert-12-dekabrya-21-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ae24b35492f7cb6b4b355f9"
+      ]
+    },
+    {
+      "eventPageId": "7f776bc7-e1ac-4ffa-a195-1a833f78c69c",
+      "slug": "/events/miks-hitov-russkii-i-mirovoi-rok-gruppa-kelvin-12-dekabrya-bastion-kaliningrad",
+      "sourceEventIds": [
+        "evt_6b07443eb0e455f0f6cf805b"
+      ]
+    },
+    {
+      "eventPageId": "c9fb76a9-e323-48d2-bf06-686930827383",
+      "slug": "/events/saturday-night-afro-dite-yamaika-rossiya-moskva",
+      "sourceEventIds": [
+        "evt_6adcdee0cffea3e262ff3ce1"
+      ]
+    },
+    {
+      "eventPageId": "9e583860-1113-47dd-bf87-2d2c91a2c95c",
+      "slug": "/events/gryaznyi-stendap-12-dekabrya-23-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b01dbe81f25a56ab472887f"
+      ]
+    },
+    {
+      "eventPageId": "0fde1558-c636-4a15-bc64-701e276a5327",
+      "slug": "/events/jointrip-kuba-rossiya-led-zeppelin-tribute-moskva",
+      "sourceEventIds": [
+        "evt_6ad5fe74f296a5fa27e825d4"
+      ]
+    },
+    {
+      "eventPageId": "0209ea5a-9dd3-42d9-a865-a089c7595bbe",
+      "slug": "/events/99-korolevskih-zaicev-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aff31a5a9014fcf9e0cc443"
+      ]
+    },
+    {
+      "eventPageId": "3ce4d750-f53b-4c28-a084-23f48cbbe9dd",
+      "slug": "/events/leto-v-podarok-kukolnyi-spektakl-veselye-skazki-s-lyusei-voronoi-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6afdca02b083e12191bfa2f6"
+      ]
+    },
+    {
+      "eventPageId": "1dddcc55-5a1c-4b8c-b28d-5d5e1fff5508",
+      "slug": "/events/istoriya-angliiskogo-kluba-moskva",
+      "sourceEventIds": [
+        "evt_6af1d907afa323eb64f876c5"
+      ]
+    },
+    {
+      "eventPageId": "443e071d-b83d-44c1-9571-c182529619dc",
+      "slug": "/events/dva-geniya-bah-i-tariverdiev-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af320b661f4831a0814f220"
+      ]
+    },
+    {
+      "eventPageId": "28b19981-9cd1-4013-82e2-f7eb85494b31",
+      "slug": "/events/shou-illyuzii-navstrechu-chudesam-moskva",
+      "sourceEventIds": [
+        "evt_6b041d44d3a1fc05af1981f2"
+      ]
+    },
+    {
+      "eventPageId": "25433e66-5d2a-4640-8e09-ef547d2e4ef2",
+      "slug": "/events/vysoko-petrovskii-monastyr-s-ekskursiei-i-master-klassom-po-vypechke-kovrizhki-moskva",
+      "sourceEventIds": [
+        "evt_6ae1b8d2a065565e3cf1c083"
+      ]
+    },
+    {
+      "eventPageId": "a40f50f8-5ad9-4405-b462-51ca8e593c6e",
+      "slug": "/events/ekskursiya-s-i-d-chechotom-na-temu-kak-spravitsya-s-vystavkoi-rim-i-dlya-chego-eto-delat-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0b21dc6bd0742f18873c1d"
+      ]
+    },
+    {
+      "eventPageId": "d09ec502-75b6-4ebf-add1-1150e6a6fe4b",
+      "slug": "/events/kuratorskaya-ekskursiya-po-vystavke-maiya-pliseckaya-na-styke-vekov-v-poslednii-den-raboty-vystavk-moskva",
+      "sourceEventIds": [
+        "evt_6b0d79f3b1dac9f5864feeb3"
+      ]
+    },
+    {
+      "eventPageId": "a0831aa6-3397-4ac7-a81f-f47cad54f532",
+      "slug": "/events/p-i-chaikovskii-istorii-o-druzhbe-i-lyubvi-koncert-rasskaz-valerii-vasilevoi-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af6f6f84e96da0bd1c03262"
+      ]
+    },
+    {
+      "eventPageId": "4e005670-592d-4d33-baaf-979908d82b20",
+      "slug": "/events/anna-grushevskaya-i-teatr-band-krasnoyarsk",
+      "sourceEventIds": [
+        "evt_6b07db331a405f933cfdab06"
+      ]
+    },
+    {
+      "eventPageId": "6089a269-c9e5-40fa-ae30-ba73de5b4c7e",
+      "slug": "/events/semki-abushow-13-dekabrya-16-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b05f575570937c50b826189"
+      ]
+    },
+    {
+      "eventPageId": "8af3c0ab-dd7b-4fad-9933-826e9c778df8",
+      "slug": "/events/shou-prezentacii-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6ae2469f5491a6cc369081d5"
+      ]
+    },
+    {
+      "eventPageId": "9a379364-36fe-47bd-bd6f-358192a651f1",
+      "slug": "/events/stendap-s-kommentariyami-krasnoyarsk",
+      "sourceEventIds": [
+        "evt_6b06b878d2c9eb511a83719f",
+        "evt_6b06bc303d9220697c600cdb"
+      ]
+    },
+    {
+      "eventPageId": "15fcfbc1-31d3-4d4b-9473-93104d4dc5e5",
+      "slug": "/events/vasya-medvedev-perm",
+      "sourceEventIds": [
+        "evt_6b0be4a14620f2df397fcbeb"
+      ]
+    },
+    {
+      "eventPageId": "1bf130b6-0e94-4269-ba03-5fe485744cfe",
+      "slug": "/events/bolshoi-stendap-koncert-ot-open-standup-nizhnevartovsk",
+      "sourceEventIds": [
+        "evt_6b01daf0cb7a2bee9b7a9c8b"
+      ]
+    },
+    {
+      "eventPageId": "49412c1a-d78a-47b0-ae85-003002bbc9e5",
+      "slug": "/events/emocionalnaya-svoboda-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0f54bf550f21a56fc9cf54",
+        "evt_6b0f54c0550f21a56fc9cf5c"
+      ]
+    },
+    {
+      "eventPageId": "241a6ae5-fad2-46d1-8b7b-a11e8433f6db",
+      "slug": "/events/gzs-fest-moskva",
+      "sourceEventIds": [
+        "evt_6abef3b5270e3ac9b7ae9a91"
+      ]
+    },
+    {
+      "eventPageId": "91a13ccb-4a62-47f8-9887-d6038527d361",
+      "slug": "/events/ivan-zolo-samara-13-dekabrya-signal-samara",
+      "sourceEventIds": [
+        "evt_6a8c045be0518bb810df3466"
+      ]
+    },
+    {
+      "eventPageId": "ee08149d-d789-47dc-8332-b77752fafbba",
+      "slug": "/events/koncert-klavesinnoi-muzyki-lekarstvo-ot-bessonnicy-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6acf90f5ee677e31b6ece9bc"
+      ]
+    },
+    {
+      "eventPageId": "95c4383c-3661-4d7c-a19f-87495c79e32f",
+      "slug": "/events/uglystephan-astrahan",
+      "sourceEventIds": [
+        "evt_6abec3c3cae4e3fc24b828bd"
+      ]
+    },
+    {
+      "eventPageId": "9c9fe7a1-7eab-48ec-90b8-581d01760bb8",
+      "slug": "/events/frenk-akustika-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6aff28da18bdf4a4c23b4699"
+      ]
+    },
+    {
+      "eventPageId": "9e41d85b-6046-45cd-ba00-ff0da30a9381",
+      "slug": "/events/knyaz-kaliningrad",
+      "sourceEventIds": [
+        "evt_6af1e662078d652b7e95ec6f"
+      ]
+    },
+    {
+      "eventPageId": "77a9a7bb-5ec9-4b88-8184-b5759d9282b3",
+      "slug": "/events/mne-doktorom-zapreschena-unylost-graf-nulin-i-domik-v-kolomne-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6a6ca2028a094dceb174eaa9"
+      ]
+    },
+    {
+      "eventPageId": "1dd3249a-4555-4fdf-b48b-45a180367b46",
+      "slug": "/events/nurminskii-solnyi-koncert-nizhnii-tagil-4-oktyabrya-bar-gora-nizhniy-tagil",
+      "sourceEventIds": [
+        "evt_6a31b6b79ae420601e0b3d74"
+      ]
+    },
+    {
+      "eventPageId": "e49bcf22-f793-46aa-ad00-a0437d7a20e9",
+      "slug": "/events/semeinyi-kvartirnik-saprykinyh-a-ne-svarit-li-nam-kompot-samara",
+      "sourceEventIds": [
+        "evt_6b031645ffb2111e6ae55779"
+      ]
+    },
+    {
+      "eventPageId": "c2034a0f-4339-4104-a5d4-9313de4afeae",
+      "slug": "/events/tribyut-sektor-gaza-ot-gruppy-chernyi-vtornik-tver",
+      "sourceEventIds": [
+        "evt_6ae1f93772b618e06f90010b"
+      ]
+    },
+    {
+      "eventPageId": "907f1f91-ccba-47e6-934f-aeaca5c5a541",
+      "slug": "/events/komiki-proezdom-13-dekabrya-18-30-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aea1648861a824e36974424"
+      ]
+    },
+    {
+      "eventPageId": "93d3ff2b-42f6-4b61-8827-c047058059b7",
+      "slug": "/events/semki-abushow-13-dekabrya-18-30-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b05f56131695897f6ddd34f"
+      ]
+    }
+  ]
+}

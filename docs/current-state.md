@@ -8,6 +8,13 @@
 
 ## Последние подтверждённые срезы
 
+- **Content Intelligence, локальная реализация 03.12.2026:** сохранён существующий
+  EventPage register/lease/import контур; добавлены JSONL handoff v1, версии
+  промптов, checksum/READY, batch-local uniqueness score и идемпотентность
+  импорта по job/source. Производственная БД, публикация и SEO не менялись.
+  Реальные 25/200 item пилоты и catalog-wide uniqueness не проверены. См.
+  [аудит и статус реализации](./content-intelligence/audit-and-implementation-2026-12-03.md).
+
 - **Тематические лендинги, production на 29.11.2026:** релиз `e58546ead`
   включает `/novyj-god`, `/kontserty` и `/detyam-i-semyam`. В динамической
   `landings-v2.xml` опубликовано 68 URL: все 68 проверены на HTTP 200,

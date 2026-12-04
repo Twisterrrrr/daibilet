@@ -1,0 +1,692 @@
+{
+  "claimId": "de096e4a-8913-453c-91e5-6f35bc011bf6",
+  "total": 200,
+  "editorialCandidate": 160,
+  "excluded": 40,
+  "files": [
+    {
+      "file": "C:\\Users\\twist\\AppData\\Local\\Temp\\daibilet-approved-imports-2026-12-03\\de096e4a-part-01.json",
+      "count": 100
+    },
+    {
+      "file": "C:\\Users\\twist\\AppData\\Local\\Temp\\daibilet-approved-imports-2026-12-03\\de096e4a-part-02.json",
+      "count": 60
+    }
+  ],
+  "excludedRows": [
+    {
+      "position": 18,
+      "eventPageId": "86462d38-2462-44d8-8e75-48f7ad8c40b8",
+      "title": "Съемки шоу НФР \"Удар\" 12 декабря",
+      "score": 87,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 18,
+        "eventPageId": "86462d38-2462-44d8-8e75-48f7ad8c40b8",
+        "title": "Съемки шоу НФР \"Удар\" 12 декабря",
+        "issue": "Крайне короткий источник (62 символа), не добавлены участники, правила или формат съёмки сверх очевидного.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 25,
+      "eventPageId": "3b0724f5-d1f3-4c9e-8e32-4ff52a685f90",
+      "title": "Акустический дуэт «Э… ФиОпы им. Пушкина» | Вечера искусства в Растрелли",
+      "score": 92,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 25,
+        "eventPageId": "3b0724f5-d1f3-4c9e-8e32-4ff52a685f90",
+        "title": "Акустический дуэт «Э… ФиОпы им. Пушкина» | Вечера искусства в Растрелли",
+        "issue": "В источнике одновременно 2 и 12 декабря. В реестре 12 декабря; не закреплять неподтверждённую дату в тексте. Начало по анонсу/заголовку 18:00, по nextSessionAt в местном часовом поясе 15:00; проверить время.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 30,
+      "eventPageId": "02705477-584c-47bd-8a59-caf1685b4d9f",
+      "title": "Неоклассический концерт в Ульяновске",
+      "score": 86,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 30,
+        "eventPageId": "02705477-584c-47bd-8a59-caf1685b4d9f",
+        "title": "Неоклассический концерт в Ульяновске",
+        "issue": "Короткий источник без репертуара. Проверить написание и привязку адреса.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 35,
+      "eventPageId": "0c426b25-5fb8-4444-a3e6-429a93d56d84",
+      "title": "Вау Музыкальное лото. Русские суперхиты всех врем",
+      "score": 94,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 35,
+        "eventPageId": "0c426b25-5fb8-4444-a3e6-429a93d56d84",
+        "title": "Вау Музыкальное лото. Русские суперхиты всех врем",
+        "issue": "Исходник идентичен #36; отличия только в заголовке, не выдуманы.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 36,
+      "eventPageId": "da1a670e-7949-4df5-ae7d-8e636ca4d5d1",
+      "title": "Вау Музыкальное лото. Застольные хиты. Русское",
+      "score": 93,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 36,
+        "eventPageId": "da1a670e-7949-4df5-ae7d-8e636ca4d5d1",
+        "title": "Вау Музыкальное лото. Застольные хиты. Русское",
+        "issue": "Совпадающий с #35 исходник. Тематическое различие взято из заголовка; состав плейлиста не установлен.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 45,
+      "eventPageId": "45264d2e-4d7a-4bae-9475-a1cfdee8644f",
+      "title": "Барочная палитра",
+      "score": 96,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 45,
+        "eventPageId": "45264d2e-4d7a-4bae-9475-a1cfdee8644f",
+        "title": "Барочная палитра",
+        "issue": "В источнике два написания имени София/Софья. Использовано написание из списка исполнителей, требуется сверка.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 48,
+      "eventPageId": "e865473b-8d3a-4327-b632-1669568c7172",
+      "title": "Большой стендап / 12 декабря / 19:00",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 48,
+        "eventPageId": "e865473b-8d3a-4327-b632-1669568c7172",
+        "title": "Большой стендап / 12 декабря / 19:00",
+        "issue": "Шаблонный анонс серии; проверить связь с другими сеансами большого стендапа. Начало по анонсу/заголовку 19:00, по nextSessionAt в местном часовом поясе 16:00; проверить время.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 62,
+      "eventPageId": "bb14d492-cef8-4969-b274-0746d6ba065f",
+      "title": "Вау Музыкальное лото. Русские хиты 2010-х и 2020-х.",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 62,
+        "eventPageId": "bb14d492-cef8-4969-b274-0746d6ba065f",
+        "title": "Вау Музыкальное лото. Русские хиты 2010-х и 2020-х.",
+        "issue": "Название конкретного сеанса и общий анонс расходятся по эпохам репертуара; уточнить, будут ли треки 1990-х и 2000-х.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 65,
+      "eventPageId": "dab5532b-5111-400f-b5e3-033cc91711f8",
+      "title": "12.12 - Death Cover Show | Buicide - Live Stars (Москва)",
+      "score": 89,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 65,
+        "eventPageId": "dab5532b-5111-400f-b5e3-033cc91711f8",
+        "title": "12.12 - Death Cover Show | Buicide - Live Stars (Москва)",
+        "issue": "Очень короткий редакционный исходник. Уточнить, относится ли Death к конкретной группе и кто входит в лайнап; не добавлять самостоятельно.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 66,
+      "eventPageId": "96837993-c702-4a94-9687-a7d4293484a8",
+      "title": "12.12 - Natry - Ласточка (СПб)",
+      "score": 89,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 66,
+        "eventPageId": "96837993-c702-4a94-9687-a7d4293484a8",
+        "title": "12.12 - Natry - Ласточка (СПб)",
+        "issue": "Короткий исходник; запросить программу и сверить длительность/возраст. Не утверждать дополнительные факты о Natry.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 70,
+      "eventPageId": "782195be-7bdc-46d8-a17f-d5dbb74743df",
+      "title": "Grad!ent - большой концерт в Ростове-на-Дону",
+      "score": 94,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 70,
+        "eventPageId": "782195be-7bdc-46d8-a17f-d5dbb74743df",
+        "title": "Grad!ent - большой концерт в Ростове-на-Дону",
+        "issue": "Редакционный исходник; проверить продолжительность, возраст и площадку.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 71,
+      "eventPageId": "cfe2aa4c-1d0f-4329-a281-d5968e7caedb",
+      "title": "Концерт группы «Черный кофе»",
+      "score": 89,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 71,
+        "eventPageId": "cfe2aa4c-1d0f-4329-a281-d5968e7caedb",
+        "title": "Концерт группы «Черный кофе»",
+        "issue": "Исходник шаблонный; запросить программу. Удалено неподтверждённое обещание звука «без обработки».",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 81,
+      "eventPageId": "373a299a-eca1-48cb-b968-bbcb8df74cbe",
+      "title": "Большой стендап / 12 декабря / 21:30",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 81,
+        "eventPageId": "373a299a-eca1-48cb-b968-bbcb8df74cbe",
+        "title": "Большой стендап / 12 декабря / 21:30",
+        "issue": "Сверить время: заголовок 21:30, nextSessionAt соответствует 18:30 по Петербургу; одинаковый текст согласия не является редакционным дублем. Низкая уникальность объединённого текста из-за повторяемых условий организатора; оценивать основной текст отдельно.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 82,
+      "eventPageId": "3bafd34f-4700-485c-b152-18174efe4c89",
+      "title": "12.12.2027 - Phagamast pres. TIME MASHINE - Возвращение в 2000е",
+      "score": 95,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 82,
+        "eventPageId": "3bafd34f-4700-485c-b152-18174efe4c89",
+        "title": "12.12.2027 - Phagamast pres. TIME MASHINE - Возвращение в 2000е",
+        "issue": "Критическое противоречие: заголовок содержит 12.12.2027, nextSessionAt относится к 2026 году. Не импортировать до сверки даты; год в описании не указан.",
+        "disposition": "HOLD_RECOMMENDED"
+      }
+    },
+    {
+      "position": 84,
+      "eventPageId": "1919ff8a-6ea2-4870-9cda-ae51efa41949",
+      "title": "PLAYERS NIGHT",
+      "score": 89,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list"
+      ],
+      "reviewNote": {
+        "position": 84,
+        "eventPageId": "1919ff8a-6ea2-4870-9cda-ae51efa41949",
+        "title": "PLAYERS NIGHT",
+        "issue": "Исходник крайне короткий. Запросить лайнап, формат шоу и условия входа; ниже целевого балла.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 92,
+      "eventPageId": "1d381286-6796-460c-8dc7-645e18b5792f",
+      "title": "Роспись овечки - символ Нового года от компании Артвайбс с видом на Исаакий",
+      "score": 91,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 92,
+        "eventPageId": "1d381286-6796-460c-8dc7-645e18b5792f",
+        "title": "Роспись овечки - символ Нового года от компании Артвайбс с видом на Исаакий",
+        "issue": "Критическое расхождение продукта: овечка в названии, неваляшка/матрёшка в описании. До подтверждения изделия импорт не рекомендован.",
+        "disposition": "HOLD_RECOMMENDED"
+      }
+    },
+    {
+      "position": 98,
+      "eventPageId": "828dfa7e-0888-483c-9277-14ddca26ddb7",
+      "title": "\"Зимний сувенир\". Концерт при свечах",
+      "score": 89,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 98,
+        "eventPageId": "828dfa7e-0888-483c-9277-14ddca26ddb7",
+        "title": "\"Зимний сувенир\". Концерт при свечах",
+        "issue": "Недостаточно исходных сведений: нет программы, имён солистов, инструментов и длительности. Балл ниже 90; запросить подробности.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 104,
+      "eventPageId": "55e38c61-722c-4566-9df2-a6ff46e4c6e5",
+      "title": "Алексей Сапрыкин «Чтение»",
+      "score": 84,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 104,
+        "eventPageId": "55e38c61-722c-4566-9df2-a6ff46e4c6e5",
+        "title": "Алексей Сапрыкин «Чтение»",
+        "issue": "SPARSE_SOURCE: Не раскрыты произведения, авторы и содержание выступления.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 110,
+      "eventPageId": "e87a88e0-5f55-4400-9bdd-0d1e59433a9a",
+      "title": "«Провокация и флирт» — вечер знакомств 🥂",
+      "score": 96,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": null
+    },
+    {
+      "position": 115,
+      "eventPageId": "e10abf23-220d-4444-bb0c-4be5c4bf302b",
+      "title": "Музыкальное лото Вечер Игр в Москве 13 декабря (воскресенье) — Соло",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 115,
+        "eventPageId": "e10abf23-220d-4444-bb0c-4be5c4bf302b",
+        "title": "Музыкальное лото Вечер Игр в Москве 13 декабря (воскресенье) — Соло",
+        "issue": "WRONG_FORMAT_IN_SOURCE: Удалён шаблон о живом концерте, не соответствующий формату лото. Сверить декабрьские условия и депозит, не переносить из Studio 46.",
+        "disposition": "REVIEW"
+      }
+    },
+    {
+      "position": 116,
+      "eventPageId": "c6a6de15-f27e-47c6-8de1-4fa5871ad2e9",
+      "title": "Музыкальное лото Вечер Игр в Москве 13 декабря (воскресенье) — Studio 46",
+      "score": 96,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": null
+    },
+    {
+      "position": 120,
+      "eventPageId": "4c2602ca-85d8-4429-888c-920469801590",
+      "title": "Дима Соколов - съемка стендап-концерта",
+      "score": 83,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 120,
+        "eventPageId": "4c2602ca-85d8-4429-888c-920469801590",
+        "title": "Дима Соколов - съемка стендап-концерта",
+        "issue": "SPARSE_SOURCE: Кроме формата съёмки и условий входа данных о содержании нет.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 124,
+      "eventPageId": "d2710cc8-feae-41c0-b203-9019ec4c5da5",
+      "title": "Черное на белом / 13 декабря / Москва",
+      "score": 78,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 124,
+        "eventPageId": "d2710cc8-feae-41c0-b203-9019ec4c5da5",
+        "title": "Черное на белом / 13 декабря / Москва",
+        "issue": "SPARSE_SOURCE: Исходник содержит только факт презентации альбома. Не указаны состав, жанр, название пластинки, программа. HOLD до обогащения.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 125,
+      "eventPageId": "adcef162-cd98-4db7-a7dd-87678539b5d9",
+      "title": "Денис Майданов",
+      "score": 85,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 125,
+        "eventPageId": "adcef162-cd98-4db7-a7dd-87678539b5d9",
+        "title": "Денис Майданов",
+        "issue": "DATE_LOCATION_CONFLICT: Исходник утверждает, что тур начинается 13.12.2026 в Кремлёвском дворце в день 50-летия, при этом карточка Набережных Челнов тоже имеет сеанс 13.12.2026. Не публиковать до уточнения даты, города и юбилейного заявления.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 132,
+      "eventPageId": "0408e993-ecd2-4fc4-a0d3-9c6a0fcb4727",
+      "title": "Спираль времени — Бах — 15 сонетов Corona australis — Салонная вечеринка с фуршетом под рояль в Музее ностальгии на Невском",
+      "score": 95,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 132,
+        "eventPageId": "0408e993-ecd2-4fc4-a0d3-9c6a0fcb4727",
+        "title": "Спираль времени — Бах — 15 сонетов Corona australis — Салонная вечеринка с фуршетом под рояль в Музее ностальгии на Невском",
+        "issue": "FORMAT_AND_PROGRAM_CHECK: Анонс называет событие выставкой, хотя описывает концерт-салон. В заголовке заявлены Бах и 15 сонетов Corona australis, подробной программы и автора сонетов нет. Сверить формат и состав первой части.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 133,
+      "eventPageId": "edfb936a-4cb4-4496-82f2-c1cfb009b4b0",
+      "title": "Утро — 13.12 • Москва",
+      "score": 80,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold",
+        "fewer than two substantive paragraphs"
+      ],
+      "reviewNote": {
+        "position": 133,
+        "eventPageId": "edfb936a-4cb4-4496-82f2-c1cfb009b4b0",
+        "title": "Утро — 13.12 • Москва",
+        "issue": "SPARSE_TEMPLATE_SOURCE: Исходник состоит из общего шаблона и логистики, программа и тип события не раскрыты. HOLD до получения содержательного анонса.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 145,
+      "eventPageId": "9dcff90c-df9a-4bc2-aea6-0bdda721c3f3",
+      "title": "MUSHMELLOW - в Питере!",
+      "score": 91,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 145,
+        "eventPageId": "9dcff90c-df9a-4bc2-aea6-0bdda721c3f3",
+        "title": "MUSHMELLOW - в Питере!",
+        "issue": "EDITORIAL_LIKE_SOURCE: Исходник содержит в основном рекламные метафоры; нет сет-листа или состава.",
+        "disposition": "REVIEW"
+      }
+    },
+    {
+      "position": 152,
+      "eventPageId": "04ec4ad0-3839-4525-b95e-ad9ee76167cb",
+      "title": "Вечер поэзии Владимира Понкина",
+      "score": 78,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 152,
+        "eventPageId": "04ec4ad0-3839-4525-b95e-ad9ee76167cb",
+        "title": "Вечер поэзии Владимира Понкина",
+        "issue": "SPARSE_SOURCE: нет программы, сведений об авторе и формате чтения. В анонсе 20:00, по сеансу в местном времени 17:00.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 155,
+      "eventPageId": "9a51ee7f-9043-42b9-9eb3-80e3ca6493fe",
+      "title": "Никита Дубровский | Стендап-концерт / 13 декабря / 21:30",
+      "score": 85,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 155,
+        "eventPageId": "9a51ee7f-9043-42b9-9eb3-80e3ca6493fe",
+        "title": "Никита Дубровский | Стендап-концерт / 13 декабря / 21:30",
+        "issue": "SPARSE_SOURCE: отсутствует описание программы. В заголовке 21:30, по сеансу 18:30 местного времени.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 162,
+      "eventPageId": "76597ffa-f5fd-475b-a7d8-f000bdcd6994",
+      "title": "Переходный возраст / 14 декабря / 19:00",
+      "score": 91,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 162,
+        "eventPageId": "76597ffa-f5fd-475b-a7d8-f000bdcd6994",
+        "title": "Переходный возраст / 14 декабря / 19:00",
+        "issue": "CONFLICT: заявлен формат без съёмки, но условия дают согласие на фото/видео и публикацию. Проверить до импорта. Время заголовка 19:00 против 16:00 местного.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 164,
+      "eventPageId": "98ed9471-eb71-4d1a-b5b1-35e14ac61480",
+      "title": "\"Воин и дева\" история знакомства и брака Анны Ахматовой и Николая Гумилёва",
+      "score": 92,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 164,
+        "eventPageId": "98ed9471-eb71-4d1a-b5b1-35e14ac61480",
+        "title": "\"Воин и дева\" история знакомства и брака Анны Ахматовой и Николая Гумилёва",
+        "issue": "CITY_CONFLICT: реестр Санкт-Петербург, источник — Дом Высоцкого, Москва; не утверждать место до сверки. Биографические утверждения перед публикацией проверить.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 168,
+      "eventPageId": "a542c678-f76e-4351-a62c-e62177653c52",
+      "title": "Большой стендап / 14 декабря / 20:00",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 168,
+        "eventPageId": "a542c678-f76e-4351-a62c-e62177653c52",
+        "title": "Большой стендап / 14 декабря / 20:00",
+        "issue": "SERIES: повтор 153 и 190; время заголовка 20:00 против 17:00 местного.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 173,
+      "eventPageId": "9076ba37-f793-41e5-8a2a-4f953cfddea4",
+      "title": "Переходный возраст / 14 декабря / 21:30",
+      "score": 91,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 173,
+        "eventPageId": "9076ba37-f793-41e5-8a2a-4f953cfddea4",
+        "title": "Переходный возраст / 14 декабря / 21:30",
+        "issue": "CONFLICT: идентичный источник 162, те же противоречащие условия съёмки. Заголовок 21:30 против 18:30 местного.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 176,
+      "eventPageId": "b248870f-2d2c-4e04-a282-b3cfd2fd78a2",
+      "title": "Блюзовый вторник: Дмитрий Курбатов и ДРУЗЬЯ | Soul Sisters | г. Москва",
+      "score": 94,
+      "reasons": [
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 176,
+        "eventPageId": "b248870f-2d2c-4e04-a282-b3cfd2fd78a2",
+        "title": "Блюзовый вторник: Дмитрий Курбатов и ДРУЗЬЯ | Soul Sisters | г. Москва",
+        "issue": "CITY_CONFLICT: в названии Москва, в city Самара, площадка «Ковальски»; подтвердить город и адрес. Не утверждать точный город.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 179,
+      "eventPageId": "6d6cf157-13fb-4278-95db-741557b8244e",
+      "title": "Музыкальное лото Вечер Игр в Москве 15 декабря (вторник) — Studio 46",
+      "score": 96,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 179,
+        "eventPageId": "6d6cf157-13fb-4278-95db-741557b8244e",
+        "title": "Музыкальное лото Вечер Игр в Москве 15 декабря (вторник) — Studio 46",
+        "issue": "SERIES: повтор 161 и 200; проверить объединение сеансов.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 187,
+      "eventPageId": "bdd1a2eb-77f3-417a-b837-ff3f2d6d7a70",
+      "title": "Музыкальное лото Вечер Игр в Москве 15 декабря (вторник) — Галерея",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 187,
+        "eventPageId": "bdd1a2eb-77f3-417a-b837-ff3f2d6d7a70",
+        "title": "Музыкальное лото Вечер Игр в Москве 15 декабря (вторник) — Галерея",
+        "issue": "SERIES: шаблон выставки удалён; тот же продукт/площадка, что 170, но серия обозначена иначе. Сверить границы серии.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 190,
+      "eventPageId": "0d530607-421d-4e80-9044-445395331d84",
+      "title": "Большой стендап / 15 декабря / 21:00",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 190,
+        "eventPageId": "0d530607-421d-4e80-9044-445395331d84",
+        "title": "Большой стендап / 15 декабря / 21:00",
+        "issue": "SERIES: повтор 153 и 168; заголовок 21:00, сеанс 18:00 местного.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 192,
+      "eventPageId": "2bce8813-4b07-4867-9959-49eac10df20b",
+      "title": "Авторский концерт Рви Меха - Оркестра! - ДР Александр Петенева",
+      "score": 86,
+      "reasons": [
+        "provisional score <90",
+        "review notes hold/below-90 list",
+        "manual fact/series/grouping hold",
+        "explicit reviewer hold"
+      ],
+      "reviewNote": {
+        "position": 192,
+        "eventPageId": "2bce8813-4b07-4867-9959-49eac10df20b",
+        "title": "Авторский концерт Рви Меха - Оркестра! - ДР Александр Петенева",
+        "issue": "SPARSE_SOURCE: шаблон вместо программы; название указывает на день рождения Александра Петенёва. Сверить с авторским концертом в Барнауле, не переносить сведения без проверки.",
+        "disposition": "HOLD"
+      }
+    },
+    {
+      "position": 199,
+      "eventPageId": "fd404acc-846e-4ed3-95a5-8b13b2f513fe",
+      "title": "Музыкальное лото Вечер Игр в Москве 16 декабря (среда) — Буховски'с",
+      "score": 95,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 199,
+        "eventPageId": "fd404acc-846e-4ed3-95a5-8b13b2f513fe",
+        "title": "Музыкальное лото Вечер Игр в Москве 16 декабря (среда) — Буховски'с",
+        "issue": "TEMPLATE_ERROR: удалено ошибочное описание концерта. Серия 16–27 декабря, 1-я из 2; сверить группировку.",
+        "disposition": "REVIEW_ONLY"
+      }
+    },
+    {
+      "position": 200,
+      "eventPageId": "dc82c040-8187-4a91-9575-979d7d73e540",
+      "title": "Музыкальное лото Вечер Игр в Москве 16 декабря (среда) — Studio 46",
+      "score": 96,
+      "reasons": [
+        "manual fact/series/grouping hold"
+      ],
+      "reviewNote": {
+        "position": 200,
+        "eventPageId": "dc82c040-8187-4a91-9575-979d7d73e540",
+        "title": "Музыкальное лото Вечер Игр в Москве 16 декабря (среда) — Studio 46",
+        "issue": "SERIES: повтор 161 и 179; проверить группировку.",
+        "disposition": "REVIEW_ONLY"
+      }
+    }
+  ]
+}

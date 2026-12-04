@@ -431,12 +431,16 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
     const pagesById = new Map(result.rows.map((page) => [page.id, page]));
     if (pagesById.size !== items.length) throw new Error(`Some EventPages are missing: expected ${items.length}, found ${pagesById.size}`);
     const preflight = [];
+    const alreadyApplied = [];
     for (const item of items) {
       const page = pagesById.get(item.eventPageId);
       if (page.slug !== item.slug.replace(/^\/events\//u, '')) throw new Error(`EventPage/slug mismatch: ${item.slug}`);
       if (page.status !== 'DRAFT' || page.isIndexable !== false || page.publishedAt != null) throw new Error(`Only DRAFT/noindex EventPages can be imported: ${item.slug}`);
       if (page.canonicalPath && page.canonicalPath !== `/events/${page.slug}`) throw new Error(`EventPage has a non-canonical path: ${item.slug}`);
-      if (page.content?.activeEditorialText?.status === 'ACTIVE_EDITORIAL_REWRITE') throw new Error(`Active editorial rewrite already exists: ${item.slug}`);
+      const activeMarker = page.content?.activeEditorialText;
+      const isIdempotentReplay = activeMarker?.status === 'ACTIVE_EDITORIAL_REWRITE'
+        && Boolean(item.jobId) && activeMarker.jobId === item.jobId && activeMarker.sourceHash === item.sourceHash;
+      if (activeMarker?.status === 'ACTIVE_EDITORIAL_REWRITE' && !isIdempotentReplay) throw new Error(`Active editorial rewrite already exists: ${item.slug}`);
       const expectedEventIds = [...(item.sourceEventIds || [item.eventId])].sort();
       const actualEventIds = [...page.linkedEventIds].sort();
       if (actualEventIds.length !== expectedEventIds.length || actualEventIds.some((id, index) => id !== expectedEventIds[index])) throw new Error(`EventPage ↔ Event ID relation changed: ${item.slug}`);
@@ -452,12 +456,17 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       const sourceRows = (page.effectiveSources || []).filter((source) => typeof source.description === 'string' && source.description.trim());
       const sourceHashes = [...new Set(sourceRows.map((source) => editorialSourceHash(source.description)))];
       if (!sourceRows.length || sourceHashes.length !== 1 || sourceHashes[0] !== item.sourceHash) throw new Error(`Effective source changed or conflicts since review: ${item.slug}`);
+      if (isIdempotentReplay) {
+        alreadyApplied.push({ eventPageId: page.id, jobId: item.jobId, idempotent: true });
+        continue;
+      }
       const state = { events: page.linkState, routes: page.routeState, tourGroupId: page.tourGroupId ?? null,
         sourceDescriptions: sourceRows.map((source) => ({ eventId: source.eventId, sourceHash: item.sourceHash, usedAsEditorialContent: false })) };
       preflight.push({ item, page, sourceRows, state });
     }
 
-    if (dryRun) return { ok: true, dryRun: true, checked: preflight.length, written: 0, pages: preflight.map(({ item }) => ({ eventPageId: item.eventPageId, slug: item.slug, sourceEventIds: item.sourceEventIds || [item.eventId] })) };
+    if (dryRun) return { ok: true, dryRun: true, checked: preflight.length + alreadyApplied.length, written: 0, idempotent: alreadyApplied.length, pages: preflight.map(({ item }) => ({ eventPageId: item.eventPageId, slug: item.slug, sourceEventIds: item.sourceEventIds || [item.eventId] })), alreadyApplied };
+    if (preflight.length === 0) return { ok: true, dryRun: false, checked: alreadyApplied.length, written: 0, idempotent: alreadyApplied.length, pages: [], alreadyApplied };
 
     const changes = [];
     const revisionsToInsert = [];
@@ -482,8 +491,16 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
         ],
         activeEditorialText: {
           status: 'ACTIVE_EDITORIAL_REWRITE', field: 'sections', originalArchived: true,
-          batch: batch.packageId || batch.sourcePackage || 'editorial-import', sourceHash: item.sourceHash,
+          batch: batch.batchId || batch.packageId || batch.sourcePackage || 'editorial-import',
+          jobId: item.jobId ?? null, sourceHash: item.sourceHash,
           qualityScore: item.qualityScore ?? null, qualityScoreBreakdown: item.qualityScoreBreakdown ?? null,
+          uniquenessScore: item.uniquenessScore ?? null,
+          uniquenessMethod: item.uniquenessScore == null ? null : 'normalized-token-4gram-jaccard-v1',
+          model: item.model ?? null, promptVersion: item.promptVersion ?? null,
+          authorPromptVersion: item.authorPromptVersion ?? null,
+          editorPromptVersion: item.editorPromptVersion ?? null,
+          attempts: item.attempts ?? null, reviewDecision: item.reviewDecision ?? null,
+          factExtraction: item.factExtraction ?? {}, sourceReferences: item.sourceReferences ?? [],
           rulesVersion: batch.rulesVersion || 'eventpage-editorial-v1', rewrittenAt: now,
         },
       };
@@ -509,7 +526,57 @@ export async function importAdminEventPageEditorialBatch(db, batch, actorId = nu
       SELECT id, "eventPageId", version, content, "sourceSnapshot", "changeNote", "createdBy"
       FROM jsonb_to_recordset($1::jsonb) AS revision(id text, "eventPageId" text, version int, content jsonb,
         "sourceSnapshot" jsonb, "changeNote" text, "createdBy" text)`, [JSON.stringify(revisionsToInsert)]);
-    return { ok: true, dryRun: false, checked: preflight.length, written: applied.length, pages: applied };
+    return { ok: true, dryRun: false, checked: preflight.length + alreadyApplied.length, written: applied.length, idempotent: alreadyApplied.length, pages: applied, alreadyApplied };
+  });
+}
+
+/** Persist non-approved editorial review state in the existing private EventPage JSON. */
+export async function recordAdminEventPageEditorialOutcome(db, outcome, batchId, { dryRun = false } = {}) {
+  if (!outcome || typeof outcome !== 'object' || !outcome.eventPageId || !outcome.jobId
+    || !outcome.slug || !outcome.sourceHash || !batchId) throw new Error('Editorial outcome is missing its page/job/source identity');
+  if (!['PENDING', 'NEEDS_REVIEW', 'REJECTED'].includes(outcome.status)) throw new Error('Invalid editorial outcome status');
+  if (!Number.isInteger(outcome.attempts) || outcome.attempts < 1 || outcome.attempts > 3) throw new Error('Editorial outcome attempts must be between 1 and 3');
+  if (JSON.stringify(outcome).length > 25_000) throw new Error('Editorial outcome exceeds 25 KB');
+
+  return db.transaction(async ({ query }) => {
+    await query(dryRun
+      ? 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE, READ ONLY'
+      : 'SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
+    const result = await query(`
+      SELECT page.id, page.slug, page.status, page."isIndexable", page."publishedAt", page.content,
+        COALESCE((SELECT jsonb_agg(link."eventId" ORDER BY link.position, link."eventId")
+          FROM "EventPageEvent" link WHERE link."eventPageId"=page.id), '[]'::jsonb) AS "linkedEventIds",
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('eventId', event.id,
+          'description', COALESCE(NULLIF(BTRIM(override.description), ''), event.description)) ORDER BY event.id)
+          FROM "EventPageEvent" link JOIN "Event" event ON event.id=link."eventId"
+          LEFT JOIN "EventOverride" override ON override."eventId"=event.id
+          WHERE link."eventPageId"=page.id), '[]'::jsonb) AS "effectiveSources"
+      FROM "EventPage" page WHERE page.id=$1
+      ${dryRun ? '' : 'FOR UPDATE'}
+    `, [outcome.eventPageId]);
+    const page = result.rows[0];
+    if (!page) throw new Error(`EventPage not found: ${outcome.eventPageId}`);
+    if (page.slug !== outcome.slug.replace(/^\/events\//u, '')) throw new Error('EventPage/slug mismatch for editorial outcome');
+    if (page.status !== 'DRAFT' || page.isIndexable !== false || page.publishedAt != null) throw new Error('Only private DRAFT/noindex pages can receive editorial outcomes');
+    const expectedIds = [...(outcome.sourceEventIds || [])].sort();
+    const actualIds = [...(page.linkedEventIds || [])].sort();
+    if (!expectedIds.length || expectedIds.length !== actualIds.length || expectedIds.some((id, index) => id !== actualIds[index])) {
+      throw new Error('EventPage ↔ Event ID relation changed for editorial outcome');
+    }
+    const sources = (page.effectiveSources || []).filter((source) => typeof source.description === 'string' && source.description.trim());
+    const sourceHashes = [...new Set(sources.map((source) => editorialSourceHash(source.description)))];
+    if (!sources.length || sourceHashes.length !== 1 || sourceHashes[0] !== outcome.sourceHash) throw new Error('Effective source changed or conflicts for editorial outcome');
+    const content = page.content && typeof page.content === 'object' && !Array.isArray(page.content) ? page.content : {};
+    const active = content.activeEditorialText;
+    if (active?.status === 'ACTIVE_EDITORIAL_REWRITE') throw new Error('Page already has an active editorial rewrite');
+    const previous = content.lastEditorialReview;
+    if (previous?.jobId === outcome.jobId && previous?.sourceHash === outcome.sourceHash) {
+      return { ok: true, dryRun, reviewed: false, idempotent: true, eventPageId: page.id, jobId: outcome.jobId };
+    }
+    const nextContent = { ...content, lastEditorialReview: { ...outcome, batchId, updatedAt: new Date().toISOString() } };
+    if (dryRun) return { ok: true, dryRun: true, reviewed: false, idempotent: false, eventPageId: page.id, jobId: outcome.jobId };
+    await query('UPDATE "EventPage" SET content=$2::jsonb, "updatedAt"=now() WHERE id=$1', [page.id, JSON.stringify(nextContent)]);
+    return { ok: true, dryRun: false, reviewed: true, idempotent: false, eventPageId: page.id, jobId: outcome.jobId };
   });
 }
 
@@ -757,7 +824,13 @@ export async function readPublishedEventPageForEvent(db, eventId) {
       WHERE link."eventId" = $1 AND page.status = 'READY' AND page."publishedAt" IS NOT NULL
       LIMIT 1
     `, [eventId]);
-    return result.rows[0] || null;
+    const page = result.rows[0];
+    if (!page) return null;
+    const content = page.content && typeof page.content === 'object' && !Array.isArray(page.content)
+      ? { ...page.content }
+      : {};
+    delete content.lastEditorialReview;
+    return { ...page, content };
   } catch (error) {
     // Keep old production databases and public event pages working before migration rollout.
     if (error?.code === '42P01' || error?.cause?.code === '42P01') return null;

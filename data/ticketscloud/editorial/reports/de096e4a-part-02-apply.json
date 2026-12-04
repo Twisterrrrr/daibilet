@@ -1,0 +1,477 @@
+{
+  "database": "daibilet",
+  "ok": true,
+  "dryRun": false,
+  "checked": 58,
+  "written": 58,
+  "pages": [
+    {
+      "eventPageId": "c6bc167d-2581-4d1d-a3ed-7919d09a7f49",
+      "slug": "/events/caundtreki-gollivuda-shedevry-mirovogo-kino-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ad21bc25a8b5d06e264e0b4"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "529a5dcc-2c7b-41cc-b417-d91a9a7f5f57",
+      "slug": "/events/di-kurcman-bocman-den-morskaya-programma-13-12-ryazan",
+      "sourceEventIds": [
+        "evt_6abfe6c7888ac042c6c9c1fb"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "ba5f56e1-65dc-4b27-90ae-146bfd1fd0a7",
+      "slug": "/events/dima-ilyuhin-volgograd",
+      "sourceEventIds": [
+        "evt_6ac38ea9f543cff9679a4f17"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "2b4f474e-76ad-42ed-83cf-38cab1a3ca14",
+      "slug": "/events/glaz-naroda-13-dekabrya-19-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aea14247bff8b39acbfd11a"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "ae53d8aa-3395-4b42-9b03-e760d1c30257",
+      "slug": "/events/lekciya-russkii-akcent-v-garderobe-daniil-grachev-moskva",
+      "sourceEventIds": [
+        "evt_6b07f0ea48b70682c2306e5f"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "7e901015-0b36-4c5c-a879-e2dfd3c08a26",
+      "slug": "/events/lekciya-zhenskoe-telo-krasota-i-bolezn-v-hudozhestvennom-obraze-moskva",
+      "sourceEventIds": [
+        "evt_6abb8ef2355e669552b60a8e"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "447335fe-5341-4c34-8888-aa43ab9cec7a",
+      "slug": "/events/monologi-bogini-komediya-v-soprovozhdenii-simvolicheskogo-orkestra-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6acfa1e1373aa903d827ea9e"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "d5b2e1fe-4419-4616-b807-f149c64a422b",
+      "slug": "/events/vecher-sssr-ulyanovsk",
+      "sourceEventIds": [
+        "evt_6b0476fc7fe57b5b817418e9"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "ff6a8ea4-44a9-4f5e-9cc0-8957a9b67175",
+      "slug": "/events/yasvena-tvorcheskii-vecher-taro-21-moskva",
+      "sourceEventIds": [
+        "evt_6ab66663a1d720938abdc612"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "190fe633-65a1-45e2-8fc5-87e5a540d784",
+      "slug": "/events/zabiyaki-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b092cc21ecf458f6ea3b429"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "8a91c5f2-fb7d-42eb-9e77-498292780184",
+      "slug": "/events/zava-matotra-afrika-moskva",
+      "sourceEventIds": [
+        "evt_6afac0ff0a3a0d9c377d06b1"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "e96f71df-a9af-42b8-a0f6-39ff5613d4f0",
+      "slug": "/events/dinastii-moskva",
+      "sourceEventIds": [
+        "evt_6b02beec5097bf1099fe260b"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "35d9fa0f-74f6-4d5c-b7ae-87d2f82e086c",
+      "slug": "/events/spektakl-lyubit-salvadora-nizhniy-novgorod",
+      "sourceEventIds": [
+        "evt_6aedbe3e9e33a386a7574278"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "176eb618-8880-43b9-9b5d-e73ad545f8ee",
+      "slug": "/events/bolshoi-solnyi-koncert-iknownothing-v-moskve-pri-podderzhke-foto-i-napitki-moskva",
+      "sourceEventIds": [
+        "evt_6acf82212d5bfedb373e32c8"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "e7267eb3-2b8f-454f-81c8-c95a75a4efef",
+      "slug": "/events/dzhazovaya-vokalnaya-shkola-mily-svarovskoi-moskva",
+      "sourceEventIds": [
+        "evt_6afe0c0717624389da9c3d20"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "f9699539-10bd-41a7-8dfd-19fe3a322b13",
+      "slug": "/events/keramika-podolsk",
+      "sourceEventIds": [
+        "evt_6a3af84aa59e41030165c366"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "ce9f4750-b7de-4566-9915-47258b18d2c3",
+      "slug": "/events/kinouzhin-krasavica-i-chudovische-syktyvkar",
+      "sourceEventIds": [
+        "evt_6ae29b4c0c3ba0177e3b18aa"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "f3940b92-de88-41a4-b9d4-092a2df39f14",
+      "slug": "/events/marimba-plus-zasnezhennye-tropiki-moskva",
+      "sourceEventIds": [
+        "evt_6b00576473be72d3ad14c4ea"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "a299e5fd-9fe4-4fce-8443-393e4e682bd8",
+      "slug": "/events/organnyi-voyazh-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0d36cc16c50db0b1348886"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "d4a9cc8b-f11f-4ba6-8f50-40729a295e8a",
+      "slug": "/events/poboltaims-sankt-peterburg-3",
+      "sourceEventIds": [
+        "evt_6b0522f2cac8747a343bd802",
+        "evt_6b0522f3cac8747a343bd82c"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "bf5e891c-1d62-48cb-81d4-13f27f8b7c55",
+      "slug": "/events/rostov-na-donu-nigativ-13-dekabrya-klub-med-rostov-na-donu",
+      "sourceEventIds": [
+        "evt_6a171c2e844213c09f4174fe"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "31b8ab8d-3345-4811-a1ae-ebbc32e3f4c5",
+      "slug": "/events/sova-smolensk",
+      "sourceEventIds": [
+        "evt_6a7850a2f231796eef5fc1d4"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "8868b38b-54fb-49bb-bf57-9c24055f5f57",
+      "slug": "/events/te100steron-13-12-sankt-peterburg-jagger-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6a5632c36e82516949de1cc4"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "946d687a-59aa-459e-8f7b-fc267abcfb27",
+      "slug": "/events/the-doors-shou-v-the-right-place-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aec793fb9ea6a08794a6ae1"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "cfd4d136-265a-4cbd-bbc0-2714ca0f0375",
+      "slug": "/events/bolshoi-stendap-13-dekabrya-21-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ad9238e94c074f635a29ca4"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "848919c2-82dd-4a05-98f8-85497cabd108",
+      "slug": "/events/karina-salihova-stendap-koncert-13-dekabrya-21-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af06d94eeccc1d3a9444a4a"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "fe26eece-ecf9-43e4-a9aa-841a81572f0f",
+      "slug": "/events/forum-hr-future-2026-moskva",
+      "sourceEventIds": [
+        "evt_6b098e9ba29454d98cabdccc"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "180e28f3-71b0-4c2e-8576-c9712628fd88",
+      "slug": "/events/koncert-pogruzhenie-andreya-yasinskogo-put-serdca-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6af5a38dab02e1682caa5846"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "a3e716d1-4f28-4254-a289-33b01791de68",
+      "slug": "/events/knizhnyi-klub-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6a8f361243c1f9c5381ac523"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "db592a0e-eb03-43ea-8aab-57978ffc9e2d",
+      "slug": "/events/lekciya-istoriya-i-arhitektura-metropolitena-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af17c721d7b5ba27654287c"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "8ee2e96e-048c-49fc-a44a-ad3458177b25",
+      "slug": "/events/muzykalnoe-loto-vecher-igr-v-moskve-14-dekabrya-ponedelnik-studio-46-moskva",
+      "sourceEventIds": [
+        "evt_6b03d57fd530bb8e6f356005"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "3aeea2c8-034c-4173-bb0d-c02e02c90b2a",
+      "slug": "/events/vanya-ilin-proverka-vsyakogo-14-dekabrya-19-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af9f44106c2e8927131f946"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "cdb9526d-8074-467d-b026-d01d8bf92b9e",
+      "slug": "/events/zimnii-festival-pianissimo-solnyi-koncert-ben-lepetit-v-gosudarstvennom-ermitazhe-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6a9599448f0ea77d80b6e425"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "8c4a4423-db0b-43ba-b9e1-8efd4ac3d2fb",
+      "slug": "/events/seva-lovkachev-moskva",
+      "sourceEventIds": [
+        "evt_6ae611e1e8e68745f4460d8b"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "15b72506-f3bb-453b-8cb1-d55f152d55f9",
+      "slug": "/events/muzykalnoe-loto-u-zhukova-14-dekabrya-pn-tema-vecherinka-90-h-moskva",
+      "sourceEventIds": [
+        "evt_6aff29319de3dcf36b040312"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "db593017-5903-4ec0-9d96-db24c0ea11db",
+      "slug": "/events/muzykalnoe-loto-vecher-igr-v-moskve-14-dekabrya-ponedelnik-galereya-moskva",
+      "sourceEventIds": [
+        "evt_6ac5cc5b74dbcca31048dcad"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "b33b6371-2221-4ab5-87f2-777c828d523f",
+      "slug": "/events/orkestr-svyatoslava-tekucheva-tais-urumidis-i-sergei-pustuev-zharkaya-zima-moskva",
+      "sourceEventIds": [
+        "evt_6aedf223e8464882acd76ebd"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "6d2d3cc1-b531-4908-9d86-497d7f67355b",
+      "slug": "/events/vyacheslav-onvard-moskva",
+      "sourceEventIds": [
+        "evt_6ac889d628e38fb08af74d0d"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "5a53212c-078f-4002-9123-e9b93a86353c",
+      "slug": "/events/stendap-na-troih-14-dekabrya-21-30-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b034ae98e14b1807c85a89b"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "1d8d270c-400b-4d3f-b0bf-6de4a0e58c50",
+      "slug": "/events/15-dekabrya-ramicore-awards-2026-pravda-moskva",
+      "sourceEventIds": [
+        "evt_6ab3f67f99d67d29af7d784d"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "9f77f61e-a143-434a-9cc3-b0e1b2600186",
+      "slug": "/events/gruppa-kraski-bugulma",
+      "sourceEventIds": [
+        "evt_6ae4822e955adf341d89e9ba"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "b141287d-2cc1-4192-afcf-315b26351916",
+      "slug": "/events/kak-vse-taki-zdorovo-yaroslavl",
+      "sourceEventIds": [
+        "evt_6a92a15b690c4d2c70433616"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "ced32e7d-a8cd-4003-a939-ef9a930cceb2",
+      "slug": "/events/otravlennyi-sad-krasnodar",
+      "sourceEventIds": [
+        "evt_6af2f5c01d3ccacdd4a175a5"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "ae676bba-97c1-4b4f-bb19-def1791371a8",
+      "slug": "/events/zapiski-sumasshedshego-zelenograd",
+      "sourceEventIds": [
+        "evt_6ac602be96f69ff1b0111fe5"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "8284d2c4-1836-4ead-b077-4b87bddbeec6",
+      "slug": "/events/koncert-vecherinka-kolbainik-3-9-moskva",
+      "sourceEventIds": [
+        "evt_6af267b8b7726d611a0241ce"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "2f3ffe7d-5988-4dde-bee9-7e0280b666a5",
+      "slug": "/events/alisa-dikkert-dikkert-groove-band-moskva",
+      "sourceEventIds": [
+        "evt_6aecd97b2410e39feada06e0"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "0017002f-329f-4ce4-9fed-e740f5d25d62",
+      "slug": "/events/anastasiya-dzhazzi-snezhnyi-koncert-moskva",
+      "sourceEventIds": [
+        "evt_6b053a036ea33740028a4a8d"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "cf94dce2-1e98-4375-8a3b-5388a84543ab",
+      "slug": "/events/gruppa-green-milya-grin-milya-v-the-right-place-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aedbf7621d3818ab028344f"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "5493e81d-c863-4cb9-a0dd-482796dba74d",
+      "slug": "/events/muzykalnoe-loto-u-zhukova-15-dekabrya-vt-tema-vecherinka-90-h-moskva",
+      "sourceEventIds": [
+        "evt_6af0b5705e0de6b573291262"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "e63d187d-4f81-4f2b-a583-a75165154963",
+      "slug": "/events/sova-tver",
+      "sourceEventIds": [
+        "evt_6a785383f231796eef5fc265"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "c0b03070-ee80-4ad0-87df-17dcd97df670",
+      "slug": "/events/hot-club-de-russia-ot-svinga-k-bopu-moskva",
+      "sourceEventIds": [
+        "evt_6af4a0b64aadeffc98755ab2"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "b23ed8b3-fc2c-4586-b312-30681eeb43ac",
+      "slug": "/events/otkrytyi-mikrofon-15-dekabrya-21-30-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af9eb64d4efc00adb0f1252"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "048a6338-48a9-48cf-946a-ca76409927bb",
+      "slug": "/events/porto-banda-novosibirsk",
+      "sourceEventIds": [
+        "evt_6aede48e0196f8f6b95e8adc"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "2afffb18-0aa6-4f23-8b5c-6b107ef56a82",
+      "slug": "/events/tribyut-programma-dekadans-omsk",
+      "sourceEventIds": [
+        "evt_6ab22e6a6e3e0971661e598a"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "51aca7d7-924d-4839-aff8-deb3c1031e27",
+      "slug": "/events/koncert-pogruzhenie-andreya-yasinskogo-put-serdca-kurgan",
+      "sourceEventIds": [
+        "evt_6b0836e45551abae60efa694"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "e4ced070-60c5-445a-b1fa-5f0257210f7b",
+      "slug": "/events/lipovyi-korporativ-immersivnyi-spektakl-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6af588697a545fa3c9a6f29c",
+        "evt_6af58aae0025c874b4a6f28c",
+        "evt_6af58b9469f2bc6d37a6f28d",
+        "evt_6b0efcffa9ba212c72c9cf57"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "b20aa35c-eb30-46e1-a454-977d4193dbec",
+      "slug": "/events/immersivnyi-spektakl-kabare-fler-innopolis",
+      "sourceEventIds": [
+        "evt_6afae7751bb646ea32cd4924"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "80dee884-63b4-4003-95a9-1c974c0f889d",
+      "slug": "/events/kinouzhin-po-multfilmu-anastasiya-syktyvkar",
+      "sourceEventIds": [
+        "evt_6b09f48a17f6157995f60fb7"
+      ],
+      "activeRevisionCreated": true
+    }
+  ]
+}

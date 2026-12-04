@@ -87,6 +87,7 @@ async function setup() {
 function item(pageNo, eventNo, source = pageNo === 1 ? 'Source & description' : pageNo === 2 ? 'Source two' : `Source ${pageNo}`) {
   return {
     eventPageId: `page-${pageNo}`, eventId: `event-${eventNo}`,
+    jobId: `integration-job-${pageNo}`,
     ...(pageNo === 1 ? { sourceEventIds: ['event-1', 'event-1b'] } : {}),
     slug: `/events/${pageNo === 1 ? 'test-one' : pageNo === 2 ? 'test-two' : `test-${pageNo}`}`,
     sourceHash: hash(source), activeEditorialText: 'Первый содержательный абзац описывает формат события, его основную тему и детали, подтверждённые исходным анонсом.\n\nВторой содержательный абзац помогает понять, чего ждать посетителю, и не добавляет непроверенных обещаний организатора.',
@@ -115,6 +116,15 @@ try {
   const applied100 = await importAdminEventPageEditorialBatch(db, { packageId: 'integration-test', importable: hundredItems }, 'test');
   assert.equal(applied100.written, 100);
   assert.equal(db.queryCount, 4, 'a 100-page import uses constant query count, with no N+1 queries');
+  const repeated = await importAdminEventPageEditorialBatch(db,
+    { packageId: 'integration-test', importable: [hundredItems[0]] }, 'test');
+  assert.equal(repeated.written, 0, 'reimporting the same job and source is an idempotent no-op');
+  assert.equal(repeated.idempotent, 1);
+  await pool.query(`UPDATE "Event" SET description='Changed source' WHERE id='event-1'`);
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db,
+    { packageId: 'integration-test', importable: [hundredItems[0]] }, 'test', { dryRun: true }),
+  /Effective source changed or conflicts/u, 'an idempotent replay must still verify the current source hash');
+  await pool.query(`UPDATE "Event" SET description='<p>Source &amp; description</p>' WHERE id='event-1'`);
   const imported = (await pool.query('SELECT * FROM "EventPage" WHERE id=$1', ['page-1'])).rows[0];
   assert.equal(imported.status, 'DRAFT');
   assert.equal(imported.isIndexable, false);

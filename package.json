@@ -26,6 +26,7 @@
     "backend:dev:ts": "pnpm --filter @daibilet/backend dev:ts",
     "backend:typecheck": "pnpm --filter @daibilet/backend typecheck",
     "backend:test:ts": "pnpm --filter @daibilet/backend test:ts",
+    "editorial:transfer:test": "node --test scripts/lib/editorial-uniqueness.test.mjs scripts/lib/editorial-transfer.test.mjs scripts/lib/editorial-daily-limit.test.mjs",
     "backend:catalog:parity": "pnpm --filter @daibilet/backend catalog:parity",
     "backend:event:parity": "pnpm --filter @daibilet/backend event:parity",
     "backend:city:parity": "pnpm --filter @daibilet/backend city:parity",

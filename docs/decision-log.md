@@ -7,6 +7,24 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-03 — Content Intelligence reuses the EventPage editorial registry
+
+**Decision:** Keep the database and `EventPage.content.activeEditorialText` as
+the source of truth for accepted copy. Reuse the existing SQL-derived registry,
+expiring leases, source snapshots and serializable content-only importer. Add a
+versioned JSONL task/result handoff; do not create a second registry, new Prisma
+tables or model-specific runtime dependency. Import records review evidence in
+the active marker and `EventPageRevision`, but does not alter commercial fields,
+publication status or SEO state. An approved import remains a private draft.
+
+**Uniqueness:** Measure normalized four-token shingle Jaccard locally against
+the task source and completed results in the same batch. This does not establish
+catalog-wide or external uniqueness; expand the comparison corpus only after
+pilot calibration.
+
+**Status:** Local implementation only as of 2026-12-03. Production data and
+publication were not changed. See [audit and implementation status](./content-intelligence/audit-and-implementation-2026-12-03.md).
+
 ## 2026-11-24 — Dynamic landing sitemap rollout
 
 **Decision:** Introduce an internal provider → shared indexability filter → canonical-path renderer for landing sitemap entries. Pilot it through `/sitemaps/landings-v2.xml` with New Year only; derive its city and region candidates from the live New Year catalogue facets and resolve counts through the same loader as the public page. Remove the New Year family from the legacy `landings.xml` while the pilot is active, so the sitemap index never lists duplicate URLs. Do not migrate other landing families until their provider and indexability rules are reviewed. After live verification, move the generator behind the existing `landings.xml` URL and retire the temporary `landings-v2.xml` endpoint.

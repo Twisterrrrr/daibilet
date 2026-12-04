@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendAdminEventPageEventsBatch, eventPageCandidateSlug, readPublicEventPageRouteBySlug, resolvePublicEventPageEventIds } from './event-pages.js';
+import { appendAdminEventPageEventsBatch, eventPageCandidateSlug, readPublishedEventPageForEvent, readPublicEventPageRouteBySlug, resolvePublicEventPageEventIds } from './event-pages.js';
 
 test('EventPage candidate slug drops a matching provider identity token', () => {
   assert.equal(
@@ -30,6 +30,16 @@ test('public stable route returns identity and keeps draft page non-indexable', 
     id: 'page-1', slug: 'stable-show-perm', eventId: 'evt-1', eventIds: ['evt-1'], status: 'DRAFT', published: false, isIndexable: false,
     heroImageUrl: null, historicalAlias: false,
   });
+});
+
+test('published EventPage reader strips private editorial review markers', async () => {
+  const db = { async query() { return { rows: [{ slug: 'event', content: {
+    activeEditorialText: { status: 'ACTIVE_EDITORIAL_REWRITE', text: 'Публичный текст' },
+    lastEditorialReview: { status: 'NEEDS_REVIEW', feedback: ['internal review'] },
+  } }] }; } };
+  const page = await readPublishedEventPageForEvent(db, 'event-1');
+  assert.equal(page.content.activeEditorialText.text, 'Публичный текст');
+  assert.equal(Object.hasOwn(page.content, 'lastEditorialReview'), false);
 });
 
 test('public stable route selects a visible event when an earlier linked slot is hidden', async () => {
