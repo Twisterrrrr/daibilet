@@ -82,6 +82,7 @@ data/backups/
 .pnpm-store/
 
 # Agent/tool one-off scripts, experimental drafts and backups
+/work/data-lifecycle-benchmark/
 tmp-*.mts
 tmp-*.ts
 *-tmp.ts
