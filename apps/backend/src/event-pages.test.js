@@ -1,6 +1,99 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendAdminEventPageEventsBatch, eventPageCandidateSlug, readPublishedEventPageForEvent, readPublicEventPageRouteBySlug, resolvePublicEventPageEventIds } from './event-pages.js';
+import { appendAdminEventPageEventsBatch, eventPageCandidateSlug, getAdminEventPage, readPublishedEventPageForEvent, readPublicEventPageRouteBySlug, reconcileActiveRewriteIndexability, resolvePublicEventPageEventIds } from './event-pages.js';
+
+function reconciliationDb(pages) {
+  const history = [];
+  const revisions = [];
+  const db = {
+    async transaction(callback) {
+      return callback({
+        async query(sql, params = []) {
+          if (/SELECT page\.\*/.test(sql)) return { rows: pages.map((page) => ({ ...page })) };
+          if (/UPDATE "EventPage"\s+SET "isIndexable"/.test(sql)) {
+            const page = pages.find((entry) => entry.id === params[0]);
+            page.isIndexable = params[1];
+            page.canonicalPath = params[2];
+            return { rows: [{ ...page }] };
+          }
+          if (/INSERT INTO "EventPageSeoStatusHistory"/.test(sql)) {
+            history.push(params);
+            return { rows: [] };
+          }
+          if (/SELECT COALESCE\(MAX\(version\), 0\) \+ 1 AS version FROM "EventPageRevision"/.test(sql)) return { rows: [{ version: revisions.length + 1 }] };
+          if (/FROM "EventPageEvent" WHERE/.test(sql) && /ORDER BY position/.test(sql)) return { rows: [] };
+          if (/FROM "EventPageRoute"/.test(sql) && /ORDER BY "createdAt"/.test(sql)) return { rows: [] };
+          if (/SELECT "tourGroupId" FROM "EventPage"/.test(sql)) return { rows: [{ tourGroupId: null }] };
+          if (/INSERT INTO "EventPageRevision"/.test(sql)) {
+            revisions.push(params);
+            return { rows: [] };
+          }
+          throw new Error(`Unexpected reconciliation query: ${sql}`);
+        },
+      });
+    },
+  };
+  return { db, history, revisions };
+}
+
+test('indexability reconciliation records each SEO status transition with its evidence', async () => {
+  const pages = [
+    { id: 'promote', slug: 'promote', isIndexable: false, canonicalPath: null, hasSaleableEvents: true, hasActiveSaleableSessions: true, hasSelfRoute: true },
+    { id: 'demote', slug: 'demote', isIndexable: true, canonicalPath: '/events/demote', hasSaleableEvents: false, hasActiveSaleableSessions: false, hasSelfRoute: true },
+    { id: 'route-conflict', slug: 'route-conflict', isIndexable: true, canonicalPath: '/events/route-conflict', hasSaleableEvents: true, hasActiveSaleableSessions: true, hasSelfRoute: false },
+    { id: 'open-date', slug: 'open-date', isIndexable: false, canonicalPath: null, hasSaleableEvents: true, hasActiveSaleableSessions: false, hasSelfRoute: true },
+    { id: 'unchanged', slug: 'unchanged', isIndexable: true, canonicalPath: '/events/unchanged', hasSaleableEvents: true, hasActiveSaleableSessions: false, hasSelfRoute: true },
+  ];
+  const { db, history, revisions } = reconciliationDb(pages);
+  const result = await reconcileActiveRewriteIndexability(db);
+
+  assert.equal(history.length, 4);
+  assert.deepEqual(history.map((row) => [row[1], row[2], row[3], row[4], row[5], row[6], row[8]]), [
+    ['promote', 'NOINDEX', 'INDEXABLE', 'ACTIVE_SALEABLE_PRODUCT', true, true, 'eventpage-indexability-v1'],
+    ['demote', 'INDEXABLE', 'NOINDEX', 'NO_ACTIVE_SALEABLE_PRODUCT', false, false, 'eventpage-indexability-v1'],
+    ['route-conflict', 'INDEXABLE', 'NOINDEX', 'MISSING_SELF_ROUTE', true, true, 'eventpage-indexability-v1'],
+    ['open-date', 'NOINDEX', 'INDEXABLE', 'ACTIVE_SALEABLE_PRODUCT', false, true, 'eventpage-indexability-v1'],
+  ]);
+  assert.ok(history.every((row) => row[0] && row[7] instanceof Date));
+  assert.equal(result.changedToIndex, 2);
+  assert.equal(result.changedToNoindex, 2);
+  assert.equal(result.historyRecorded, 4);
+  assert.equal(revisions.length, 4);
+});
+
+test('indexability dry-run previews history but writes no history rows', async () => {
+  const { db, history, revisions } = reconciliationDb([{
+    id: 'draft', slug: 'draft', isIndexable: false, canonicalPath: null,
+    hasSaleableEvents: true, hasActiveSaleableSessions: false, hasSelfRoute: true,
+  }]);
+  const result = await reconcileActiveRewriteIndexability(db, { dryRun: true });
+  assert.equal(result.changed.length, 1);
+  assert.equal(result.changed[0].hasActiveSaleableSessions, false);
+  assert.equal(result.changed[0].algorithmVersion, 'eventpage-indexability-v1');
+  assert.equal(history.length, 0);
+  assert.equal(revisions.length, 0);
+});
+
+test('admin EventPage response exposes immutable SEO status history', async () => {
+  const audit = {
+    id: 'history-1', eventPageId: 'page-1', previousSeoStatus: 'NOINDEX', newSeoStatus: 'INDEXABLE',
+    reason: 'ACTIVE_SALEABLE_PRODUCT', hasActiveSaleableSessions: true, hasActiveSaleableProduct: true,
+    recalculatedAt: new Date('2026-12-04T08:00:00.000Z'), algorithmVersion: 'eventpage-indexability-v1',
+  };
+  const db = {
+    async query(sql) {
+      if (/FROM "EventPage" WHERE id = \$1/.test(sql)) return { rows: [{ id: 'page-1', slug: 'event', tourGroupId: null }] };
+      if (/FROM "EventPageEvent" link/.test(sql)) return { rows: [] };
+      if (/FROM "EventPageEvent" current_link/.test(sql)) return { rows: [] };
+      if (/FROM "EventPageRoute"/.test(sql) && /ORDER BY "createdAt"/.test(sql)) return { rows: [] };
+      if (/FROM "EventPageRevision"/.test(sql)) return { rows: [] };
+      if (/FROM "EventPageSeoStatusHistory"/.test(sql)) return { rows: [audit] };
+      throw new Error(`Unexpected admin page query: ${sql}`);
+    },
+  };
+  const page = await getAdminEventPage(db, 'page-1');
+  assert.deepEqual(page.seoStatusHistory, [audit]);
+});
 
 test('EventPage candidate slug drops a matching provider identity token', () => {
   assert.equal(

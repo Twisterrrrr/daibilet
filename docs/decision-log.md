@@ -589,3 +589,18 @@ venue display, and deployment migration step are live. Venue
 `venue_6af1cb64a7280ee86d0f6959` now has editorial title
 `Цирк-шапито «Даймонд»`; its imported title and address remain unchanged. The
 public API and event page were checked after the update.
+
+## 2026-12-04 — Immutable history for automatic EventPage SEO transitions
+
+**Decision:** Every automatic change of `EventPage.isIndexable` must write an
+immutable row to `EventPageSeoStatusHistory` in the same database transaction as
+the page update. The row records the page ID, previous/new SEO status, reason,
+whether an active saleable session and product existed, recalculation time, and
+algorithm version. A canonical-only update is not an SEO-status transition and
+does not create a row. History has no cascading foreign key so page merges or
+deletions cannot erase the audit trail. Admin EventPage reads expose the history.
+
+**Status:** Implemented locally with additive migration
+`20261204120000_eventpage_seo_status_history`; migration and test results are
+recorded in the dated implementation report. Production remains unchanged until
+the migration and backend release are explicitly deployed.

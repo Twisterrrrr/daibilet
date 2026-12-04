@@ -1218,6 +1218,23 @@ model EventPageRevision {
   @@index([eventPageId, createdAt])
 }
 
+/// Immutable audit trail for automatic EventPage indexability transitions.
+/// This intentionally has no FK so a later page merge/deletion cannot erase history.
+model EventPageSeoStatusHistory {
+  id                        String   @id @default(cuid())
+  eventPageId               String
+  previousSeoStatus         String
+  newSeoStatus              String
+  reason                    String
+  hasActiveSaleableSessions Boolean
+  hasActiveSaleableProduct  Boolean
+  recalculatedAt            DateTime @default(now())
+  algorithmVersion          String
+
+  @@index([eventPageId, recalculatedAt])
+  @@index([recalculatedAt])
+}
+
 model VenueAlias {
   id         String     @id @default(cuid())
   venueId    String

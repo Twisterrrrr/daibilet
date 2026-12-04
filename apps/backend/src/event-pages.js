@@ -8,6 +8,7 @@ const MAX_EVENT_PAGE_MERGE_SOURCES = 500;
 const MAX_CONTENT_BYTES = 200_000;
 const MAX_EVENT_PAGE_BATCH_APPEND_IDS = 5_000;
 const EVENT_PAGE_BATCH_INSERT_SIZE = 500;
+const EVENT_PAGE_SEO_ALGORITHM_VERSION = 'eventpage-indexability-v1';
 const HARRY_POTTER_SPB_CITY_ID = 'city_498817';
 const HARRY_POTTER_SPB_VENUE_ID = 'venue_683e8e0935b8fc7a60f565d3';
 const HARRY_POTTER_SPB_MERGE_KEY = 'harry-potter-spb';
@@ -660,6 +661,13 @@ async function readPage(query, id) {
   `, [id]);
   const routes = await query(`SELECT id, path, kind, source, "createdAt" FROM "EventPageRoute" WHERE "eventPageId" = $1 ORDER BY "createdAt"`, [id]);
   const revisions = await query(`SELECT id, version, content, "sourceSnapshot", "changeNote", "createdBy", "createdAt" FROM "EventPageRevision" WHERE "eventPageId" = $1 ORDER BY version DESC`, [id]);
+  const seoStatusHistory = await query(`
+    SELECT id, "eventPageId", "previousSeoStatus", "newSeoStatus", reason,
+      "hasActiveSaleableSessions", "hasActiveSaleableProduct", "recalculatedAt", "algorithmVersion"
+    FROM "EventPageSeoStatusHistory"
+    WHERE "eventPageId" = $1
+    ORDER BY "recalculatedAt" DESC, id DESC
+  `, [id]);
   return {
     ...pageResult.rows[0],
     tourGroup: tourGroupResult.rows[0] || null,
@@ -667,6 +675,7 @@ async function readPage(query, id) {
     reviewCandidates: reviewCandidates.rows,
     routes: routes.rows,
     revisions: revisions.rows,
+    seoStatusHistory: seoStatusHistory.rows,
   };
 }
 
@@ -1492,6 +1501,26 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
             )
         ) AS "hasSaleableEvents",
         EXISTS (
+          SELECT 1
+          FROM "EventPageEvent" link
+          JOIN "Event" event ON event.id = link."eventId"
+          JOIN "EventOffer" offer ON offer."eventId" = event.id AND offer.active IS NOT FALSE
+          JOIN "EventSession" session ON session."eventId" = event.id
+          WHERE link."eventPageId" = page.id
+            AND upper(coalesce(event.status::text, '')) <> 'HIDDEN'
+            AND session."isActive" IS NOT FALSE
+            AND session."cancelledAt" IS NULL
+            AND lower(coalesce(session."sourceStatus", '')) NOT IN
+              ('widget_blocked', 'paused', 'suspended', 'stopped', 'cancelled', 'canceled', 'draft', 'hidden', 'stand_by', 'closed', 'sales_closed', 'sale_closed', 'not_for_sale')
+            AND (
+              (session."startsAt" IS NOT NULL AND session."startsAt" >= now() - interval '15 minutes')
+              OR (session."startsAt" IS NOT NULL AND session."endsAt" IS NOT NULL
+                AND session."startsAt" < now() AND session."endsAt" >= now()
+                AND session."endsAt" - session."startsAt" < interval '36 hours')
+              OR lower(coalesce(session."sourceStatus", '')) IN ('open_date', 'widget')
+            )
+        ) AS "hasActiveSaleableSessions",
+        EXISTS (
           SELECT 1 FROM "EventPageRoute" route
           WHERE route."eventPageId" = page.id AND lower(route.path) = lower('/events/' || page.slug)
         ) AS "hasSelfRoute"
@@ -1512,6 +1541,8 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
       changed: [],
       changedToIndex: 0,
       changedToNoindex: 0,
+      historyRecorded: 0,
+      historyWouldRecord: 0,
       flagChangedToIndex: 0,
       flagChangedToNoindex: 0,
       canonicalOnlyChanges: 0,
@@ -1529,6 +1560,13 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
       // but do not rewrite existing indexable pages that already resolve correctly.
       const nextCanonical = page.canonicalPath || (!page.isIndexable && canIndex && page.hasSelfRoute ? canonicalPath : null);
       const nextIndexable = canIndex;
+      const transitionReason = !page.hasSelfRoute
+        ? 'MISSING_SELF_ROUTE'
+        : !canonicalCompatible
+          ? 'CANONICAL_MISMATCH'
+          : page.hasSaleableEvents
+            ? 'ACTIVE_SALEABLE_PRODUCT'
+            : 'NO_ACTIVE_SALEABLE_PRODUCT';
       const indexabilityFlagChanges = page.isIndexable !== nextIndexable;
       if (indexabilityFlagChanges && nextIndexable) summary.flagChangedToIndex += 1;
       else if (indexabilityFlagChanges) summary.flagChangedToNoindex += 1;
@@ -1555,7 +1593,10 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
           slug: page.slug,
           isIndexable: nextIndexable,
           canonicalPath: nextCanonical,
-          reason: !page.hasSelfRoute ? 'missing-self-route' : !canonicalCompatible ? 'canonical-mismatch' : page.hasSaleableEvents ? 'saleable' : 'no-saleable-events',
+          reason: transitionReason,
+          hasActiveSaleableSessions: page.hasActiveSaleableSessions === true,
+          hasActiveSaleableProduct: page.hasSaleableEvents === true,
+          algorithmVersion: EVENT_PAGE_SEO_ALGORITHM_VERSION,
           dryRun: true,
         });
         if (nextIndexable) {
@@ -1565,6 +1606,7 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
           summary.noindex += 1;
           summary.changedToNoindex += 1;
         }
+        if (indexabilityFlagChanges) summary.historyWouldRecord += 1;
         continue;
       }
 
@@ -1574,6 +1616,25 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
         WHERE id = $1
         RETURNING *
       `, [page.id, nextIndexable, nextCanonical]);
+      if (indexabilityFlagChanges) {
+        await query(`
+          INSERT INTO "EventPageSeoStatusHistory" (
+            id, "eventPageId", "previousSeoStatus", "newSeoStatus", reason,
+            "hasActiveSaleableSessions", "hasActiveSaleableProduct", "recalculatedAt", "algorithmVersion"
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        `, [
+          randomUUID(),
+          page.id,
+          page.isIndexable === true ? 'INDEXABLE' : 'NOINDEX',
+          nextIndexable ? 'INDEXABLE' : 'NOINDEX',
+          transitionReason,
+          page.hasActiveSaleableSessions === true,
+          page.hasSaleableEvents === true,
+          new Date(),
+          EVENT_PAGE_SEO_ALGORITHM_VERSION,
+        ]);
+        summary.historyRecorded += 1;
+      }
       await appendPageRevision(query, page.id, updated.rows[0], {
         changeNote: nextIndexable
           ? 'Автопересчёт индексации: есть активные продаваемые показы редакционного рерайта'
@@ -1585,7 +1646,10 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
         slug: page.slug,
         isIndexable: nextIndexable,
         canonicalPath: nextCanonical,
-        reason: !page.hasSelfRoute ? 'missing-self-route' : !canonicalCompatible ? 'canonical-mismatch' : page.hasSaleableEvents ? 'saleable' : 'no-saleable-events',
+        reason: transitionReason,
+        hasActiveSaleableSessions: page.hasActiveSaleableSessions === true,
+        hasActiveSaleableProduct: page.hasSaleableEvents === true,
+        algorithmVersion: EVENT_PAGE_SEO_ALGORITHM_VERSION,
       });
       if (nextIndexable) {
         summary.indexed += 1;
