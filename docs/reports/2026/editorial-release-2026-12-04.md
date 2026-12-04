@@ -43,10 +43,14 @@ Read-only production query at `2026-12-04T09:30:40+03:00` returned:
 | READY/noindex with active saleable product | 0 |
 | DRAFT pages with active rewrite markers | 0 |
 
-Compared with the December 3 report (1,614 indexable; 717 noindex), two pages moved from the noindex count to indexable. The cause of that transition was not established in this verification. No production database writes were made; publication, canonical, route, sitemap, and rewrite content were not changed.
+Compared with the December 3 report (1,614 indexable; 717 noindex), the net change is +2 indexable and −2 noindex. Revision history explains the arithmetic: the automatic indexability reconciliation recorded 23 transitions to indexable and 21 transitions to noindex after that snapshot. The 21 demotions comprise 3, 4, and 3 pages at the hourly runs on December 3, then 11 at the December 4 run; the December 4 run also promoted 23 pages. Thus “two changed pages” was only the net difference, not the number of individual status transitions.
+
+The reconciliation ran after the December 4 catalog sync and records whether each page had an active saleable rewrite plus a valid self route/canonical. The current invariant is consistent: all 1,616 indexable pages meet the live saleability check, while all 715 remaining READY/noindex pages have no active saleable product. Revision records contain the resulting decision but do not preserve each page's prior `isIndexable` flag, so the exact page-by-page before/after roster cannot be reconstructed from this audit trail alone.
+
+No production database writes were made during this verification; publication, canonical, route, sitemap, and rewrite content were not changed.
 
 ## Limitations
 
 - The exact historical IDs for the eight-candidate difference are unavailable, so their individual lifecycle cannot be confirmed.
-- The reason two rewrite pages changed indexability since the previous snapshot remains unverified; the SSH session timed out during the follow-up revision-history query.
+- The net indexability change is explained by the automatic reconciliation history; per-page prior flags are not present in revision snapshots, so only the aggregate transitions can be reconstructed.
 - No production deployment or data mutation was performed.
