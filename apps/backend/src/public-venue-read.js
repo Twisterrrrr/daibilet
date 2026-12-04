@@ -83,6 +83,7 @@ export function clearPublicVenueReadCache() {
   publicVenueCityReferencesBuild = null;
   publicVenueCityFacetCache = null;
   publicVenueCityFacetBuild = null;
+  publicVenueCityBuilds.clear();
   if (publicVenueCatalogLists?.institution || publicVenueCatalogLists?.location) {
     publicVenueCatalogLists = { ...publicVenueCatalogLists, expiresAt: 0 };
   } else {
@@ -1275,11 +1276,11 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
   return mergePublicVenueHubRows(enriched.filter((row) => isPublicVenueHub(row, options)));
 }
 
-function buildPublicVenueCityRows(take, options, cityScope) {
+export function buildPublicVenueCityRows(take, options, cityScope, buildRows = rebuildPublicVenueHubRows) {
   const key = cityScope.key;
   const inflight = publicVenueCityBuilds.get(key);
   if (inflight) return inflight;
-  const build = rebuildPublicVenueHubRows(take, { ...options, cityScope })
+  const build = buildRows(take, { ...options, cityScope })
     .finally(() => {
       if (publicVenueCityBuilds.get(key) === build) publicVenueCityBuilds.delete(key);
     });
@@ -3193,20 +3194,20 @@ export function publicVenueRowMatchesCityFilter(row, cityFilterRaw) {
   const filterCanon = canonicalCitySlug(cityFilter);
   const rowCityCanon = canonicalCitySlug(row?.city || '');
   const rowSlugCanon = canonicalCitySlug(row?.citySlug || '');
-  if (filterCanon && rowCityCanon === filterCanon) return true;
   // Only trust explicit address locality markers here; the generic city-name
   // inference also scans venue titles and can mistake a person's name for a city.
   const explicitLocality = inferVenueLocalityLabel('', row?.address);
   const explicitLocalityCanon = explicitLocality
     ? canonicalCitySlug(routeCityToPublicDisplayName(explicitLocality))
     : '';
-  const staleSlugContradictsAddress = Boolean(
-    row?.city && rowCityCanon !== rowSlugCanon && explicitLocalityCanon && explicitLocalityCanon !== filterCanon,
+  const addressContradictsCity = Boolean(
+    filterCanon && explicitLocalityCanon && explicitLocalityCanon !== filterCanon,
   );
-  // Keep legacy cityId aliases except when an explicit locality in the address
-  // points to a different public city (e.g. Хакасия linked to the Moscow cityId).
-  if (filterCanon && rowSlugCanon === filterCanon && !staleSlugContradictsAddress) return true;
-  if (rowCityCanon === cityFilter || (rowSlugCanon === cityFilter && !staleSlugContradictsAddress)) return true;
+  // An explicit locality wins over both stale cityId/title and slug aliases.
+  if (addressContradictsCity) return false;
+  if (filterCanon && rowCityCanon === filterCanon) return true;
+  if (filterCanon && rowSlugCanon === filterCanon) return true;
+  if (rowCityCanon === cityFilter || rowSlugCanon === cityFilter) return true;
   const cityName = String(row?.city || '').toLowerCase();
   if (cityName.includes(cityFilter)) return true;
   // Editorial slugs are latin-prefixed (nizhny-novgorod-…); allow prefix match on filter.

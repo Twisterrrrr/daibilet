@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildPublicVenueCityRows,
+  clearPublicVenueReadCache,
   filterSessionsToVenueCity,
   isPublicVenueHub,
   lookupVenueCatalogSessionsForTest,
@@ -153,6 +155,40 @@ test('publicVenueRowMatchesCityFilter does not trust a stale city slug over reso
     name: 'Турбаза «Спутник»',
     address: 'Ефремкино, Республика Хакасия',
   }, 'moskva'), false);
+  assert.equal(publicVenueRowMatchesCityFilter({
+    city: 'Москва',
+    citySlug: 'moskva',
+    slug: 'abakan-outdoor-place',
+    address: 'г. Абакан, Республика Хакасия',
+  }, 'moskva'), false);
+  assert.equal(publicVenueRowMatchesCityFilter({
+    city: 'Москва',
+    citySlug: 'moskva',
+    slug: 'moscow-yard',
+    address: 'г. Москва, ул. Тверская, 1',
+  }, 'moskva'), true);
+});
+
+test('city build invalidation does not let a new request join an older in-flight build', async () => {
+  clearPublicVenueReadCache();
+  const scope = { key: 'race-test', cityIds: [], cityNames: [], slugPrefixes: [] };
+  let releaseOld!: () => void;
+  const oldGate = new Promise<void>((resolve) => { releaseOld = resolve; });
+  const oldBuild = buildPublicVenueCityRows(10, {}, scope, async () => {
+    await oldGate;
+    return ['stale'];
+  });
+  clearPublicVenueReadCache();
+  let newBuildCalls = 0;
+  const newBuild = buildPublicVenueCityRows(10, {}, scope, async () => {
+    newBuildCalls += 1;
+    return ['fresh'];
+  });
+  assert.deepEqual(await newBuild, ['fresh']);
+  releaseOld();
+  assert.deepEqual(await oldBuild, ['stale']);
+  assert.equal(newBuildCalls, 1);
+  clearPublicVenueReadCache();
 });
 
 test('city-scoped venue lookup resolves canonical city IDs and legacy aliases', () => {
