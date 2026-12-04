@@ -13,12 +13,14 @@ SELECT 'bench_city_' || lpad(n::text, 4, '0'),
        true
 FROM generate_series(1, 226) AS n;
 
-INSERT INTO "Venue" (id, slug, title, "cityId", kind, "createdAt", "updatedAt")
+INSERT INTO "Venue" (id, slug, title, "cityId", kind, "pageStatus", "createdAt", "updatedAt")
 SELECT 'bench_venue_' || lpad(n::text, 5, '0'),
        CASE WHEN n = 1 THEN 'benchmark-venue' ELSE 'benchmark-venue-' || lpad(n::text, 5, '0') END,
        CASE WHEN n = 1 THEN 'Клуб Алексея Козлова' ELSE 'Benchmark Venue ' || lpad(n::text, 5, '0') END,
        'bench_city_' || lpad((((n - 1) % 226) + 1)::text, 4, '0'),
-       CASE WHEN n = 1 THEN 'CLUB_BAR_RESTAURANT'::"VenueKind" ELSE 'OTHER'::"VenueKind" END, timestamptz '2026-12-01 00:00:00+00', timestamptz '2026-12-01 00:00:00+00'
+       CASE WHEN n = 1 THEN 'CLUB_BAR_RESTAURANT'::"VenueKind" ELSE 'OTHER'::"VenueKind" END,
+       CASE WHEN n = 1 THEN 'PUBLISHED'::"VenuePageStatus" ELSE 'NONE'::"VenuePageStatus" END,
+       timestamptz '2026-12-01 00:00:00+00', timestamptz '2026-12-01 00:00:00+00'
 FROM generate_series(1, 1419) AS n;
 
 INSERT INTO "Event" (id, slug, title, kind, status, "purchaseFlow", "managementMode", "primaryCityId", "venueId", "priceFromRub", "ticketsVacant", "imageUrl", "createdAt", "updatedAt")

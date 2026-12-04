@@ -31,9 +31,9 @@ const pool = new pg.Pool({ connectionString: databaseUrl, max: 1, statement_time
 let nextPath = 0;
 let loading = true;
 let updatesDone = false;
-const profileStartedAt = Date.now();
-const deadline = profileStartedAt + durationMs;
-const hardDeadline = profileStartedAt + 600_000;
+let profileStartedAt;
+let deadline;
+let hardDeadline;
 let previousBuiltAt = 0;
 async function client(clientId) {
   while (loading && Date.now() < hardDeadline && (Date.now() < deadline || !updatesDone)) {
@@ -55,13 +55,24 @@ async function client(clientId) {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
 }
-const clients = Array.from({ length: 8 }, (_, i) => client(i));
 const mutations = [];
 for (let i = 0; i < updateCount; i++) {
   const kind = ['EventPage', 'City', 'Venue'][i % 3];
   const isNoop = i % 2 === 0;
   mutations.push({ revision: i + 1, kind, isNoop });
 }
+
+for (const url of paths) {
+  const response = await fetch(apiBase + url, { signal: AbortSignal.timeout(20_000) });
+  await response.arrayBuffer();
+  record({ event: 'route_warmup', url, status: response.status, ok: response.ok });
+  if (!response.ok) throw new Error(`Route warm-up failed for ${url}: HTTP ${response.status}`);
+}
+profileStartedAt = Date.now();
+deadline = profileStartedAt + durationMs;
+hardDeadline = profileStartedAt + 600_000;
+record({ event: 'profile_start', durationMs, clients: 8, updateCount });
+const clients = Array.from({ length: 8 }, (_, i) => client(i));
 
 async function performMutation(item) {
   if (Date.now() >= hardDeadline) throw new Error('The 10-minute maximum profile duration was reached before all revisions completed.');
@@ -115,7 +126,6 @@ async function performMutation(item) {
   if (!smoke.ok) throw new Error(`revision ${item.revision} API smoke failed with HTTP ${smoke.status}`);
 }
 
-record({ event: 'profile_start', durationMs, clients: 8, updateCount });
 const updateTask = (async () => {
   try {
     for (const item of mutations) await performMutation(item);
