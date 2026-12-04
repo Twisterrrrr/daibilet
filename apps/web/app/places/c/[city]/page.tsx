@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 
 import { JsonLdScripts } from '@/components/JsonLdScripts';
 import { SiteLayout } from '@/components/SiteLayout';
 import { cityPlacesCatalogHref } from '@/lib/catalog-url';
-import { matchDestination } from '@/lib/selected-city';
 import { INDEX_FOLLOW_ROBOTS, NOINDEX_FOLLOW_ROBOTS } from '@/lib/seo-meta';
 import { cityHref, venueHref } from '@/lib/routes';
 import { mapVenueCatalogFeedPage, VENUE_CATALOG_PAGE_SIZE } from '@/lib/venue-catalog-feed';
 import { getCachedDestinations, getCachedVenuesCatalog } from '@/server/cached-public-surfaces';
+import { createSsrApiTrace, type SsrApiTrace } from '@/server/public-api-client';
+import { resolvePlacesCity, SsrDataUnavailableError } from '@/server/places-city-resolver';
 
 export const revalidate = 300;
 
@@ -18,12 +20,21 @@ type PageProps = {
   searchParams: Promise<{ page?: string | string[] }>;
 };
 
-async function resolveCity(raw: string) {
-  const { destinations } = await getCachedDestinations();
-  const city = matchDestination(destinations, decodeURIComponent(raw));
-  if (!city || city.type !== 'city') notFound();
-  return city;
-}
+const resolveCity = cache(async (raw: string) => {
+  const ssrTrace = createSsrApiTrace('places-city');
+  const result = await resolvePlacesCity(raw, () => getCachedDestinations(ssrTrace));
+  if (result.kind === 'missing') notFound();
+  if (result.kind === 'unavailable') {
+    console.warn(JSON.stringify({
+      event: 'ssr_data_unavailable',
+      requestId: ssrTrace.requestId,
+      route: ssrTrace.route,
+      dependency: 'destinations',
+    }));
+    throw new SsrDataUnavailableError('places-city', ssrTrace.requestId);
+  }
+  return { city: result.city, destinations: result.destinations, ssrTrace };
+});
 
 function readPage(value?: string | string[]) {
   const parsed = Number(Array.isArray(value) ? value[0] : value);
@@ -31,7 +42,7 @@ function readPage(value?: string | string[]) {
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
-  const city = await resolveCity((await params).city);
+  const { city } = await resolveCity((await params).city);
   const page = readPage((await searchParams).page);
   const slug = city.slug || city.sourceSlug || '';
   const path = cityPlacesCatalogHref(slug, page);
@@ -49,17 +60,30 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 }
 
 export default async function CityPlacesPage({ params, searchParams }: PageProps) {
-  const city = await resolveCity((await params).city);
+  const { city, destinations, ssrTrace } = await resolveCity((await params).city);
   const citySlug = city.slug || city.sourceSlug || '';
   const pageNumber = readPage((await searchParams).page);
   const path = cityPlacesCatalogHref(citySlug, pageNumber);
-  const raw = await getCachedVenuesCatalog('all', {
-    city: citySlug,
-    page: pageNumber,
-    limit: VENUE_CATALOG_PAGE_SIZE,
-    counts: false,
-    retries: 1,
-  });
+  let raw;
+  try {
+    raw = await getCachedVenuesCatalog('all', {
+      city: citySlug,
+      page: pageNumber,
+      limit: VENUE_CATALOG_PAGE_SIZE,
+      counts: false,
+      retries: 1,
+      ssrTrace,
+    });
+  } catch (error) {
+    console.warn(JSON.stringify({
+      event: 'ssr_data_unavailable',
+      requestId: ssrTrace.requestId,
+      route: ssrTrace.route,
+      dependency: 'venue_catalog',
+      errorType: error instanceof Error ? error.name : 'unknown',
+    }));
+    throw new SsrDataUnavailableError('places-city', ssrTrace.requestId);
+  }
   const page = mapVenueCatalogFeedPage(raw);
   const lastPage = Math.max(1, Math.ceil(page.total / page.limit));
   if (pageNumber > lastPage) notFound();
@@ -101,7 +125,7 @@ export default async function CityPlacesPage({ params, searchParams }: PageProps
   return (
     <>
       <JsonLdScripts blocks={jsonLd} idPrefix="city-places-jsonld" />
-      <SiteLayout>
+      <SiteLayout apiTrace={ssrTrace} initialDestinations={destinations}>
         <main className="container-page py-10" data-city-places-catalog>
           <nav aria-label="Хлебные крошки" className="text-sm text-slate-600">
             <Link href="/">Главная</Link> → <Link href={cityHref(city)}>{city.name}</Link> → Места
