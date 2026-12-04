@@ -1277,7 +1277,13 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
 }
 
 export function buildPublicVenueCityRows(take, options, cityScope, buildRows = rebuildPublicVenueHubRows) {
-  const key = cityScope.key;
+  const key = JSON.stringify([
+    cityScope.key,
+    Math.max(1, Number(take) || VENUE_CATALOG_HUB_MAX),
+    options?.requireEvents !== false,
+    options?.shell === true,
+    options?.forceFresh === true,
+  ]);
   const inflight = publicVenueCityBuilds.get(key);
   if (inflight) return inflight;
   const build = buildRows(take, { ...options, cityScope })

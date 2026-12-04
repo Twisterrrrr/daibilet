@@ -191,6 +191,36 @@ test('city build invalidation does not let a new request join an older in-flight
   clearPublicVenueReadCache();
 });
 
+test('parallel shell and full city builds use separate single-flight promises', async () => {
+  clearPublicVenueReadCache();
+  const scope = { key: 'mode-test', cityIds: [], cityNames: [], slugPrefixes: [] };
+  let releaseShell!: () => void;
+  let releaseFull!: () => void;
+  const shellGate = new Promise<void>((resolve) => { releaseShell = resolve; });
+  const fullGate = new Promise<void>((resolve) => { releaseFull = resolve; });
+  let shellCalls = 0;
+  let fullCalls = 0;
+
+  const shellBuild = buildPublicVenueCityRows(10, { shell: true }, scope, async () => {
+    shellCalls += 1;
+    await shellGate;
+    return [{ id: 'v', events: 0 }];
+  });
+  const fullBuild = buildPublicVenueCityRows(10, { shell: false }, scope, async () => {
+    fullCalls += 1;
+    await fullGate;
+    return [{ id: 'v', events: 7 }];
+  });
+
+  assert.equal(shellCalls, 1);
+  assert.equal(fullCalls, 1);
+  releaseFull();
+  assert.deepEqual(await fullBuild, [{ id: 'v', events: 7 }]);
+  releaseShell();
+  assert.deepEqual(await shellBuild, [{ id: 'v', events: 0 }]);
+  clearPublicVenueReadCache();
+});
+
 test('city-scoped venue lookup resolves canonical city IDs and legacy aliases', () => {
   const cities = [
     { id: 'city_moscow', title: 'Москва', slug: 'москва' },
