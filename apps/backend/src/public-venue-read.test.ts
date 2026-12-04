@@ -9,6 +9,7 @@ import {
   mergePublicVenueHubRows,
   needsVenueSitemapDetailCheck,
   publicVenueRowMatchesCityFilter,
+  resolvePublicVenueCityScopeFromRows,
   publicVenueRowMatchesCatalogFilter,
   publicVenueRowMatchesSubtypeFilter,
   publicVenueRowMatchesTypeFilter,
@@ -142,6 +143,38 @@ test('publicVenueRowMatchesCityFilter accepts nizhny aliases and slug prefix', (
   assert.equal(publicVenueRowMatchesCityFilter(row, 'nizhniy-novgorod'), true);
   assert.equal(publicVenueRowMatchesCityFilter(row, 'нижнии-новгород'), true);
   assert.equal(publicVenueRowMatchesCityFilter(row, 'moscow'), false);
+});
+
+test('publicVenueRowMatchesCityFilter does not trust a stale city slug over resolved locality', () => {
+  assert.equal(publicVenueRowMatchesCityFilter({
+    city: 'Абакан',
+    citySlug: 'москва',
+    slug: 'turbaza-sputnik',
+    name: 'Турбаза «Спутник»',
+    address: 'Ефремкино, Республика Хакасия',
+  }, 'moskva'), false);
+});
+
+test('city-scoped venue lookup resolves canonical city IDs and legacy aliases', () => {
+  const cities = [
+    { id: 'city_moscow', title: 'Москва', slug: 'москва' },
+    { id: 'city_zelenograd', title: 'Зеленоград', slug: 'зеленоград' },
+    { id: 'city_nizhny', title: 'Нижний Новгород', slug: 'нижнии-новгород' },
+    { id: 'city_other', title: 'Пермь', slug: 'пермь' },
+  ];
+  assert.deepEqual(resolvePublicVenueCityScopeFromRows('moskva', cities), {
+    key: 'moskva',
+    cityIds: ['city_moscow', 'city_zelenograd'],
+    cityNames: ['Москва', 'Зеленоград'],
+    slugPrefixes: ['moskva'],
+  });
+  assert.deepEqual(resolvePublicVenueCityScopeFromRows('nizhny-novgorod', cities), {
+    key: 'nizhniy-novgorod',
+    cityIds: ['city_nizhny'],
+    cityNames: ['Нижний Новгород'],
+    slugPrefixes: ['nizhny-novgorod', 'nizhniy-novgorod'],
+  });
+  assert.equal(resolvePublicVenueCityScopeFromRows('not-a-city', cities), null);
 });
 
 test('isPublicVenueHub basic gate', () => {
