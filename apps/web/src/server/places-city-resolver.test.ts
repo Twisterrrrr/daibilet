@@ -37,6 +37,15 @@ test('an invalid successful API payload is unavailable, not an empty city list',
   assert.equal(result.kind, 'unavailable');
 });
 
+test('malformed destination entries are unavailable, never authoritative missing cities', async () => {
+  for (const destinations of [[{}], [null], [{ ...moscow, type: 'planet' }]]) {
+    const result = await resolvePlacesCity('moskva', async () => ({
+      destinations: destinations as unknown as PublicDestinationDto[],
+    }));
+    assert.equal(result.kind, 'unavailable');
+  }
+});
+
 test('city matching never substitutes another city when the requested slug is absent', async () => {
   const perm: PublicDestinationDto = {
     ...moscow,

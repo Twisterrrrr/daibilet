@@ -46,6 +46,9 @@ production release readiness — PENDING**.
   успешный DTO. В production runtime проверено, что stale ISR отдаёт прежний
   полноценный HTML, а после восстановления API успешная регенерация обновляет
   содержимое без ручной очистки кеша.
+- Ответ destinations проходит runtime-проверку элементов массива по обязательным
+  полям `PublicDestinationDto`; malformed entry или неизвестный `type` считается
+  `unavailable`, а не подтверждённым отсутствием города.
 - Холодный запрос без пригодного кеша пока завершится стандартной ошибкой Next
   (обычно HTTP 500). Server Component не имеет прямого API для выставления 503,
   а Route Handler не может сосуществовать с `page.tsx` на том же route. Возможный
@@ -68,6 +71,8 @@ production release readiness — PENDING**.
 - `cacheOutcome: next_data_loader_invoked` означает только запуск loader;
   это не точное событие MISS/STALE. Data Cache HIT, Full Route Cache и nginx
   cache outcome без дополнительных достоверных hooks/log fields не утверждаются.
+- Retry warning выводит только endpoint path без query string; тест подтверждает,
+  что query-параметры не попадают ни в retry warning, ни в структурное событие.
 
 ## Проверки
 

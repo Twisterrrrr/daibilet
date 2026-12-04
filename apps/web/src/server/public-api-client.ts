@@ -167,7 +167,9 @@ export async function fetchPublicApiJson<T>(
     let httpStatus: number | null = null;
     try {
       if (attempt > 0) {
-        console.warn(`[public-api] retry ${attempt}/${retries} ${apiPath}`);
+        const pathOnly = apiPath.split('?')[0];
+        const endpoint = apiPath.startsWith('/') ? pathOnly : `/${pathOnly}`;
+        console.warn(`[public-api] retry ${attempt}/${retries} ${endpoint}`);
       }
       const response = await fetch(url, {
         headers: {

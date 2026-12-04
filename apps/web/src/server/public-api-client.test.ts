@@ -94,6 +94,35 @@ test('timeout retry is bounded and keeps the same correlation ID through recover
   }
 });
 
+test('retry warning logs only the endpoint path, never query parameters', async () => {
+  const oldBase = process.env.DAIBILET_PUBLIC_API_INTERNAL_URL;
+  const oldFetch = globalThis.fetch;
+  const warnings = captureConsole('warn');
+  let calls = 0;
+  process.env.DAIBILET_PUBLIC_API_INTERNAL_URL = 'http://127.0.0.1:4000';
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) throw new DOMException('request timed out', 'TimeoutError');
+    return Response.json({ ok: true });
+  };
+
+  try {
+    await fetchPublicApiJson('/api/public/venues?city=private-city&token=secret', {
+      retries: 1,
+      retryDelayMs: 0,
+      ssrTrace: createSsrApiTrace('venue-detail'),
+    });
+    const retry = warnings.lines.find((line) => line.includes('[public-api] retry')) || '';
+    assert.match(retry, /\/api\/public\/venues$/);
+    assert.doesNotMatch(retry, /private-city|token|secret|\?/);
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldBase == null) delete process.env.DAIBILET_PUBLIC_API_INTERNAL_URL;
+    else process.env.DAIBILET_PUBLIC_API_INTERNAL_URL = oldBase;
+    warnings.restore();
+  }
+});
+
 test('authoritative API 404 stays distinct from timeout and is returned as a miss', async () => {
   const oldBase = process.env.DAIBILET_PUBLIC_API_INTERNAL_URL;
   const oldFetch = globalThis.fetch;

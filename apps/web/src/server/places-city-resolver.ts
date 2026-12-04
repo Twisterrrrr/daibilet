@@ -6,6 +6,27 @@ export type PlacesCityResolution =
   | { kind: 'missing' }
   | { kind: 'unavailable'; cause: unknown };
 
+function isPublicDestination(value: unknown): value is PublicDestinationDto {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const destination = value as Partial<PublicDestinationDto>;
+  return (
+    typeof destination.name === 'string' &&
+    (destination.type === 'city' || destination.type === 'region') &&
+    typeof destination.events === 'number' &&
+    Number.isFinite(destination.events) &&
+    typeof destination.venues === 'number' &&
+    Number.isFinite(destination.venues) &&
+    Array.isArray(destination.categories) &&
+    destination.categories.every(
+      (category) =>
+        Boolean(category) &&
+        typeof category.name === 'string' &&
+        typeof category.events === 'number' &&
+        Number.isFinite(category.events),
+    )
+  );
+}
+
 /** Keep a failed city-list read distinct from an authoritative missing-city result. */
 export async function resolvePlacesCity(
   rawSlug: string,
@@ -18,7 +39,10 @@ export async function resolvePlacesCity(
     return { kind: 'unavailable', cause };
   }
 
-  if (!Array.isArray(payload?.destinations)) {
+  if (
+    !Array.isArray(payload?.destinations) ||
+    !payload.destinations.every(isPublicDestination)
+  ) {
     return { kind: 'unavailable', cause: new Error('invalid_destinations_payload') };
   }
 
