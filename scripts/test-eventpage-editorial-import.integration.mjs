@@ -120,11 +120,11 @@ try {
     { packageId: 'integration-test', importable: [hundredItems[0]] }, 'test');
   assert.equal(repeated.written, 0, 'reimporting the same job and source is an idempotent no-op');
   assert.equal(repeated.idempotent, 1);
-  await pool.query(`UPDATE "Event" SET description='Changed source' WHERE id='event-1'`);
+  await pool.query(`UPDATE "Event" SET description='Changed source' WHERE id IN ('event-1','event-1b')`);
   await assert.rejects(() => importAdminEventPageEditorialBatch(db,
     { packageId: 'integration-test', importable: [hundredItems[0]] }, 'test', { dryRun: true }),
   /Effective source changed or conflicts/u, 'an idempotent replay must still verify the current source hash');
-  await pool.query(`UPDATE "Event" SET description='<p>Source &amp; description</p>' WHERE id='event-1'`);
+  await pool.query(`UPDATE "Event" SET description='<p>Source &amp; description</p>' WHERE id IN ('event-1','event-1b')`);
   const imported = (await pool.query('SELECT * FROM "EventPage" WHERE id=$1', ['page-1'])).rows[0];
   assert.equal(imported.status, 'DRAFT');
   assert.equal(imported.isIndexable, false);
