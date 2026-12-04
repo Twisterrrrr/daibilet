@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 
 import '@/lib/env';
 import { prisma } from '@/lib/db';
@@ -17,7 +18,12 @@ import {
   DESTINATIONS_CACHE_TAG,
   PUBLIC_SURFACES_CACHE_TAG,
 } from '@/server/cache-config';
-import { fetchPublicApiJson, resolvePublicApiBaseForPath } from '@/server/public-api-client';
+import {
+  createSsrApiTrace,
+  fetchPublicApiJson,
+  resolvePublicApiBaseForPath,
+  type SsrApiTrace,
+} from '@/server/public-api-client';
 
 /** Hot catalog DTOs for /podborki, /venues, /locations - short TTL, no Redis yet. */
 export { DESTINATIONS_CACHE_TAG, PUBLIC_SURFACES_CACHE_TAG };
@@ -37,6 +43,27 @@ export type PublicDestinationsPayload = {
   generatedAt?: string;
   destinations: PublicDestinationDto[];
 };
+
+// Metadata, page and layout can enter the same cold Next cache key from separate render scopes.
+// Coalesce only the active loader promise; persistent freshness remains owned by Next caches.
+const destinationsInFlight = new Map<string, Promise<PublicDestinationsPayload>>();
+
+function loadDestinationsOnce(apiBase: string, ssrTrace?: SsrApiTrace) {
+  const existing = destinationsInFlight.get(apiBase);
+  if (existing) return existing;
+
+  const trace = ssrTrace ?? createSsrApiTrace('destinations');
+  const pending = fetchPublicApiJson<PublicDestinationsPayload>('/api/public/destinations', {
+    timeoutMs: 3_000,
+    revalidateSeconds: 86_400,
+    ssrTrace: trace,
+  });
+  destinationsInFlight.set(apiBase, pending);
+  void pending.finally(() => {
+    if (destinationsInFlight.get(apiBase) === pending) destinationsInFlight.delete(apiBase);
+  }).catch(() => undefined);
+  return pending;
+}
 
 export type PublicLandingsCatalogPayload = {
   generatedAt?: string;
@@ -115,19 +142,20 @@ export async function getCachedLandingsCatalog(city = 'all') {
  * On-demand bust: tag `destinations` via `POST /api/internal/revalidate`
  * `{ "tags": ["destinations", "public-surfaces"] }` (admin city update / catalog warm).
  */
-export async function getCachedDestinations() {
+const getCachedDestinationsForRender = cache(async (ssrTrace?: SsrApiTrace) => {
   const apiBase = resolvePublicApiBaseForPath('/api/public/destinations');
   return unstable_cache(
-    () =>
-      fetchPublicApiJson<PublicDestinationsPayload>('/api/public/destinations', {
-        timeoutMs: 3_000,
-      }),
+    () => loadDestinationsOnce(apiBase, ssrTrace),
     ['public-destinations-v4-http', apiBase],
     {
       revalidate: 86_400,
       tags: [PUBLIC_SURFACES_CACHE_TAG, DESTINATIONS_CACHE_TAG],
     },
   )();
+});
+
+export function getCachedDestinations(ssrTrace?: SsrApiTrace) {
+  return getCachedDestinationsForRender(ssrTrace);
 }
 
 export async function getCachedVenuesCatalog(
@@ -147,6 +175,8 @@ export async function getCachedVenuesCatalog(
     counts?: boolean;
     /** Retry one transient timeout for server-rendered catalog pages. */
     retries?: number;
+    /** SSR route trace. API query parameters and response bodies are never logged. */
+    ssrTrace?: SsrApiTrace;
   } = {},
 ) {
   const limit = options.limit ?? 24;
@@ -192,8 +222,10 @@ export async function getCachedVenuesCatalog(
       return fetchPublicApiJson<PublicVenuesDto>('/api/public/venues', {
         searchParams,
         timeoutMs: shell ? 3_000 : 5_000,
+        revalidateSeconds: surfaceCacheOptions.revalidate,
         retries: options.retries,
         retryDelayMs: 150,
+        ssrTrace: options.ssrTrace,
       });
     },
     cacheKeyParts,

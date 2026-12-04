@@ -4,6 +4,12 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-04 - SSR Resilience: City & Venue
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| SEO.SSR-CITY-VENUE-RESILIENCE | Отделить временную недоступность API от реального 404, сохранить успешный stale SSR-контент, проверить ошибки cold cache и параллельную регенерацию для `/places/c/[city]` и Venue detail | Высокий | 🔄 Изолированный follow-up PR: request correlation, typed unavailable vs missing, согласованы fetch/Data Cache TTL; локальный production Next runtime и CI прошли. Cold outage выдаёт HTTP 500 no-store; warm stale и восстановление без очистки подтверждены, включая bounded retry и поздний повторный запрос. User-Agent bots симулированы. nginx cache и 503 ingress, а также staging acceptance остаются PENDING. См. [отчёт](./reports/2026/ssr-resilience-city-venue-2026-12-04.md) |
+
 ## 2026-12-03 - Production API SIGKILL/OOM
 
 Read-only расследование подтвердило, что пять SIGKILL 02.12 (20:51, 20:56,
