@@ -598,3 +598,88 @@ Staging QA shell `142353` и его дочерний `curl` `142372` были п
 Двухчасовое окно не выявило OOM, SIGKILL, рестартов, memory pressure или HTTP 5xx, однако краткие повторные RSS/heap/CPU пики и частичные логи dedicated crawler monitor не дают закрыть все критерии длительной стабильности. **Production stability и release readiness остаются NO GO до 24-часового контроля и дальнейшего объяснения повторных пиков.** Следующий контрольный срез назначен на 04.12.2026 около 10:05 UTC; сверить kernel/systemd/API journals, Node diagnostics, cgroup/host PSI и swap counters, crawler monitor и штатные DTO циклы. После сбора контрольных данных снова включить `daibilet-web-staging-disk-maintenance.timer`; staging API/web оставить выключенными до явного QA-запроса.
 
 Rollback выполняется по сохранённому и SHA-256 проверенному backup в `/root/daibilet-api-stability-backup/20261203T094432Z`: восстановить только затронутые диагностические файлы через отдельные проверенные атомарные замены, затем сверить hashes и выполнить лишь согласованный restart API, если менялись runtime-файлы. Production web, БД, лимиты и staging PostgreSQL при rollback не менять.
+
+## Инцидент 04.12.2026 06:53 UTC: `/places/c/moskva`
+
+### Цепочка страницы и временная корреляция
+
+Исходник страницы `apps/web/app/places/c/[city]/page.tsx` разрешает город через
+`getCachedDestinations()`, затем получает список через
+`getCachedVenuesCatalog('all', { city, page, limit: 24, counts: false,
+retries: 1 })`. Поэтому возможны два API endpoint:
+
+| Endpoint | Роль | Настроенный предел / кэш | Наблюдение инцидента |
+|---|---|---|---|
+| `GET /api/public/destinations` | Сопоставить slug города из URL с destination | 3 s; Next `unstable_cache` TTL 24 h | В Next-журнале за две неудачные генерации нет записи о retry этого endpoint. Из-за кэша и отсутствия request-level trace нельзя доказать, что он вызывался именно при этих генерациях |
+| `GET /api/public/venues` с фиксированными параметрами страницы: `limit=24`, город, `counts=0` | Данные мест для страницы города | 3 s на попытку, один retry, 150 ms delay; Next cache TTL 600 s, API response cache 5 min | Next пишет retry в `06:54:18` и `06:54:28 UTC`; timeout ошибки и HTTP 500 страницы следуют в `06:54:21` и `06:54:31`. Две генерации страницы совпадают по времени с неуспешными попытками каталога |
+
+Для данного запроса `counts=false` добавляет `counts=0`, но не гарантирует быстрый
+shell: код backend оставляет `sort=events` по умолчанию, а `shellCounts` требует
+сортировку `asc`/`desc`. Следовательно, `buildPublicVenuesCatalog` выбирает полный
+hub. Фильтр города применяется уже после загрузки/обогащения общего набора мест.
+После restart in-memory hub и response caches были холодными; это делает cold hub
+rebuild правдоподобным объяснением, почему API не укладывался в web timeout, но
+само по себе не доказывает, что именно он вызвал задержки или memory peak.
+
+На холодном пути source выполняет две параллельные `prisma.venue.findMany`:
+основной список, упорядоченный по `_count.events`, и дополнительный набор
+редакционных content-place строк (до 10 000 каждая, с дедупликацией по id).
+Затем выполняются distinct event/future-session count SQL, STOP-event count SQL,
+water/bus facet SQL и запрос hero-image fallback. Три count/facet helper разбивают
+id на чанки по 400 и идут по чанкам последовательно внутри helper; hero fallback
+запускается параллельно с facets. Эти запросы для каталога можно проследить в
+`public-venue-lean.ts`. Это перечень запросов из статического пути, а не журнал
+фактически исполненных SQL именно для запроса в 06:54:18.
+
+Установленный формат API runtime diagnostics считает только агрегаты по
+фиксированным route groups раз в минуту. Он не сохраняет request latency,
+SQL-текст/длительность, HTTP response bytes, cache hit/miss или связь запроса со
+страницей. В 06:54:34 API sample содержит `api_venues=10`, RSS 363 MiB, heapUsed
+160 MiB, external 8.6 MiB, activeRequests 4, event-loop p99 156.6 ms и ELU 0.4282.
+Это доказывает активность venue endpoint в том же минутном интервале, но не
+позволяет выделить две запросные попытки или их аллокации.
+
+Nginx access log показывает только размер HTML страницы (body bytes), а не
+внутренний API JSON: городская страница вернула 500 с 11,405 bytes в `06:54:21`
+и `06:54:31`, затем 200 с 30,991 bytes в `06:54:38` (ещё одна 200 в `06:54:48`
+имела 31,008 bytes). Эти размеры не равны размеру API payload. У web fetch есть
+лимит 3 s на попытку: последовательность retry и timeout согласуется с примерно
+6.15 s максимального ожидания endpoint за две попытки, но точная длительность
+каждого HTTP/API/SQL этапа не записана.
+
+### Связь с зависанием API и границы вывода
+
+В `06:53:27 UTC` две liveness probes API получили curl timeout (TTFB 0); Node
+был в состоянии `D` и имел RSS около 1.83 GiB. Затем API был завершён healthcheck
+и поднят в `06:53:32`. Поэтому инцидент зависания и последующие ошибки страницы
+совпадают во времени с недоступностью API, но сам запрос `/places/c/moskva` не
+может быть установлен как причина предшествовавшего D-state: пользовательские
+ошибки этой страницы начались уже после restart.
+
+Перед kill Node samples показывали RSS примерно 1.3-1.8 GiB и heapUsed примерно
+440-815 MiB; external обычно был около 9-10 MiB и кратко около 24 MiB. Рост RSS
+сопровождался существенным ростом JS heap, но оставшийся RSS не объясняется
+external/arrayBuffers. Samples не связывают эти изменения с конкретным
+endpoint, SQL, GC или аллокацией. На первом API runtime sample после startup
+(06:54:34) память уже была заметно ниже. Следовательно, нет данных доказать
+повышенные аллокации именно при формировании `/places/c/moskva`.
+
+API request latency, SQL timings/rows, API JSON response sizes и allocation
+profiles исторически не собирались. Major-fault/reclaim counters также не были
+записаны в pre-kill snapshot и не восстанавливаются задним числом. Для
+следующего инцидента текущих минутных агрегатов недостаточно, чтобы назвать
+конкретный endpoint причиной. Следующий минимальный диагностический шаг должен
+добавлять ограниченные агрегаты по заранее заданным route names (count,
+latency buckets/max и response bytes), без URL/query/body/user data; SQL
+наблюдение ограничить duration/count по allowlisted operation names, без SQL
+текста/параметров. Сначала проверить стоимость и privacy-тестами локально; не
+снимать production heap snapshot и не менять mapper/SQL/DTO architecture без
+корреляционных данных.
+
+На последнем read-only срезе (`07:26:32 UTC`) API оставался active на PID
+`2003805`, NRestarts=1 (один restart в `06:53:32`), MemoryCurrent около
+1.63 GiB, cgroup memory PSI avg10 был 0, `memory.events` показывал
+`oom=0`, `oom_kill=0`; host имел около 3.97 GiB MemAvailable и занятый swap
+около 1.11 GiB. Это текущий срез, а не доказательство отсутствия кратких
+pressure эпизодов между измерениями. Новый OOM/SIGKILL после `06:53:27` и
+дополнительный restart в проверенных journal/cgroup записях не обнаружены.
