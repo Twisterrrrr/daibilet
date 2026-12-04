@@ -26,7 +26,7 @@ const paths = [
   '/api/public/cities/novosibirsk',
   '/api/public/venues/benchmark-venue',
 ];
-const stats = new Map(paths.map((url) => [url.split('?')[0], { requests: 0, ok: 0, errors: 0, latencyMs: [] }]));
+const stats = new Map(paths.map((url) => [url.split('?')[0], { requests: 0, ok: 0, errors: 0, statusCounts: {}, latencyMs: [] }]));
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 1, statement_timeout: 10_000 });
 let nextPath = 0;
 let loading = true;
@@ -42,9 +42,14 @@ async function client(clientId) {
     const started = performance.now();
     try {
       const response = await fetch(apiBase + url, { signal: AbortSignal.timeout(20_000) });
-      await response.arrayBuffer();
+      if (response.ok) await response.arrayBuffer();
+      else {
+        const body = (await response.text()).slice(0, 400);
+        record({ event: 'http_response_error', clientId, url, status: response.status, body });
+      }
       bucket.requests++;
       if (response.ok) bucket.ok++; else bucket.errors++;
+      bucket.statusCounts[response.status] = (bucket.statusCounts[response.status] || 0) + 1;
       bucket.latencyMs.push(Math.round(performance.now() - started));
     } catch (error) {
       bucket.requests++;
@@ -141,7 +146,7 @@ try {
   await Promise.all([Promise.all(clients), updateTask]);
   const summarize = (values, fraction) => [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * fraction))] || 0;
   const results = [...stats].map(([route, value]) => ({
-    route, requests: value.requests, ok: value.ok, errors: value.errors,
+    route, requests: value.requests, ok: value.ok, errors: value.errors, statusCounts: value.statusCounts,
     p50Ms: summarize(value.latencyMs, 0.5), p95Ms: summarize(value.latencyMs, 0.95),
   }));
   const ok = results.every((result) => result.requests > 0 && result.errors === 0);
