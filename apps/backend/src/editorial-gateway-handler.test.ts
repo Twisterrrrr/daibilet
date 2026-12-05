@@ -126,6 +126,18 @@ test('destination PDP rejects unsafe hero image URLs using the shared Admin sche
   assert.equal(writes, 0);
 });
 
+test('city and region PDP reads return document null when no draft exists', async () => {
+  const handler = createEditorialGatewayHandler(dependencies({
+    prisma: { destinationPdpDocument: { async findUnique() { return null; } } },
+  }));
+  for (const ownerType of ['cities', 'regions']) {
+    const request = requestContext(`/api/editorial/v1/destinations/${ownerType}/test-id/pdp`, 'GET', { token: 'read-secret' });
+    await handler(request.context);
+    assert.equal(request.result().statusCode, 200);
+    assert.deepEqual(request.result().body, { document: null });
+  }
+});
+
 test('gateway bounds response size and returns a small error body', async () => {
   const handler = createEditorialGatewayHandler(dependencies({
     async getEventPage() { return { id: 'page-large', content: { text: 'x'.repeat(400_000) } }; },

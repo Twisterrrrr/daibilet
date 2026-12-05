@@ -268,6 +268,7 @@ function sendGatewayJson(context: RouteContext, payload: unknown, statusCode = 2
 }
 
 function toGatewayDestinationDocument(document: any) {
+  if (!document) return null;
   return {
     id: document.id,
     summary: document.summary,
