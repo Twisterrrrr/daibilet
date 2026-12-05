@@ -138,6 +138,33 @@ test('city and region PDP reads return document null when no draft exists', asyn
   }
 });
 
+test('editorial access cannot publish or modify SEO, schedules, prices, or offers', async () => {
+  let eventWrites = 0;
+  let destinationWrites = 0;
+  const handler = createEditorialGatewayHandler(dependencies({
+    async getEventPage() { return { id: 'page-guard', slug: 'page-guard', title: 'Draft', summary: null, status: 'DRAFT', content: { sections: [] }, revisions: [{ version: 1 }] }; },
+    async updateEventPage() { eventWrites += 1; },
+    prisma: { destinationPdpDocument: { async findUnique() { return null; } } },
+    async saveDestinationPdp() { destinationWrites += 1; return null; },
+  }));
+  const publish = requestContext('/api/editorial/v1/event-pages/page-guard/publish', 'POST', { token: 'write-secret', body: {} });
+  await handler(publish.context);
+  assert.equal(publish.result().statusCode, 404);
+
+  const eventAttempt = requestContext('/api/editorial/v1/event-pages/page-guard/draft', 'PATCH', {
+    token: 'write-secret', ifMatch: '1',
+    body: { title: 'Changed', summary: null, content: { sections: [] }, status: 'READY', seoTitle: 'Injected', sessions: [], price: 1, offers: [] },
+  });
+  await assert.rejects(async () => { await handler(eventAttempt.context); }, /invalid_editorial_payload/);
+  const destinationAttempt = requestContext('/api/editorial/v1/destinations/cities/city-guard/pdp', 'PATCH', {
+    token: 'write-secret', ifMatch: '0',
+    body: { content: { introText: 'Draft' }, seoTitle: 'Injected', isIndexable: true, sessions: [], price: 1, offers: [] },
+  });
+  await assert.rejects(async () => { await handler(destinationAttempt.context); }, /invalid_editorial_payload/);
+  assert.equal(eventWrites, 0);
+  assert.equal(destinationWrites, 0);
+});
+
 test('gateway bounds response size and returns a small error body', async () => {
   const handler = createEditorialGatewayHandler(dependencies({
     async getEventPage() { return { id: 'page-large', content: { text: 'x'.repeat(400_000) } }; },
