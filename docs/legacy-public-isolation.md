@@ -20,12 +20,12 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 
 | Зона | Итог аудита и доказательство |
 |---|---|---|
-| API runtime | Fallback к prototype удалён из `server.js`; `/api/public/*` contracts сохранены. При недоступности live builder возвращается HTTP 500/internal_error. Regression test проверяет `/api/public/home` и `/api/catalog/sessions` с недоступной БД и пустым DTO snapshot | Backend suite 339/339; GitHub CI PR #100 success на SHA `6c0e85a4f42cb6f57519c11045ee5743ccdd1e55` |
+| API runtime | Fallback к prototype удалён из `server.js`; `/api/public/*` contracts сохранены. При недоступности live builder возвращается HTTP 500/internal_error. Regression test проверяет `/api/public/home` и `/api/catalog/sessions` с недоступной БД и пустым DTO snapshot | Backend suite 340/340; GitHub CI run `47569677347` прошёл на SHA `4e3528f273efdc2d51f9a73397f66c0447cd1dd6`; PR #100 squash-merged в `965f3e8c46fbddfa43ad025dce4e01bcdc6c7884` |
 | Next build | `sync-public-assets.mjs` был no-op, вызов из build удалён | `pnpm web:build` прошёл без `apps/public`, 216/216 pages. Использован стандартный CI empty-New-Year flag; backend API в CI недоступен и SSG применяет штатные soft fallbacks |
 | Asset scripts | Аудиты и image worklist направлены на `apps/web/public/images`; blog helper, article rules и attribution paths указывают на web static root | Ссылки в scripts/apps/packages/deploy/Docker/CI проверены; runtime зависимости на `apps/public` не осталось |
 | Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms удалены; незадействованных CI/root вызовов не найдено | Завершено |
 | Root commands | Prototype data command удалён; API performance command переименован `public:api:perf` | `pnpm install --frozen-lockfile` прошёл без app |
-| CI / Docker / deploy | Workflow/Docker не требовали app; legacy deploy entrypoints сохраняют fail-fast. Production static root — `apps/web/public/images` | PR #100 CI прошёл. PR #103 stacked на отдельную ветку, поэтому CI по branch filter запустится после retarget на `feat/next-monorepo` |
+| CI / Docker / deploy | Workflow/Docker не требовали app; legacy deploy entrypoints сохраняют fail-fast. Production static root — `apps/web/public/images` | PR #100 CI прошёл. PR #103 синхронизирован с `feat/next-monorepo`; полный Linux CI ожидается до merge |
 | Workspace metadata | `!apps/public` удалён из `pnpm-workspace.yaml`; Linguist rule удалён. `.gitignore` сохраняет фильтры локальных archived images | `pnpm install --frozen-lockfile` показал 8 оставшихся workspace projects |
 | Provenance | 22 `SOURCES.md` и один `GENERATED-SOURCES.md` перенесены в `docs/image-sources/legacy-public/` с теми же Git blob hashes; игнорируемые бинарные копии не удалялись | Завершено |
 | Agent/docs | AGENTS, `.cursorrules`, `.cursor`, текущие архитектурные инструкции и ссылки обновлены; старые handoff/runbook документы помечены историческими | Завершено |

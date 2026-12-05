@@ -127,6 +127,7 @@ function rebuildCatalogDtoDisk(warmReason) {
     env: {
       ...process.env,
       DAIBILET_CATALOG_REBUILD_MODE: 'inline',
+      DAIBILET_CATALOG_REBUILD_LOCKED: useFlock ? '1' : '',
       DAIBILET_WEB_PORT: '',
       NEXT_RUNTIME: '',
     },
