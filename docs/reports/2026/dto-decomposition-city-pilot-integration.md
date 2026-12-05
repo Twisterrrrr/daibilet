@@ -20,8 +20,10 @@ RSS from multiple processes is not reported as physical memory. API+worker RSS/P
 
 ## Verification status
 
-Pending the committed integration benchmark. The backend typecheck passed. Focused city handler, warmup, read-model lifecycle/cache, and date-filter tests passed (25/25). The full backend suite reported 342 passing tests and four database-dependent failures because no PostgreSQL fixture was running; the failures were `ECONNREFUSED`/unavailable database, not assertion failures in the changed paths. The corrected PR #93 harness is configured to start both candidates through the typed API, exercise semantic parity hashes, collect city cache observations, and run the existing ABBA/BAAB profile.
+Block 1 `ABBA` completed with four 300-second profiles and 30 revisions per run. All seven semantic hashes matched across the block, including full SQL date-range availability and facets. Twelve optimized city-cache observations passed, and the optimized typed snapshot cache stayed unloaded during the city-only probes. The full backend suite passed 348/348 against the disposable fixture. Backend typecheck and the date-facet regression test passed.
+
+This is preliminary evidence only. The API+worker synchronized RSS indicator increased 4.8%, while the PSS indicator decreased 3.3%; cgroup measurements were unavailable. The global `/api/public/events` p95 increased from a 26.5 ms baseline median to 73 ms optimized in this block. Startup warmups were disabled by the harness, and a later global catalog route populated the legacy `dto.js` cache with all 3,852 sessions. Post-route overlap with the read-model caches was not sampled. See [the block 1 benchmark](dto-decomposition-phase2-block1-benchmark.md) and [the 9 December handoff](dto-decomposition-phase2-handoff-2026-12-09.md).
 
 ## Acceptance limits
 
-Do not merge until semantic parity hashes match for every ABBA block, the benchmark reports stable memory/latency behavior and bounded cache observations, and the remaining database-dependent backend tests pass against the disposable fixture. Production/staging and deployment are outside this experiment.
+Merge HOLD remains in effect. Blocks 2–5 were canceled on request and do not count as results. Do not merge until the remaining blocks are completed after resolving the startup/cache and global-route latency gaps, semantic parity holds, resource benefits are repeatable, and cgroup working-set collection is validated. Production/staging and deployment are outside this experiment.
