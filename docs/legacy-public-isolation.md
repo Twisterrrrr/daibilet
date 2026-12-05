@@ -18,33 +18,33 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 
 ## Зависимости и их статус
 
-| Зона | Текущее состояние | Действие до удаления Vite tree |
+| Зона | Итог аудита и доказательство |
 |---|---|---|
-| API runtime | Prototype fallback удалён из `server.js`; `/api/public/*` handlers остаются; отказной regression test проверяет HTTP 500 при недоступной БД и пустом snapshot | Backend suite 339/339; CI PR #100 ожидается |
-| Next build | `apps/web/scripts/sync-public-assets.mjs` был no-op, сборка больше его не вызывает | `pnpm web:build` прошёл без `apps/public`, 216/216 pages; использован стандартный CI empty-New-Year flag, при этом API fetches остальных SSG fallback-ились как при CI без backend |
-| Asset scripts | Аудиты и image worklist перенаправлены на `apps/web/public/images`; блоговый image helper и инструкция указывают на `apps/web` | Прогнать path-based audit scripts на локальных файлах web |
-| Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms не имеют вызовов из CI или root scripts | Удалить как неиспользуемые; нужная логика уже живёт в web |
-| Root commands | Генерация prototype `data.js` удалена; API performance command называется `public:api:perf` | Проверить `pnpm run` и lock/workspace |
-| CI / Docker / deploy | Workflow и Docker config не требуют `apps/public`; legacy deploy entrypoints немедленно завершаются отказом. Продакшн static root - `apps/web/public/images` | Сверить CI и Next build после path cleanup |
-| Workspace metadata | `pnpm-workspace.yaml` включает только оставшиеся workspace packages; Vite Linguist rule удалён. `.gitignore` продолжает скрывать локальные архивные image copies, чтобы случайно не добавить их обратно | Остаточных workspace/runtime ссылок нет |
-| Provenance | 22 `SOURCES.md` и один `GENERATED-SOURCES.md` сохранены под `docs/image-sources/legacy-public/`; бинарные изображения архивированы отдельно | Пути и содержимое manifests сохранены |
-| Agent/docs | Root article rules и `.cursor` blog rules переведены на `apps/web`; часть archive-era документов описывает старый no-op sync | Обновить image archive migration note и AGENTS при удалении app |
+| API runtime | Fallback к prototype удалён из `server.js`; `/api/public/*` contracts сохранены. При недоступности live builder возвращается HTTP 500/internal_error. Regression test проверяет `/api/public/home` и `/api/catalog/sessions` с недоступной БД и пустым DTO snapshot | Backend suite 339/339; GitHub CI PR #100 success на SHA `6c0e85a4f42cb6f57519c11045ee5743ccdd1e55` |
+| Next build | `sync-public-assets.mjs` был no-op, вызов из build удалён | `pnpm web:build` прошёл без `apps/public`, 216/216 pages. Использован стандартный CI empty-New-Year flag; backend API в CI недоступен и SSG применяет штатные soft fallbacks |
+| Asset scripts | Аудиты и image worklist направлены на `apps/web/public/images`; blog helper, article rules и attribution paths указывают на web static root | Ссылки в scripts/apps/packages/deploy/Docker/CI проверены; runtime зависимости на `apps/public` не осталось |
+| Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms удалены; незадействованных CI/root вызовов не найдено | Завершено |
+| Root commands | Prototype data command удалён; API performance command переименован `public:api:perf` | `pnpm install --frozen-lockfile` прошёл без app |
+| CI / Docker / deploy | Workflow/Docker не требовали app; legacy deploy entrypoints сохраняют fail-fast. Production static root — `apps/web/public/images` | PR #100 CI прошёл. PR #103 stacked на отдельную ветку, поэтому CI по branch filter запустится после retarget на `feat/next-monorepo` |
+| Workspace metadata | `!apps/public` удалён из `pnpm-workspace.yaml`; Linguist rule удалён. `.gitignore` сохраняет фильтры локальных archived images | `pnpm install --frozen-lockfile` показал 8 оставшихся workspace projects |
+| Provenance | 22 `SOURCES.md` и один `GENERATED-SOURCES.md` перенесены в `docs/image-sources/legacy-public/` с теми же Git blob hashes; игнорируемые бинарные копии не удалялись | Завершено |
+| Agent/docs | AGENTS, `.cursorrules`, `.cursor`, текущие архитектурные инструкции и ссылки обновлены; старые handoff/runbook документы помечены историческими | Завершено |
 
 До удаления дерево `apps/public` содержало 216 tracked файлов, включая 22 `SOURCES.md`, один `GENERATED-SOURCES.md` и Vite-исходники/конфигурацию. Provenance-файлы перенесены в `docs/image-sources/legacy-public/` с сохранением путей и содержимого. Локальные ignored image copies не входили в Git и не удалялись. Архив images и его manifest сверены в отчёте [image archive migration](./image-archive-runtime-migration-2026-11-13.md).
 
-## Что можно удалить, а что сохраняется
+## Что удалено, что сохраняется
 
-- Удалить в отдельном PR: Vite `apps/public` app tree, его package-lock/config/static entrypoint и прототипный `data.js`.
+- Удалено в отдельном PR #103: Vite `apps/public` app tree, package-lock/config/static entrypoint и prototype `data.js`.
 - Сохранить: `apps/web`, `/api/public/*`, backend routes/builders, данные `data/ticketscloud`, `apps/web/public/images`, внешний image archive и текстовые provenance manifests.
 - Не переписывать старые Git history и не удалять production image root. Локальные ignored image files не удалять автоматически.
 - `server.js` и `dto.js` не удаляются вместе с Vite frontend: они всё ещё реализуют backend API маршруты. Их retirement продолжается отдельно, после parity на конкретных публичных контрактах.
 
-## Оставшиеся этапы
+## Проверки и остаточный шаг
 
-1. PR #100: backend typecheck прошёл, backend suite 339/339; branch pushed, GitHub CI проверяется.
-2. Отдельная ветка удаления: `apps/public` отсутствует, frozen-app workspace/ignore rules удалены; provenance перенесён в `docs/image-sources/legacy-public/`.
-3. Без `apps/public`: frozen install прошёл, web build 216/216 pages, backend suite 339/339, web suite 399/399, backend/web typecheck прошли. Полное GitHub CI этой ветки ожидается. Production deploy не включён.
+1. Без `apps/public`: frozen install прошёл; web build 216/216 pages; backend suite 339/339; web suite 399/399; backend/web typecheck и admin build прошли.
+2. GitHub CI PR #100 зелёный. PR #103 пока draft и не запускает CI, потому что его base — PR #100 branch, не входящий в workflow `pull_request.branches`. После merge PR #100 нужно retarget PR #103 на `feat/next-monorepo` и дождаться полного Linux CI.
+3. Локальные shell-backed Node tests из workflow ограничены отсутствием `/bin/bash` в Windows WSL; результаты полного Linux suite для PR #103 пока не получены. Production deploy не включён.
 
 ## Итог
 
-Активной runtime или build-зависимости Next от Vite app после этого cleanup не ожидается. Прямой backend runtime fallback обнаружен и устраняется. Физическое удаление пока не принято как проверенное: оно остаётся отдельным PR после отсутствующей-directory build/test и переноса provenance.
+В удалённой ветке `apps/public` отсутствует, app/runtime/build references отсутствуют, provenance сохранён. Локальные build/tests прошли; PR #103 остаётся draft до полного GitHub CI после merge/retarget. PR #100 и PR #103 не развёртывались на production/staging.
