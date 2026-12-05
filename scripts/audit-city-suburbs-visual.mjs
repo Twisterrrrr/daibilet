@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const lib = path.join(root, 'apps/web/src/lib');
-const venuesRoot = path.join(root, 'apps/public/public/images/venues');
+const venuesRoot = path.join(root, 'apps/web/public/images/venues');
 
 const SKIP = new Set(['perm', 'moscow', 'ekaterinburg', 'kazan', 'samara', 'krasnodar', 'saint-petersburg', 'vyborg']);
 const PRIORITY = ['ufa', 'tver', 'penza', 'tyumen', 'rostov-na-donu', 'omsk', 'saratov', 'sochi'];

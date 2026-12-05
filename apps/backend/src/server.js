@@ -61,8 +61,6 @@ import {
   buildAdminVenuesList,
   createAdminVenue,
   buildCatalogSessions,
-  sessionHasCoverImage,
-  spreadCatalogSessionsByCoverImage,
   buildPublicBuyerOrders,
   buildAccountPurchases,
   buildAccountOrderDetail,
@@ -71,7 +69,6 @@ import {
   buildPublicLandingPage,
   buildPublicLandingPageManaged,
   buildPublicVenuePage,
-  buildPublicVenuesCatalog,
   buildPublicHome,
   buildPublicHomePreview,
   buildPublicDestinations,
@@ -326,14 +323,14 @@ export async function handleRequest(request, response) {
         invalidatePublicCaches('public home refresh');
         sendPublicJson(
           response,
-          await withDataFallback(() => buildPublicHome(db), 'apps/public/data.js', 'PUBLIC_DATA'),
+          await buildPublicHome(db),
         );
         return;
       }
       sendPublicJson(
         response,
         await withPublicResponseCache('home', () =>
-          withDataFallback(() => buildPublicHome(db), 'apps/public/data.js', 'PUBLIC_DATA'),
+          buildPublicHome(db),
         ),
       );
       return;
@@ -399,15 +396,6 @@ export async function handleRequest(request, response) {
       return;
     }
 
-    if (route === 'GET /api/public/venues') {
-      if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public venues refresh');
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(`venues:${canonicalSearchParams(url.searchParams)}`, () => buildPublicVenuesCatalog(db, url.searchParams)),
-      );
-      return;
-    }
-
     if (route === 'GET /api/public/home/preview') {
       if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public home preview refresh');
       sendPublicJson(response, await withPublicResponseCache('home:preview', () => buildPublicHomePreview(db)));
@@ -416,23 +404,6 @@ export async function handleRequest(request, response) {
 
     if (route === 'GET /api/public/events/freshness') {
       sendPublicJson(response, publicEventFreshnessPayload(await buildPublicEventFreshnessMap()));
-      return;
-    }
-
-    if (route === 'GET /api/public/events') {
-      if (url.searchParams.get('refresh') === '1') {
-        publicResponseCache.clear();
-        clearPublicDataCaches();
-      }
-      const catalogCacheKey = `events:${canonicalSearchParams(url.searchParams, ['refresh'])}`;
-      const catalogPayload =
-        url.searchParams.get('refresh') === '1'
-          ? await withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams))
-          : await withPublicResponseCache(catalogCacheKey, () =>
-              withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams)),
-            );
-      if (url.searchParams.get('refresh') === '1') sendJson(response, catalogPayload);
-      else sendPublicJson(response, catalogPayload);
       return;
     }
 
@@ -646,7 +617,7 @@ export async function handleRequest(request, response) {
     }
 
     if (route === 'GET /api/admin/dashboard') {
-      sendJson(response, await withDataFallback(() => buildAdminDashboard(db), 'apps/admin/data.js', 'ADMIN_DATA'));
+      sendJson(response, await buildAdminDashboard(db));
       return;
     }
 
@@ -1286,7 +1257,7 @@ export async function handleRequest(request, response) {
     }
 
     if (route === 'GET /api/catalog/sessions') {
-      sendJson(response, await withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams)));
+      sendJson(response, await buildCatalogSessions(db, url.searchParams));
       return;
     }
 
@@ -1518,30 +1489,19 @@ async function buildPublicLandingPageWithFallback(db, landingSlug, cityFilter = 
 export async function warmPublicCaches(reason) {
   const startedAt = Date.now();
   try {
-    const [[destinations, preview, stats], typed] = await Promise.all([
-      Promise.all([
-        buildPublicDestinations(db),
-        buildPublicHomePreview(db),
-        buildPublicStats(db),
-        warmPublicCatalogCache(db),
-      ]),
-      Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason)))),
+    const [destinations, preview, stats] = await Promise.all([
+      buildPublicDestinations(db),
+      buildPublicHomePreview(db),
+      buildPublicStats(db),
+      warmPublicCatalogCache(db),
     ]);
+    const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     await Promise.all([
-      withPublicResponseCache('venues:family=institution&limit=36', () =>
-        buildPublicVenuesCatalog(db, new URLSearchParams({ family: 'institution', limit: '36' })),
-      ),
-      withPublicResponseCache('venues:family=location&limit=36', () =>
-        buildPublicVenuesCatalog(db, new URLSearchParams({ family: 'location', limit: '36' })),
-      ),
       // Key SSR routes: top cities + landings after deploy/sync.
       withPublicResponseCache('city:sankt-peterburg', () => buildPublicCityPage(db, 'sankt-peterburg').catch(() => null)),
       withPublicResponseCache('city:moscow', () => buildPublicCityPage(db, 'moscow').catch(() => null)),
       withPublicResponseCache('landing:river-cruises', () => buildPublicLandingPageWithFallback(db, 'river-cruises').catch(() => null)),
       withPublicResponseCache('landing:bus-tours', () => buildPublicLandingPageWithFallback(db, 'bus-tours').catch(() => null)),
-      withPublicResponseCache('events:limit=50', () =>
-        buildCatalogSessions(db, new URLSearchParams({ limit: '50', sort: 'time' })).catch(() => null),
-      ),
     ]);
     const elapsed = Date.now() - startedAt;
     const typedSummary = typed.filter(Boolean).map((item) =>
@@ -1570,12 +1530,10 @@ export async function warmPublicCachesLight(reason) {
       buildPublicStats(db),
     ]);
     await warmPublicCatalogCache(db);
-    await withPublicResponseCache('events:limit=50', () =>
-      buildCatalogSessions(db, new URLSearchParams({ limit: '50', sort: 'time' })).catch(() => null),
-    );
+    const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     const elapsed = Date.now() - startedAt;
     console.log(
-      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms`,
+      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms${typed.filter(Boolean).length ? `; ${typed.filter(Boolean).length} typed read stacks warmed` : ''}`,
     );
     return { elapsedMs: elapsed, mode: 'light' };
   } catch (error) {
@@ -1680,32 +1638,6 @@ async function readJson(relativePath) {
   return payload;
 }
 
-async function readWindowData(relativePath, variableName) {
-  const absolutePath = path.join(rootDir, relativePath);
-  const cached = jsonCache.get(absolutePath);
-  if (cached) return cached;
-
-  const source = await readFile(absolutePath, 'utf8');
-  const prefix = `window.${variableName} = `;
-  if (!source.startsWith(prefix)) {
-    throw new Error(`Unexpected data file format: ${relativePath}`);
-  }
-
-  const jsonText = source.slice(prefix.length).replace(/;\s*$/, '');
-  const payload = JSON.parse(jsonText);
-  jsonCache.set(absolutePath, payload);
-  return payload;
-}
-
-async function withDataFallback(factory, relativePath, variableName, fallbackMapper = (payload) => payload) {
-  try {
-    return await factory();
-  } catch (error) {
-    console.warn(`Falling back to ${relativePath}: ${error instanceof Error ? error.message : String(error)}`);
-    return fallbackMapper(await readWindowData(relativePath, variableName));
-  }
-}
-
 async function withPublicResponseCache(key, factory) {
   const now = Date.now();
   const cached = publicResponseCache.get(key);
@@ -1747,208 +1679,6 @@ async function readJsonBody(request) {
   }
   if (!chunks.length) return {};
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
-
-function filterSessions(sessions, searchParams) {
-  const limit = clampNumber(searchParams.get('limit'), 1, 300, 100);
-  const offset = clampNumber(searchParams.get('offset'), 0, 100000, 0);
-  const query = String(searchParams.get('q') || '').trim().toLowerCase();
-  const destination = searchParams.get('destination');
-  const city = searchParams.get('city');
-  const category = searchParams.get('category');
-  const landing = searchParams.get('landing');
-  const excludeLandingSet = new Set(
-    [
-      ...searchParams.getAll('excludeLanding'),
-      ...String(searchParams.get('excludeLanding') || '')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ]
-      .map((slug) => String(slug || '').trim().toLowerCase())
-      .filter(Boolean),
-  );
-  const date = searchParams.get('date');
-  const sort = searchParams.get('sort') || 'time';
-  const maxPrice = Number(searchParams.get('maxPrice'));
-  const minPrice = Number(searchParams.get('minPrice'));
-  const dateFrom = String(searchParams.get('dateFrom') || '').trim();
-  const dateTo = String(searchParams.get('dateTo') || '').trim();
-  const ageMax = Number(searchParams.get('ageMax'));
-  const facets = buildFallbackFacets(sessions);
-
-  const rows = sessions.filter((session) => {
-    if (!sessionHasCoverImage(session)) return false;
-    if (destination && destination !== 'all' && session.destination !== destination) return false;
-    if (city && city !== 'all' && session.city !== city && session.destination !== city) return false;
-    if (category && category !== 'all' && session.category !== category && !(session.tags || []).includes(category)) return false;
-    if (landing && landing !== 'all' && !(session.landingSlugs || []).includes(landing)) return false;
-    if (excludeLandingSet.size) {
-      const sessionLandings = (session.landingSlugs || []).map((slug) =>
-        String(slug || '').trim().toLowerCase(),
-      );
-      if (sessionLandings.some((slug) => excludeLandingSet.has(slug))) return false;
-    }
-    if (dateFrom || dateTo) {
-      if (!matchesFallbackCatalogDateRange(session, dateFrom, dateTo)) return false;
-    } else if (date && date !== 'all' && !matchesSessionDate(session, date)) return false;
-    if (!matchesFallbackCatalogPrice(session, minPrice, maxPrice)) return false;
-    if (Number.isFinite(ageMax) && ageMax >= 0 && !matchesFallbackCatalogAgeLimit(session, ageMax)) return false;
-    if (!query) return true;
-    const haystack = [
-      session.title,
-      session.city,
-      session.destination,
-      session.venue,
-      session.category,
-      ...(session.tags || []),
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(query);
-  });
-
-  const sorted = sortPublicSessions(rows, sort);
-  const arranged =
-    sort === 'price' ||
-    sort === 'price_asc' ||
-    sort === 'price_desc' ||
-    sort === 'time' ||
-    sort === 'departing_soon'
-      ? sorted
-      : spreadCatalogSessionsByCoverImage(sorted);
-  return {
-    total: arranged.length,
-    offset,
-    limit,
-    items: arranged.slice(offset, offset + limit),
-    facets,
-  };
-}
-
-function buildFallbackFacets(sessions) {
-  return {
-    cities: countSessionValues(sessions.map((session) => session.city || session.destination)).map(([name, events]) => ({ name, events })),
-    categories: countSessionValues(sessions.map((session) => session.category)).map(([name, events]) => ({ name, events })),
-    tags: countSessionValues(sessions.flatMap((session) => session.tags || []))
-      .filter(([name]) => name.length <= 32)
-      .slice(0, 24)
-      .map(([name, events]) => ({ name, events })),
-    landings: countSessionValues(sessions.flatMap((session) => session.landingSlugs || []))
-      .map(([slug, events]) => ({ slug, title: humanizeSlug(slug), events })),
-    priceSteps: buildFallbackPriceSteps(sessions),
-  };
-}
-
-function sortPublicSessions(sessions, sort) {
-  const sorted = [...sessions];
-  if (sort === 'price' || sort === 'price_asc') {
-    return sorted.sort((a, b) => {
-      const aPrice = Number.isFinite(a.priceFrom) ? a.priceFrom : Number.POSITIVE_INFINITY;
-      const bPrice = Number.isFinite(b.priceFrom) ? b.priceFrom : Number.POSITIVE_INFINITY;
-      return aPrice - bPrice || comparePublicSessionTime(a, b);
-    });
-  }
-  if (sort === 'price_desc') {
-    return sorted.sort((a, b) => {
-      const aPrice = Number.isFinite(a.priceFrom) ? a.priceFrom : Number.POSITIVE_INFINITY;
-      const bPrice = Number.isFinite(b.priceFrom) ? b.priceFrom : Number.POSITIVE_INFINITY;
-      return bPrice - aPrice || comparePublicSessionTime(a, b);
-    });
-  }
-  if (sort === 'popular') {
-    return sorted.sort((a, b) => (b.sessionCount || 1) - (a.sessionCount || 1) || comparePublicSessionTime(a, b));
-  }
-  return sorted.sort(comparePublicSessionTime);
-}
-
-function comparePublicSessionTime(a, b) {
-  const aTime = a.startsAt ? new Date(a.startsAt).getTime() : Number.POSITIVE_INFINITY;
-  const bTime = b.startsAt ? new Date(b.startsAt).getTime() : Number.POSITIVE_INFINITY;
-  return aTime - bTime || String(a.title || '').localeCompare(String(b.title || ''), 'ru');
-}
-
-function countSessionValues(values) {
-  const counts = new Map();
-  for (const value of values) {
-    if (!value) continue;
-    counts.set(value, (counts.get(value) || 0) + 1);
-  }
-  return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'ru'));
-}
-
-function buildFallbackPriceSteps(sessions) {
-  const max = sessions
-    .map((session) => session.priceFrom)
-    .filter((price) => Number.isFinite(price) && price >= 100)
-    .sort((a, b) => a - b)
-    .at(-1);
-  const candidates = [500, 1000, 1500, 2000, 3000, 5000].filter((price) => Number.isFinite(max) && price <= max);
-  return candidates.length ? candidates : [1000, 2000, 3000];
-}
-
-function humanizeSlug(slug) {
-  return String(slug || '')
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
-function matchesFallbackCatalogAgeLimit(session, ageMax) {
-  const raw = session.ageLimit;
-  if (raw == null || raw === '') return true;
-  const match = String(raw).match(/\d+/);
-  if (!match) return true;
-  const limit = Number(match[0]);
-  return Number.isFinite(limit) ? limit <= ageMax : true;
-}
-
-function matchesFallbackCatalogDateRange(session, dateFrom, dateTo) {
-  const from = dateFrom ? startOfLocalDay(new Date(dateFrom)) : null;
-  const to = dateTo ? startOfLocalDay(new Date(dateTo)) : null;
-  if (!from && !to) return true;
-  const startsAt = new Date(session.startsAt);
-  if (!Number.isFinite(startsAt.getTime())) return true;
-  const eventDay = startOfLocalDay(startsAt);
-  if (from && eventDay < from) return false;
-  if (to && eventDay > to) return false;
-  return true;
-}
-
-function matchesFallbackCatalogPrice(session, minPrice, maxPrice) {
-  const price = session.priceFrom;
-  const min = Number(minPrice);
-  const max = Number(maxPrice);
-  const wantsFree = minPrice === 0 && maxPrice === 0;
-  if (wantsFree) return !Number.isFinite(price) || price <= 0;
-  if (Number.isFinite(min) && min > 0 && (!Number.isFinite(price) || price < min)) return false;
-  if (Number.isFinite(max) && max > 0 && (!Number.isFinite(price) || price > max)) return false;
-  return true;
-}
-
-function matchesSessionDate(session, dateFilter) {
-  const startsAt = new Date(session.startsAt);
-  if (!Number.isFinite(startsAt.getTime())) return dateFilter === 'all';
-
-  const today = startOfLocalDay(new Date());
-  const eventDay = startOfLocalDay(startsAt);
-  const diffDays = Math.round((eventDay.getTime() - today.getTime()) / 86400000);
-
-  if (dateFilter === 'today') return diffDays === 0;
-  if (dateFilter === 'tomorrow') return diffDays === 1;
-  if (dateFilter === 'weekend') {
-    const day = startsAt.getDay();
-    return day === 0 || day === 6;
-  }
-  if (dateFilter === 'evening') return session.timeBucket === 'evening' || session.timeBucket === 'night';
-
-  return true;
-}
-
-function startOfLocalDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 function clampNumber(value, min, max, fallback) {

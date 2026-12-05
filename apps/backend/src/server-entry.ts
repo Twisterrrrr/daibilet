@@ -16,7 +16,7 @@ import { buildAdminOrdersListDto } from './admin-orders.dto.js';
 import { createAdminAuthConfig } from './auth.js';
 import { readBackendEnv } from './env.js';
 import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTicket } from './dto.js';
-import { buildPublicCatalogDto, clearPublicCatalogDtoCache, getPublicCatalogSessions } from './public-catalog.dto.js';
+import { buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
 import { clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
 import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache } from './public-city.dto.js';
@@ -26,6 +26,8 @@ import { createPublicEventRouteHandler } from './public-event-handler.js';
 import { buildPublicVenueDto, buildPublicVenuesDto, buildPublicVenueEventCountsDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
 import { createPublicVenueRouteHandler } from './public-venue-handler.js';
 import { createPublicReadStackWarmer } from './public-warmup.js';
+import { publicCatalogQuerySchema } from './types/schemas.js';
+import { parseSearchParams } from './validation.js';
 import {
   db,
   handleRequest,
@@ -59,9 +61,9 @@ registerPublicCacheInvalidator(() => {
 });
 registerPublicCacheWarmer(createPublicReadStackWarmer({
   flags: publicFlags,
-  getCatalogSessions: getPublicCatalogSessions,
+  buildCatalog: () => buildPublicCatalogDto(parseSearchParams(publicCatalogQuerySchema, new URLSearchParams())),
   buildDestinations: buildPublicDestinationsDto,
-  buildVenues: () => buildPublicVenuesDto(new URLSearchParams({ family: 'institution', limit: '500' })),
+  buildVenues: () => buildPublicVenuesDto(new URLSearchParams()),
 }));
 const server = startServer({
   host,
@@ -71,8 +73,8 @@ const server = startServer({
     adminAuth,
     routeHandlers: [
       createPublicCatalogRouteHandler({
-        enabled: publicFlags.catalog,
         buildPublicCatalog: buildPublicCatalogDto,
+        invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
       }),
       createPublicCityRouteHandler({
         enabled: publicFlags.city,
@@ -88,6 +90,7 @@ const server = startServer({
         buildVenues: buildPublicVenuesDto,
         buildVenue: buildPublicVenueDto,
         buildVenueEventCounts: buildPublicVenueEventCountsDto,
+        invalidatePublicVenues: () => invalidatePublicCaches('public venues refresh'),
       }),
       createAdminOrdersReadRouteHandler({
         enabled: adminFlags.orders,
