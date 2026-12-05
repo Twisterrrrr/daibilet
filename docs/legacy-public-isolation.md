@@ -48,4 +48,4 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 
 ## Итог
 
-В удалённой ветке `apps/public` отсутствует, app/runtime/build references отсутствуют, provenance сохранён. Локальные build/tests прошли; PR #103 остаётся draft до полного GitHub CI после merge/retarget. PR #100 и PR #103 не развёртывались на production/staging.
+В удалённой ветке `apps/public` отсутствует, app/runtime/build references отсутствуют, provenance сохранён. PR #103 открыт для review и ждёт полного Linux CI на актуальном head. PR #100 и PR #103 не развёртывались на production/staging.
