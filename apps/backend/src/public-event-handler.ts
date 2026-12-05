@@ -5,7 +5,6 @@ import type { TypedRouteHandler } from './validated-handler.js';
 import { parsePublicEventPagination, type PublicEventPagination } from './public-event-pagination.js';
 
 export interface PublicEventHandlerDependencies {
-  enabled: boolean;
   buildPublicEvent: (
     slugOrId: string,
     forceRefresh?: boolean,
@@ -17,7 +16,7 @@ export function createPublicEventRouteHandler(
   deps: PublicEventHandlerDependencies,
 ): TypedRouteHandler {
   return async (context: RouteContext) => {
-    if (!deps.enabled || context.method !== 'GET') return false;
+    if (context.method !== 'GET') return false;
     // This collection endpoint is handled by the legacy router. Do not parse
     // "freshness" as an event slug and turn the sitemap data request into 404.
     if (context.pathname === '/api/public/events/freshness') return false;

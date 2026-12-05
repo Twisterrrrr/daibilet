@@ -65,7 +65,6 @@ import {
   buildAccountPurchases,
   buildAccountOrderDetail,
   buildPublicCityPage,
-  buildPublicEventPage,
   buildPublicLandingPage,
   buildPublicLandingPageManaged,
   buildPublicVenuePage,
@@ -212,6 +211,7 @@ const publicCacheInvalidators = new Set();
 const publicCacheWarmers = new Set();
 let activeCorsRequest = null;
 let publicCitySocialPreviewBuilder = buildPublicCityPage;
+let publicEventSocialPreviewBuilder = null;
 
 function getAllowedOrigins() {
   const raw =
@@ -391,9 +391,9 @@ export async function handleRequest(request, response) {
       const previewPath = String(url.searchParams.get('path') || '').trim();
       const meta = await buildSocialPreviewForPath(db, previewPath, {
         buildPublicVenuePage,
-        buildPublicEventPage,
         buildPublicArticlePage,
         buildPublicCityPage: publicCitySocialPreviewBuilder,
+        buildPublicEvent: publicEventSocialPreviewBuilder,
         publicVenueSlug,
         publicVenuePageTemplate,
       });
@@ -626,23 +626,6 @@ export async function handleRequest(request, response) {
         response,
         await withPublicResponseCache(cacheKey, () => buildPublicLandingPageWithFallback(db, landingSlug, cityFilter)),
       );
-      return;
-    }
-
-    const publicEventMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/events\/([^/]+)$/) : null;
-    if (publicEventMatch) {
-      const eventSlug = decodeURIComponent(publicEventMatch[1]);
-      const sessionsOffset = Number(url.searchParams.get('sessionsOffset') || 0);
-      const sessionsLimit = Number(url.searchParams.get('sessionsLimit') || 32);
-      const cacheKey = `event:${eventSlug}:sessions:${sessionsOffset}:${sessionsLimit}`;
-      const payload = await withPublicResponseCache(cacheKey, () =>
-        buildPublicEventPage(db, eventSlug, { sessionsOffset, sessionsLimit }),
-      );
-      // Catalog syncs happen in a separate process. Do not keep a 404/miss in
-      // this process cache: a newly imported EventPage must resolve immediately.
-      if (!payload) publicResponseCache.delete(cacheKey);
-      // Never 200+null: web generateMetadata treats miss as HTTP 500.
-      sendPublicJson(response, payload || { error: 'event_not_found' }, payload ? 200 : 404);
       return;
     }
 
@@ -1641,6 +1624,10 @@ export function registerPublicCacheWarmer(warmer) {
 
 export function registerPublicCitySocialPreviewBuilder(builder) {
   publicCitySocialPreviewBuilder = builder;
+}
+
+export function registerPublicEventSocialPreviewBuilder(builder) {
+  publicEventSocialPreviewBuilder = builder;
 }
 
 registerPublicCacheInvalidator((reason, options = {}) => {
