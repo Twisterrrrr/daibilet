@@ -110,7 +110,7 @@ No production sync, production database operation, SEO migration, deploy, PR mer
 - Rewrite registry generation: **PASS**; hashless historical markers remain `LEGACY_UNVERIFIED` and are not written back to EventPage records
 - Explicit editorial batch application: **PASS**; import defaults to dry-run and requires `--apply` to write
 - Compatibility with current `feat/next-monorepo`, including #100 and #103: **PASS**, merged without conflict
-- Fresh CI on the updated PR head: **PENDING**
+- Fresh CI on the updated PR head: **PASS** ([run 47572654855](https://github.com/Twisterrrrr/daibilet/actions/runs/47572654855), all three jobs green)
 
 ### Data acceptance
 
@@ -120,5 +120,5 @@ No production sync, production database operation, SEO migration, deploy, PR mer
 
 ### Release
 
-- Merge readiness: **CONDITIONAL GO** after fresh CI passes on the current base
+- Merge readiness: **GO** for code; Historical Rewrite Audit and Entity Resolution remain separate pending data tasks
 - Production release readiness: **NO GO**; no production sync/SEO review or deploy was requested/performed
