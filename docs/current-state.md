@@ -6,6 +6,33 @@
 > выпуска. Для текущих задач см. [Tasktracker.md](./Tasktracker.md), для
 > устойчивой архитектуры — [Project.md](./Project.md).
 
+## Product Registry targeted implementation - 03.12.2026
+
+В отдельной ветке `codex/product-registry-targeted-20261203` реализованы
+валидация TC-записей до записи и savepoint-изоляция явно размеченных ошибок
+строки внутри общей транзакции. Ошибки PostgreSQL и неизвестные программные
+ошибки прерывают sync; rollback восстанавливает `cityIdCache`. Coverage
+успешно импортированных ID обязателен и при partial; полный snapshot с
+отклонёнными строками записывается как `FAILED` и не деактивирует отсутствующие
+записи.
+
+Редакционный hash version 1 сравнивает только нормализованное описание;
+неверсионированные исторические approvals считаются v1, поэтому отсутствующие
+исторические title/age не создают ложных `NEEDS_REVIEW`. Hash v2 учитывает
+эффективные title, description и age limit, исключает цену/расписание и
+сохраняется после принятия нового или повторного rewrite. `NEEDS_REVIEW`
+включён в редакционную выборку, а stale batch/marker отклоняются.
+
+Реальные PostgreSQL regressions выполнены в disposable databases, а backend/web
+проверки и build — на отдельном clone staging. Production DB, URL и SEO не
+менялись. Доступная staging выборка содержит 50 EventPage и 8 762 Event, но не
+содержит активных rewrite markers или обязательных Harry Potter/Zoo pages.
+Hash-contract diff по этой выборке: old/new status counts совпали (48 PENDING,
+2 BLOCKED), changed statuses=0, false NEEDS_REVIEW transitions=0; это не
+заменяет проверку реального активного rewrite registry. Подробности и итоговые
+gates: [PR #84 review](../data/ticketscloud/editorial/reports/pr84-independent-review-2026-12-03.md)
+и [Tasktracker](./Tasktracker.md).
+
 ## Последние подтверждённые срезы
 
 - **Legacy Public retirement, 05.12.2026:** PR #100 удалил production API fallback к prototype `apps/public/data.js`, а Next asset sync оказался no-op и убран; ветка pushed, CI успешно. В отдельной ветке Vite app удалён, 22 `SOURCES.md` и один `GENERATED-SOURCES.md` перенесены в `docs/image-sources/legacy-public/`; workspace и Linguist metadata очищены, `.gitignore` оставляет правила для локальных архивных image copies. Без каталога локально прошли frozen install, web build (216/216 pages), backend tests (339/339), web tests (399/399) и backend/web typecheck; GitHub CI ветки удаления ожидается. Production не затрагивался. См. [аудит](./legacy-public-isolation.md).
