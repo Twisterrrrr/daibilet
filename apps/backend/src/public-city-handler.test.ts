@@ -63,6 +63,32 @@ test('public city pages decode the route slug and preserve typed not-found seman
   assert.deepEqual(JSON.parse(result.body || '{}'), { error: 'not_found' });
 });
 
+test('public city success keeps the JSON HTTP contract and forwards refresh', async () => {
+  const calls: Array<[string, boolean]> = [];
+  const payload = {
+    generatedAt: 'now',
+    city: { id: 'city-1', slug: 'moskva', name: 'Москва' },
+    sessions: [],
+    venues: [],
+    landings: [],
+    stats: { events: 0, venues: 0, categories: 0, priceFrom: null },
+  };
+  const handler = createPublicCityRouteHandler({
+    buildDestinations: async () => ({ generatedAt: 'now', destinations: [] }),
+    buildCity: async (slug, refresh) => {
+      calls.push([slug, Boolean(refresh)]);
+      return payload as never;
+    },
+  });
+  const { context, result } = makeContext('/api/public/cities/moskva', '?refresh=1');
+
+  assert.equal(await handler(context as never), true);
+  assert.deepEqual(calls, [['moskva', true]]);
+  assert.equal(result.statusCode, 200);
+  assert.equal(result.headers?.['content-type'], 'application/json; charset=utf-8');
+  assert.deepEqual(JSON.parse(result.body || '{}'), payload);
+});
+
 test('non-GET city requests and unrelated paths pass through', async () => {
   const handler = createPublicCityRouteHandler({
     buildDestinations: async () => ({ generatedAt: 'now', destinations: [] }),

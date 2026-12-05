@@ -4,17 +4,20 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
-## 2026-12-05 - Legacy API Retirement: City / Destinations
+## 2026-12-06 - Legacy API Retirement: API-first sequence
 
-PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. #100 прошёл CI
+PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. После merge #84
+текущий mainline — `af18d8367859aa46b62f31d48e248d53f9e4112b`. #100 прошёл CI
 340/340 backend + 399/399 web; #103 прошёл полный Linux CI 2/2 на head
 `5b303551b1cab63d1ec07127f9770f47a5f31fd8` и смёржен в
 `b8f6863c79ec901762b6df99cd926b1fa1e2551c`. Production/staging не менялись.
 
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
-| F5.CITY-DESTINATIONS-CUTOVER | Удалить legacy City / Destinations API fallback и отдельные legacy response caches после typed parity; сохранить parity oracle и остальные DTO-потребители | Высокий | 🔄 PR #105 открыт для review: `b1e4dfc2673b2125aab97c75a6a019b4f03fb259`, base `b8f6863c79ec901762b6df99cd926b1fa1e2551c`, CLEAN/MERGEABLE; полный Linux CI run `47572631587` зелёный 2/2. Typecheck и backend suite 343 passed / 1 skipped прошли на одноразовой PostgreSQL; нового live parity не запускали и PR не смёржен |
-| F5.PUBLIC-REMAINING | Последовательно перенести Event PDP, Venue PDP, Search, Home / Landings, Articles и удалить соответствующие legacy caches после parity | Высокий | ⏳ Следующий этап после review/merge PR #105: Event PDP, затем отдельные PR для Venue PDP, Search, Home / Landings и Articles; `server.js` / `dto.js` сохраняются пока остаются необходимые consumers |
+| F5.CITY-DESTINATIONS-CUTOVER | Удалить legacy City / Destinations API fallback и отдельные legacy response caches после typed parity; сохранить parity oracle и остальные DTO-потребители | Высокий | 🔄 PR #105 обновляется относительно mainline `af18d8367859aa46b62f31d48e248d53f9e4112b` (merge-коммит `2eca5a369`). Изолированный semantic parity: destinations, Москва, Санкт-Петербург, Московская область, unknown, social preview и refresh прошли; исправлены выявленные `venueId` и региональный title contract diffs. Typecheck + backend suite 344 passed / 1 skipped; Linux CI после push ожидается |
+| F5.API-RETIREMENT | Завершить API-перенос: Event PDP → Venue PDP → Search → Home / Landings → Articles; удалять соответствующие legacy handlers/caches/warmups только после parity; затем убрать runtime зависимости от `server.js` / `dto.js` и зафиксировать единый typed access layer | Высокий | ⏳ После CI и squash-merge #105 следующий отдельный PR — Event PDP. API contract/parity обязательны для каждого направления |
+| F5.DTO-DECOMPOSITION | Очередь агента №5: исключить historical rows из тяжёлых builds, декомпозировать DTO по назначению/географии/product, разделить static/dynamic data, убрать duplicate memory, Differential Sync / Selective Rebuild и итоговый integration benchmark | Высокий | ⏸ HOLD до завершения API Retirement агентом №3. Существующие #101/#104 сохраняются без новых commits/rebase/merge; интегрировать в обновлённую архитектуру после единого typed data access foundation |
+| F5.SSR-RSC | Возобновить SSR/RSC-фундамент на обновлённом typed API/DTO | Высокий | ⏳ После завершения API Retirement и DTO Decomposition очереди |
 
 Подробности этапа: [Legacy Public Retirement audit](./legacy-public-isolation.md).
 
