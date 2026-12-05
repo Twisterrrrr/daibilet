@@ -1,3 +1,5 @@
+import { getDtoIntlDateTimeFormat } from './intl-date-time-format-cache.js';
+
 export type LandingKeywordScope = 'full' | 'content';
 
 export interface LandingRule {
@@ -956,7 +958,7 @@ export function matchesLandingSchedule(candidate: LandingMatchCandidate, rule: L
 function moscowHour(value: string | Date): number {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return Number.NaN;
-  const hourPart = new Intl.DateTimeFormat('en-GB', {
+  const hourPart = getDtoIntlDateTimeFormat('en-GB', {
     timeZone: 'Europe/Moscow',
     hour: 'numeric',
     hour12: false,
