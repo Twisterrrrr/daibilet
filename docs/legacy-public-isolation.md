@@ -126,5 +126,6 @@ preview передаёт slug в typed builder и строит title/description
 к БД; `pnpm backend:typecheck` прошёл. Event PDP integration test сравнил typed и
 legacy DTO на synthetic Moscow event (основные поля и множество session IDs),
 а handler/warmup/social-preview tests прошли в полном backend suite: 346 passed,
-1 skipped. GitHub CI для новой ветки ещё не запускался. Production/staging не
-использовались.
+1 skipped. Linux CI run `47576811418` завершился 3/3 (backend/web validation,
+catalog PostgreSQL integration, buyer mail PostgreSQL test). Production/staging
+не использовались.
