@@ -88,6 +88,7 @@ const server = startServer({
         buildVenues: buildPublicVenuesDto,
         buildVenue: buildPublicVenueDto,
         buildVenueEventCounts: buildPublicVenueEventCountsDto,
+        invalidatePublicVenues: () => invalidatePublicCaches('public venues refresh'),
       }),
       createAdminOrdersReadRouteHandler({
         enabled: adminFlags.orders,

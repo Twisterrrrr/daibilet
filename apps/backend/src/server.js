@@ -71,7 +71,6 @@ import {
   buildPublicLandingPage,
   buildPublicLandingPageManaged,
   buildPublicVenuePage,
-  buildPublicVenuesCatalog,
   buildPublicHome,
   buildPublicHomePreview,
   buildPublicDestinations,
@@ -396,15 +395,6 @@ export async function handleRequest(request, response) {
     if (route === 'GET /api/public/destinations') {
       if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public destinations refresh');
       sendPublicJson(response, await withPublicResponseCache('destinations', () => buildPublicDestinations(db)));
-      return;
-    }
-
-    if (route === 'GET /api/public/venues') {
-      if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public venues refresh');
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(`venues:${canonicalSearchParams(url.searchParams)}`, () => buildPublicVenuesCatalog(db, url.searchParams)),
-      );
       return;
     }
 
@@ -1511,12 +1501,6 @@ export async function warmPublicCaches(reason) {
       Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason)))),
     ]);
     await Promise.all([
-      withPublicResponseCache('venues:family=institution&limit=36', () =>
-        buildPublicVenuesCatalog(db, new URLSearchParams({ family: 'institution', limit: '36' })),
-      ),
-      withPublicResponseCache('venues:family=location&limit=36', () =>
-        buildPublicVenuesCatalog(db, new URLSearchParams({ family: 'location', limit: '36' })),
-      ),
       // Key SSR routes: top cities + landings after deploy/sync.
       withPublicResponseCache('city:sankt-peterburg', () => buildPublicCityPage(db, 'sankt-peterburg').catch(() => null)),
       withPublicResponseCache('city:moscow', () => buildPublicCityPage(db, 'moscow').catch(() => null)),
