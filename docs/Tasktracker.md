@@ -4,6 +4,20 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-05 - Legacy API Retirement: City / Destinations
+
+PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. #100 прошёл CI
+340/340 backend + 399/399 web; #103 прошёл полный Linux CI 2/2 на head
+`5b303551b1cab63d1ec07127f9770f47a5f31fd8` и смёржен в
+`b8f6863c79ec901762b6df99cd926b1fa1e2551c`. Production/staging не менялись.
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| F5.CITY-DESTINATIONS-CUTOVER | Удалить legacy City / Destinations API fallback и отдельные legacy response caches после typed parity; сохранить parity oracle и остальные DTO-потребители | Высокий | 🔄 Изменения подготовлены в отдельной ветке `codex/legacy-city-destinations-20261206`: typed handler закреплён без feature-flag fallback, legacy route/warm cache удалены, social preview в production typed entrypoint переведён на typed DTO. Typecheck и backend suite 343 passed / 1 skipped прошли на одноразовой PostgreSQL; новый live parity не запускался. Ожидаются review и Linux CI |
+| F5.PUBLIC-REMAINING | Последовательно перенести Event PDP, Venue PDP, Search, Home / Landings, Articles и удалить соответствующие legacy caches после parity | Высокий | ⏳ Следующие небольшие PR после завершения City / Destinations; `server.js` / `dto.js` сохраняются пока остаются необходимые consumers |
+
+Подробности этапа: [Legacy Public Retirement audit](./legacy-public-isolation.md).
+
 ## 2026-12-05 - Intl cache merge и закрытие forensic-фазы
 
 PR #97 прошёл independent code review и squash-merged в `feat/next-monorepo`:
