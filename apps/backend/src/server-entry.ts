@@ -19,6 +19,7 @@ import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTick
 import { buildPublicCatalogDto, clearPublicCatalogDtoCache, getPublicCatalogSessions } from './public-catalog.dto.js';
 import { clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
+import { resolveCatalogReadModelRoot, withCatalogCityPartition } from './catalog-read-model.js';
 import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache } from './public-city.dto.js';
 import { createPublicCityRouteHandler } from './public-city-handler.js';
 import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dto.js';
@@ -38,7 +39,7 @@ import { createAdminReviewsRouteHandler, createPublicReviewsRouteHandler } from 
 import { createValidatedHandler } from './validated-handler.js';
 
 const env = readBackendEnv();
-const host = '127.0.0.1';
+const host = process.env.DAIBILET_BIND_HOST || '127.0.0.1';
 const adminAuth = createAdminAuthConfig(env);
 const publicFlags = {
   catalog: env.DAIBILET_TS_PUBLIC_CATALOG === '1',
@@ -50,6 +51,7 @@ const adminFlags = {
   events: env.DAIBILET_TS_ADMIN_EVENTS === '1',
   orders: env.DAIBILET_TS_ADMIN_ORDERS === '1',
 };
+const catalogCityPilotEnabled = env.DAIBILET_CATALOG_READ_MODEL_CITY_PILOT === '1';
 registerPublicCacheInvalidator(() => {
   clearPublicCatalogDtoCache();
   clearPublicCityDtoCache();
@@ -58,7 +60,7 @@ registerPublicCacheInvalidator(() => {
   clearPublicArticlesDtoCache();
 });
 registerPublicCacheWarmer(createPublicReadStackWarmer({
-  flags: publicFlags,
+  flags: { ...publicFlags, catalog: publicFlags.catalog && !catalogCityPilotEnabled },
   getCatalogSessions: getPublicCatalogSessions,
   buildDestinations: buildPublicDestinationsDto,
   buildVenues: () => buildPublicVenuesDto(new URLSearchParams({ family: 'institution', limit: '500' })),
@@ -72,6 +74,25 @@ const server = startServer({
     routeHandlers: [
       createPublicCatalogRouteHandler({
         buildPublicCatalog: buildPublicCatalogDto,
+        ...(catalogCityPilotEnabled ? {
+          buildCityPublicCatalog: async (query) => {
+            try {
+              return await withCatalogCityPartition(resolveCatalogReadModelRoot(import.meta.url), query.city || '', (lease) => {
+                if (lease.manifest.source.snapshotVersion !== 3) return null;
+                return buildPublicCatalogDto(query, {
+                  cityReadModel: {
+                    sessions: lease.sessions,
+                    facetCandidates: lease.facetCandidates,
+                    snapshotVersion: lease.manifest.source.snapshotVersion,
+                  },
+                });
+              });
+            } catch (error) {
+              console.warn(`City catalog read model unavailable; using typed snapshot: ${error instanceof Error ? error.message : String(error)}`);
+              return null;
+            }
+          },
+        } : {}),
         invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
       }),
       createPublicCityRouteHandler({

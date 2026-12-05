@@ -1,9 +1,9 @@
 export type PublicCatalogExclusionFields = {
-  title?: string | null;
-  slug?: string | null;
-  venue?: string | null;
-  venueSlug?: string | null;
-  groupKey?: string | null;
+  title?: string | null | undefined;
+  slug?: string | null | undefined;
+  venue?: string | null | undefined;
+  venueSlug?: string | null | undefined;
+  groupKey?: string | null | undefined;
 };
 
 const HARRY_POTTER_MUSEUM_NAME_RE = /музе[йяеию]\s+гарри\s+поттер(?:а)?/iu;

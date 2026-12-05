@@ -37,3 +37,16 @@ test('skips work when the typed public stack is disabled', async () => {
   assert.equal(await warm('disabled'), null);
   assert.equal(catalogCalls, 0);
 });
+
+test('does not load the full catalog when only dependent warmups are enabled', async () => {
+  const calls: string[] = [];
+  const warm = createPublicReadStackWarmer({
+    flags: { catalog: false, city: true, event: false, venue: false },
+    getCatalogSessions: async () => { calls.push('catalog'); return []; },
+    buildDestinations: async () => { calls.push('destinations'); },
+    buildVenues: async () => undefined,
+  });
+  const result = await warm('city-pilot');
+  assert.deepEqual(calls, ['destinations']);
+  assert.equal(result?.events, 0);
+});

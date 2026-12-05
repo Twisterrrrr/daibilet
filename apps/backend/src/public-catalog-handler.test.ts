@@ -58,6 +58,21 @@ test('public catalog refresh invalidates canonical caches before rebuilding', as
   assert.equal(headers[0]?.['cache-control'], 'no-store');
 });
 
+test('uses injected city reader only for scoped non-refresh requests and falls back when unavailable', async () => {
+  const calls: string[] = [];
+  const handler = createPublicCatalogRouteHandler({
+    buildCityPublicCatalog: async () => { calls.push('city'); return null; },
+    buildPublicCatalog: async () => {
+      calls.push('typed');
+      return { total: 0, offset: 0, limit: 24, items: [], facets: {} } as unknown as PublicCatalogDto;
+    },
+  });
+  await handler(makeContext('GET /api/public/events', 'city=moskva').context);
+  await handler(makeContext('GET /api/public/events', 'city=moskva&refresh=1').context);
+  await handler(makeContext('GET /api/public/events', 'city=all').context);
+  assert.deepEqual(calls, ['city', 'typed', 'typed', 'typed']);
+});
+
 test('public catalog handler leaves unrelated routes to their owner', async () => {
   let builds = 0;
   const handler = createPublicCatalogRouteHandler({

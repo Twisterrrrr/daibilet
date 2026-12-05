@@ -50,6 +50,7 @@ import { resolveEventPageSlugsForEventIds } from './public-event-page-links.ts';
 import { resolveProjectRoot } from './project-root.js';
 import { resolveEditorialEventGroupImage } from './event-cover-images.js';
 import { serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.js';
+import { publishCatalogReadModel, resolveCatalogReadModelRoot, withCatalogCityPartition, type CatalogFacetCandidate } from './catalog-read-model.js';
 import type { PublicCatalogMappingRow } from './public-catalog.mapper.js';
 import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
@@ -456,15 +457,25 @@ export function clearPublicCatalogDtoCache(): void {
   // Do not clear in-flight rebuild - callers may still await it.
 }
 
+export function getPublicCatalogDtoCacheState(): { loaded: boolean; itemCount: number; builtAt: number | null; snapshotVersion: number | null } {
+  return {
+    loaded: Boolean(catalogCache?.sessions),
+    itemCount: catalogCache?.sessions?.length || 0,
+    builtAt: catalogCache?.builtAt || null,
+    snapshotVersion: catalogCache?.snapshotVersion || null,
+  };
+}
+
 /** Date range must search full EventSession rows, never the compact slot preview. */
 export async function filterPublicCatalogSessionsByDateRange(
   sessions: PublicSessionDto[],
   range: { from?: string | null; to?: string | null },
+  snapshotVersion = catalogCache?.snapshotVersion || 1,
 ): Promise<PublicSessionDto[]> {
   if (!range.from && !range.to) return sessions;
   const candidateIds = new Set(sessions.map((session) => session.id));
   let completeSessions = sessions;
-  if ((catalogCache?.snapshotVersion || 1) < 3) {
+  if (snapshotVersion < 3) {
     const refreshed = await getPublicCatalogSessions(true, { hydrateSlots: false });
     completeSessions = refreshed.filter((session) => candidateIds.has(session.id));
   }
@@ -482,9 +493,17 @@ export async function filterPublicCatalogSessionsByDateRange(
     .map((session) => withDateRangePreviewSlots(session, slotsByGroup.get(session.id) || []));
 }
 
-export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
+export interface PublicCatalogBuildContext {
+  cityReadModel?: {
+    sessions: PublicSessionDto[];
+    facetCandidates: CatalogFacetCandidate[];
+    snapshotVersion: 1 | 2 | 3;
+  };
+}
+
+export async function buildPublicCatalogDto(query: PublicCatalogQuery, context: PublicCatalogBuildContext = {}): Promise<PublicCatalogDto> {
   // Base catalog cache omits heavy slot hydration; hydrate only the requested page.
-  let sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
+  let sessions = context.cityReadModel?.sessions || await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
     (session) => !isPublicCatalogExcludedMuseumAdmission(session),
@@ -492,11 +511,41 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
   let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
   let dateFilteredByDb = false;
+  let facetSource: CatalogFilterSession[] = context.cityReadModel
+    ? context.cityReadModel.facetCandidates
+      .filter((session) => !isPublicCatalogExcludedMuseumAdmission(session))
+      .filter((session) => byIds || sessionHasCoverImage(session))
+    : sourceSessions;
   if (query.from || query.to) {
-    sourceSessions = await filterPublicCatalogSessionsByDateRange(sourceSessions, {
-      ...(query.from ? { from: query.from } : {}),
-      ...(query.to ? { to: query.to } : {}),
-    });
+    const range = { ...(query.from ? { from: query.from } : {}), ...(query.to ? { to: query.to } : {}) };
+    if (context.cityReadModel) {
+      const slotsByGroup = await findCatalogGroupsWithDateRangeSlots(
+        context.cityReadModel.facetCandidates.map((session) => ({
+          id: session.id,
+          ...(session.groupEventIds ? { groupEventIds: session.groupEventIds } : {}),
+          timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
+        })),
+        range,
+        async (eventIds) => loadPublicCatalogDateRangeSlots(
+          context.cityReadModel!.facetCandidates.map((session) => ({
+            id: session.id,
+            ...(session.groupEventIds ? { groupEventIds: session.groupEventIds } : {}),
+            city: session.city,
+            destination: session.destination || '',
+            timeZone: session.timeZone || null,
+          })),
+          eventIds,
+          range.from,
+          range.to,
+        ),
+      );
+      const allowed = new Set(slotsByGroup.keys());
+      facetSource = facetSource.filter((session) => allowed.has(session.id));
+      sourceSessions = sourceSessions.filter((session) => allowed.has(session.id))
+        .map((session) => withDateRangePreviewSlots(session, slotsByGroup.get(session.id) || []));
+    } else {
+      sourceSessions = await filterPublicCatalogSessionsByDateRange(sourceSessions, range);
+    }
     dateFilteredByDb = true;
   }
   const filtered = sourceSessions.filter((session) =>
@@ -529,7 +578,7 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   const orderedPage = orderHydratedCatalogPage(hydratedPage, sortKey);
   const items = orderedPage.map(toPublicCatalogListItem);
   // Facets are conditional: each dimension counts against sibling filters (not the full catalog).
-  const facets = buildConditionalCatalogFacets(sourceSessions, query);
+  const facets = buildConditionalCatalogFacets(facetSource, query);
 
   return {
     generatedAt: new Date().toISOString(),
@@ -867,6 +916,18 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
         sessions: sessionsWithEventPages,
         ...(indexes ? { indexes } : {}),
       }), (value) => ({ diskWriteOk: value }));
+      let readModelRevisionId: string | undefined;
+      if (process.env.DAIBILET_CATALOG_READ_MODEL_CITY_PILOT === '1' && diskWriteOk) {
+        try {
+          const manifest = await measureRebuildStage('publish_catalog_read_model', () => publishCatalogReadModel(
+            resolveCatalogReadModelRoot(import.meta.url),
+            { version: 3, builtAt: now, sessions: sessionsWithEventPages },
+          ), (value) => ({ revisionId: value.revisionId, partitionCount: value.counts.cityPartitions }));
+          readModelRevisionId = manifest.revisionId;
+        } catch (error) {
+          console.warn(`Catalog read model publish skipped: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
       console.log(
         JSON.stringify({
           event: 'public_catalog_rebuild_complete',
@@ -885,6 +946,7 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
           ),
           indexes: indexes ? 'v2' : 'none',
           diskWriteOk,
+          ...(readModelRevisionId ? { readModelRevisionId } : {}),
         }),
       );
       totalProbe?.(diskWriteOk ? 'ok' : 'error', {
@@ -1478,7 +1540,7 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
   }
 }
 
-function matchesCatalogCity(session: PublicSessionDto, city: string): boolean {
+function matchesCatalogCity(session: { city: string; destination?: string | null | undefined; citySlug?: string | null | undefined; sourceCitySlug?: string | null | undefined }, city: string): boolean {
   if (session.city === city || session.destination === city) return true;
   const requested = city.trim().toLowerCase();
   if (!requested) return true;
@@ -1490,8 +1552,34 @@ function matchesCatalogCity(session: PublicSessionDto, city: string): boolean {
   );
 }
 
+type CatalogFilterSession = {
+  id: string;
+  groupKey?: string | null | undefined;
+  title: string;
+  city: string;
+  destination?: string | null | undefined;
+  venue?: string | null | undefined;
+  citySlug?: string | null | undefined;
+  sourceCitySlug?: string | null | undefined;
+  category: string;
+  tags: string[];
+  subcategories?: string[] | undefined;
+  catalogCategory?: PublicSessionDto['catalogCategory'] | undefined;
+  catalogSubcategory?: PublicSessionDto['catalogSubcategory'] | undefined;
+  catalogLists?: PublicSessionDto['catalogLists'] | undefined;
+  landingSlugs?: string[] | undefined;
+  timeZone?: string | null | undefined;
+  startsAt: string;
+  timeBucket: PublicSessionDto['timeBucket'];
+  kind?: string | null | undefined;
+  sourceStatus?: string | null | undefined;
+  priceFrom?: number | null | undefined;
+  ageLimit?: string | null | undefined;
+  upcomingSlots?: Array<{ startsAt: string }> | undefined;
+};
+
 function matchesCatalogQuery(
-  session: PublicSessionDto,
+  session: CatalogFilterSession,
   query: PublicCatalogQuery,
   ignore: Partial<
     Record<'city' | 'category' | 'landing' | 'excludeLanding' | 'date' | 'price' | 'age' | 'q', boolean>
@@ -1511,7 +1599,13 @@ function matchesCatalogQuery(
     query.category &&
     query.category !== 'all' &&
     session.category !== query.category &&
-    !pickCatalogSubcategories(session).includes(query.category) &&
+    !pickCatalogSubcategories({
+      category: session.category,
+      ...(session.subcategories ? { subcategories: session.subcategories } : {}),
+      ...(session.tags ? { tags: session.tags } : {}),
+      title: session.title,
+      ...(session.venue ? { venue: session.venue } : {}),
+    }).includes(query.category) &&
     session.catalogSubcategory?.slug !== query.category &&
     session.catalogSubcategory?.title !== query.category &&
     session.catalogCategory?.slug !== query.category &&
@@ -1519,7 +1613,7 @@ function matchesCatalogQuery(
   ) {
     return false;
   }
-  if (query.tag && query.tag !== 'all' && !session.tags.includes(query.tag) &&
+  if (query.tag && query.tag !== 'all' && !(session.tags || []).includes(query.tag) &&
     !(session.catalogLists || []).some((entry) => entry.key === query.tag || entry.title === query.tag)) return false;
   if (
     !ignore.landing &&
@@ -1552,7 +1646,7 @@ function matchesCatalogQuery(
   if (ignore.q) return true;
   const search = query.q?.trim().toLowerCase();
   if (!search) return true;
-  return [session.title, session.city, session.destination, session.venue, session.category, ...(session.subcategories || []), ...session.tags]
+  return [session.title, session.city, session.destination, session.venue, session.category, ...(session.subcategories || []), ...(session.tags || [])]
     .filter(Boolean)
     .join(' ')
     .toLowerCase()
@@ -1560,7 +1654,7 @@ function matchesCatalogQuery(
 }
 
 function buildConditionalCatalogFacets(
-  sessions: PublicSessionDto[],
+  sessions: CatalogFilterSession[],
   query: PublicCatalogQuery,
 ): PublicCatalogDto['facets'] {
   const forCities = sessions.filter((session) => matchesCatalogQuery(session, query, { city: true }));
@@ -1582,7 +1676,13 @@ function buildConditionalCatalogFacets(
       .filter(([, events]) => events >= 1)
       .map(([name, events]) => ({ name, events })),
     subcategories: countCatalogValues(forSubcategories.flatMap((session) =>
-      pickCatalogSubcategories(session, 8).filter((label) => label !== session.catalogSubcategory?.title),
+      pickCatalogSubcategories({
+        category: session.category,
+        ...(session.subcategories ? { subcategories: session.subcategories } : {}),
+        ...(session.tags ? { tags: session.tags } : {}),
+        title: session.title,
+        ...(session.venue ? { venue: session.venue } : {}),
+      }, 8).filter((label) => label !== session.catalogSubcategory?.title),
     ))
       .filter(([name, events]) => name.length <= 32 && events >= 1)
       .slice(0, 24)
@@ -1731,7 +1831,7 @@ function countCatalogValues(values: string[]): Array<[string, number]> {
   return [...counts.entries()].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0], 'ru'));
 }
 
-function buildCatalogPriceSteps(sessions: PublicSessionDto[]): number[] {
+function buildCatalogPriceSteps(sessions: Array<{ priceFrom?: number | null | undefined }>): number[] {
   const prices = sessions
     .map((session) => session.priceFrom)
     .filter((price): price is number => Number.isFinite(price) && Number(price) >= MIN_DISPLAY_PRICE_RUB)
@@ -1742,7 +1842,7 @@ function buildCatalogPriceSteps(sessions: PublicSessionDto[]): number[] {
 }
 
 function matchesCatalogPrice(
-  session: PublicSessionDto,
+  session: { priceFrom?: number | null | undefined },
   minPrice?: number,
   maxPrice?: number,
 ): boolean {
@@ -1762,7 +1862,7 @@ function parseCatalogAgeLimit(value?: string | null): number | null {
   return Number.isFinite(age) ? age : null;
 }
 
-function matchesCatalogAgeLimit(session: PublicSessionDto, ageMax: number): boolean {
+function matchesCatalogAgeLimit(session: { ageLimit?: string | null | undefined }, ageMax: number): boolean {
   const limit = parseCatalogAgeLimit(session.ageLimit);
   if (limit == null) return true;
   return limit <= ageMax;

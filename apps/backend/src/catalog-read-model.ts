@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { DateTimeSlot } from './types/common.js';
 import type { PublicSessionDto } from './types/public.js';
+import { resolveProjectRoot } from './project-root.js';
 
 const READ_MODEL_SCHEMA_VERSION = 1 as const;
 const LOCK_RETRY_MS = 25;
@@ -20,6 +21,7 @@ export type CatalogFacetCandidate = IncludeOptionalUndefined<Omit<Pick<
   | 'id'
   | 'slug'
   | 'groupKey'
+  | 'groupEventIds'
   | 'title'
   | 'city'
   | 'citySlug'
@@ -27,6 +29,7 @@ export type CatalogFacetCandidate = IncludeOptionalUndefined<Omit<Pick<
   | 'destination'
   | 'venue'
   | 'venueSlug'
+  | 'imageUrl'
   | 'category'
   | 'subcategories'
   | 'tags'
@@ -81,6 +84,11 @@ const partitionFlights = new Map<string, Promise<PublicSessionDto[]>>();
 const facetCache = new Map<string, { rows: CatalogFacetCandidate[]; bytes: number }>();
 const facetFlights = new Map<string, Promise<CatalogFacetCandidate[]>>();
 const facetCacheMaxBytes = 64 * 1024 * 1024;
+
+export function resolveCatalogReadModelRoot(moduleUrl?: string | URL): string {
+  const configured = String(process.env.DAIBILET_CATALOG_READ_MODEL_PATH || '').trim();
+  return path.resolve(configured || path.join(resolveProjectRoot(moduleUrl), 'var', 'cache', 'catalog-read-model'));
+}
 
 export function getCatalogReadModelCacheStats(): { partitionEntries: number; partitionBytes: number; facetEntries: number; facetBytes: number } {
   return {
@@ -143,6 +151,7 @@ function projectFacetCandidate(session: PublicSessionDto): CatalogFacetCandidate
     id: session.id,
     slug: session.slug,
     groupKey: session.groupKey,
+    groupEventIds: session.groupEventIds,
     title: session.title,
     city: session.city,
     citySlug: session.citySlug,
@@ -150,6 +159,7 @@ function projectFacetCandidate(session: PublicSessionDto): CatalogFacetCandidate
     destination: session.destination,
     venue: session.venue,
     venueSlug: session.venueSlug,
+    imageUrl: session.imageUrl,
     category: session.category,
     subcategories: session.subcategories,
     tags: session.tags,

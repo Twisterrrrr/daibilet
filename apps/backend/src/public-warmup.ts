@@ -28,7 +28,7 @@ export function createPublicReadStackWarmer(
   return async (reason: string) => {
     if (!Object.values(deps.flags).some(Boolean)) return null;
     const startedAt = Date.now();
-    const sessions = await deps.getCatalogSessions();
+    const sessions = deps.flags.catalog ? await deps.getCatalogSessions() : [];
     const jobs: Promise<unknown>[] = [];
     if (deps.flags.city) jobs.push(deps.buildDestinations());
     if (deps.flags.venue) jobs.push(deps.buildVenues());

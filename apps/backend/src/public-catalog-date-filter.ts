@@ -8,7 +8,7 @@ export function startOfLocalDay(date: Date, timeZone = 'Europe/Moscow'): string 
   return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
 }
 
-export function isOpenDateCatalogSession(session: Pick<PublicSessionDto, 'kind' | 'sourceStatus'>): boolean {
+export function isOpenDateCatalogSession(session: { kind?: string | null | undefined; sourceStatus?: string | null | undefined }): boolean {
   return (
     String(session.kind || '').toUpperCase() === 'OPEN_DATE' ||
     String(session.sourceStatus || '').toLowerCase() === 'open_date'
@@ -37,7 +37,7 @@ export function matchesCatalogDayRange(
 }
 
 export function matchesCatalogPresetDate(
-  session: Pick<PublicSessionDto, 'startsAt' | 'timeBucket' | 'kind' | 'sourceStatus' | 'timeZone'>,
+  session: { startsAt: string; timeBucket: PublicSessionDto['timeBucket']; kind?: string | null | undefined; sourceStatus?: string | null | undefined; timeZone?: string | null | undefined },
   dateFilter: string,
 ): boolean {
   if (dateFilter === 'all') return true;
@@ -56,7 +56,16 @@ export function matchesCatalogPresetDate(
   return true;
 }
 
-function catalogSessionStartCandidates(session: PublicSessionDto): string[] {
+type CatalogDateComparableSession = {
+  startsAt: string;
+  timeBucket: PublicSessionDto['timeBucket'];
+  kind?: string | null | undefined;
+  sourceStatus?: string | null | undefined;
+  timeZone?: string | null | undefined;
+  upcomingSlots?: Array<{ startsAt: string }> | undefined;
+};
+
+function catalogSessionStartCandidates(session: Pick<CatalogDateComparableSession, 'startsAt' | 'upcomingSlots'>): string[] {
   const out = new Set<string>();
   if (session.startsAt) out.add(session.startsAt);
   for (const slot of session.upcomingSlots || []) {
@@ -66,7 +75,7 @@ function catalogSessionStartCandidates(session: PublicSessionDto): string[] {
 }
 
 /** Any grouped slot may satisfy the preset date chip. */
-export function sessionMatchesCatalogPresetDate(session: PublicSessionDto, dateFilter: string): boolean {
+export function sessionMatchesCatalogPresetDate(session: CatalogDateComparableSession, dateFilter: string): boolean {
   if (dateFilter === 'all') return true;
   if (isOpenDateCatalogSession(session)) {
     return dateFilter === 'today' || dateFilter === 'tomorrow' || dateFilter === 'weekend';
@@ -81,7 +90,7 @@ export function sessionMatchesCatalogPresetDate(session: PublicSessionDto, dateF
  * Open-date rows are excluded — they have no concrete day.
  */
 export function sessionMatchesCatalogDayRange(
-  session: PublicSessionDto,
+  session: Pick<CatalogDateComparableSession, 'startsAt' | 'kind' | 'sourceStatus' | 'timeZone' | 'upcomingSlots'>,
   from?: string,
   to?: string,
 ): boolean {
