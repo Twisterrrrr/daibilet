@@ -71,6 +71,7 @@ The API route does not yet consume the new reader. In particular, explicit `from
 - `pnpm --filter @daibilet/backend typecheck` — passed.
 - `pnpm --filter @daibilet/backend exec tsx --test src/catalog-read-model.test.ts` — 9 passed after Phase 2 hardening.
 - Full backend suite — 339/339 passed against a temporary disposable PostgreSQL database after applying repository migrations; the test container was removed.
+- PR #101 CI run `47542298367` — both jobs passed on HEAD `f349c37e07fcce35e89c56a62cf2dec1d3c8be95`.
 - PR #93 API+worker benchmark — not run; city integration parity is still pending.
 - Production/staging and deployment — not used.
 
@@ -86,4 +87,4 @@ New regression tests cover missing geographic keys, facet cache reuse, cache bou
 
 The integration contract was proposed on PR #100 at HEAD `6479dacd937ce49c5a6995b34320e161652db686`; API-owner confirmation and typed-handler integration remain outstanding. PR #100 is still open. The city pilot and semantic parity have not started, and the feature flag remains unimplemented. No duplicate filtering or query business logic has been added to the read-model provider.
 
-The PR #93 collector now resolves its cgroup v2 directory from `/proc/self/cgroup` and `/proc/self/mountinfo`, tags Node API/worker PIDs separately, and emits cgroup scope identity. The summarizer pairs API and worker RSS/PSS only at the same proc-sampler timestamp and accepts V8 samples only within 125 ms; regression tests reject process samples that only share a 250 ms bucket. A Docker Desktop smoke test resolved `/sys/fs/cgroup`, but showed Node PSS around 52 MiB while `memory.current` was around 13 MiB. The cgroup path is now identified correctly, but this runtime's accounting remains inconsistent with process measurements; cgroup values stay excluded until confirmed on a Linux environment with trustworthy accounting. No comparative benchmark was run.
+The PR #93 collector now resolves its cgroup v2 directory from `/proc/self/cgroup` and `/proc/self/mountinfo`, tags Node API/worker PIDs separately, and emits cgroup scope identity. The summarizer pairs API and worker RSS/PSS only at the same proc-sampler timestamp and accepts V8 samples only within 125 ms; regression tests reject process samples that only share a 250 ms bucket. Local summarizer regression tests passed 2/2; a Docker Desktop sampler smoke resolved `/sys/fs/cgroup`, but showed Node PSS around 52 MiB while `memory.current` was around 13 MiB. The cgroup path is now identified correctly, but this runtime's accounting remains inconsistent with process measurements; cgroup values stay excluded until confirmed on a Linux environment with trustworthy accounting. PR #93 has no CI run on its current base branch; no comparative benchmark was run.
