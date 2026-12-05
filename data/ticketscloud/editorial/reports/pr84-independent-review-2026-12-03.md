@@ -94,7 +94,7 @@ Across these Zoo groups the register has 207 EventPage rows, 35 nonempty pages, 
 
 ## Mergeability follow-up
 
-After `git fetch origin`, `origin/feat/next-monorepo` had advanced by two commits (`9bd0fd7e1` PR #83 documentation and `644581b8e` PR #85 CI/deploy workflow) beyond the PR's previous base. GitHub reported `mergeable=CONFLICTING`. A no-write merge-tree identified exactly two conflicts: `apps/backend/src/public-catalog-date-filter.test.ts` and `docs/Tasktracker.md`. Resolution retains the base branch's Moscow-local date fixture, both Tasktracker entries (RSC audit and PR #84), and the base branch's workflow/docs changes. No files from parallel work were discarded. Conflict-resolution merge commit `432bf7cd0` was pushed without force-push. GitHub now reports `mergeable=MERGEABLE`; `mergeStateStatus=UNSTABLE` while final checks were running. Full CI run [47036546552](https://github.com/Twisterrrrr/daibilet/actions/runs/47036546552) passed on that commit, all three jobs green.
+After `git fetch origin`, the branch was refreshed again against current `feat/next-monorepo`, including PR #100 and #103 (both are already in the base). The merge completed without conflicts. The PR diff was rechecked against that base; the original Tasktracker changes remain intact. Fresh CI on the updated merge commit is the remaining code acceptance gate.
 
 ## Release safeguards and remaining gates
 
@@ -102,12 +102,23 @@ No production sync, production database operation, SEO migration, deploy, PR mer
 
 ## Acceptance status
 
+### Code acceptance
+
 - TC sync resilience: **PASS**
 - Transactional integrity: **PASS**
-- Historical rewrite compatibility: **PENDING** full v2/source comparison (103/103 stored v1 hashes match; 2,012 hashless markers remain LEGACY_UNVERIFIED; false contract-only transitions: 0)
-- Rewrite registry: **PASS** (workflow tests and sample diff; active rewrite markers absent from sample)
+- Versioned rewrite hash contract and legacy-safe status computation: **PASS**
+- Rewrite registry generation: **PASS**; hashless historical markers remain `LEGACY_UNVERIFIED` and are not written back to EventPage records
+- Explicit editorial batch application: **PASS**; import defaults to dry-run and requires `--apply` to write
+- Compatibility with current `feat/next-monorepo`, including #100 and #103: **PASS**, merged without conflict
+- Fresh CI on the updated PR head: **PENDING**
+
+### Data acceptance
+
+- Historical Rewrite Audit: **PENDING** full v2/source comparison (103/103 stored v1 hashes match; 2,012 hashless markers remain `LEGACY_UNVERIFIED`; false contract-only transitions: 0)
 - Entity Resolution: **PENDING** (candidate groups found in the 2026-12-02 register; provider/meta IDs and session/offer detail are missing)
-- CI: **PASS** (run 46984114396; all three jobs green)
-- Merge conflicts: **NONE** (base integration commit `432bf7cd0`; GitHub `mergeable=MERGEABLE`)
-- Merge readiness: **NO GO** until fresh rewrite/Entity Resolution samples are supplied and reviewed
+- Neither pending data task is a prerequisite for code merge: catalog sync does not automatically rewrite approved EventPage editorial text, active markers, or stored hashes. It may update source Event fields as part of its normal importer behavior; the generator only recalculates registry output, and hashless historical markers remain explicitly unverified. These audits remain separate and no production sync or data migration is performed.
+
+### Release
+
+- Merge readiness: **CONDITIONAL GO** after fresh CI passes on the current base
 - Production release readiness: **NO GO**; no production sync/SEO review or deploy was requested/performed
