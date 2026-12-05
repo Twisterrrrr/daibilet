@@ -77,6 +77,21 @@ test('builder rejects sessions without a canonical geographic key instead of sil
   assert.throws(() => buildCatalogReadModel({ version: 3, builtAt: 1, sessions: [session('missing-city', '', '')] }), /missing canonical geographic key: missing-city/);
 });
 
+test('unknown city returns an empty partition with pinned global facet candidates', async () => {
+  const root = await tempReadModel();
+  try {
+    const published = await publishCatalogReadModel(root, { version: 3, builtAt: 100, sessions: [session('spb', 'Санкт-Петербург', 'spb'), session('msk', 'Москва', 'moskva')] });
+    const result = await withCatalogCityPartition(root, 'unknown-city', (lease) => ({
+      revisionId: lease.manifest.revisionId,
+      sessions: lease.sessions,
+      facetIds: lease.facetCandidates.map((item) => item.id),
+    }));
+    assert.deepEqual(result, { revisionId: published.revisionId, sessions: [], facetIds: ['spb', 'msk'] });
+  } finally {
+    await fs.rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
+});
+
 test('publication is immutable and city reader pins one revision while exposing global facet candidates', async () => {
   const root = await tempReadModel();
   try {

@@ -541,7 +541,6 @@ export async function withCatalogCityPartition<T>(
     if (!current) return null;
     const revisionDir = path.join(root, 'revisions', current.revisionId);
     const partitionKeys = current.cityAliases[key] || (current.partitions[key] ? [key] : []);
-    if (!partitionKeys.length) return null;
     const leasesDir = path.join(revisionDir, 'leases');
     await fs.mkdir(leasesDir, { recursive: true });
     leasePath = path.join(leasesDir, `${process.pid}-${randomUUID()}.json`);
