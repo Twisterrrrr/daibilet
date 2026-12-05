@@ -1489,15 +1489,13 @@ async function buildPublicLandingPageWithFallback(db, landingSlug, cityFilter = 
 export async function warmPublicCaches(reason) {
   const startedAt = Date.now();
   try {
-    const [[destinations, preview, stats], typed] = await Promise.all([
-      Promise.all([
-        buildPublicDestinations(db),
-        buildPublicHomePreview(db),
-        buildPublicStats(db),
-        warmPublicCatalogCache(db),
-      ]),
-      Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason)))),
+    const [destinations, preview, stats] = await Promise.all([
+      buildPublicDestinations(db),
+      buildPublicHomePreview(db),
+      buildPublicStats(db),
+      warmPublicCatalogCache(db),
     ]);
+    const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     await Promise.all([
       // Key SSR routes: top cities + landings after deploy/sync.
       withPublicResponseCache('city:sankt-peterburg', () => buildPublicCityPage(db, 'sankt-peterburg').catch(() => null)),
@@ -1532,9 +1530,10 @@ export async function warmPublicCachesLight(reason) {
       buildPublicStats(db),
     ]);
     await warmPublicCatalogCache(db);
+    const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     const elapsed = Date.now() - startedAt;
     console.log(
-      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms`,
+      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms${typed.filter(Boolean).length ? `; ${typed.filter(Boolean).length} typed read stacks warmed` : ''}`,
     );
     return { elapsedMs: elapsed, mode: 'light' };
   } catch (error) {

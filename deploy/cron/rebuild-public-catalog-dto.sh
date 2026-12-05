@@ -34,10 +34,13 @@ unset DAIBILET_WEB_PORT || true
 unset NEXT_RUNTIME || true
 
 exec 9>"$LOCK_FILE"
+chmod 0666 "$LOCK_FILE"
 if ! flock -n 9; then
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) skip: another catalog dto rebuild holds ${LOCK_FILE}"
   exit 0
 fi
+
+export DAIBILET_CATALOG_REBUILD_LOCKED=1
 
 echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) start catalog-dto-rebuild reason=${REASON} nice=${NICE_N} git=$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 RUN_STARTED_MS="$(date +%s%3N)"

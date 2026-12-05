@@ -25,6 +25,7 @@ import {
   sessionHasCoverImage,
 } from './public-catalog-grouping.js';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
+import { withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import {
   mapGroupedPublicSession,
@@ -745,6 +746,7 @@ function spawnCatalogRebuildChild(reason: string): void {
         ...process.env,
         // Child must build inline in its own process, not spawn another child.
         DAIBILET_CATALOG_REBUILD_MODE: 'inline',
+        DAIBILET_CATALOG_REBUILD_LOCKED: process.platform === 'win32' ? '' : '1',
         // Avoid inheriting web-port heuristic if parent is Next.
         DAIBILET_WEB_PORT: '',
         NEXT_RUNTIME: '',
@@ -782,7 +784,7 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
   if (catalogBuildPromise) return catalogBuildPromise;
 
   let totalProbe: RebuildStageProbe | null = null;
-  catalogBuildPromise = (async () => {
+  catalogBuildPromise = withPublicCatalogRebuildLock(async () => {
     const startedAt = Date.now();
     activeCatalogRebuildRunId = process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || `${process.pid}-${startedAt}`;
     const runId = activeCatalogRebuildRunId;
@@ -895,11 +897,9 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       });
       return sessionsWithEventPages;
     } finally {
-      catalogBuildPromise = null;
       activeCatalogRebuildRunId = null;
     }
-  })().catch((error) => {
-    catalogBuildPromise = null;
+  }).catch((error) => {
     totalProbe?.('error', {
       reason,
       errorName: error instanceof Error ? error.name : 'UnknownError',
@@ -911,6 +911,8 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       `Public catalog DTO cache rebuild failed (${reason}): ${error instanceof Error ? error.message : String(error)}`,
     );
     throw error;
+  }).finally(() => {
+    catalogBuildPromise = null;
   });
 
   return catalogBuildPromise;
