@@ -142,4 +142,3 @@ export function hydratePublicCatalogLegacyIndexes(sessions: PublicSessionDto[], 
     catalogFacets: serialized.catalogFacets || buildPublicCatalogLegacyFacets(sessions.filter(sessionHasCoverImage)),
   };
 }
-
