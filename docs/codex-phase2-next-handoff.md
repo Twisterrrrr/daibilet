@@ -1,5 +1,7 @@
 # Codex ↔ Cursor — Phase 2 finance и split веток
 
+> Исторический handoff от 2026-07. Упоминания `apps/public` описывают прежнюю схему; public runtime сейчас находится только в `apps/web`.
+
 **Обновлено:** 2026-07-10  
 **Cursor (public Next):** `feat/next-monorepo` → **`apps/web`** (Path B, full-stack read)  
 **Codex (Phase 2 + admin):** **`codex/phase2-foundation`** (фактическая ветка на GitHub)

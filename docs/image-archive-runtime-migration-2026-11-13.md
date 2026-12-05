@@ -5,9 +5,10 @@
 > Обновление 5 декабря 2026: прежнее описание Next build, вызывающего
 > `sync-public-assets.mjs` и читающего `apps/public`, историческое. В PR #100
 > вызов удалён; скрипт был no-op. Активная сборка и deploy используют
-> `apps/web/public/images`, а runtime больше не имеет fallback к prototype
-> `apps/public/data.js`. Архив ниже описывает состояние на дату отдельных
-> проверок и не является инструкцией восстанавливать sync.
+> `apps/web/public/images`, runtime больше не имеет fallback к prototype
+> `apps/public/data.js`, а 22 tracked `SOURCES.md` перенесены в
+> `docs/image-sources/legacy-public/`. Архив ниже описывает состояние на дату
+> отдельных проверок и не является инструкцией восстанавливать sync.
 
 Статус: пользователь подтвердил синхронизацию реорганизованного архива 13.11.2026. Архив локально проверен по манифесту; точные дубли production между legacy и web удалены из legacy-копии. Уникальные и конфликтующие файлы сохранены.
 
@@ -74,8 +75,8 @@ Daibilet_images/
 
 ## Следующая задача
 
-Пользователь подтвердил синхронизацию `D:\Yandex.Disk\Daibilet_images` 13 ноября. Повторная проверка 17 ноября сверила все 11 400 бинарных файлов, tracked в `apps/public/public/images`: 11 395 совпали с архивом по прямой записи `source_root=public`, ещё 5 совпали по SHA-256 с архивом под другим путём. 23 текстовых `SOURCES.md` остаются tracked как provenance.
+Пользователь подтвердил синхронизацию `D:\Yandex.Disk\Daibilet_images` 13 ноября. Повторная проверка 17 ноября сверила все 11 400 бинарных файлов, tracked в `apps/public/public/images`: 11 395 совпали с архивом по прямой записи `source_root=public`, ещё 5 совпали по SHA-256 с архивом под другим путём. На 5 декабря 22 `SOURCES.md` и один `GENERATED-SOURCES.md` сохранены в Git под `docs/image-sources/legacy-public/` как provenance.
 
 Бинарные файлы удалены из Git index, но локальная копия текущего worktree сохранена. `.gitignore` запрещает добавлять image tree обратно. Сборочная синхронизация Next больше не читает `apps/public`. Это не переписывает старую Git-историю и не уменьшает уже опубликованный pack; активная web-статика обслуживается из постоянного `apps/web/public/images`.
 
-Следующий шаг — проверить build без каталога `apps/public`, перенести 23 tracked `SOURCES.md` provenance-файла в документацию и удалить замороженный Vite app отдельным PR. Старые бинарники в Git history не переписывать.
+5 декабря 2026: 22 tracked `SOURCES.md` и один `GENERATED-SOURCES.md` перемещены в `docs/image-sources/legacy-public/`, а Vite tree удалён в отдельной проверочной ветке. Старые бинарники в Git history не переписываются. Финальное подтверждение удаления зависит от полного build/test/CI на этой ветке.

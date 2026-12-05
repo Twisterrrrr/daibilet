@@ -142,7 +142,7 @@
 
 ## Приложения
 
-- [apps/public/README.md](../apps/public/README.md)
+- [Legacy Public Retirement audit](./legacy-public-isolation.md)
 - [apps/admin/README.md](../apps/admin/README.md)
 
 ## Атрибуция иконок

@@ -1,6 +1,6 @@
 # Legacy Public Retirement: completion audit
 
-Дата аудита: 2026-12-05
+Дата аудита: 2026-12-06
 
 ## Цель и границы
 
@@ -18,35 +18,34 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 
 ## Зависимости и их статус
 
-| Зона | Текущее состояние | Действие до удаления Vite tree |
+| Зона | Итог аудита и доказательство |
 |---|---|---|
-| API runtime | Prototype fallback удалён из `server.js`; `/api/public/*` handlers остаются | Полный backend suite и CI на PR #100 |
-| Next build | `apps/web/scripts/sync-public-assets.mjs` был no-op, сборка больше его не вызывает | Проверить `pnpm web:build` без `apps/public` |
-| Asset scripts | Аудиты и image worklist перенаправлены на `apps/web/public/images`; блоговый image helper и инструкция указывают на `apps/web` | Прогнать path-based audit scripts на локальных файлах web |
-| Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms не имеют вызовов из CI или root scripts | Удалить как неиспользуемые; нужная логика уже живёт в web |
-| Root commands | Генерация prototype `data.js` удалена; API performance command называется `public:api:perf` | Проверить `pnpm run` и lock/workspace |
-| CI / Docker / deploy | Workflow и Docker config не требуют `apps/public`; legacy deploy entrypoints немедленно завершаются отказом. Продакшн static root - `apps/web/public/images` | Сверить CI и Next build после path cleanup |
-| Workspace metadata | В `pnpm-workspace.yaml` пока оставлено `!apps/public`; `.gitignore` и `.gitattributes` содержат старые правила | Удалить exclusion и правила вместе с app в PR физического удаления |
-| Provenance | В `apps/public/public/images` остаются tracked `SOURCES.md`, сами бинарные изображения исключены из Git и архивированы отдельно | Переместить source manifests в `docs/image-sources/legacy-public/`, сохранив относительные пути и содержимое |
-| Agent/docs | Root article rules и `.cursor` blog rules переведены на `apps/web`; часть archive-era документов описывает старый no-op sync | Обновить image archive migration note и AGENTS при удалении app |
+| API runtime | Fallback к prototype удалён из `server.js`; `/api/public/*` contracts сохранены. При недоступности live builder возвращается HTTP 500/internal_error. Regression test проверяет `/api/public/home` и `/api/catalog/sessions` с недоступной БД и пустым DTO snapshot | Backend suite 340/340; GitHub CI run `47569677347` прошёл на SHA `4e3528f273efdc2d51f9a73397f66c0447cd1dd6`; PR #100 squash-merged в `965f3e8c46fbddfa43ad025dce4e01bcdc6c7884` |
+| Next build | `sync-public-assets.mjs` был no-op, вызов из build удалён | `pnpm web:build` прошёл без `apps/public`, 216/216 pages. Использован стандартный CI empty-New-Year flag; backend API в CI недоступен и SSG применяет штатные soft fallbacks |
+| Asset scripts | Аудиты и image worklist направлены на `apps/web/public/images`; blog helper, article rules и attribution paths указывают на web static root | Ссылки в scripts/apps/packages/deploy/Docker/CI проверены; runtime зависимости на `apps/public` не осталось |
+| Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms удалены; незадействованных CI/root вызовов не найдено | Завершено |
+| Root commands | Prototype data command удалён; API performance command переименован `public:api:perf` | `pnpm install --frozen-lockfile` прошёл без app |
+| CI / Docker / deploy | Workflow/Docker не требовали app; legacy deploy entrypoints сохраняют fail-fast. Production static root — `apps/web/public/images` | PR #100 CI прошёл. PR #103 base `feat/next-monorepo` SHA `965f3e8c`; полный Linux CI ожидается до merge |
+| Workspace metadata | `!apps/public` удалён из `pnpm-workspace.yaml`; Linguist rule удалён. `.gitignore` сохраняет фильтры локальных archived images | `pnpm install --frozen-lockfile` показал 8 оставшихся workspace projects |
+| Provenance | 22 `SOURCES.md` и один `GENERATED-SOURCES.md` перенесены в `docs/image-sources/legacy-public/` с теми же Git blob hashes; игнорируемые бинарные копии не удалялись | Завершено |
+| Agent/docs | AGENTS, `.cursorrules`, `.cursor`, текущие архитектурные инструкции и ссылки обновлены; старые handoff/runbook документы помечены историческими | Завершено |
 
-Текущая рабочая ветка имеет 216 tracked файлов внутри `apps/public`; среди них 23 `SOURCES.md` и Vite-исходники/конфигурация. Локальные ignored image copies не входят в Git и не должны случайно попасть в commit. Архив images и его manifest сверены в отчёте [image archive migration](./image-archive-runtime-migration-2026-11-13.md); перед отдельным PR удаления сохранять provenance manifests, не бинарные копии.
+До удаления дерево `apps/public` содержало 216 tracked файлов, включая 22 `SOURCES.md`, один `GENERATED-SOURCES.md` и Vite-исходники/конфигурацию. Provenance-файлы перенесены в `docs/image-sources/legacy-public/` с сохранением путей и содержимого. Локальные ignored image copies не входили в Git и не удалялись. Архив images и его manifest сверены в отчёте [image archive migration](./image-archive-runtime-migration-2026-11-13.md).
 
-## Что можно удалить, а что сохраняется
+## Что удалено, что сохраняется
 
-- Удалить в отдельном PR: Vite `apps/public` app tree, его package-lock/config/static entrypoint и прототипный `data.js`.
+- Удалено в отдельном PR #103: Vite `apps/public` app tree, package-lock/config/static entrypoint и prototype `data.js`.
 - Сохранить: `apps/web`, `/api/public/*`, backend routes/builders, данные `data/ticketscloud`, `apps/web/public/images`, внешний image archive и текстовые provenance manifests.
 - Не переписывать старые Git history и не удалять production image root. Локальные ignored image files не удалять автоматически.
 - `server.js` и `dto.js` не удаляются вместе с Vite frontend: они всё ещё реализуют backend API маршруты. Их retirement продолжается отдельно, после parity на конкретных публичных контрактах.
 
-## Оставшиеся этапы
+## Проверки и остаточный шаг
 
-1. Завершить проверки текущего PR #100: backend typecheck/test, path audits и GitHub CI.
-2. В отдельной проверочной копии временно убрать `apps/public`; выполнить полный `pnpm web:build`, backend regression tests и workspace install. Повторить поиск ссылок в CI, Docker, deploy, scripts, docs и agent instructions.
-3. Перенести 23 provenance manifests в `docs/image-sources/legacy-public/` и обновить image archive/agent documentation.
-4. Подготовить отдельный PR, удаляющий tracked Vite app tree, `!apps/public` и устаревшие ignore/attributes rules. Не включать production deploy.
-5. После физического удаления повторить build/test/CI; только затем отметить frontend retirement complete.
+1. На исходном head `6e77b7e7970eb698f1e61041f9ad4d3674c8fd87`, без `apps/public`: frozen install прошёл; web build 216/216 pages; backend suite 339/339; web suite 399/399; backend/web typecheck и Admin build прошли.
+2. PR #100 CI run `47569677347` прошёл на `4e3528f273efdc2d51f9a73397f66c0447cd1dd6`: backend 340/340 и web 399/399; PR squash-merged в `965f3e8c46fbddfa43ad025dce4e01bcdc6c7884`.
+3. PR #103 на head `043452d4aa93bcd0d08c47671f9f87a58b34d804` retargeted на `feat/next-monorepo` SHA `965f3e8c46fbddfa43ad025dce4e01bcdc6c7884`, mergeable. Сравнение файлов PR #100 и итогового diff PR #103 показало два общих документа с отдельными Vite/provenance обновлениями; повторных backend/deploy/runtime changes нет.
+4. После смены base GitHub не создал новый workflow run; этот отчёт обновлён отдельным содержательным commit, чтобы запустить полный Linux CI через событие synchronize. Production deploy не включён.
 
 ## Итог
 
-Активной runtime или build-зависимости Next от Vite app после этого cleanup не ожидается. Прямой backend runtime fallback обнаружен и устраняется. Физическое удаление пока не принято как проверенное: оно остаётся отдельным PR после отсутствующей-directory build/test и переноса provenance.
+В удалённой ветке `apps/public` отсутствует, app/runtime/build references отсутствуют, provenance сохранён. PR #103 открыт для review и ждёт полного Linux CI на актуальном head. PR #100 и PR #103 не развёртывались на production/staging.

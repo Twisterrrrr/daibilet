@@ -1,5 +1,7 @@
 # Дайбилет: SEO public MVP
 
+> Исторический план до cutover на Next.js. Vite prototype удалён; актуальный SEO/public runtime — `apps/web`.
+
 ## Цель
 
 Public часть Дайбилета должна расти не только как каталог событий, а как сеть быстрых SEO-страниц:

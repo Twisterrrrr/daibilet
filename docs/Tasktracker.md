@@ -3016,7 +3016,7 @@ Stuck сейчас не на web deploy: product tip live. Реальные bloc
 | 0.1.2 | Rollback script / snapshot | Критический | ✅ |
 | 0.1.3 | `launch-prod-smoke-next.sh` (SSR curl) green | Критический | ✅ |
 | 0.1.4 | Мониторинг 24–48ч post-cutover | Высокий | ✅ |
-| 0.1.5 | Deprecate Vite public (`apps/public`) | Средний | ⏳ после закрытия 0.2–0.3 |
+| 0.1.5 | Retire Vite public prototype (`apps/public`) | Средний | ✅ app удалён отдельной веткой; local build/tests прошли, GitHub CI review ожидается |
 
 ### 0.2 Browser smoke — 4 эталонных slug
 

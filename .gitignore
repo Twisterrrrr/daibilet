@@ -12,7 +12,7 @@
 node_modules/
 **/node_modules/
 
-# Archived legacy Vite images; only textual provenance stays in Git.
+# Keep local archived Vite image copies out of Git after app retirement.
 apps/public/public/images/**/*.jpg
 apps/public/public/images/**/*.jpeg
 apps/public/public/images/**/*.png
