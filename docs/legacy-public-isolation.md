@@ -72,3 +72,18 @@ Typecheck прошёл; backend suite 343 passed, 1 skipped, на временн
 `server-entry.ts`. Первичный `db:deploy` на существующую локальную БД
 `127.0.0.1:5437` остановлен ошибкой `PlaceType already exists`; recovery не
 выполнялась, возможная failed migration запись оставлена без вмешательства.
+
+PR #105 открыт для независимого review: <https://github.com/Twisterrrrr/daibilet/pull/105>.
+Head `b1e4dfc2673b2125aab97c75a6a019b4f03fb259` основан на актуальном merge SHA
+`b8f6863c79ec901762b6df99cd926b1fa1e2551c`; GitHub сообщает `MERGEABLE` / `CLEAN`.
+Полный Linux CI run `47572631587` завершился успешно (2/2): backend typecheck и
+tests, web tests/typecheck/build, Admin build, deploy/import syntax checks и
+buyer-ticket-mail PostgreSQL integration. Локальный backend suite — 343 passed,
+1 skipped. PR не смёржен; никаких production/staging операций или deploy не было.
+
+Следующий перенос после review/merge City / Destinations: Public Event PDP.
+Затем отдельными небольшими PR идут Venue PDP, Search, Home / Landings и
+Articles. Для каждого направления требуется зафиксировать parity и удалить
+только относящиеся к нему legacy cache/route; `server.js` и `dto.js` остаются
+пока у них есть неперенесённые consumers. Event PDP пока не начат, чтобы
+сохранять требуемый порядок и не смешивать незавершённые смежные backend diffs.

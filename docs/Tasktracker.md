@@ -13,8 +13,8 @@ PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. #
 
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
-| F5.CITY-DESTINATIONS-CUTOVER | Удалить legacy City / Destinations API fallback и отдельные legacy response caches после typed parity; сохранить parity oracle и остальные DTO-потребители | Высокий | 🔄 Изменения подготовлены в отдельной ветке `codex/legacy-city-destinations-20261206`: typed handler закреплён без feature-flag fallback, legacy route/warm cache удалены, social preview в production typed entrypoint переведён на typed DTO. Typecheck и backend suite 343 passed / 1 skipped прошли на одноразовой PostgreSQL; новый live parity не запускался. Ожидаются review и Linux CI |
-| F5.PUBLIC-REMAINING | Последовательно перенести Event PDP, Venue PDP, Search, Home / Landings, Articles и удалить соответствующие legacy caches после parity | Высокий | ⏳ Следующие небольшие PR после завершения City / Destinations; `server.js` / `dto.js` сохраняются пока остаются необходимые consumers |
+| F5.CITY-DESTINATIONS-CUTOVER | Удалить legacy City / Destinations API fallback и отдельные legacy response caches после typed parity; сохранить parity oracle и остальные DTO-потребители | Высокий | 🔄 PR #105 открыт для review: `b1e4dfc2673b2125aab97c75a6a019b4f03fb259`, base `b8f6863c79ec901762b6df99cd926b1fa1e2551c`, CLEAN/MERGEABLE; полный Linux CI run `47572631587` зелёный 2/2. Typecheck и backend suite 343 passed / 1 skipped прошли на одноразовой PostgreSQL; нового live parity не запускали и PR не смёржен |
+| F5.PUBLIC-REMAINING | Последовательно перенести Event PDP, Venue PDP, Search, Home / Landings, Articles и удалить соответствующие legacy caches после parity | Высокий | ⏳ Следующий этап после review/merge PR #105: Event PDP, затем отдельные PR для Venue PDP, Search, Home / Landings и Articles; `server.js` / `dto.js` сохраняются пока остаются необходимые consumers |
 
 Подробности этапа: [Legacy Public Retirement audit](./legacy-public-isolation.md).
 
