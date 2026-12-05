@@ -578,7 +578,7 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery, context: 
   const orderedPage = orderHydratedCatalogPage(hydratedPage, sortKey);
   const items = orderedPage.map(toPublicCatalogListItem);
   // Facets are conditional: each dimension counts against sibling filters (not the full catalog).
-  const facets = buildConditionalCatalogFacets(facetSource, query);
+  const facets = buildConditionalCatalogFacets(facetSource, query, { dateRangeAlreadyApplied: dateFilteredByDb });
 
   return {
     generatedAt: new Date().toISOString(),
@@ -1653,17 +1653,21 @@ function matchesCatalogQuery(
     .includes(search);
 }
 
-function buildConditionalCatalogFacets(
+export function buildConditionalCatalogFacets(
   sessions: CatalogFilterSession[],
   query: PublicCatalogQuery,
+  options: { dateRangeAlreadyApplied?: boolean } = {},
 ): PublicCatalogDto['facets'] {
-  const forCities = sessions.filter((session) => matchesCatalogQuery(session, query, { city: true }));
-  const forCategories = sessions.filter((session) => matchesCatalogQuery(session, query, { category: true }));
+  // When the caller has already applied the full SQL availability range, do not
+  // filter the compact facet projection again using its intentionally short slot preview.
+  const facetQuery = options.dateRangeAlreadyApplied ? { ...query, from: undefined, to: undefined } : query;
+  const forCities = sessions.filter((session) => matchesCatalogQuery(session, facetQuery, { city: true }));
+  const forCategories = sessions.filter((session) => matchesCatalogQuery(session, facetQuery, { category: true }));
   // Keep theme counts visible while excludeLanding is on so chips stay toggleable.
   const forLandings = sessions.filter((session) =>
-    matchesCatalogQuery(session, query, { landing: true, excludeLanding: true }),
+    matchesCatalogQuery(session, facetQuery, { landing: true, excludeLanding: true }),
   );
-  const forPrice = sessions.filter((session) => matchesCatalogQuery(session, query, { price: true }));
+  const forPrice = sessions.filter((session) => matchesCatalogQuery(session, facetQuery, { price: true }));
   const forSubcategories = forCategories;
 
   return {

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { prisma } from '@daibilet/db';
 import { getLocalDateParts } from './city-timezone.js';
-import { loadPublicCatalogDateRangeSlots } from './public-catalog.dto.js';
+import { buildConditionalCatalogFacets, loadPublicCatalogDateRangeSlots } from './public-catalog.dto.js';
 
 import {
   findCatalogGroupsWithDateRangeSlots,
@@ -115,6 +115,26 @@ test('findCatalogGroupsWithDateRangeSlots skips the repository without explicit 
   );
   assert.equal(queried, false);
   assert.equal(matches.size, 0);
+});
+
+test('facets trust full SQL date availability instead of rechecking compact slot previews', () => {
+  const candidate = {
+    id: 'dated-event',
+    title: 'Dated event',
+    city: 'Москва',
+    destination: 'Москва',
+    category: 'Театр',
+    tags: [],
+    startsAt: '2026-12-01T10:00:00.000Z',
+    timeBucket: 'day' as const,
+    upcomingSlots: [{ startsAt: '2026-12-01T10:00:00.000Z' }],
+  };
+  const query = { from: '2027-01-01', to: '2027-01-31' };
+
+  assert.deepEqual(buildConditionalCatalogFacets([candidate], query).cities, []);
+  assert.deepEqual(buildConditionalCatalogFacets([candidate], query, { dateRangeAlreadyApplied: true }).cities, [
+    { name: 'Москва', events: 1 },
+  ]);
 });
 
 test('sessionMatchesCatalogDayRange: grouped slot on picked day counts', () => {
