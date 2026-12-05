@@ -4,6 +4,26 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-05 - Intl cache merge и закрытие forensic-фазы
+
+PR #97 прошёл independent code review и squash-merged в `feat/next-monorepo`:
+merge SHA `47c4261c8094cec4c3be47bb7df15beacb1454d6`. CI прошёл. Merge не
+запускал production deployment: deploy workflows остаются ручными.
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| PERF.INTL-FORMATTER-CACHE | Ограниченное повторное использование Intl.DateTimeFormat в трёх подтверждённых горячих вызовах taxonomy/landing; семантику DTO и существующие кеши сохранить | Высокий | ✅ PR #97; backend typecheck, 330/330 backend tests. Mapper A/B на 3 593 одинаковых rows: DTO hashes совпали; средний RSS 396.2 → 230.4 MiB, CPU 5.10 → 4.15 с, post-GC heap без изменения. PSS текущего повторения не измерялся; детали и ограничения в [отчёте](./reports/2026/intl-formatter-cache-pr-2026-12-05.md) |
+| PERF.DTO-WORKER-FULL-AB | До staging acceptance сравнить baseline/optimized full worker на идентичной БД и зафиксированном времени: SQL→mapper→regroup→indexes→serialization→snapshot publication, совместные RSS/PSS/API-worker метрики и output parity | Высокий | ⏳ Обязательный следующий acceptance gate. Текущий mapper A/B не покрывает все последующие worker stages и snapshot publication; повторить parity на согласованной staging fixture. Не запускать сейчас, не затрагивать production/staging до отдельной приемки |
+| PERF.HISTORICAL-OOM-RCA | Установить причину исторического API/DTO пика RSS около 2.48 GiB | Высокий | 🔒 Текущая forensic-фаза завершена со статусом **ROOT CAUSE UNRESOLVED**. Cache benefit подтверждён локально, но исторический пик не воспроизведён и причина не установлена. Не приписывать его DTO, staging или endpoint без доказательств; 24-часовое API наблюдение — отдельная операционная задача |
+
+Forensic-отчёты и sanitized benchmark summaries сохранены в репозитории:
+[PR report](./reports/2026/intl-formatter-cache-pr-2026-12-05.md),
+[Intl/ICU audit](./reports/2026/intl-icu-memory-investigation-2026-12-05.md),
+[benchmark artifacts](./reports/2026/artifacts/intl-formatter-cache-ab-summary.json).
+Временные каталоги и scratch harness файлы перечислены в
+[cleanup registry](./cleanup-registry.md); удалить их только после проверки,
+что artifacts уже сохранены и не используются.
+
 ## 2026-12-03 - Production API SIGKILL/OOM
 
 Read-only расследование подтвердило, что пять SIGKILL 02.12 (20:51, 20:56,
