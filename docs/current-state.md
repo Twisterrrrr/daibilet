@@ -6,6 +6,33 @@
 > выпуска. Для текущих задач см. [Tasktracker.md](./Tasktracker.md), для
 > устойчивой архитектуры — [Project.md](./Project.md).
 
+## Product Registry targeted implementation - 03.12.2026
+
+В отдельной ветке `codex/product-registry-targeted-20261203` реализованы
+валидация TC-записей до записи и savepoint-изоляция явно размеченных ошибок
+строки внутри общей транзакции. Ошибки PostgreSQL и неизвестные программные
+ошибки прерывают sync; rollback восстанавливает `cityIdCache`. Coverage
+успешно импортированных ID обязателен и при partial; полный snapshot с
+отклонёнными строками записывается как `FAILED` и не деактивирует отсутствующие
+записи.
+
+Редакционный hash version 1 сравнивает только нормализованное описание;
+неверсионированные исторические approvals считаются v1, поэтому отсутствующие
+исторические title/age не создают ложных `NEEDS_REVIEW`. Hash v2 учитывает
+эффективные title, description и age limit, исключает цену/расписание и
+сохраняется после принятия нового или повторного rewrite. `NEEDS_REVIEW`
+включён в редакционную выборку, а stale batch/marker отклоняются.
+
+Реальные PostgreSQL regressions выполнены в disposable databases, а backend/web
+проверки и build — на отдельном clone staging. Production DB, URL и SEO не
+менялись. Доступная staging выборка содержит 50 EventPage и 8 762 Event, но не
+содержит активных rewrite markers или обязательных Harry Potter/Zoo pages.
+Hash-contract diff по этой выборке: old/new status counts совпали (48 PENDING,
+2 BLOCKED), changed statuses=0, false NEEDS_REVIEW transitions=0; это не
+заменяет проверку реального активного rewrite registry. Подробности и итоговые
+gates: [PR #84 review](../data/ticketscloud/editorial/reports/pr84-independent-review-2026-12-03.md)
+и [Tasktracker](./Tasktracker.md).
+
 ## Последние подтверждённые срезы
 
 - **Legacy Public retirement, 06.12.2026:** PR #100 и #103 squash-merged в `feat/next-monorepo`; Vite app удалён, provenance сохранён, production/staging не менялись. Следующий небольшой PR #105 переносит City / Destinations на typed handlers и убирает соответствующие legacy API/cache paths. Он открыт для review, head `b1e4dfc2673b2125aab97c75a6a019b4f03fb259`, base `b8f6863c79ec901762b6df99cd926b1fa1e2551c`, `MERGEABLE/CLEAN`; полный Linux CI run `47572631587` прошёл 2/2, локальный backend suite 343 passed / 1 skipped. Новый live parity не выполнялся, PR не смёржен. Следующий перенос после его review/merge — Event PDP, затем Venue PDP, Search, Home / Landings и Articles отдельными PR. `server.js` и `dto.js` остаются до миграции всех нужных consumers. См. [аудит](./legacy-public-isolation.md).

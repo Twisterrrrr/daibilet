@@ -124,6 +124,51 @@ import {
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(dirname, '..', '..', '..');
+let editorialRegistryRefreshTimer = null;
+let editorialRegistryRefreshChild = null;
+let editorialRegistryRefreshRequested = false;
+
+function scheduleEditorialRegistryRefresh(reason) {
+  let databaseName = '';
+  try {
+    const connectionString = process.env.EVENT_MAP_DATABASE_URL || process.env.DATABASE_URL || '';
+    databaseName = decodeURIComponent(new URL(connectionString).pathname.replace(/^\//u, ''));
+  } catch {
+    // Do not run a production-only export against a local baseline database.
+  }
+  if (databaseName !== 'daibilet') return;
+
+  editorialRegistryRefreshRequested = true;
+  if (editorialRegistryRefreshTimer) clearTimeout(editorialRegistryRefreshTimer);
+  editorialRegistryRefreshTimer = setTimeout(() => {
+    editorialRegistryRefreshTimer = null;
+    if (editorialRegistryRefreshChild) {
+      scheduleEditorialRegistryRefresh(reason);
+      return;
+    }
+    editorialRegistryRefreshRequested = false;
+    const script = path.join(rootDir, 'scripts', 'build-active-rewrites-register.mjs');
+    const child = spawn(process.execPath, [script], {
+      cwd: rootDir,
+      env: process.env,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    editorialRegistryRefreshChild = child;
+    child.once('error', (error) => {
+      console.warn(`[editorial-register] unable to start rebuild after ${reason}:`, error.message);
+      editorialRegistryRefreshChild = null;
+      if (editorialRegistryRefreshRequested) scheduleEditorialRegistryRefresh(reason);
+    });
+    child.once('close', (code) => {
+      if (code !== 0) console.warn(`[editorial-register] rebuild failed after ${reason}; run the generator manually`);
+      editorialRegistryRefreshChild = null;
+      if (editorialRegistryRefreshRequested) scheduleEditorialRegistryRefresh(reason);
+    });
+    child.unref();
+  }, 8000);
+  editorialRegistryRefreshTimer.unref?.();
+}
 loadRootEnv(rootDir);
 const port = Number(process.env.PORT || 4000);
 export const db = createDb(rootDir);
@@ -847,7 +892,10 @@ export async function handleRequest(request, response) {
     if (route === 'POST /api/admin/event-pages') {
       try {
         const result = await createAdminEventPage(db, await readJsonBody(request));
-        if (result) invalidatePublicCaches('event page links created');
+        if (result) {
+          invalidatePublicCaches('event page links created');
+          scheduleEditorialRegistryRefresh('EventPage created');
+        }
         sendJson(response, result, 201);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page';
@@ -867,7 +915,10 @@ export async function handleRequest(request, response) {
           decodeURIComponent(eventPageBatchAppendMatch[1]),
           await readJsonBody(request),
         );
-        if (result?.addedCount) invalidatePublicCaches('event page event batch appended');
+        if (result?.addedCount) {
+          invalidatePublicCaches('event page event batch appended');
+          scheduleEditorialRegistryRefresh('EventPage event links appended');
+        }
         sendJson(response, result || { error: 'event_page_not_found' }, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page_batch';
@@ -889,7 +940,10 @@ export async function handleRequest(request, response) {
           body?.sourcePageIds,
           body?.mergeGroupKey,
         );
-        if (result) invalidatePublicCaches('event pages consolidated');
+        if (result) {
+          invalidatePublicCaches('event pages consolidated');
+          scheduleEditorialRegistryRefresh('EventPages merged');
+        }
         sendJson(response, result || { error: 'event_page_not_found' }, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'event_page_merge_failed';
@@ -935,7 +989,10 @@ export async function handleRequest(request, response) {
       const id = decodeURIComponent(eventPageEventsMatch[1]);
       try {
         const result = await replaceAdminEventPageEvents(db, id, await readJsonBody(request));
-        if (result) invalidatePublicCaches('event page links updated');
+        if (result) {
+          invalidatePublicCaches('event page links updated');
+          scheduleEditorialRegistryRefresh('EventPage event links updated');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page_events';
@@ -971,7 +1028,10 @@ export async function handleRequest(request, response) {
       try {
         const body = await readJsonBody(request);
         const result = await moveAdminEventPageEvent(db, decodeURIComponent(eventPageMoveMatch[1]), body.eventId);
-        if (result) invalidatePublicCaches('event page links moved');
+        if (result) {
+          invalidatePublicCaches('event page links moved');
+          scheduleEditorialRegistryRefresh('EventPage event moved');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         sendJson(response, { error: error instanceof Error ? error.message : 'event_move_failed' }, 409);
@@ -986,7 +1046,10 @@ export async function handleRequest(request, response) {
       try {
         const body = await readJsonBody(request);
         const result = await splitAdminEventPageEvent(db, decodeURIComponent(eventPageSplitMatch[1]), body.eventId);
-        if (result) invalidatePublicCaches('event page links split');
+        if (result) {
+          invalidatePublicCaches('event page links split');
+          scheduleEditorialRegistryRefresh('EventPage event split');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         sendJson(response, { error: error instanceof Error ? error.message : 'event_split_failed' }, 409);
@@ -1016,7 +1079,10 @@ export async function handleRequest(request, response) {
     if (eventPagePublishMatch) {
       try {
         const result = await publishAdminEventPage(db, decodeURIComponent(eventPagePublishMatch[1]));
-        if (result) invalidatePublicCaches('event page published');
+        if (result) {
+          invalidatePublicCaches('event page published');
+          scheduleEditorialRegistryRefresh('EventPage published');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'event_page_publish_failed';
@@ -1042,7 +1108,10 @@ export async function handleRequest(request, response) {
         const result = request.method === 'GET'
           ? await getAdminEventPage(db, id)
           : await updateAdminEventPage(db, id, await readJsonBody(request));
-        if (request.method === 'PUT' && result) invalidatePublicCaches('event page content updated');
+        if (request.method === 'PUT' && result) {
+          invalidatePublicCaches('event page content updated');
+          scheduleEditorialRegistryRefresh('EventPage content imported or edited');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page';
