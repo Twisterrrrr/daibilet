@@ -1,4 +1,4 @@
-import { sendJson } from './http.js';
+import { sendJson, sendPublicJson } from './http.js';
 import { type RouteContext } from './routing.js';
 import { publicCatalogQuerySchema, type PublicCatalogQuery } from './types/schemas.js';
 import type { PublicCatalogDto } from './types/public.js';
@@ -6,18 +6,23 @@ import type { TypedRouteHandler } from './validated-handler.js';
 import { parseSearchParams } from './validation.js';
 
 export interface PublicCatalogHandlerDependencies {
-  enabled: boolean;
   buildPublicCatalog: (query: PublicCatalogQuery) => Promise<PublicCatalogDto>;
+  invalidatePublicCatalog?: () => void;
 }
 
 export function createPublicCatalogRouteHandler(
   deps: PublicCatalogHandlerDependencies,
 ): TypedRouteHandler {
   return async (context: RouteContext) => {
-    if (!deps.enabled || context.route !== 'GET /api/public/events') return false;
+    if (context.route !== 'GET /api/public/events') return false;
+
+    const refresh = context.searchParams.get('refresh') === '1';
+    if (refresh) deps.invalidatePublicCatalog?.();
 
     const query = parseSearchParams(publicCatalogQuerySchema, context.searchParams);
-    sendJson(context.response, await deps.buildPublicCatalog(query));
+    const payload = await deps.buildPublicCatalog(query);
+    if (refresh) sendJson(context.response, payload);
+    else sendPublicJson(context.response, payload);
     return true;
   };
 }

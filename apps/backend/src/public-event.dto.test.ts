@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import pg from 'pg';
+import { prisma } from '@daibilet/db';
+import { loadPublicEventSessionPage } from './dto.js';
+
+import {
+  buildTepEventIdFromTrailingToken,
+  eventTitleTokenFingerprint,
+  buildPublicEventDto,
+  clearPublicEventDtoCache,
+  extractEventTrailingLookupToken,
+  matchesPublicEventSlug,
+  mapTepPublicSlugIds,
+  publicSlug,
+  resolveTicketTariffEventIds,
+} from './public-event.dto.js';
+
+test('EventPage session paging returns the 65th and later slots', async () => {
+  const id = `session-page-${randomUUID()}`;
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const db = { query: (text: string, params: unknown[]) => pool.query(text, params) };
+  const startsAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  const sessionIds = Array.from({ length: 70 }, (_, index) => `${id}-session-${String(index + 1).padStart(3, '0')}`);
+
+  try {
+    await prisma.event.create({ data: { id, slug: id, title: 'Pagination fixture', kind: 'RECURRING' } });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${id}-offer`,
+        eventId: id,
+        sourceCode: 'TICKETSCLOUD',
+        title: 'Pagination fixture offer',
+        priceRub: 500,
+        widgetUrl: 'https://ticketscloud.com/event/pagination-fixture',
+      },
+    });
+    await prisma.eventSession.createMany({
+      data: sessionIds.map((sessionId, index) => ({
+        id: sessionId,
+        eventId: id,
+        startsAt: new Date(startsAt + index * 60 * 60 * 1000),
+        sourceStatus: 'PUBLIC',
+      })),
+    });
+
+    const first = await loadPublicEventSessionPage(db, [id], 32, 0);
+    const second = await loadPublicEventSessionPage(db, [id], 32, 32);
+    const third = await loadPublicEventSessionPage(db, [id], 32, 64);
+    const loaded = [...first.rows, ...second.rows, ...third.rows];
+
+    assert.equal(loaded.length, 70);
+    assert.deepEqual(loaded.map((session) => session.id), sessionIds);
+    assert.equal(third.rows[0]?.id, sessionIds[64]);
+    assert.equal(third.rows[5]?.id, sessionIds[69]);
+
+    const [dtoFirst, dtoSecond, dtoThird] = await Promise.all([
+      buildPublicEventDto(id, true, { sessionsOffset: 0, sessionsLimit: 32 }),
+      buildPublicEventDto(id, true, { sessionsOffset: 32, sessionsLimit: 32 }),
+      buildPublicEventDto(id, true, { sessionsOffset: 64, sessionsLimit: 32 }),
+    ]);
+    assert.equal(dtoFirst?.event.sessionCount, 70);
+    assert.equal(dtoFirst?.stats.sessions, 70);
+    assert.equal(dtoFirst?.sessions[0]?.id, sessionIds[0]);
+    assert.equal(dtoSecond?.sessions[0]?.id, sessionIds[32]);
+    assert.equal(dtoThird?.sessions[0]?.id, sessionIds[64]);
+    assert.equal(dtoThird?.sessions[5]?.id, sessionIds[69]);
+    assert.equal(dtoThird?.sessionsOffset, 64);
+    assert.equal(dtoThird?.sessionsNextOffset, 70);
+    assert.equal(dtoThird?.sessionsHasMore, false);
+  } finally {
+    clearPublicEventDtoCache();
+    await prisma.eventOffer.deleteMany({ where: { eventId: id } });
+    await prisma.eventSession.deleteMany({ where: { eventId: id } });
+    await prisma.event.delete({ where: { id } });
+    await pool.end();
+    await prisma.$disconnect();
+  }
+});
+
+test('active EventPage builder keeps and serves the 100th linked Event record', async () => {
+  const pageId = `page-group-${randomUUID()}`;
+  const pageSlug = `${pageId}`;
+  const eventIds = Array.from({ length: 100 }, (_, index) => `${pageId}-event-${String(index + 1).padStart(3, '0')}`);
+  const startsAt = Date.now() + 10 * 24 * 60 * 60 * 1000;
+
+  try {
+    await prisma.event.createMany({
+      data: eventIds.map((id, index) => ({
+        id,
+        slug: id,
+        title: `Pagination group member ${index + 1}`,
+        kind: 'RECURRING',
+        sourceStatus: 'PUBLIC',
+      })),
+    });
+    await prisma.eventSession.createMany({
+      data: eventIds.map((eventId, index) => ({
+        id: `${eventId}-session`,
+        eventId,
+        startsAt: new Date(startsAt + index * 60 * 60 * 1000),
+        sourceStatus: 'PUBLIC',
+      })),
+    });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${pageId}-offer`,
+        eventId: eventIds[0]!,
+        sourceCode: 'TICKETSCLOUD',
+        title: 'Pagination group offer',
+        priceRub: 500,
+        widgetUrl: 'https://ticketscloud.com/event/pagination-group',
+      },
+    });
+    await prisma.eventPage.create({
+      data: {
+        id: pageId,
+        slug: pageSlug,
+        title: 'Pagination group fixture',
+        status: 'READY',
+        isIndexable: true,
+        publishedAt: new Date(),
+        events: {
+          createMany: {
+            data: eventIds.map((eventId, position) => ({ eventId, position })),
+          },
+        },
+      },
+    });
+
+    const thirteenthEventPage = await buildPublicEventDto(pageSlug, true, { sessionsOffset: 12, sessionsLimit: 1 });
+    const hundredthEventPage = await buildPublicEventDto(pageSlug, true, { sessionsOffset: 99, sessionsLimit: 1 });
+    assert.equal(thirteenthEventPage?.event.groupEventIds?.[12], eventIds[12]);
+    assert.equal(thirteenthEventPage?.sessions[0]?.eventId, eventIds[12]);
+    assert.equal(hundredthEventPage?.event.groupEventIds?.length, 100);
+    assert.equal(hundredthEventPage?.event.groupEventIds?.[99], eventIds[99]);
+    assert.equal(hundredthEventPage?.sessions[0]?.id, `${eventIds[99]}-session`);
+    assert.equal(hundredthEventPage?.event.sessionCount, 100);
+  } finally {
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.eventSession.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+    await prisma.$disconnect();
+  }
+});
+
+test('ticket tariff scope excludes dated EventPage slot membership', () => {
+  const datedSlots = Array.from({ length: 151 }, (_, index) => `slot-${index + 1}`);
+  const ids = resolveTicketTariffEventIds('product', 'representative', ['merge-peer', 'product']);
+
+  assert.deepEqual(ids, ['product', 'representative', 'merge-peer']);
+  assert.equal(ids.some((id) => datedSlots.includes(id)), false);
+});
+
+test('truncated Teplohod slugs without an ID tail resolve through the bounded map', () => {
+  const rows = [
+    { id: 'evt_tep_1080', slug: 'прогулка-с-ужином-музыкальнои-программои-с-французским-аккордионам-и-дискотекои-на-теплоходе-артурс-вечерняя-москва-в-ог' },
+    { id: 'evt_tep_172', slug: 'москва-златоглавая-круговая-речная-прогулка-по-москве-реке-от-киевскои-до-кремля-и-обратно-на-теплоходе-августина-алекси' },
+    { id: 'evt_tep_173', slug: 'вечерняя-москва-музыкальныи-круиз-с-живои-музыкои-ужином-и-без-с-видом-на-кремль-и-парящии-мост-в-парке-зарядье-на-люкс-' },
+  ];
+  const ids = mapTepPublicSlugIds(rows);
+  assert.equal(ids.get('progulka-s-uzhinom-muzykalnoi-programmoi-s-francuzskim-akkordionam-i-diskotekoi-na-teplohode-arturs-vechernyaya-moskva-v-og'), 'evt_tep_1080');
+  assert.equal(ids.get('moskva-zlatoglavaya-krugovaya-rechnaya-progulka-po-moskve-reke-ot-kievskoi-do-kremlya-i-obratno-na-teplohode-avgustina-aleksi'), 'evt_tep_172');
+  assert.equal(ids.get('vechernyaya-moskva-muzykalnyi-kruiz-s-zhivoi-muzykoi-uzhinom-i-bez-s-vidom-na-kreml-i-paryaschii-most-v-parke-zaryade-na-lyuks'), 'evt_tep_173');
+});
+
+/**
+ * Regression PERF.E5: Latin public URL must resolve TEP events whose DB slug is Cyrillic.
+ * Prod case: retro-locman-ot-zaryadya-1294 → evt_tep_1294 (missed by 20k updatedAt scan).
+ */
+
+const CYRILLIC_TEP_SLUG = 'рэтро-лоцман-от-зарядья-1294';
+const LATIN_PUBLIC_SLUG = 'retro-locman-ot-zaryadya-1294';
+
+test('publicSlug transliterates Cyrillic TEP slug to latin public URL', () => {
+  assert.equal(publicSlug(CYRILLIC_TEP_SLUG), LATIN_PUBLIC_SLUG);
+});
+
+test('extractEventTrailingLookupToken reads numeric tail from latin slug', () => {
+  assert.equal(extractEventTrailingLookupToken(LATIN_PUBLIC_SLUG), '1294');
+});
+
+test('buildTepEventIdFromTrailingToken maps tail to evt_tep id', () => {
+  assert.equal(buildTepEventIdFromTrailingToken('1294'), 'evt_tep_1294');
+});
+
+test('matchesPublicEventSlug links latin URL to Cyrillic DB slug for TEP event', () => {
+  assert.equal(matchesPublicEventSlug(LATIN_PUBLIC_SLUG, CYRILLIC_TEP_SLUG), true);
+  assert.equal(
+    buildTepEventIdFromTrailingToken(extractEventTrailingLookupToken(LATIN_PUBLIC_SLUG) || ''),
+    'evt_tep_1294',
+  );
+});
+
+test('eventTitleTokenFingerprint matches TC/TEP twins with shuffled phrases', () => {
+  const tc =
+    'Ночной круиз на разводные мосты с путешествием к Финскому заливу и дискотекой';
+  const tep =
+    'Ночной круиз на разводные мосты с дискотекой и путешествием к Финскому заливу';
+  assert.equal(eventTitleTokenFingerprint(tc), eventTitleTokenFingerprint(tep));
+  assert.notEqual(
+    eventTitleTokenFingerprint(tc),
+    eventTitleTokenFingerprint('Дискотека на теплоходе с разводом мостов'),
+  );
+});

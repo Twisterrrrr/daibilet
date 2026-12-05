@@ -1,31 +1,43 @@
 import type { Server } from 'node:http';
+import './bootstrap-env.js';
+import { prisma } from '@daibilet/db';
+import { buildAdminEventChangeRequestDetailDto, buildAdminEventChangeRequestsDto } from './admin-event-change-requests.dto.js';
+import { createAdminEventChangeRequestsRouteHandler } from './admin-event-change-requests-handler.js';
 import { createAdminEventsRouteHandler } from './admin-events-handler.js';
 import { createAdminEventsReadRouteHandler } from './admin-events-read-handler.js';
 import { buildAdminEventDetailDto, buildAdminEventsListDto } from './admin-events.dto.js';
+import { applyApprovedEventChangeRequest } from './event-change-request-applier.js';
+import { reviewEventChangeRequest } from './event-change-request-review.js';
 import { createAdminLandingsRouteHandler } from './admin-landings-handler.js';
+import { createAdminDestinationPdpRouteHandler } from './destination-pdp-handler.js';
 import { createAdminOrdersRouteHandler } from './admin-orders-handler.js';
 import { createAdminOrdersReadRouteHandler } from './admin-orders-read-handler.js';
 import { buildAdminOrdersListDto } from './admin-orders.dto.js';
 import { createAdminAuthConfig } from './auth.js';
 import { readBackendEnv } from './env.js';
 import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTicket } from './dto.js';
-import { buildPublicCatalogDto, clearPublicCatalogDtoCache, getPublicCatalogSessions } from './public-catalog.dto.js';
+import { buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
+import { clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
 import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache } from './public-city.dto.js';
 import { createPublicCityRouteHandler } from './public-city-handler.js';
 import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dto.js';
 import { createPublicEventRouteHandler } from './public-event-handler.js';
-import { buildPublicVenueDto, buildPublicVenuesDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
+import { buildPublicVenueDto, buildPublicVenuesDto, buildPublicVenueEventCountsDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
 import { createPublicVenueRouteHandler } from './public-venue-handler.js';
 import { createPublicReadStackWarmer } from './public-warmup.js';
+import { publicCatalogQuerySchema } from './types/schemas.js';
+import { parseSearchParams } from './validation.js';
 import {
   db,
   handleRequest,
   invalidatePublicCaches,
   registerPublicCacheInvalidator,
   registerPublicCacheWarmer,
+  registerPublicCitySocialPreviewBuilder,
   startServer,
 } from './server.js';
+import { createAdminReviewsRouteHandler, createPublicReviewsRouteHandler } from './reviews-handler.js';
 import { createValidatedHandler } from './validated-handler.js';
 
 const env = readBackendEnv();
@@ -33,7 +45,6 @@ const host = '127.0.0.1';
 const adminAuth = createAdminAuthConfig(env);
 const publicFlags = {
   catalog: env.DAIBILET_TS_PUBLIC_CATALOG === '1',
-  city: env.DAIBILET_TS_PUBLIC_CITY === '1',
   event: env.DAIBILET_TS_PUBLIC_EVENT === '1',
   venue: env.DAIBILET_TS_PUBLIC_VENUE === '1',
 };
@@ -46,13 +57,15 @@ registerPublicCacheInvalidator(() => {
   clearPublicCityDtoCache();
   clearPublicEventDtoCache();
   clearPublicVenueDtoCache();
+  clearPublicArticlesDtoCache();
 });
 registerPublicCacheWarmer(createPublicReadStackWarmer({
-  flags: publicFlags,
-  getCatalogSessions: getPublicCatalogSessions,
+  flags: { ...publicFlags, city: true },
+  buildCatalog: () => buildPublicCatalogDto(parseSearchParams(publicCatalogQuerySchema, new URLSearchParams())),
   buildDestinations: buildPublicDestinationsDto,
-  buildVenues: () => buildPublicVenuesDto(new URLSearchParams({ family: 'institution', limit: '500' })),
+  buildVenues: () => buildPublicVenuesDto(new URLSearchParams()),
 }));
+registerPublicCitySocialPreviewBuilder((_db: unknown, slug: string) => buildPublicCityDto(slug));
 const server = startServer({
   host,
   port: env.PORT,
@@ -61,11 +74,10 @@ const server = startServer({
     adminAuth,
     routeHandlers: [
       createPublicCatalogRouteHandler({
-        enabled: publicFlags.catalog,
         buildPublicCatalog: buildPublicCatalogDto,
+        invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
       }),
       createPublicCityRouteHandler({
-        enabled: publicFlags.city,
         buildDestinations: buildPublicDestinationsDto,
         buildCity: buildPublicCityDto,
       }),
@@ -77,10 +89,16 @@ const server = startServer({
         enabled: publicFlags.venue,
         buildVenues: buildPublicVenuesDto,
         buildVenue: buildPublicVenueDto,
+        buildVenueEventCounts: buildPublicVenueEventCountsDto,
+        invalidatePublicVenues: () => invalidatePublicCaches('public venues refresh'),
       }),
       createAdminOrdersReadRouteHandler({
         enabled: adminFlags.orders,
         buildOrdersList: buildAdminOrdersListDto,
+      }),
+      createAdminDestinationPdpRouteHandler({
+        prisma,
+        invalidatePublicCaches,
       }),
       createAdminEventsReadRouteHandler({
         enabled: adminFlags.events,
@@ -101,6 +119,15 @@ const server = startServer({
         updateAdminLandingMatch,
         invalidatePublicCaches,
       }),
+      createAdminEventChangeRequestsRouteHandler({
+        buildEventChangeRequests: buildAdminEventChangeRequestsDto,
+        buildEventChangeRequestDetail: buildAdminEventChangeRequestDetailDto,
+        reviewEventChangeRequest,
+        applyEventChangeRequest: applyApprovedEventChangeRequest,
+        invalidatePublicCaches,
+      }),
+      createPublicReviewsRouteHandler(),
+      createAdminReviewsRouteHandler(),
     ],
   }),
 }) as Server;

@@ -4,13 +4,14 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: daibilet-staging-postgres
+    container_name: ${STAGING_PG_CONTAINER:-daibilet-staging-postgres}
     environment:
-      POSTGRES_DB: daibilet_staging
-      POSTGRES_USER: daibilet
+      POSTGRES_DB: ${STAGING_DB_NAME:-daibilet_staging}
+      POSTGRES_USER: ${STAGING_DB_USER:-daibilet}
       POSTGRES_PASSWORD: ${STAGING_POSTGRES_PASSWORD:-change-me}
+    shm_size: 512mb
     ports:
-      - "127.0.0.1:5438:5432"
+      - "127.0.0.1:${STAGING_DB_PORT:-5438}:5432"
     volumes:
       - daibilet-staging-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -23,6 +24,7 @@ services:
 
 networks:
   daibilet-staging-net:
+    name: ${STAGING_DOCKER_NETWORK:-daibilet-staging-net}
     external: true
 
 volumes:

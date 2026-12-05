@@ -8,16 +8,44 @@ loadRootEnv(rootDir);
 
 const { syncProviderLinksForSource } = require("./lib/provider-link-sync");
 const { EVENT_UPSERT_STATUS, EVENT_UPSERT_SLUG } = require("./lib/event-import-guard");
+const { normalizeImportEventTitle } = require("./lib/event-title-normalize");
+const { ENTERTAINMENT_DISCO_TAXONOMY, isDiscoOrPartyEvent } = require("./lib/event-taxonomy");
+const { applyVenueAddressCanon } = require("./lib/venue-address-overrides");
+const { deactivateMissingTicketscloudEvents } = require("./lib/tc-deactivate-missing");
+const { resolveTicketscloudCityId } = require("./lib/tc-city-resolve");
+const { ensureEventPageShells } = require("./lib/event-page-provision");
+const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
 
 const requireFromDbPackage = createRequire(path.join(rootDir, "packages", "db", "package.json"));
-const { Pool } = requireFromDbPackage("pg");
 
 const catalogPath = path.join(rootDir, "data", "ticketscloud", "catalog.public.json");
 const summaryPath = path.join(rootDir, "data", "ticketscloud", "summary.public.json");
+const providerMetadataPath = path.join(rootDir, "data", "ticketscloud", "provider-metadata.private.json");
 const connectionString = process.env.DATABASE_URL || "postgresql://daibilet:daibilet@127.0.0.1:5437/daibilet";
-const pool = new Pool({ connectionString, max: 3 });
+let pool;
+
+function getPool() {
+  if (!pool) {
+    const { Pool } = requireFromDbPackage("pg");
+    pool = new Pool({ connectionString, max: 3 });
+  }
+  return pool;
+}
 
 const TICKETSCLOUD_SOURCE_ID = "src_ticketscloud";
+
+class CatalogRowError extends Error {
+  constructor(message, details = {}) {
+    super(message);
+    this.name = "CatalogRowError";
+    this.rowError = true;
+    this.details = details;
+  }
+}
+
+function normalizeExternalId(value) {
+  return String(value ?? "").trim();
+}
 
 const CATEGORIES = [
   ["cat_excursions", "ekskursii", "Экскурсии", 10],
@@ -45,12 +73,104 @@ async function main() {
     throw new Error(`Missing catalog file: ${catalogPath}. Run npm run tc:full-sync first.`);
   }
 
-  const catalog = JSON.parse(fs.readFileSync(catalogPath, "utf8")).events || [];
+  const catalogSnapshot = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+  const catalog = catalogSnapshot.events || [];
+  if (!fs.existsSync(providerMetadataPath)) {
+    throw new Error(`Missing private Ticketscloud metadata file: ${providerMetadataPath}. Run npm run tc:full-sync first.`);
+  }
+  const providerMetadataSnapshot = JSON.parse(fs.readFileSync(providerMetadataPath, "utf8"));
+  const providerMetadata = providerMetadataSnapshot.events || [];
   const summary = fs.existsSync(summaryPath) ? JSON.parse(fs.readFileSync(summaryPath, "utf8")) : null;
+  assertCatalogSnapshot(catalog, summary);
+  assertProviderMetadataSnapshot(catalog, providerMetadata, catalogSnapshot.snapshotId, providerMetadataSnapshot.snapshotId);
+  const stats = await importCatalogEvents(catalog, {
+    mode: "catalog JSON upsert import",
+    summary,
+    providerMetadata,
+    skipMissingFromCatalog: false,
+    endPool: true,
+  });
+  scheduleEditorialRegistryRefresh(rootDir, 'Ticketscloud full catalog import');
+  console.log(JSON.stringify(stats, null, 2));
+  if (stats.partial) process.exitCode = 1;
+}
+
+function assertProviderMetadataSnapshot(catalog, providerMetadata, catalogSnapshotId, metadataSnapshotId) {
+  if (!catalogSnapshotId || catalogSnapshotId !== metadataSnapshotId) {
+    throw new Error("Ticketscloud catalog/private metadata snapshot IDs differ; import aborted");
+  }
+  if (!Array.isArray(providerMetadata) || providerMetadata.length !== catalog.length) {
+    throw new Error(
+      `Ticketscloud provider metadata count mismatch: catalog=${catalog.length}, metadata=${providerMetadata?.length ?? "invalid"}`,
+    );
+  }
+  const catalogIds = new Set(catalog.map((event) => normalizeExternalId(event.externalId)));
+  const metadataIds = providerMetadata.map((item) => normalizeExternalId(item?.externalId));
+  const uniqueMetadataIds = new Set(metadataIds.filter(Boolean));
+  if (
+    metadataIds.some((id) => !id || !catalogIds.has(id)) ||
+    uniqueMetadataIds.size !== providerMetadata.length ||
+    uniqueMetadataIds.size !== catalogIds.size
+  ) {
+    throw new Error("Ticketscloud provider metadata identity check failed; import aborted");
+  }
+}
+
+function assertCatalogSnapshot(catalog, summary) {
+  if (!Array.isArray(catalog) || !catalog.length) {
+    throw new Error("Ticketscloud snapshot is empty or malformed; import aborted");
+  }
+
+  const expectedCount = Number(summary?.counts?.events);
+  if (Number.isFinite(expectedCount) && expectedCount !== catalog.length) {
+    throw new Error(
+      `Ticketscloud snapshot count mismatch: summary=${expectedCount}, catalog=${catalog.length}`,
+    );
+  }
+
+  const ids = catalog.map((event) => normalizeExternalId(event?.externalId));
+  const missingIds = ids.filter((id) => !id).length;
+  const uniqueIds = new Set(ids.filter(Boolean));
+  if (missingIds || uniqueIds.size !== catalog.length) {
+    throw new Error(
+      `Ticketscloud snapshot identity check failed: rows=${catalog.length}, unique=${uniqueIds.size}, missing=${missingIds}`,
+    );
+  }
+}
+
+function validateCatalogEvent(event) {
+  const errors = [];
+  if (!event || typeof event !== "object" || Array.isArray(event)) return ["event must be an object"];
+  const externalId = normalizeExternalId(event.externalId);
+  if (!externalId || externalId.length > 160) errors.push("externalId is required and must be <= 160 characters");
+  if (typeof event.title !== "string" || !event.title.trim()) errors.push("title is required");
+  if (event.description != null && typeof event.description !== "string") errors.push("description must be a string");
+  if (!new Set(["PUBLIC", "STAND_BY"]).has(String(event.status || ""))) errors.push("status must be PUBLIC or STAND_BY");
+  if (!new Set(["single", "recurring", "open_date"]).has(String(event.eventType || ""))) errors.push("eventType is unsupported");
+  for (const field of ["tags", "ticketSets"]) {
+    if (event[field] != null && !Array.isArray(event[field])) errors.push(`${field} must be an array`);
+  }
+  if (event.venue != null && (typeof event.venue !== "object" || Array.isArray(event.venue))) errors.push("venue must be an object");
+  if (event.category != null && (typeof event.category !== "object" || Array.isArray(event.category))) errors.push("category must be an object");
+  return errors;
+}
+
+/**
+ * Upsert normalized catalog events into Postgres (same path as full import).
+ * @param {object[]} catalog
+ * @param {{ mode?: string, summary?: object|null, providerMetadata?: object[], skipMissingFromCatalog?: boolean, endPool?: boolean }} options
+ */
+async function importCatalogEvents(catalog, options = {}) {
+  getPool();
   const startedAt = new Date();
   const client = await pool.connect();
   const syncId = `sync_tc_${Date.now()}`;
   const importedExternalIds = new Set();
+  const skipMissingFromCatalog = Boolean(options.skipMissingFromCatalog);
+  const summary = options.summary ?? null;
+  const metadataByExternalId = new Map(
+    (options.providerMetadata || []).map((item) => [normalizeExternalId(item.externalId), { ...item, externalId: normalizeExternalId(item.externalId) }]),
+  );
 
   const stats = {
     sourceEvents: catalog.length,
@@ -63,12 +183,41 @@ async function main() {
     offersWithWidgetUrl: 0,
     eventsWithoutWidgetUrl: 0,
     missingFromCatalog: 0,
+    missingDeactivatedEvents: 0,
+    missingDeactivatedSessions: 0,
+    missingDeactivatedOffers: 0,
     providerLinks: 0,
+    snapshotLinkedEvents: 0,
+    snapshotMissingLinks: 0,
+    eventPagesCreated: 0,
+    eventPagesExisting: 0,
+    eventPagesSkipped: 0,
+    eventPageSchemaAvailable: null,
+    providerMetadataRows: 0,
+    rejectedEvents: [],
   };
 
+  let transactionStarted = false;
   try {
+    // Keep the run marker outside the catalog transaction so a later rollback
+    // does not erase the failure record along with the imported catalog rows.
+    await ensureSource(pool);
+    await pool.query(
+      `
+        insert into "SourceSyncRun" (id, "sourceId", status, mode, "startedAt", stats)
+        values ($1, $2, 'RUNNING', $3, $4, $5::jsonb)
+      `,
+      [
+        syncId,
+        TICKETSCLOUD_SOURCE_ID,
+        options.mode || "catalog JSON upsert import",
+        startedAt.toISOString(),
+        JSON.stringify({ summaryCounts: summary?.counts || null, skipMissingFromCatalog }),
+      ],
+    );
+
     await client.query("BEGIN");
-    await ensureSource(client);
+    transactionStarted = true;
     await ensureCategories(client);
 
     const beforeResult = await client.query(
@@ -77,46 +226,72 @@ async function main() {
     );
     stats.eventsBefore = beforeResult.rows[0]?.count ?? 0;
 
-    await client.query(
-      `
-        insert into "SourceSyncRun" (id, "sourceId", status, mode, "startedAt", stats)
-        values ($1, $2, 'RUNNING', $3, $4, $5::jsonb)
-      `,
-      [
-        syncId,
-        TICKETSCLOUD_SOURCE_ID,
-        "catalog JSON upsert import",
-        startedAt.toISOString(),
-        JSON.stringify({ summaryCounts: summary?.counts || null }),
-      ],
-    );
+    const rowResults = await processCatalogEventRows(client, catalog, {
+      summary,
+      metadataByExternalId,
+      persistEvent: (event, cityIdCache) => importCatalogEvent(client, event, summary, cityIdCache),
+      persistMetadata: (metadata) => upsertTicketscloudProviderMetadata(client, metadata),
+    });
+    const importedEventIds = rowResults.importedEventIds;
+    const importedExternalIds = new Set(rowResults.importedExternalIds);
+    stats.rejectedEvents = rowResults.rejectedEvents;
+    stats.providerMetadataRows = rowResults.providerMetadataRows;
+    stats.importedEvents = rowResults.importedEvents;
+    stats.sessions = rowResults.sessions;
+    stats.offers = rowResults.offers;
+    stats.tags = rowResults.tags;
+    stats.venues = rowResults.venues;
+    stats.cities = rowResults.cities;
+    stats.offersWithWidgetUrl = rowResults.offersWithWidgetUrl;
+    stats.eventsWithoutWidgetUrl = rowResults.eventsWithoutWidgetUrl;
+    stats.partial = stats.rejectedEvents.length > 0;
+    stats.rejectedCount = stats.rejectedEvents.length;
+    stats.rejectedExternalIds = [...new Set(stats.rejectedEvents.map((item) => item.externalId || `row:${item.row}`))];
 
-    for (const event of catalog) {
-      importedExternalIds.add(String(event.externalId));
-      const rowStats = await importCatalogEvent(client, event, summary);
-      stats.importedEvents += 1;
-      stats.sessions += rowStats.sessions;
-      stats.offers += rowStats.offers;
-      stats.tags += rowStats.tags;
-      if (rowStats.venue) stats.venues += 1;
-      if (rowStats.city) stats.cities += 1;
-      if (rowStats.hasWidgetUrl) stats.offersWithWidgetUrl += 1;
-      else stats.eventsWithoutWidgetUrl += 1;
-    }
-
-    const missingResult = await client.query(
+    const snapshotCoverageResult = await client.query(
       `
-        select count(*)::int as count
+        select count(distinct "externalId")::int as count
         from "EventSourceLink"
         where "sourceId" = $1
-          and "externalId" <> all($2::text[])
+          and "externalId" = any($2::text[])
       `,
       [TICKETSCLOUD_SOURCE_ID, [...importedExternalIds]],
     );
-    stats.missingFromCatalog = missingResult.rows[0]?.count ?? 0;
+    stats.snapshotLinkedEvents = snapshotCoverageResult.rows[0]?.count ?? 0;
+    stats.snapshotMissingLinks = importedExternalIds.size - stats.snapshotLinkedEvents;
+    assertCatalogCoverage([...importedExternalIds], stats.snapshotLinkedEvents);
 
-    const providerLinkStats = await syncProviderLinksForSource(client, TICKETSCLOUD_SOURCE_ID);
+    if (shouldReconcileMissingCatalogRows({ partial: stats.partial, skipMissingFromCatalog })) {
+      const missingResult = await client.query(
+        `
+          select count(*)::int as count
+          from "EventSourceLink"
+          where "sourceId" = $1
+            and "externalId" <> all($2::text[])
+        `,
+        [TICKETSCLOUD_SOURCE_ID, [...importedExternalIds]],
+      );
+      stats.missingFromCatalog = missingResult.rows[0]?.count ?? 0;
+
+      const deactivated = await deactivateMissingTicketscloudEvents(client, importedExternalIds);
+      stats.missingDeactivatedEvents = deactivated.eventsMarked;
+      stats.missingDeactivatedSessions = deactivated.sessionsMarked;
+      stats.missingDeactivatedOffers = deactivated.offersMarked;
+    }
+
+    const eventPageStats = await ensureEventPageShells(client, importedEventIds);
+    stats.eventPageSchemaAvailable = eventPageStats.available;
+    stats.eventPagesCreated = eventPageStats.created;
+    stats.eventPagesExisting = eventPageStats.existing;
+    stats.eventPagesSkipped = eventPageStats.skipped;
+
+    const providerLinkStats = await syncProviderLinksForSource(
+      client,
+      TICKETSCLOUD_SOURCE_ID,
+      skipMissingFromCatalog ? { eventIds: importedEventIds } : undefined,
+    );
     stats.providerLinks = providerLinkStats.total;
+    stats.providerLinksFiltered = Boolean(skipMissingFromCatalog);
 
     const afterResult = await client.query(
       `select count(*)::int as count from "EventSourceLink" where "sourceId" = $1`,
@@ -129,15 +304,16 @@ async function main() {
     await client.query(
       `
         update "SourceSyncRun"
-        set status = 'SUCCESS', "finishedAt" = $2, stats = $3::jsonb
+        set status = $4, "finishedAt" = $2, stats = $3::jsonb,
+            error = CASE WHEN $4 = 'FAILED' THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
         where id = $1
       `,
-      [syncId, new Date().toISOString(), JSON.stringify(stats)],
+      [syncId, new Date().toISOString(), JSON.stringify(stats), catalogSyncRunStatus(stats.partial)],
     );
     await client.query("COMMIT");
-    console.log(JSON.stringify(stats, null, 2));
+    return stats;
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionStarted) await client.query("ROLLBACK");
     try {
       await pool.query(
         `
@@ -153,19 +329,151 @@ async function main() {
     throw error;
   } finally {
     client.release();
-    await pool.end();
+    if (options.endPool !== false) {
+      await pool.end();
+    }
   }
 }
 
-async function importCatalogEvent(client, event, summary) {
-  const rowStats = { sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: false };
-  const externalId = String(event.externalId);
+async function processCatalogEventRows(client, catalog, { summary, metadataByExternalId = new Map(), persistEvent, persistMetadata }) {
+  const result = {
+    importedExternalIds: [], importedEventIds: [], rejectedEvents: [], providerMetadataRows: 0,
+    importedEvents: 0, sessions: 0, offers: 0, tags: 0, venues: 0, cities: 0,
+    offersWithWidgetUrl: 0, eventsWithoutWidgetUrl: 0,
+  };
+  const cityIdCache = new Map();
+  for (let index = 0; index < catalog.length; index += 1) {
+    const event = catalog[index];
+    const externalId = normalizeExternalId(event?.externalId);
+    const validationErrors = validateCatalogEvent(event);
+    if (validationErrors.length) {
+      result.rejectedEvents.push({ externalId: externalId || null, row: index + 1, stage: "validation", reasons: validationErrors });
+      continue;
+    }
+    const normalizedEvent = { ...event, externalId };
+    await client.query("SAVEPOINT tc_event_import");
+    let rowStats;
+    let metadataRows = 0;
+    const cityCacheBeforeRow = new Map(cityIdCache);
+    try {
+      rowStats = await persistEvent(normalizedEvent, cityIdCache, summary);
+      const metadata = metadataByExternalId.get(externalId);
+      if (metadata) {
+        await persistMetadata(metadata);
+        metadataRows = 1;
+      }
+      await client.query("RELEASE SAVEPOINT tc_event_import");
+    } catch (error) {
+      await client.query("ROLLBACK TO SAVEPOINT tc_event_import");
+      await client.query("RELEASE SAVEPOINT tc_event_import");
+      cityIdCache.clear();
+      for (const [key, value] of cityCacheBeforeRow) cityIdCache.set(key, value);
+      // Only errors explicitly marked as row-level input problems are isolated.
+      if (!(error instanceof CatalogRowError) && error?.rowError !== true) throw error;
+      result.rejectedEvents.push({ externalId, row: index + 1, stage: "normalization_or_write", reasons: [error instanceof Error ? error.message : String(error)] });
+      continue;
+    }
+    result.importedExternalIds.push(externalId);
+    result.importedEvents += 1;
+    result.providerMetadataRows += metadataRows;
+    if (rowStats.eventId) result.importedEventIds.push(rowStats.eventId);
+    result.sessions += rowStats.sessions;
+    result.offers += rowStats.offers;
+    result.tags += rowStats.tags;
+    if (rowStats.venue) result.venues += 1;
+    if (rowStats.city) result.cities += 1;
+    if (rowStats.hasWidgetUrl) result.offersWithWidgetUrl += 1;
+    else result.eventsWithoutWidgetUrl += 1;
+  }
+  return result;
+}
+
+function shouldReconcileMissingCatalogRows({ partial, skipMissingFromCatalog }) {
+  return !partial && !skipMissingFromCatalog;
+}
+
+function assertCatalogCoverage(importedExternalIds, linkedCount) {
+  const missing = importedExternalIds.length - Number(linkedCount || 0);
+  if (missing !== 0) {
+    throw new Error(`Ticketscloud import coverage check failed: snapshot=${importedExternalIds.length}, linked=${linkedCount}`);
+  }
+}
+
+function catalogSyncRunStatus(partial) {
+  return partial ? "FAILED" : "SUCCESS";
+}
+
+async function importProviderMetadata(providerMetadata, options = {}) {
+  getPool();
+  if (!Array.isArray(providerMetadata) || !providerMetadata.length) {
+    throw new Error("Ticketscloud provider metadata is empty or malformed; import aborted");
+  }
+  const client = await pool.connect();
+  const batchSize = 500;
+  let imported = 0;
+  try {
+    await client.query("BEGIN");
+    const source = await client.query(`select id from "Source" where id = $1`, [TICKETSCLOUD_SOURCE_ID]);
+    if (!source.rowCount) {
+      throw new Error("Ticketscloud source is missing; run the catalog import before metadata-only import");
+    }
+
+    for (let offset = 0; offset < providerMetadata.length; offset += batchSize) {
+      const batch = providerMetadata.slice(offset, offset + batchSize).map((metadata) => {
+        const payload = {
+          organizerId: metadata.organizerId || null,
+          seller: metadata.seller || null,
+          artistIds: Array.isArray(metadata.artistIds) ? metadata.artistIds : [],
+        };
+        const payloadText = JSON.stringify(payload);
+        return {
+          externalId: normalizeExternalId(metadata.externalId),
+          payload,
+          payloadHash: sha256(payloadText),
+        };
+      });
+      await client.query(
+        `
+          with batch as (
+            select *
+            from jsonb_to_recordset($2::jsonb) as item("externalId" text, payload jsonb, "payloadHash" text)
+          )
+          insert into "RawImportRecord" (id, "sourceId", "entityType", "externalId", payload, "payloadHash", "importedAt")
+          select 'raw_tc_provider_meta_' || batch."externalId", $1, 'event_provider_metadata', batch."externalId",
+            batch.payload, batch."payloadHash", now()
+          from batch
+          on conflict ("sourceId", "entityType", "externalId") do update set
+            payload = excluded.payload,
+            "payloadHash" = excluded."payloadHash",
+            "importedAt" = excluded."importedAt"
+          where "RawImportRecord"."payloadHash" is distinct from excluded."payloadHash"
+        `,
+        [TICKETSCLOUD_SOURCE_ID, JSON.stringify(batch)],
+      );
+      imported += batch.length;
+    }
+    await client.query("COMMIT");
+    return { source: TICKETSCLOUD_SOURCE_ID, providerMetadataRows: imported, batchSize };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+    if (options.endPool !== false) await pool.end();
+  }
+}
+
+async function importCatalogEvent(client, event, summary, cityIdCache) {
+  const rowStats = { eventId: null, sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: false };
+  const externalId = normalizeExternalId(event.externalId);
+  event = { ...event, externalId };
   const eventId = id("evt", externalId);
+  rowStats.eventId = eventId;
   const venue = event.venue || {};
   const city = venue.city || {};
   const cityId = city.id ? id("city", city.id) : null;
   const venueId = venue.id ? id("venue", venue.id) : null;
-  const categoryId = SOURCE_CATEGORY_TO_CATEGORY.get(event.category?.name) || "cat_events";
+  const categoryId = resolveCatalogCategoryId(event);
   const kind = eventKind(event.eventType);
   const priceFromRub = money(event.priceFrom);
   const ticketsVacant = intOrNull(event.ticketsAmountVacant);
@@ -175,20 +483,11 @@ async function importCatalogEvent(client, event, summary) {
 
   let resolvedCityId = cityId;
   if (cityId && city.name) {
-    const citySlug = slugify(city.name);
-    const cityResult = await client.query(
-      `
-        insert into "City" (id, slug, title, "sourceTitle", "isDestination")
-        values ($1, $2, $3, $3, true)
-        on conflict (slug) do update set
-          title = excluded.title,
-          "sourceTitle" = coalesce("City"."sourceTitle", excluded."sourceTitle"),
-          "isDestination" = true
-        returning id
-      `,
-      [cityId, citySlug, city.name],
-    );
-    resolvedCityId = cityResult.rows[0]?.id || cityId;
+    resolvedCityId = await resolveTicketscloudCityId(client, {
+      cityId,
+      citySlug: slugify(city.name),
+      cityName: city.name,
+    }, cityIdCache);
     rowStats.city = true;
   }
 
@@ -199,31 +498,47 @@ async function importCatalogEvent(client, event, summary) {
     const venueSlug = slugify(`${venue.name || "venue"}-${venue.id}`);
     const existingBySlug = await client.query(`select id from "Venue" where slug = $1 limit 1`, [venueSlug]);
     const targetVenueId = existingBySlug.rows[0]?.id || venueId;
+    const canon = applyVenueAddressCanon({
+      id: targetVenueId,
+      title: venue.name || "Площадка без названия",
+      name: venue.name || "Площадка без названия",
+      address: venue.address || null,
+      city: city?.name || null,
+      slug: venueSlug,
+    });
     const venueResult = await client.query(
       `
         insert into "Venue" (
-          id, slug, title, description, "cityId", address, latitude, longitude, kind, "pageStatus", "createdAt", "updatedAt"
+          id, slug, title, description, "cityId", address, latitude, longitude, kind, "pageStatus", "isIndexable", "createdAt", "updatedAt"
         )
-        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now(), now())
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, now(), now())
         on conflict (id) do update set
           title = excluded.title,
-          description = coalesce(excluded.description, "Venue".description),
+          description = case
+            when "Venue"."descriptionOverridden" then "Venue".description
+            else coalesce(excluded.description, "Venue".description)
+          end,
           "cityId" = excluded."cityId",
           address = excluded.address,
           latitude = excluded.latitude,
           longitude = excluded.longitude,
-          kind = excluded.kind,
-          "pageStatus" = case when "Venue"."pageStatus" = 'PUBLISHED' then "Venue"."pageStatus" else excluded."pageStatus" end,
+          kind = case
+            when "Venue".kind in ('MUSEUM_ART_SPACE', 'THEATER', 'CONCERT_HALL', 'CLUB_BAR_RESTAURANT', 'ATTRACTION')
+            then "Venue".kind
+            else excluded.kind
+          end,
+          "pageStatus" = case when "Venue"."pageStatus" in ('PUBLISHED', 'HIDDEN') then "Venue"."pageStatus" else 'CANDIDATE'::"VenuePageStatus" end,
+          "isIndexable" = case when "Venue"."pageStatus" = 'PUBLISHED' then "Venue"."isIndexable" else false end,
           "updatedAt" = now()
         returning id
       `,
       [
         targetVenueId,
         venueSlug,
-        venue.name || "Площадка без названия",
+        canon.title || "Площадка без названия",
         venue.description || null,
         resolvedCityId,
-        venue.address || null,
+        canon.address || null,
         venue.coordinates?.latitude ?? null,
         venue.coordinates?.longitude ?? null,
         venueKind(venue.typeGuess),
@@ -274,8 +589,8 @@ async function importCatalogEvent(client, event, summary) {
     `,
     [
       eventId,
-      event.title || "Событие без названия",
-      slugify(`${event.title || "event"}-${externalId}`),
+      normalizeImportEventTitle(event.title) || "Событие без названия",
+      buildEventSlug(event.title || "event", externalId),
       event.description || null,
       kind,
       status,
@@ -311,6 +626,7 @@ async function importCatalogEvent(client, event, summary) {
         payload = excluded.payload,
         "payloadHash" = excluded."payloadHash",
         "importedAt" = excluded."importedAt"
+      where "RawImportRecord"."payloadHash" is distinct from excluded."payloadHash"
     `,
     [`raw_tc_event_${externalId}`, TICKETSCLOUD_SOURCE_ID, externalId, payloadText, sha256(payloadText)],
   );
@@ -348,7 +664,31 @@ async function importCatalogEvent(client, event, summary) {
           "sourceStatus" = excluded."sourceStatus",
           "priceFromRub" = excluded."priceFromRub",
           "ticketsVacant" = excluded."ticketsVacant",
-          "externalId" = excluded."externalId"
+          "externalId" = excluded."externalId",
+          "isActive" = case
+            when "EventSession"."archivedAt" is not null
+              and excluded."startsAt" >= now()
+              and excluded."sourceStatus" in ('PUBLIC', 'STAND_BY')
+              and "EventSession"."cancelledAt" is null
+            then true
+            else "EventSession"."isActive"
+          end,
+          "archivedAt" = case
+            when "EventSession"."archivedAt" is not null
+              and excluded."startsAt" >= now()
+              and excluded."sourceStatus" in ('PUBLIC', 'STAND_BY')
+              and "EventSession"."cancelledAt" is null
+            then null
+            else "EventSession"."archivedAt"
+          end,
+          "archiveReason" = case
+            when "EventSession"."archivedAt" is not null
+              and excluded."startsAt" >= now()
+              and excluded."sourceStatus" in ('PUBLIC', 'STAND_BY')
+              and "EventSession"."cancelledAt" is null
+            then null
+            else "EventSession"."archiveReason"
+          end
       `,
       [
         id("sess", externalId),
@@ -364,34 +704,109 @@ async function importCatalogEvent(client, event, summary) {
     rowStats.sessions += 1;
   }
 
-  if (priceFromRub != null) {
-    await client.query(
-      `
-        insert into "EventOffer" (
-          id, "eventId", "sourceCode", title, "priceRub", "widgetUrl", payload, active
-        )
-        values ($1, $2, 'TICKETSCLOUD', $3, $4, $5, $6::jsonb, true)
-        on conflict (id) do update set
-          title = excluded.title,
-          "priceRub" = excluded."priceRub",
-          "widgetUrl" = excluded."widgetUrl",
-          payload = excluded.payload,
-          active = excluded.active
-      `,
-      [
-        id("offer", externalId),
-        eventId,
-        "Ticketscloud widget",
-        priceFromRub,
-        widgetUrl,
-        JSON.stringify({ source: "ticketscloud", externalId }),
-      ],
-    );
-    rowStats.offers += 1;
-    rowStats.hasWidgetUrl = Boolean(widgetUrl);
-  }
+  await upsertTicketscloudOffers(client, {
+    eventId,
+    externalId,
+    event,
+    priceFromRub,
+    widgetUrl,
+    rowStats,
+  });
 
   return rowStats;
+}
+
+async function upsertTicketscloudOffers(client, { eventId, externalId, event, priceFromRub, widgetUrl, rowStats }) {
+  const ticketSets = Array.isArray(event.ticketSets) ? event.ticketSets : [];
+  const namedSets = ticketSets
+    .map((set, index) => {
+      const prices = (set.prices || []).filter((price) => Number.isFinite(price) && price >= 100);
+      if (!prices.length) return null;
+      const setId = set.id != null ? String(set.id) : String(index);
+      return {
+        setId,
+        title: String(set.name || "Билет").trim() || "Билет",
+        priceRub: Math.min(...prices),
+        sortOrder: index,
+      };
+    })
+    .filter(Boolean);
+
+  // A set can disappear or change id while the event remains in the snapshot.
+  // Disable the previous per-event snapshot first, then reactivate only current rows.
+  await client.query(
+    `
+      update "EventOffer"
+      set active = false
+      where "eventId" = $1
+        and "sourceCode" = 'TICKETSCLOUD'
+        and active is not false
+    `,
+    [eventId],
+  );
+
+  if (namedSets.length) {
+    for (const set of namedSets) {
+      await client.query(
+        `
+          insert into "EventOffer" (
+            id, "eventId", "sourceCode", title, "priceRub", "widgetUrl", payload, active
+          )
+          values ($1, $2, 'TICKETSCLOUD', $3, $4, $5, $6::jsonb, true)
+          on conflict (id) do update set
+            title = excluded.title,
+            "priceRub" = excluded."priceRub",
+            "widgetUrl" = excluded."widgetUrl",
+            payload = excluded.payload,
+            active = excluded.active
+        `,
+        [
+          id("offer", `${externalId}_${set.setId}`),
+          eventId,
+          set.title,
+          set.priceRub,
+          widgetUrl,
+          JSON.stringify({
+            source: "ticketscloud",
+            externalId,
+            setId: set.setId,
+            sortOrder: set.sortOrder,
+          }),
+        ],
+      );
+      rowStats.offers += 1;
+    }
+
+    rowStats.hasWidgetUrl = Boolean(widgetUrl);
+    return;
+  }
+
+  if (priceFromRub == null) return;
+
+  await client.query(
+    `
+      insert into "EventOffer" (
+        id, "eventId", "sourceCode", title, "priceRub", "widgetUrl", payload, active
+      )
+      values ($1, $2, 'TICKETSCLOUD', $3, $4, $5, $6::jsonb, true)
+      on conflict (id) do update set
+        title = excluded.title,
+        "priceRub" = excluded."priceRub",
+        "widgetUrl" = excluded."widgetUrl",
+        payload = excluded.payload,
+        active = excluded.active
+    `,
+    [
+      id("offer", externalId),
+      eventId,
+      "Ticketscloud widget",
+      priceFromRub,
+      widgetUrl,
+      JSON.stringify({ source: "ticketscloud", externalId }),
+    ],
+  );
+  rowStats.offers += 1;
+  rowStats.hasWidgetUrl = Boolean(widgetUrl);
 }
 
 async function ensureSource(client) {
@@ -426,8 +841,9 @@ async function ensureCategories(client) {
 function buildTicketscloudWidgetUrl(eventExternalId) {
   const token = process.env.TICKETSCLOUD_WIDGET_TOKEN || process.env.TC_WIDGET_TOKEN;
   if (!token || !eventExternalId) return null;
-  const normalizedToken = token.startsWith("r:") ? token : `r:${token}`;
-  const url = new URL(process.env.TICKETSCLOUD_WIDGET_BASE_URL || "https://ticketscloud.org/v1/widgets/common");
+  // Bare JWT in query - `r:` prefix → TicketsCloud HTTPForbidden/bad token on direct open.
+  const normalizedToken = token.startsWith("r:") ? token.slice(2) : token;
+  const url = new URL(process.env.TICKETSCLOUD_WIDGET_BASE_URL || "https://ticketscloud.com/v1/widgets/common");
   url.searchParams.set("token", normalizedToken);
   url.searchParams.set("event", eventExternalId);
   return url.toString();
@@ -478,15 +894,21 @@ function venueKind(input) {
       theater: "THEATER",
       concert_hall: "CONCERT_HALL",
       sport_outdoor: "SPORT_ACTIVITY_SPACE",
+      park: "PARK",
+      monument: "MONUMENT",
       generic_location: "MEETING_POINT",
     }[input] || "OTHER"
   );
 }
 
 function venuePageStatus(input, events) {
-  if (input === "generic_location") return "NONE";
-  if (events >= 5 || ["pier_water", "museum_art", "theater", "concert_hall"].includes(input)) return "CANDIDATE";
-  return "NONE";
+  // Imported venue rows start as candidates; publication and indexing are editorial decisions.
+  return "CANDIDATE";
+}
+
+function resolveCatalogCategoryId(event) {
+  if (isDiscoOrPartyEvent(event)) return ENTERTAINMENT_DISCO_TAXONOMY.categoryId;
+  return SOURCE_CATEGORY_TO_CATEGORY.get(event.category?.name) || "cat_events";
 }
 
 function slugify(input) {
@@ -502,11 +924,59 @@ function slugify(input) {
   );
 }
 
+/** Keep externalId suffix inside 120-char slug budget (plain slugify can truncate it away). */
+function buildEventSlug(title, externalId) {
+  const idPart = slugify(externalId).slice(0, 40) || "event";
+  const maxTitle = Math.max(16, 120 - idPart.length - 1);
+  const titlePart = slugify(title || "event").slice(0, maxTitle) || "event";
+  return `${titlePart}-${idPart}`.slice(0, 120);
+}
+
 function sha256(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+async function upsertTicketscloudProviderMetadata(client, metadata) {
+  const externalId = normalizeExternalId(metadata.externalId);
+  const payloadText = JSON.stringify({
+    organizerId: metadata.organizerId || null,
+    seller: metadata.seller || null,
+    artistIds: Array.isArray(metadata.artistIds) ? metadata.artistIds : [],
+  });
+  await client.query(
+    `
+      insert into "RawImportRecord" (id, "sourceId", "entityType", "externalId", payload, "payloadHash", "importedAt")
+      values ($1, $2, 'event_provider_metadata', $3, $4::jsonb, $5, now())
+      on conflict ("sourceId", "entityType", "externalId") do update set
+        payload = excluded.payload,
+        "payloadHash" = excluded."payloadHash",
+        "importedAt" = excluded."importedAt"
+      where "RawImportRecord"."payloadHash" is distinct from excluded."payloadHash"
+    `,
+    [`raw_tc_provider_meta_${externalId}`, TICKETSCLOUD_SOURCE_ID, externalId, payloadText, sha256(payloadText)],
+  );
+}
+
+module.exports = {
+  assertCatalogSnapshot,
+  validateCatalogEvent,
+  CatalogRowError,
+  normalizeExternalId,
+  shouldReconcileMissingCatalogRows,
+  assertCatalogCoverage,
+  catalogSyncRunStatus,
+  processCatalogEventRows,
+  assertProviderMetadataSnapshot,
+  importCatalogEvent,
+  importCatalogEvents,
+  importProviderMetadata,
+  upsertTicketscloudOffers,
+  TICKETSCLOUD_SOURCE_ID,
+};
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
