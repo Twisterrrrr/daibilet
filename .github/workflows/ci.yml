@@ -123,6 +123,7 @@ jobs:
 
       - name: Syntax check deploy and import scripts
         run: |
+          node --test scripts/data-lifecycle-benchmark/run/summarize-run.test.mjs
           node --test scripts/api-healthcheck.test.mjs
           node --test scripts/oom-watch.test.mjs
           node --test scripts/crawler-infra.test.mjs
