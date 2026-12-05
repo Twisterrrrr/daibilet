@@ -4,6 +4,42 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-05 - Editorial Gateway Stage 1.1
+
+PR #92 ветка `codex/editorial-gateway-20261203` обновлена merge-коммитом от
+актуальной `origin/feat/next-monorepo`; конфликты package.json и датированных
+docs блоков разрешены с сохранением изменений обеих сторон. Places PDP
+добавлен поверх существующих Venue/PdpDocument/PdpDocumentRevision. Реализованы
+bounded entity listing и revision endpoint, безопасный EventPage DTO,
+Streamable HTTP MCP adapter с 11 read/write-scoped tools, тестовые fixtures и
+guarded интеграция только с disposable PostgreSQL.
+
+Подтверждено локально на disposable PostgreSQL после всех 66 миграций:
+backend typecheck зелёный; полный `backend:test:ts` 347/347; DB integration
+через Gateway API и MCP Streamable HTTP проверяет Read → Save Draft → Read
+Again → Revision и stale/concurrent If-Match для EventPage, Place, City и
+Region (один 200 и один 409); MCP transport/auth tests 2/2; OpenAPI JSON parse
+и `git diff --check` чистые. Place conversion target скрыт из MCP read и
+сохраняется из текущей БД, но не принимается в write DTO. Первый backend suite без
+DATABASE_URL имел 4 подключения к БД недоступной по умолчанию; повтор на
+изолированной БД прошёл. Sandbox fixtures созданы, четыре 256-bit тестовых
+токена сохранены в локальном user-only файле вне Git. Реальный ChatGPT Sites
+tool call не выполнялся: локальный API не имеет внешнего HTTPS endpoint. В Plus
+прямой custom MCP write недоступен; Site-hosted plugin требует доступный API,
+а Sites private tunnel документирован только для eligible Enterprise workspaces.
+Stage 1 acceptance не завершён.
+Ветка обновлена относительно target через merge-коммит; GitHub PR description
+обновлён фактическими результатами, PR сохранён Draft. `origin` push выполнен
+после проверок. Staging/production и production credentials не затрагивались.
+
+См. [Editorial Gateway v1](./editorial-gateway.md).
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| CONT.EDITORIAL-GATEWAY-CHATGPT | Предоставить владельческий изолированный HTTPS sandbox endpoint; подключить private Site-hosted MCP plugin в личном Plus и пройти четыре read → draft save → reread → revision → stale conflict + revoke. Production/staging не использовать | Высокий | ⏳ Локальный sandbox и MCP готовы; внешний HTTPS endpoint и настоящий ChatGPT tool call отсутствуют |
+| CONT.EDITORIAL-GATEWAY-BATCH | После staging acceptance спроектировать persistent batch/idempotency/audit/rollback только для разрешённых редакционных полей; добавить владельческое подтверждение production publish | Высокий | ⏳ Не реализовано; publish/batch/rollback tools намеренно не экспортированы |
+| CONT.EDITORIAL-GATEWAY-SOURCES | Добавить безопасные read/write пути к файловым городским/региональным hub packs, Venue/Place PDP и route/transport после определения владельческого workflow и источников истины | Средний | ⏳ Эти сущности остаются вне write surface; см. source map |
+
 ## 2026-12-05 - Intl cache merge и закрытие forensic-фазы
 
 PR #97 прошёл independent code review и squash-merged в `feat/next-monorepo`:

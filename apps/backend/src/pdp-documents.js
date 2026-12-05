@@ -110,6 +110,70 @@ export async function readPdpDocument(db, entity, id) {
   return result.rows[0] || null;
 }
 
+/** Read the canonical Place PDP plus a bounded audit index from existing persistence. */
+export async function readEditorialPlacePdp(db, id) {
+  const placeResult = await db.query(`
+    SELECT venue.id, venue.slug, venue.title, venue.description, venue."shortDescription", venue."placeType", venue."placeSubtype",
+      city.title AS city
+    FROM "Venue" venue LEFT JOIN "City" city ON city.id = venue."cityId"
+    WHERE venue.id = $1
+  `, [id]);
+  const place = placeResult.rows[0];
+  if (!place) return null;
+  const document = await readPdpDocument(db, 'venues', id);
+  const revisions = document ? await db.query(`
+    SELECT version, "actorId", "changeNote", "createdAt"
+    FROM "PdpDocumentRevision" WHERE "pdpDocumentId" = $1
+    ORDER BY version DESC LIMIT 10
+  `, [document.id]) : { rows: [] };
+  return {
+    place,
+    document: document ? {
+      id: document.id, variant: document.variant, status: document.status,
+      content: toEditorialPlaceContent(document.content), version: document.version, updatedAt: document.updatedAt,
+    } : null,
+    revisions: revisions.rows,
+  };
+}
+
+/** Compare-and-save a Place PDP draft atomically, serializing creation on the existing Venue owner row. */
+export async function saveEditorialPlacePdpDraft(db, id, payload, expectedVersion, actorId = 'editorial-gateway') {
+  if (!Number.isInteger(expectedVersion) || expectedVersion < 0) {
+    throw Object.assign(new Error('version_conflict'), { statusCode: 409 });
+  }
+  return db.transaction(async (tx) => {
+    const owner = await tx.query(`SELECT id FROM "Venue" WHERE id = $1 FOR UPDATE`, [id]);
+    if (!owner.rows[0]) return null;
+    const current = await readPdpDocument(tx, 'venues', id);
+    const actualVersion = current?.version ?? 0;
+    if (actualVersion !== expectedVersion) {
+      throw Object.assign(new Error('version_conflict'), { statusCode: 409 });
+    }
+    if (current && !['DRAFT', 'REVIEW'].includes(current.status)) {
+      throw Object.assign(new Error('only_unpublished_drafts_can_be_saved'), { statusCode: 409 });
+    }
+    const normalized = normalizePdpDocument('venues', {
+      variant: payload.variant,
+      status: current?.status ?? 'DRAFT',
+      content: { ...payload.content, conversion: current?.content?.conversion },
+    });
+    const document = await savePdpDocument(tx, 'venues', id, normalized);
+    const revision = await tx.query(`
+      INSERT INTO "PdpDocumentRevision" (id, "pdpDocumentId", version, variant, status, content, "actorId", "changeNote")
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8)
+      RETURNING version, "actorId", "changeNote", "createdAt"
+    `, [randomUUID(), document.id, document.version, document.variant, document.status,
+      JSON.stringify(document.content), actorId, payload.changeNote || 'Editorial Gateway draft save']);
+    return { document, revision: revision.rows[0] };
+  });
+}
+
+function toEditorialPlaceContent(content) {
+  if (!content || typeof content !== 'object' || Array.isArray(content)) return content;
+  const { conversion: _conversion, ...editorialContent } = content;
+  return editorialContent;
+}
+
 export async function readReadyPdpDocument(db, entity, id) {
   const column = entity === 'venues' ? 'venueId' : entity === 'events' ? 'eventId' : null;
   if (!column) throw new Error('Invalid PDP entity');

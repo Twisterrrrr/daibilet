@@ -1119,8 +1119,26 @@ model PdpDocument {
 
   venue Venue? @relation("VenuePdpDocument", fields: [venueId], references: [id], onDelete: Cascade)
   event Event? @relation("EventPdpDocument", fields: [eventId], references: [id], onDelete: Cascade)
+  revisions PdpDocumentRevision[]
 
   @@index([variant, status])
+}
+
+model PdpDocumentRevision {
+  id             String   @id
+  pdpDocumentId  String
+  version        Int
+  variant        String
+  status         String
+  content        Json
+  actorId        String?
+  changeNote     String?
+  createdAt      DateTime @default(now())
+
+  pdpDocument PdpDocument @relation(fields: [pdpDocumentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([pdpDocumentId, version])
+  @@index([pdpDocumentId, createdAt])
 }
 
 /// Stable editorial wrapper for one or more catalog Events. Public routing and

@@ -105,7 +105,7 @@ export function createAdminDestinationPdpRouteHandler(
 
     if (context.method === 'PATCH' && action === null) {
       const payload = await parseJsonBody(saveDestinationPdpPayloadSchema, context.request);
-      const document = await saveDocument(deps.prisma, type, ownerId, payload);
+      const document = await saveDestinationPdpDraft(deps.prisma, type, ownerId, payload);
       deps.invalidatePublicCaches('destination PDP editorial save');
       sendJson(context.response, { document: toDocumentDto(document), readiness: checkDestinationPdpReadiness(document.content) });
       return true;
@@ -210,50 +210,70 @@ function toDocumentDto(document: NonNullable<Awaited<ReturnType<typeof findDocum
   };
 }
 
-async function saveDocument(
+export async function saveDestinationPdpDraft(
   prisma: PrismaClient,
   type: DestinationPdpType,
   ownerId: string,
   payload: ReturnType<typeof saveDestinationPdpPayloadSchema.parse>,
+  expectedVersion?: number,
+  actorId: string | null = null,
 ) {
   const content = destinationPdpContentSchema.parse(payload.content);
-  return prisma.$transaction(async (tx) => {
-    const existing = await tx.destinationPdpDocument.findUnique({ where: ownerWhere(type, ownerId) });
-    const nextVersion = (existing?.version ?? 0) + 1;
-    const nextStatus = existing && ['READY', 'PUBLISHED', 'HIDDEN'].includes(existing.status) ? 'REVIEW' : existing?.status ?? 'DRAFT';
-    const data = {
-      summary: payload.summary ?? null,
-      heroImageUrl: payload.heroImageUrl ?? null,
-      seoH1: payload.seoH1 ?? null,
-      seoTitle: payload.seoTitle ?? null,
-      seoDescription: payload.seoDescription ?? null,
-      canonicalPath: payload.canonicalPath ?? null,
-      content: content as Prisma.InputJsonValue,
-      status: nextStatus,
-      version: nextVersion,
-    };
-    const document = existing
-      ? await tx.destinationPdpDocument.update({ where: { id: existing.id }, data })
-      : await tx.destinationPdpDocument.create({
-          data: {
-            ...data,
-            cityId: type === 'CITY' ? ownerId : null,
-            regionId: type === 'REGION' ? ownerId : null,
-          },
-        });
-    await tx.destinationPdpRevision.create({
-      data: {
-        documentId: document.id,
+  try {
+    return await prisma.$transaction(async (tx) => {
+      if (expectedVersion != null) {
+        const ownerRows = type === 'CITY'
+          ? await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "City" WHERE id = ${ownerId} FOR UPDATE`
+          : await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM "Region" WHERE id = ${ownerId} FOR UPDATE`;
+        if (!ownerRows.length) throw httpError(404, type === 'CITY' ? 'city_not_found' : 'region_not_found');
+      }
+      const existing = await tx.destinationPdpDocument.findUnique({ where: ownerWhere(type, ownerId) });
+      if (expectedVersion != null && (existing?.version ?? 0) !== expectedVersion) {
+        throw httpError(409, 'destination_pdp_version_conflict');
+      }
+      const nextVersion = (existing?.version ?? 0) + 1;
+      const nextStatus = existing && ['READY', 'PUBLISHED', 'HIDDEN'].includes(existing.status) ? 'REVIEW' : existing?.status ?? 'DRAFT';
+      const data = {
+        summary: payload.summary ?? null,
+        heroImageUrl: payload.heroImageUrl ?? null,
+        seoH1: payload.seoH1 ?? null,
+        seoTitle: payload.seoTitle ?? null,
+        seoDescription: payload.seoDescription ?? null,
+        canonicalPath: payload.canonicalPath ?? null,
+        content: content as Prisma.InputJsonValue,
+        status: nextStatus,
         version: nextVersion,
-        snapshot: toRevisionSnapshot(document),
-        changeNote: payload.changeNote ?? null,
-      },
+      };
+      const document = existing
+        ? await tx.destinationPdpDocument.update({ where: { id: existing.id }, data })
+        : await tx.destinationPdpDocument.create({
+            data: {
+              ...data,
+              cityId: type === 'CITY' ? ownerId : null,
+              regionId: type === 'REGION' ? ownerId : null,
+            },
+          });
+      await tx.destinationPdpRevision.create({
+        data: {
+          documentId: document.id,
+          version: nextVersion,
+          snapshot: toRevisionSnapshot(document),
+          changeNote: payload.changeNote ?? null,
+          actorId,
+        },
+      });
+      return tx.destinationPdpDocument.findUniqueOrThrow({
+        where: { id: document.id },
+        include: { revisions: { orderBy: { version: 'desc' }, take: 20 } },
+      });
     });
-    return tx.destinationPdpDocument.findUniqueOrThrow({
-      where: { id: document.id },
-      include: { revisions: { orderBy: { createdAt: 'desc' }, take: 20 } },
-    });
-  });
+  } catch (error) {
+    const code = error && typeof error === 'object' ? (error as { code?: unknown }).code : null;
+    if (code === 'P2002' || code === 'P2034' || code === '40001' || code === '23505') {
+      throw httpError(409, 'destination_pdp_version_conflict');
+    }
+    throw error;
+  }
 }
 
 async function updateStatus(
