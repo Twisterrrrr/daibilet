@@ -1,7 +1,7 @@
 # F3 — Cutover public на Next.js
 
 **Предусловие:** F2 exit ✅  
-**Canonical app:** `apps/web` (не Codex `apps/public` + proxy)  
+**Canonical app:** `apps/web`
 **Статус 2026-08-07:** cutover выполнен на MSK. Блоки ниже - historical staging на SPB `.16` (труп). Prod deploy = MSK-only.
 
 ---
@@ -87,7 +87,7 @@ Cherry-pick **не в F3:** schema + event change requests + admin contracts.
 
 ## Deprecate
 
-- Archive `apps/public` Vite после стабильного prod cutover
+- ✅ `apps/public` Vite archived/deleted separately on 2026-12-05 after removing API and build dependencies
 - Запись в [decision-log.md](../decision-log.md)
 
 ---

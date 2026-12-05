@@ -1,4 +1,6 @@
-# Backend TypeScript migration
+# Backend TypeScript migration (historical checkpoint)
+
+> Исторический документ миграции 2026-06. Текущий public frontend — `apps/web`; Vite prototype удалён, API остаётся в `apps/backend`.
 
 Дата старта: 2026-06-24.
 
@@ -9,7 +11,6 @@
 Остаемся в текущей монорепе:
 
 - `apps/backend` - API, sync orchestration, DTO/read models;
-- `apps/public` - public frontend;
 - `apps/admin` - admin frontend;
 - `packages/db` - Prisma schema and migrations.
 

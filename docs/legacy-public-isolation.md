@@ -20,17 +20,17 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 
 | Зона | Текущее состояние | Действие до удаления Vite tree |
 |---|---|---|
-| API runtime | Prototype fallback удалён из `server.js`; `/api/public/*` handlers остаются | Полный backend suite и CI на PR #100 |
-| Next build | `apps/web/scripts/sync-public-assets.mjs` был no-op, сборка больше его не вызывает | Проверить `pnpm web:build` без `apps/public` |
+| API runtime | Prototype fallback удалён из `server.js`; `/api/public/*` handlers остаются; отказной regression test проверяет HTTP 500 при недоступной БД и пустом snapshot | Backend suite 339/339; CI PR #100 ожидается |
+| Next build | `apps/web/scripts/sync-public-assets.mjs` был no-op, сборка больше его не вызывает | `pnpm web:build` прошёл без `apps/public`, 216/216 pages; использован стандартный CI empty-New-Year flag, при этом API fetches остальных SSG fallback-ились как при CI без backend |
 | Asset scripts | Аудиты и image worklist перенаправлены на `apps/web/public/images`; блоговый image helper и инструкция указывают на `apps/web` | Прогнать path-based audit scripts на локальных файлах web |
 | Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms не имеют вызовов из CI или root scripts | Удалить как неиспользуемые; нужная логика уже живёт в web |
 | Root commands | Генерация prototype `data.js` удалена; API performance command называется `public:api:perf` | Проверить `pnpm run` и lock/workspace |
 | CI / Docker / deploy | Workflow и Docker config не требуют `apps/public`; legacy deploy entrypoints немедленно завершаются отказом. Продакшн static root - `apps/web/public/images` | Сверить CI и Next build после path cleanup |
 | Workspace metadata | В `pnpm-workspace.yaml` пока оставлено `!apps/public`; `.gitignore` и `.gitattributes` содержат старые правила | Удалить exclusion и правила вместе с app в PR физического удаления |
-| Provenance | В `apps/public/public/images` остаются tracked `SOURCES.md`, сами бинарные изображения исключены из Git и архивированы отдельно | Переместить source manifests в `docs/image-sources/legacy-public/`, сохранив относительные пути и содержимое |
+| Provenance | 22 `SOURCES.md` и один `GENERATED-SOURCES.md` сохранены под `docs/image-sources/legacy-public/`; бинарные изображения архивированы отдельно | Пути и содержимое manifests сохранены |
 | Agent/docs | Root article rules и `.cursor` blog rules переведены на `apps/web`; часть archive-era документов описывает старый no-op sync | Обновить image archive migration note и AGENTS при удалении app |
 
-Текущая рабочая ветка имеет 216 tracked файлов внутри `apps/public`; среди них 23 `SOURCES.md` и Vite-исходники/конфигурация. Локальные ignored image copies не входят в Git и не должны случайно попасть в commit. Архив images и его manifest сверены в отчёте [image archive migration](./image-archive-runtime-migration-2026-11-13.md); перед отдельным PR удаления сохранять provenance manifests, не бинарные копии.
+До удаления дерево `apps/public` содержало 216 tracked файлов, включая 22 `SOURCES.md`, один `GENERATED-SOURCES.md` и Vite-исходники/конфигурацию. Provenance-файлы перенесены в `docs/image-sources/legacy-public/` с сохранением путей и содержимого. Локальные ignored image copies не входили в Git и не удалялись. Архив images и его manifest сверены в отчёте [image archive migration](./image-archive-runtime-migration-2026-11-13.md).
 
 ## Что можно удалить, а что сохраняется
 
@@ -41,11 +41,9 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 
 ## Оставшиеся этапы
 
-1. Завершить проверки текущего PR #100: backend typecheck/test, path audits и GitHub CI.
-2. В отдельной проверочной копии временно убрать `apps/public`; выполнить полный `pnpm web:build`, backend regression tests и workspace install. Повторить поиск ссылок в CI, Docker, deploy, scripts, docs и agent instructions.
-3. Перенести 23 provenance manifests в `docs/image-sources/legacy-public/` и обновить image archive/agent documentation.
-4. Подготовить отдельный PR, удаляющий tracked Vite app tree, `!apps/public` и устаревшие ignore/attributes rules. Не включать production deploy.
-5. После физического удаления повторить build/test/CI; только затем отметить frontend retirement complete.
+1. PR #100: backend typecheck прошёл, backend suite 339/339; branch pushed, GitHub CI проверяется.
+2. Отдельная ветка удаления: `apps/public` отсутствует, frozen-app workspace/ignore rules удалены; provenance перенесён в `docs/image-sources/legacy-public/`.
+3. Без `apps/public`: frozen install прошёл, web build 216/216 pages, backend suite 339/339, web suite 399/399, backend/web typecheck прошли. Полное GitHub CI этой ветки ожидается. Production deploy не включён.
 
 ## Итог
 
