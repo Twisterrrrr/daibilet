@@ -71,8 +71,8 @@ const server = startServer({
     adminAuth,
     routeHandlers: [
       createPublicCatalogRouteHandler({
-        enabled: publicFlags.catalog,
         buildPublicCatalog: buildPublicCatalogDto,
+        invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
       }),
       createPublicCityRouteHandler({
         enabled: publicFlags.city,

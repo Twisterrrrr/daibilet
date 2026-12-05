@@ -121,6 +121,13 @@ import {
   publicDestinationFromSession,
 } from './public-destination.ts';
 import { dedupePublicVenueLinkedEvents } from './public-venue-linked-events.ts';
+import {
+  buildPublicCatalogLegacyFacets,
+  buildPublicCatalogLegacyIndexes,
+  hydratePublicCatalogLegacyIndexes,
+  serializePublicCatalogLegacyIndexes,
+} from './public-catalog-legacy-indexes.ts';
+export { hydratePublicCatalogLegacyIndexes, serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.ts';
 
 import {
   haversineMeters,
@@ -4512,7 +4519,7 @@ export async function buildCatalogSessions(db, searchParams) {
   const facets =
     !forceRefresh && publicCatalogCache?.catalogFacets
       ? publicCatalogCache.catalogFacets
-      : buildCatalogFacets(coverSessions);
+      : buildPublicCatalogLegacyFacets(coverSessions);
   const baseRows = coverSessions.filter((session) => {
     if (destination && destination !== 'all' && session.destination !== destination) return false;
     if (city && city !== 'all' && session.city !== city && session.destination !== city) return false;
@@ -4555,26 +4562,6 @@ export async function buildCatalogSessions(db, searchParams) {
       ? sorted
       : spreadCatalogSessionsByCoverImage(sorted);
   return { total: arranged.length, offset, limit, items: arranged.slice(offset, offset + limit), facets };
-}
-
-function buildCatalogFacets(sessions) {
-  return {
-    cities: countCatalogValues(sessions.map((session) => session.destination || session.city))
-      .filter(([name, events]) => name && name !== 'Не указан' && events >= PUBLIC_DESTINATION_MIN_EVENTS)
-      .map(([name, events]) => ({ name, events })),
-    categories: countCatalogValues(sessions.map((session) => session.category))
-      .map(([name, events]) => ({ name, events })),
-    subcategories: countCatalogValues(sessions.flatMap((session) => pickCatalogSubcategories(session, 8)))
-      .filter(([name]) => name.length <= 32)
-      .slice(0, 24)
-      .map(([name, events]) => ({ name, events })),
-    landings: countCatalogValues(sessions.flatMap((session) => session.landingSlugs || []))
-      .map(([slug, events]) => {
-        const rule = LANDING_RULES.find((item) => item.slug === slug);
-        return { slug, title: rule?.title || humanizeSlug(slug), events };
-      }),
-    priceSteps: buildCatalogPriceSteps(sessions),
-  };
 }
 
 function normalizePublicSessionImageKey(imageUrl) {
@@ -6927,80 +6914,6 @@ function canonicalCitySlug(value) {
   return CITY_SLUG_CANONICAL[slug] || slug;
 }
 
-function destinationSessionIndexKeys(session) {
-  const destination = publicDestinationFromSession(session);
-  const keys = new Set();
-  const add = (value) => {
-    const normalized = String(value || '').trim();
-    if (!normalized) return;
-    keys.add(normalized.toLowerCase());
-    const canonical = canonicalCitySlug(normalized);
-    if (canonical) keys.add(canonical.toLowerCase());
-  };
-
-  add(destination.id);
-  add(destination.slug);
-  add(destination.sourceSlug);
-  add(destination.name);
-  add(session.cityId);
-  add(session.sourceCitySlug);
-  add(session.city);
-
-  return keys;
-}
-
-function buildDestinationSessionIndex(sessions) {
-  const index = new Map();
-  for (const session of sessions) {
-    for (const key of destinationSessionIndexKeys(session)) {
-      if (!index.has(key)) index.set(key, []);
-      index.get(key).push(session);
-    }
-  }
-  return index;
-}
-
-function buildVenueSessionIndex(sessions) {
-  const index = new Map();
-  const add = (key, session) => {
-    if (!key) return;
-    const normalized = String(key).toLowerCase();
-    if (!index.has(normalized)) index.set(normalized, []);
-    index.get(normalized).push(session);
-  };
-
-  for (const session of sessions) {
-    add(session.venueId, session);
-    add(session.venueSlug, session);
-    if (session.venueSlug) add(canonicalCitySlug(session.venueSlug), session);
-    const pierKey = canonicalSessionPierKey(session);
-    if (pierKey) add(`pier:${pierKey}`, session);
-  }
-
-  return index;
-}
-
-function buildCatalogSlugIndex(sessions) {
-  const index = new Map();
-  const add = (key, session) => {
-    if (!key) return;
-    const normalized = String(key).toLowerCase();
-    if (!index.has(normalized)) index.set(normalized, session);
-  };
-
-  for (const session of sessions) {
-    add(session.id, session);
-    add(session.slug, session);
-    add(session.sourceSlug, session);
-    if (session.sourceSlug) add(publicEventSlug(session.sourceSlug), session);
-    if (session.slug) add(publicEventSlug(session.slug), session);
-    for (const eventId of session.groupEventIds || []) add(eventId, session);
-  }
-
-  return index;
-}
-
-
 function lookupCatalogSessionBySlug(slugOrId, catalogSessions = null) {
   const value = String(slugOrId || '').trim();
   if (!value) return null;
@@ -7135,8 +7048,8 @@ function schedulePublicCatalogRebuild(db, reason = 'refresh') {
   publicCatalogBuildPromise = (async () => {
     const startedAt = Date.now();
     try {
-      const rows = await loadCanonicalPublicCatalogSessions(db, reason);
-      await adoptCanonicalCatalogSessions(rows, reason);
+      const { rows, indexState } = await loadCanonicalPublicCatalogSessions(db, reason);
+      await adoptCanonicalCatalogSessions(rows, reason, indexState);
       console.log(
         `Public catalog legacy cache adopted from DTO (${reason}): ${rows.length} sessions in ${Date.now() - startedAt}ms`,
       );
@@ -7158,8 +7071,9 @@ function schedulePublicCatalogRebuild(db, reason = 'refresh') {
 async function loadCanonicalPublicCatalogSessions(db, reason) {
   const forceRefresh = reason === 'force-refresh';
   try {
-    const { getPublicCatalogSessions } = await import('./public-catalog.dto.js');
-    return await getPublicCatalogSessions(forceRefresh, { hydrateSlots: false });
+    const { getPublicCatalogSessions, getPublicCatalogLegacyIndexState } = await import('./public-catalog.dto.js');
+    const rows = await getPublicCatalogSessions(forceRefresh, { hydrateSlots: false });
+    return { rows, indexState: getPublicCatalogLegacyIndexState(rows) };
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     const stale = publicCatalogCache?.sessions;
@@ -7168,7 +7082,7 @@ async function loadCanonicalPublicCatalogSessions(db, reason) {
       console.warn(
         `Canonical catalog load failed (${reason}), serving stale legacy cache (${stale.length} sessions): ${detail}`,
       );
-      return stale;
+      return { rows: stale, indexState: null };
     }
 
     const now = Date.now();
@@ -7186,7 +7100,7 @@ async function loadCanonicalPublicCatalogSessions(db, reason) {
     console.error(
       `CRITICAL P1: Canonical catalog load failed (${reason}), legacy inline SQL fallback: ${detail}`,
     );
-    return publicCatalogSessionsFast(db);
+    return { rows: await publicCatalogSessionsFast(db), indexState: null };
   }
 }
 
@@ -7194,67 +7108,7 @@ function yieldEventLoop() {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-function mapIndexListsToIds(index) {
-  const out = Object.create(null);
-  for (const [key, list] of index.entries()) {
-    out[key] = (list || []).map((session) => session?.id).filter(Boolean);
-  }
-  return out;
-}
-
-function mapIndexOneToId(index) {
-  const out = Object.create(null);
-  for (const [key, session] of index.entries()) {
-    if (session?.id) out[key] = session.id;
-  }
-  return out;
-}
-
-/** INC.504.5c: serialize Maps → id pointers for disk artifact v2 (built in Catalog Worker). */
-export function serializePublicCatalogLegacyIndexes(sessions) {
-  const destinationIndex = buildDestinationSessionIndex(sessions);
-  const venueIndex = buildVenueSessionIndex(sessions);
-  const slugIndex = buildCatalogSlugIndex(sessions);
-  const catalogFacets = buildCatalogFacets(sessions.filter(sessionHasCoverImage));
-  return {
-    destinationIndex: mapIndexListsToIds(destinationIndex),
-    venueIndex: mapIndexListsToIds(venueIndex),
-    slugIndex: mapIndexOneToId(slugIndex),
-    catalogFacets,
-  };
-}
-
-/** Hydrate id-pointer indexes back to Maps of session object refs. */
-export function hydratePublicCatalogLegacyIndexes(sessions, serialized) {
-  if (!serialized || typeof serialized !== 'object') return null;
-  const byId = new Map((sessions || []).map((session) => [String(session.id), session]));
-  const hydrateList = (record) => {
-    const map = new Map();
-    for (const [key, ids] of Object.entries(record || {})) {
-      const list = (Array.isArray(ids) ? ids : [])
-        .map((id) => byId.get(String(id)))
-        .filter(Boolean);
-      if (list.length) map.set(key, list);
-    }
-    return map;
-  };
-  const hydrateOne = (record) => {
-    const map = new Map();
-    for (const [key, id] of Object.entries(record || {})) {
-      const session = byId.get(String(id));
-      if (session) map.set(key, session);
-    }
-    return map;
-  };
-  return {
-    destinationIndex: hydrateList(serialized.destinationIndex),
-    venueIndex: hydrateList(serialized.venueIndex),
-    slugIndex: hydrateOne(serialized.slugIndex),
-    catalogFacets: serialized.catalogFacets || buildCatalogFacets(sessions.filter(sessionHasCoverImage)),
-  };
-}
-
-async function adoptCanonicalCatalogSessions(rows, _reason) {
+async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
   const now = Date.now();
   const prev = publicCatalogCache;
   const sameBlob = Boolean(prev?.sessions && rows === prev.sessions);
@@ -7272,13 +7126,18 @@ async function adoptCanonicalCatalogSessions(rows, _reason) {
     catalogFacets = prev.catalogFacets;
     builtAt = prev.builtAt || now;
   } else {
-    // Prefer prebuilt indexes from disk v2 (Catalog Worker) - no Map rebuild on API.
+    // Reuse indexes only when the canonical DTO cache confirms this exact array
+    // and revision. This avoids another snapshot read/parse and rejects indexes
+    // from an older publication with a coincidentally equal session count.
     let hydrated = null;
     try {
-      const { loadPublicCatalogDiskCache } = await import('./public-catalog-disk-cache.js');
-      const disk = loadPublicCatalogDiskCache();
-      if (disk?.version === 2 && disk.indexes && (disk.sessions === rows || disk.sessions?.length === rows.length)) {
-        hydrated = hydratePublicCatalogLegacyIndexes(rows, disk.indexes);
+      if (
+        indexState &&
+        indexState.indexes &&
+        indexState.builtAt > 0 &&
+        (indexState.snapshotVersion === 2 || indexState.snapshotVersion === 3)
+      ) {
+        hydrated = hydratePublicCatalogLegacyIndexes(rows, indexState.indexes);
       }
     } catch {
       hydrated = null;
@@ -7289,20 +7148,21 @@ async function adoptCanonicalCatalogSessions(rows, _reason) {
       venueIndex = hydrated.venueIndex;
       slugIndex = hydrated.slugIndex;
       catalogFacets = hydrated.catalogFacets;
-      builtAt = now;
+      builtAt = indexState?.builtAt || now;
       console.log(
-        `Public catalog legacy indexes hydrated from disk v2 (${rows.length} sessions)`,
+        `Public catalog legacy indexes reused from canonical revision ${indexState.snapshotVersion} (${rows.length} sessions)`,
       );
     } else {
       // Yield between heavy index maps so health/HTTP can run mid-adopt.
       await yieldEventLoop();
-      destinationIndex = buildDestinationSessionIndex(rows);
+      const rebuilt = buildPublicCatalogLegacyIndexes(rows);
+      destinationIndex = rebuilt.destinationIndex;
       await yieldEventLoop();
-      venueIndex = buildVenueSessionIndex(rows);
+      venueIndex = rebuilt.venueIndex;
       await yieldEventLoop();
-      slugIndex = buildCatalogSlugIndex(rows);
+      slugIndex = rebuilt.slugIndex;
       await yieldEventLoop();
-      catalogFacets = buildCatalogFacets(rows.filter(sessionHasCoverImage));
+      catalogFacets = rebuilt.catalogFacets;
       builtAt = now;
     }
   }

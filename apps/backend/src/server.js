@@ -419,23 +419,6 @@ export async function handleRequest(request, response) {
       return;
     }
 
-    if (route === 'GET /api/public/events') {
-      if (url.searchParams.get('refresh') === '1') {
-        publicResponseCache.clear();
-        clearPublicDataCaches();
-      }
-      const catalogCacheKey = `events:${canonicalSearchParams(url.searchParams, ['refresh'])}`;
-      const catalogPayload =
-        url.searchParams.get('refresh') === '1'
-          ? await withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams))
-          : await withPublicResponseCache(catalogCacheKey, () =>
-              withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams)),
-            );
-      if (url.searchParams.get('refresh') === '1') sendJson(response, catalogPayload);
-      else sendPublicJson(response, catalogPayload);
-      return;
-    }
-
     if (route === 'GET /api/public/search') {
       sendPublicJson(
         response,
@@ -1539,9 +1522,6 @@ export async function warmPublicCaches(reason) {
       withPublicResponseCache('city:moscow', () => buildPublicCityPage(db, 'moscow').catch(() => null)),
       withPublicResponseCache('landing:river-cruises', () => buildPublicLandingPageWithFallback(db, 'river-cruises').catch(() => null)),
       withPublicResponseCache('landing:bus-tours', () => buildPublicLandingPageWithFallback(db, 'bus-tours').catch(() => null)),
-      withPublicResponseCache('events:limit=50', () =>
-        buildCatalogSessions(db, new URLSearchParams({ limit: '50', sort: 'time' })).catch(() => null),
-      ),
     ]);
     const elapsed = Date.now() - startedAt;
     const typedSummary = typed.filter(Boolean).map((item) =>
@@ -1570,9 +1550,6 @@ export async function warmPublicCachesLight(reason) {
       buildPublicStats(db),
     ]);
     await warmPublicCatalogCache(db);
-    await withPublicResponseCache('events:limit=50', () =>
-      buildCatalogSessions(db, new URLSearchParams({ limit: '50', sort: 'time' })).catch(() => null),
-    );
     const elapsed = Date.now() - startedAt;
     console.log(
       `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms`,
