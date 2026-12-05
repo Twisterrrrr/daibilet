@@ -8,7 +8,6 @@ import type { RouteContext } from './routing.js';
 test('event detail handler leaves freshness endpoint to the collection router', async () => {
   let detailCalls = 0;
   const handler = createPublicEventRouteHandler({
-    enabled: true,
     buildPublicEvent: async () => {
       detailCalls += 1;
       return null;
@@ -27,7 +26,6 @@ test('event detail handler leaves freshness endpoint to the collection router', 
 test('event detail handler forwards offset and limit to the event builder', async () => {
   let received: unknown[] = [];
   const handler = createPublicEventRouteHandler({
-    enabled: true,
     buildPublicEvent: async (...args) => {
       received = args;
       return { sessions: [], offers: [], related: [], landings: [], stats: { sessions: 0, priceFrom: null, vacant: null } } as unknown as PublicEventPageDto;
@@ -52,7 +50,6 @@ test('event detail handler forwards offset and limit to the event builder', asyn
 test('event detail handler defaults invalid pagination to the first public page', async () => {
   let received: unknown[] = [];
   const handler = createPublicEventRouteHandler({
-    enabled: true,
     buildPublicEvent: async (...args) => {
       received = args;
       return null;
@@ -67,4 +64,23 @@ test('event detail handler defaults invalid pagination to the first public page'
 
   assert.equal(await handler(context), true);
   assert.deepEqual(received, ['example', false, { sessionsOffset: 0, sessionsLimit: 32 }]);
+});
+
+test('event detail handler returns 404 JSON for a missing event', async () => {
+  let statusCode: number | undefined;
+  let body = '';
+  const handler = createPublicEventRouteHandler({ buildPublicEvent: async () => null });
+  const context = {
+    method: 'GET',
+    pathname: '/api/public/events/missing',
+    searchParams: new URLSearchParams(),
+    response: {
+      writeHead: (status: number) => { statusCode = status; },
+      end: (value: string) => { body = value; },
+    },
+  } as unknown as RouteContext;
+
+  assert.equal(await handler(context), true);
+  assert.equal(statusCode, 404);
+  assert.deepEqual(JSON.parse(body), { error: 'not_found' });
 });

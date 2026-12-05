@@ -90,8 +90,9 @@ refresh destinations повторно дал тот же semantic output. HTTP t
 Первый parity выявил потерю `venueId` в typed city sessions и отличающийся
 `city.title` региональной страницы. Оба расхождения исправлены, assertions
 сохранены. `pnpm backend:typecheck` прошёл; полный backend suite на этой БД —
-344 passed, 1 skipped. Финальный Linux CI после обновления ветки ожидает push.
-PR #105 не смёржен; production/staging/deploy не затрагивались.
+344 passed, 1 skipped. Финальный Linux CI run `47575236237` завершился 3/3,
+после чего PR #105 squash-merged в `a5c5bd1363cd1ab03fb98fce6348736ced5bdc62`.
+Production/staging/deploy не затрагивались.
 
 Очередь API Retirement агента №3: Event PDP, Venue PDP, Search, Home / Landings,
 Articles отдельными PR. Для каждого направления обязательны contract/parity;
@@ -101,3 +102,30 @@ Articles отдельными PR. Для каждого направления �
 изменения сохраняются для последующей интеграции без нового каталожного кеша или
 duplicate build path. SSR/RSC очередь агента №2 возобновляется после завершения
 обеих очередей.
+
+## Public Event PDP, 2026-12-06
+
+Работа ведётся отдельно от #105 в ветке `codex/legacy-event-pdp-20261206` от
+mainline `a5c5bd1363cd1ab03fb98fce6348736ced5bdc62`. Typed
+`GET /api/public/events/:slug` регистрируется без runtime feature flag; из
+`server.js` удалены legacy handler и его ключи в общем response cache.
+`DAIBILET_TS_PUBLIC_EVENT` удалён из backend env schema и env examples.
+`/api/public/events/freshness` остаётся в legacy router как отдельный collection
+endpoint.
+
+Event social preview использует injected `buildPublicEventDto` из
+`server-entry.ts`; прямой runtime import `buildPublicEventPage` из `dto.js`
+удалён из `server.js`. Legacy builder остаётся в parity script как oracle и не
+удаляется до завершения всех миграций.
+
+Добавлена проверка HTTP 404 JSON для отсутствующего event и тест, что social
+preview передаёт slug в typed builder и строит title/description/canonical/image
+из его DTO. Для проверок поднята отдельная disposable PostgreSQL на
+`127.0.0.1:55437`, применены migrations и после прогона контейнер удалён.
+`pnpm db:generate` в этом worktree сначала запускался с dummy URL без подключения
+к БД; `pnpm backend:typecheck` прошёл. Event PDP integration test сравнил typed и
+legacy DTO на synthetic Moscow event (основные поля и множество session IDs),
+а handler/warmup/social-preview tests прошли в полном backend suite: 346 passed,
+1 skipped. Linux CI run `47576811418` завершился 3/3 (backend/web validation,
+catalog PostgreSQL integration, buyer mail PostgreSQL test). Production/staging
+не использовались.

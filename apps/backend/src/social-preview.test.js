@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { cleanImportedDescription } from './dto.js';
-import { isSocialPreviewAgent } from './social-preview.js';
+import { buildSocialPreviewForPath, isSocialPreviewAgent } from './social-preview.js';
 
 const SEARCH_CRAWLERS = [
   'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
@@ -31,6 +31,32 @@ test('link unfurl clients use the compact social preview route', () => {
   for (const userAgent of LINK_PREVIEW_CLIENTS) {
     assert.equal(isSocialPreviewAgent(userAgent), true, userAgent);
   }
+});
+
+test('event social preview uses the injected typed event builder', async () => {
+  const db = { marker: 'test-db' };
+  const event = {
+    slug: 'moscow-event',
+    title: 'Event title',
+    seoTitle: 'Event share title',
+    seoDescription: 'Event share description',
+    description: 'Event body',
+    canonicalPath: '/events/canonical-event',
+    imageUrl: '/event.jpg',
+  };
+  let received = [];
+  const preview = await buildSocialPreviewForPath(db, '/events/moscow-event', {
+    buildPublicEvent: async (...args) => {
+      received = args;
+      return { event };
+    },
+  });
+
+  assert.deepEqual(received, [db, 'moscow-event']);
+  assert.equal(preview?.title, 'Event share title');
+  assert.equal(preview?.description, 'Event share description');
+  assert.equal(preview?.url, '/events/canonical-event');
+  assert.equal(preview?.image, '/event.jpg');
 });
 
 test('legacy public event DTO can clean imported HTML at runtime', () => {

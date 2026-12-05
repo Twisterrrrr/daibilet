@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import pg from 'pg';
 import { prisma } from '@daibilet/db';
-import { loadPublicEventSessionPage } from './dto.js';
+import { buildPublicEventPage, loadPublicEventSessionPage } from './dto.js';
 
 import {
   buildTepEventIdFromTrailingToken,
@@ -19,13 +19,15 @@ import {
 
 test('EventPage session paging returns the 65th and later slots', async () => {
   const id = `session-page-${randomUUID()}`;
+  const cityId = `session-page-city-${randomUUID()}`;
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
   const db = { query: (text: string, params: unknown[]) => pool.query(text, params) };
   const startsAt = Date.now() + 7 * 24 * 60 * 60 * 1000;
   const sessionIds = Array.from({ length: 70 }, (_, index) => `${id}-session-${String(index + 1).padStart(3, '0')}`);
 
   try {
-    await prisma.event.create({ data: { id, slug: id, title: 'Pagination fixture', kind: 'RECURRING' } });
+    await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Москва', isDestination: true } });
+    await prisma.event.create({ data: { id, slug: id, title: 'Pagination fixture', kind: 'RECURRING', primaryCityId: cityId } });
     await prisma.eventOffer.create({
       data: {
         id: `${id}-offer`,
@@ -69,11 +71,45 @@ test('EventPage session paging returns the 65th and later slots', async () => {
     assert.equal(dtoThird?.sessionsOffset, 64);
     assert.equal(dtoThird?.sessionsNextOffset, 70);
     assert.equal(dtoThird?.sessionsHasMore, false);
+
+    const legacy = await buildPublicEventPage(db, id, { sessionsOffset: 0, sessionsLimit: 32 });
+    const typed = dtoFirst;
+    assert.ok(legacy);
+    assert.ok(typed);
+    assert.deepEqual(
+      {
+        id: typed.event.id,
+        slug: typed.event.slug,
+        title: typed.event.title,
+        city: typed.event.city,
+        venue: typed.event.venue,
+        priceFrom: typed.event.priceFrom,
+        eventType: typed.event.eventType,
+        groupEventIds: typed.event.groupEventIds,
+        sessionCount: typed.event.sessionCount,
+      },
+      {
+        id: legacy.event.id,
+        slug: legacy.event.slug,
+        title: legacy.event.title,
+        city: legacy.event.city,
+        venue: legacy.event.venue,
+        priceFrom: legacy.event.priceFrom,
+        eventType: legacy.event.eventType,
+        groupEventIds: legacy.event.groupEventIds,
+        sessionCount: legacy.event.sessionCount,
+      },
+    );
+    assert.deepEqual(
+      typed.sessions.map(({ id }) => id).sort(),
+      legacy.sessions.map((session: { id: string }) => session.id).sort(),
+    );
   } finally {
     clearPublicEventDtoCache();
     await prisma.eventOffer.deleteMany({ where: { eventId: id } });
     await prisma.eventSession.deleteMany({ where: { eventId: id } });
     await prisma.event.delete({ where: { id } });
+    await prisma.city.delete({ where: { id: cityId } });
     await pool.end();
     await prisma.$disconnect();
   }

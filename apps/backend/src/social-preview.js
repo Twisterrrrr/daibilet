@@ -189,7 +189,7 @@ export async function buildSocialPreviewForPath(db, pathname, builders) {
   const path = String(pathname || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
   const {
     buildPublicVenuePage,
-    buildPublicEventPage,
+    buildPublicEvent,
     buildPublicArticlePage,
     buildPublicCityPage,
     publicVenueSlug,
@@ -221,7 +221,8 @@ export async function buildSocialPreviewForPath(db, pathname, builders) {
   const eventMatch = path.match(/^\/events\/([^/]+)$/);
   if (eventMatch) {
     const slug = decodeURIComponent(eventMatch[1]);
-    const payload = await buildPublicEventPage(db, slug);
+    if (typeof buildPublicEvent !== 'function') return null;
+    const payload = await buildPublicEvent(db, slug);
     if (!payload?.event) return null;
     const event = payload.event;
     const canonicalPath = event.canonicalPath || `/events/${event.slug}`;

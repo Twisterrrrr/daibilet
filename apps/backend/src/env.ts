@@ -8,7 +8,6 @@ export const backendEnvSchema = z.object({
   DATABASE_URL: z.string().min(1).optional(),
   DAIBILET_REQUIRE_ADMIN_AUTH: z.string().optional(),
   DAIBILET_TS_PUBLIC_CATALOG: z.string().optional(),
-  DAIBILET_TS_PUBLIC_EVENT: z.string().optional(),
   DAIBILET_TS_PUBLIC_VENUE: z.string().optional(),
   DAIBILET_TS_ADMIN_EVENTS: z.string().optional(),
   DAIBILET_TS_ADMIN_ORDERS: z.string().optional(),
