@@ -571,3 +571,24 @@ venue display, and deployment migration step are live. Venue
 `venue_6af1cb64a7280ee86d0f6959` now has editorial title
 `Цирк-шапито «Даймонд»`; its imported title and address remain unchanged. The
 public API and event page were checked after the update.
+
+## 2026-12-05 — Сохранить Next.js 16.4.6 после memory benchmark
+
+**Решение:** оставить Next.js 16.4.6; rollback не выполнять. Сборки 15.5.20 и
+16.4.6 на общем приложении, fixture, webpack и лимитах 8 GiB завершились за
+133,0 и 132,9 с. Next 16 показал меньшие runtime Node RSS/PSS/heap и более
+быстрый startup в данном синтетическом прогоне, но его общий cgroup peak был
+выше из-за файлового кеша. Ниже лимита 8 GiB; OOM и cgroup pressure не
+зафиксированы.
+
+Сопоставление ограничено временным Next 15 compatibility overlay, отсутствием
+Next 16 `proxy.ts` middleware в Next 15, различием 217/216 generated pages и
+разным объёмом файлового кеша. SSR latency колебалась между повторами и не
+доказывает универсальное преимущество или регрессию. Новые сравнения версий не
+запускать без нового подтверждённого признака проблемы.
+
+**Статус выпуска:** PR #90/#95 остаются открытыми. Staging acceptance pending:
+на staging API unit failed timeout, web unit inactive, а nginx map по-прежнему
+bypass-ит любой `/events?...`. Production deployment отдельно не разрешён.
+Методика и числа: [отчёт Next memory benchmark](./reports/2026/next-memory-benchmark-2026-12-05.md);
+шаги приёмки: [единый staging checklist](./checklists/next-ssr-staging-acceptance.md).

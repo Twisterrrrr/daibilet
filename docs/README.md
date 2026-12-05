@@ -21,6 +21,7 @@
 | Что работает сейчас и что блокирует выпуск | [current-state.md](./current-state.md) |
 | Каковы следующие незакрытые задачи | [Tasktracker.md](./Tasktracker.md), только разделы с актуальным статусом |
 | Почему принято архитектурное решение | [decision-log.md](./decision-log.md) |
+| Next.js memory benchmark и RSC/SSR staging acceptance | [benchmark report](./reports/2026/next-memory-benchmark-2026-12-05.md), [единый checklist](./checklists/next-ssr-staging-acceptance.md) |
 | Устойчивые контракты, архитектура и эксплуатационные правила | [Project.md](./Project.md) и профильные документы/runbook |
 | Что происходило по датам | [Diary.md](./Diary.md); это история, не список задач |
 
