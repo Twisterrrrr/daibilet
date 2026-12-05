@@ -26,7 +26,7 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 | Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms не имеют вызовов из CI или root scripts | Удалить как неиспользуемые; нужная логика уже живёт в web |
 | Root commands | Генерация prototype `data.js` удалена; API performance command называется `public:api:perf` | Проверить `pnpm run` и lock/workspace |
 | CI / Docker / deploy | Workflow и Docker config не требуют `apps/public`; legacy deploy entrypoints немедленно завершаются отказом. Продакшн static root - `apps/web/public/images` | Сверить CI и Next build после path cleanup |
-| Workspace metadata | В `pnpm-workspace.yaml` пока оставлено `!apps/public`; `.gitignore` и `.gitattributes` содержат старые правила | Удалить exclusion и правила вместе с app в PR физического удаления |
+| Workspace metadata | `pnpm-workspace.yaml` включает только оставшиеся workspace packages; Vite Linguist rule удалён. `.gitignore` продолжает скрывать локальные архивные image copies, чтобы случайно не добавить их обратно | Остаточных workspace/runtime ссылок нет |
 | Provenance | 22 `SOURCES.md` и один `GENERATED-SOURCES.md` сохранены под `docs/image-sources/legacy-public/`; бинарные изображения архивированы отдельно | Пути и содержимое manifests сохранены |
 | Agent/docs | Root article rules и `.cursor` blog rules переведены на `apps/web`; часть archive-era документов описывает старый no-op sync | Обновить image archive migration note и AGENTS при удалении app |
 
