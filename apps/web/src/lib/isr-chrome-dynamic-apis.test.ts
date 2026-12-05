@@ -34,16 +34,27 @@ test('home page remains shared ISR and does not vary server output by request co
   assert.match(content, /const ssrCitySlug = null/);
 });
 
-test('city hub soft-unavailable returns a soft 200 (no dynamic-rendering APIs on ISR)', () => {
+test('city hub transient API failure throws instead of returning a cacheable fallback', () => {
   const source = fs.readFileSync(path.join(WEB_ROOT, 'app/cities/[slug]/page.tsx'), 'utf8');
+  const cachedCity = fs.readFileSync(path.join(WEB_ROOT, 'src/server/cached-city-data.ts'), 'utf8');
+  const nginxCache = fs.readFileSync(
+    path.join(WEB_ROOT, '..', '..', 'deploy/nginx/patch-prod-nginx-cache.py'),
+    'utf8',
+  );
   assert.match(source, /export const revalidate\s*=\s*300/);
-  assert.match(source, /kind === 'unavailable'/);
-  assert.match(source, /CityUnavailablePage/);
+  const outageBranches = [...source.matchAll(/if \(loaded\.kind === 'unavailable'\) \{([\s\S]*?)\n  \}/g)];
+  const pageOutageBranch = outageBranches.at(-1);
+  assert.ok(pageOutageBranch, 'city page must handle transient API errors explicitly');
+  assert.match(pageOutageBranch[1], /throw new Error\('City page data is temporarily unavailable'\)/);
+  assert.doesNotMatch(source, /CityUnavailablePage/);
   assert.equal(
     /await\s+connection\s*\(|\b(?:noStore|unstable_noStore)\s*\(/.test(source),
     false,
-    'city hub unavailable path must not call await connection()/noStore() — DYNAMIC_SERVER_USAGE becomes HTTP 500 on ISR',
+    'city hub must keep its existing ISR cache configuration',
   );
+  assert.match(cachedCity, /throw error instanceof Error \? error : new Error\(msg\)/);
+  assert.match(nginxCache, /proxy_cache_valid 200 30m;/);
+  assert.match(nginxCache, /proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;/);
 });
 
 test('event PDP cache: ISR fetch + miss-throw, not bare no-store', () => {

@@ -21,11 +21,11 @@ LOCATION_BEGIN = "        # BEGIN DAIBILET EVENTS SEO HEADERS"
 LOCATION_END = "        # END DAIBILET EVENTS SEO HEADERS"
 
 MAPS = r'''# BEGIN DAIBILET EVENTS SEO MAPS
-# Query catalog pages are client-rendered UX slices. Never mix them in the
-# shared HTML cache, even when their only parameters are tracking/presentation.
+# Preserve query-filter bypass, but allow a request whose sole argument is the
+# Next Flight token through nginx cache. The token stays in the default cache key.
 map $request_uri $daibilet_events_query_request {
     default 0;
-    ~^/events\? 1;
+    ~^/events\?(?!_rsc=[^&]*$) 1;
 }
 
 # Middleware emits private hints before rendering; publish them only when the
