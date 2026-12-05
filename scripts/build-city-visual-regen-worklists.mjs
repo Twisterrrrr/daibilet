@@ -89,7 +89,7 @@ function readMustSeeFromHub(city) {
 }
 
 function readIdentityStems(city) {
-  const dir = path.join(root, 'apps/public/public/images/venues', city);
+  const dir = path.join(root, 'apps/web/public/images/venues', city);
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)

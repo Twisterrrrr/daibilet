@@ -1,3 +1,5 @@
+import { getDtoIntlDateTimeFormat } from './intl-date-time-format-cache.js';
+
 export type CatalogListKey = 'family_kids' | 'family_all' | 'free' | 'weekend';
 export type CatalogConfidence = 'high' | 'medium' | 'low';
 
@@ -184,7 +186,7 @@ function scoreFamilyAudience(input: EventTaxonomyInput, age: number | null) {
   }
   const daytime = (input.upcomingSlots || []).some((slot) => {
     const date = toDate(slot.startsAt);
-    return date ? Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: input.timeZone || 'UTC' }).format(date)) < 15 : false;
+    return date ? Number(getDtoIntlDateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: input.timeZone || 'UTC' }).format(date)) < 15 : false;
   });
   if (daytime) {
     if (childScore) childScore += 1;
@@ -198,7 +200,7 @@ function hasWeekendSession(input: EventTaxonomyInput): boolean {
   return values.some((value) => {
     const date = toDate(value);
     if (!date) return false;
-    const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: input.timeZone || 'UTC' }).format(date);
+    const weekday = getDtoIntlDateTimeFormat('en-US', { weekday: 'short', timeZone: input.timeZone || 'UTC' }).format(date);
     return weekday === 'Sat' || weekday === 'Sun';
   });
 }

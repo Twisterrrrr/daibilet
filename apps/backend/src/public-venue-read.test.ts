@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildPublicVenueCityRows,
+  clearPublicVenueReadCache,
   filterSessionsToVenueCity,
   isPublicVenueHub,
   lookupVenueCatalogSessionsForTest,
@@ -9,6 +11,7 @@ import {
   mergePublicVenueHubRows,
   needsVenueSitemapDetailCheck,
   publicVenueRowMatchesCityFilter,
+  resolvePublicVenueCityScopeFromRows,
   publicVenueRowMatchesCatalogFilter,
   publicVenueRowMatchesSubtypeFilter,
   publicVenueRowMatchesTypeFilter,
@@ -142,6 +145,102 @@ test('publicVenueRowMatchesCityFilter accepts nizhny aliases and slug prefix', (
   assert.equal(publicVenueRowMatchesCityFilter(row, 'nizhniy-novgorod'), true);
   assert.equal(publicVenueRowMatchesCityFilter(row, 'нижнии-новгород'), true);
   assert.equal(publicVenueRowMatchesCityFilter(row, 'moscow'), false);
+});
+
+test('publicVenueRowMatchesCityFilter does not trust a stale city slug over resolved locality', () => {
+  assert.equal(publicVenueRowMatchesCityFilter({
+    city: 'Абакан',
+    citySlug: 'москва',
+    slug: 'turbaza-sputnik',
+    name: 'Турбаза «Спутник»',
+    address: 'Ефремкино, Республика Хакасия',
+  }, 'moskva'), false);
+  assert.equal(publicVenueRowMatchesCityFilter({
+    city: 'Москва',
+    citySlug: 'moskva',
+    slug: 'abakan-outdoor-place',
+    address: 'г. Абакан, Республика Хакасия',
+  }, 'moskva'), false);
+  assert.equal(publicVenueRowMatchesCityFilter({
+    city: 'Москва',
+    citySlug: 'moskva',
+    slug: 'moscow-yard',
+    address: 'г. Москва, ул. Тверская, 1',
+  }, 'moskva'), true);
+});
+
+test('city build invalidation does not let a new request join an older in-flight build', async () => {
+  clearPublicVenueReadCache();
+  const scope = { key: 'race-test', cityIds: [], cityNames: [], slugPrefixes: [] };
+  let releaseOld!: () => void;
+  const oldGate = new Promise<void>((resolve) => { releaseOld = resolve; });
+  const oldBuild = buildPublicVenueCityRows(10, {}, scope, async () => {
+    await oldGate;
+    return ['stale'];
+  });
+  clearPublicVenueReadCache();
+  let newBuildCalls = 0;
+  const newBuild = buildPublicVenueCityRows(10, {}, scope, async () => {
+    newBuildCalls += 1;
+    return ['fresh'];
+  });
+  assert.deepEqual(await newBuild, ['fresh']);
+  releaseOld();
+  assert.deepEqual(await oldBuild, ['stale']);
+  assert.equal(newBuildCalls, 1);
+  clearPublicVenueReadCache();
+});
+
+test('parallel shell and full city builds use separate single-flight promises', async () => {
+  clearPublicVenueReadCache();
+  const scope = { key: 'mode-test', cityIds: [], cityNames: [], slugPrefixes: [] };
+  let releaseShell!: () => void;
+  let releaseFull!: () => void;
+  const shellGate = new Promise<void>((resolve) => { releaseShell = resolve; });
+  const fullGate = new Promise<void>((resolve) => { releaseFull = resolve; });
+  let shellCalls = 0;
+  let fullCalls = 0;
+
+  const shellBuild = buildPublicVenueCityRows(10, { shell: true }, scope, async () => {
+    shellCalls += 1;
+    await shellGate;
+    return [{ id: 'v', events: 0 }];
+  });
+  const fullBuild = buildPublicVenueCityRows(10, { shell: false }, scope, async () => {
+    fullCalls += 1;
+    await fullGate;
+    return [{ id: 'v', events: 7 }];
+  });
+
+  assert.equal(shellCalls, 1);
+  assert.equal(fullCalls, 1);
+  releaseFull();
+  assert.deepEqual(await fullBuild, [{ id: 'v', events: 7 }]);
+  releaseShell();
+  assert.deepEqual(await shellBuild, [{ id: 'v', events: 0 }]);
+  clearPublicVenueReadCache();
+});
+
+test('city-scoped venue lookup resolves canonical city IDs and legacy aliases', () => {
+  const cities = [
+    { id: 'city_moscow', title: 'Москва', slug: 'москва' },
+    { id: 'city_zelenograd', title: 'Зеленоград', slug: 'зеленоград' },
+    { id: 'city_nizhny', title: 'Нижний Новгород', slug: 'нижнии-новгород' },
+    { id: 'city_other', title: 'Пермь', slug: 'пермь' },
+  ];
+  assert.deepEqual(resolvePublicVenueCityScopeFromRows('moskva', cities), {
+    key: 'moskva',
+    cityIds: ['city_moscow', 'city_zelenograd'],
+    cityNames: ['Москва', 'Зеленоград'],
+    slugPrefixes: ['moskva'],
+  });
+  assert.deepEqual(resolvePublicVenueCityScopeFromRows('nizhny-novgorod', cities), {
+    key: 'nizhniy-novgorod',
+    cityIds: ['city_nizhny'],
+    cityNames: ['Нижний Новгород'],
+    slugPrefixes: ['nizhny-novgorod', 'nizhniy-novgorod'],
+  });
+  assert.equal(resolvePublicVenueCityScopeFromRows('not-a-city', cities), null);
 });
 
 test('isPublicVenueHub basic gate', () => {

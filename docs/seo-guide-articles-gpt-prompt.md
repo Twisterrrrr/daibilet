@@ -17,7 +17,7 @@
    - в сообщении Cursor: «размести статьи N…M из плана» + вставить MD или приложить файлы.
 4. Cursor: кладёт в `content/blog/`, правит ссылки/обложки/статус, sync/upsert при необходимости. **Сам GPT тексты не публикует.**
 5. Не смешивать в одной пачке статьи без заполненных `target_chpu` / соседних URL из плана.
-6. **Cover обязателен до `PUBLISHED`:** уникальный GenerateImage (не city-placeholder) → `apps/public/public/images/blog/{slug}.jpg` + frontmatter `coverImageUrl` / `imageAlt`. Без файла на диске статус остаётся `DRAFT` / не публикуем.
+6. **Cover обязателен до `PUBLISHED`:** уникальный GenerateImage (не city-placeholder) → `apps/web/public/images/blog/{slug}.jpg` + frontmatter `coverImageUrl` / `imageAlt`. Без файла на диске статус остаётся `DRAFT` / не публикуем.
 7. **Inline-фото в теле обязательны (1-2 шт.):** в body всегда ставить шорткоды `[image side=… src="/images/blog/{slug}-inline.jpg" alt="…"]` (+ при втором фото `{slug}-inline-2.jpg`). Файлы генерирует Cursor (GenerateImage), они должны отличаться от cover. Без inline на диске не публикуем.
 
 Рекомендуемый размер пачки на генерацию: **3-5** статей. Первая пачка = **ТЗ №1 + №2 + №3** (см. эталоны ниже).

@@ -7,6 +7,20 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-05 — Remove the frozen Vite public prototype
+
+**Decision:** Keep `apps/web` as the only public frontend and remove the
+unbuilt Vite prototype in a separate reviewable PR after removing runtime and
+asset build dependencies. Preserve `/api/public/*` backend contracts and image
+provenance, but never serve prototype data if current catalog data is
+unavailable. A catalog outage must fail with an error response or use the
+explicitly supported last-known-good DTO snapshot, never demo data.
+
+**Status:** Prototype API fallback removed in PR #100. The separate removal
+branch preserves image-source manifests under `docs/image-sources/legacy-public/`;
+full build/test/CI review is pending. No production deployment is part of this
+decision.
+
 ## 2026-11-24 — Dynamic landing sitemap rollout
 
 **Decision:** Introduce an internal provider → shared indexability filter → canonical-path renderer for landing sitemap entries. Pilot it through `/sitemaps/landings-v2.xml` with New Year only; derive its city and region candidates from the live New Year catalogue facets and resolve counts through the same loader as the public page. Remove the New Year family from the legacy `landings.xml` while the pilot is active, so the sitemap index never lists duplicate URLs. Do not migrate other landing families until their provider and indexability rules are reviewed. After live verification, move the generator behind the existing `landings.xml` URL and retire the temporary `landings-v2.xml` endpoint.

@@ -8,18 +8,21 @@ export interface PublicVenueHandlerDependencies {
   buildVenues: (searchParams: URLSearchParams, forceRefresh?: boolean) => Promise<PublicVenuesDto>;
   buildVenue: (slugOrId: string, forceRefresh?: boolean) => Promise<PublicVenuePageDto | null>;
   buildVenueEventCounts?: (venueIds: string[]) => Promise<{ generatedAt: string; counts: Record<string, number> }>;
+  invalidatePublicVenues?: () => void;
 }
 
 export function createPublicVenueRouteHandler(
   deps: PublicVenueHandlerDependencies,
 ): TypedRouteHandler {
   return async (context: RouteContext) => {
-    if (!deps.enabled || context.method !== 'GET') return false;
+    if (context.method !== 'GET') return false;
     const forceRefresh = context.searchParams.get('refresh') === '1';
     if (context.pathname === '/api/public/venues') {
+      if (forceRefresh) deps.invalidatePublicVenues?.();
       sendPublicJson(context.response, await deps.buildVenues(context.searchParams, forceRefresh));
       return true;
     }
+    if (!deps.enabled) return false;
     if (context.pathname === '/api/public/venues/event-counts') {
       const raw = String(context.searchParams.get('ids') || '').trim();
       const ids = raw

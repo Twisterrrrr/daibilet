@@ -2,7 +2,7 @@
 
 **Дата:** 2026-09-08  
 **Статус:** planned / ready to implement  
-**Канон стека:** `apps/web` Next 15 App Router. Vite/`apps/public` - legacy mirror, не целевой UI.
+**Канон стека:** `apps/web` Next App Router. Legacy Vite prototype удалён.
 
 ## Вердикт по аудиту live
 
@@ -114,7 +114,7 @@
 ```
 /blog cards: BlogCardSafeImage (не сырой cover) + aspect media + BLOG_LISTING_IMAGE_QUALITY.
 Fallback chain listing: -card → -thumb → -og → original.
-Где cover = полный JPG без sidecar - сгенерировать card через `node scripts/compress-card-images.mjs blog` (коммит в apps/public).
+Где cover = полный JPG без sidecar - сгенерировать card через `node scripts/compress-card-images.mjs blog` (файл сохраняется в `apps/web/public/images`).
 Не менять magazine layout блога целиком; article hero без даунгрейда.
 ```
 

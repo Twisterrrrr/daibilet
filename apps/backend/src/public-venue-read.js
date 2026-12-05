@@ -17,6 +17,7 @@ import {
 import { formatPublicEventTitle } from './event-title-normalize.ts';
 import {
   applyVenueEventFacetCounts,
+  fetchPublicVenueCityReferences,
   fetchLeanPublicVenueRows,
   fetchVenueDistinctEventCounts,
   fetchVenueEventFacetCounts,
@@ -50,6 +51,14 @@ const publicVenueHubCaches = new Map();
 let publicVenueCatalogLists = null;
 /** @type {Map<string, Promise<any[]>>} */
 const publicVenueHubBuilds = new Map();
+/** Cold city reads are single-flight but are deliberately not retained as another hub cache. */
+const publicVenueCityBuilds = new Map();
+let publicVenueCityReferences = null;
+let publicVenueCityReferencesExpiresAt = 0;
+let publicVenueCityReferencesBuild = null;
+let publicVenueCityReferencesGeneration = 0;
+let publicVenueCityFacetCache = null;
+let publicVenueCityFacetBuild = null;
 
 /** Optional override for catalog sessions (tests / legacy inject). */
 let catalogSessionsProvider = null;
@@ -68,11 +77,113 @@ export function clearPublicVenueReadCache() {
     }
   }
   publicVenueHubCache = null;
+  publicVenueCityReferences = null;
+  publicVenueCityReferencesExpiresAt = 0;
+  publicVenueCityReferencesGeneration += 1;
+  publicVenueCityReferencesBuild = null;
+  publicVenueCityFacetCache = null;
+  publicVenueCityFacetBuild = null;
+  publicVenueCityBuilds.clear();
   if (publicVenueCatalogLists?.institution || publicVenueCatalogLists?.location) {
     publicVenueCatalogLists = { ...publicVenueCatalogLists, expiresAt: 0 };
   } else {
     publicVenueCatalogLists = null;
   }
+}
+
+const PUBLIC_VENUE_CITY_REFERENCES_TTL_MS = 5 * 60 * 1000;
+
+async function getPublicVenueCityReferences() {
+  const now = Date.now();
+  if (publicVenueCityReferences && publicVenueCityReferencesExpiresAt > now) {
+    return publicVenueCityReferences;
+  }
+  if (publicVenueCityReferencesBuild) return publicVenueCityReferencesBuild;
+  const generation = publicVenueCityReferencesGeneration;
+  const build = fetchPublicVenueCityReferences()
+    .then((rows) => {
+      if (publicVenueCityReferencesGeneration === generation) {
+        publicVenueCityReferences = rows;
+        publicVenueCityReferencesExpiresAt = Date.now() + PUBLIC_VENUE_CITY_REFERENCES_TTL_MS;
+      }
+      return rows;
+    })
+    .finally(() => {
+      if (publicVenueCityReferencesBuild === build) publicVenueCityReferencesBuild = null;
+    });
+  publicVenueCityReferencesBuild = build;
+  return build;
+}
+
+/** Resolve a canonical public city filter to DB ids while retaining alias/prefix fallbacks. */
+export function resolvePublicVenueCityScopeFromRows(cityFilterRaw, cityRows) {
+  const cityFilter = String(cityFilterRaw || '').trim().toLowerCase();
+  const filterCanon = canonicalCitySlug(cityFilter);
+  if (!cityFilter || !filterCanon || !Array.isArray(cityRows)) return null;
+  const matches = cityRows.filter((city) =>
+    canonicalCitySlug(city?.title || '') === filterCanon ||
+    canonicalCitySlug(city?.slug || '') === filterCanon,
+  );
+  if (!matches.length) return null;
+  const matchingCityNames = new Set(matches.map((city) => String(city?.title || '').trim()).filter(Boolean));
+  // Keep cities that the existing public resolver folds into a parent city
+  // (for example, Зеленоград -> Москва). Final row filtering remains authoritative.
+  for (const city of cityRows) {
+    const title = String(city?.title || '').trim();
+    if (title && canonicalCitySlug(routeCityToPublicDisplayName(title)) === filterCanon) {
+      matchingCityNames.add(title);
+    }
+  }
+  const scopedCities = cityRows.filter((city) => matchingCityNames.has(String(city?.title || '').trim()));
+  return {
+    key: filterCanon,
+    cityIds: [...new Set(scopedCities.map((city) => String(city.id || '').trim()).filter(Boolean))],
+    cityNames: [...matchingCityNames],
+    slugPrefixes: [...new Set([cityFilter, filterCanon].filter(Boolean))],
+  };
+}
+
+async function resolvePublicVenueCityScope(cityFilter) {
+  return resolvePublicVenueCityScopeFromRows(cityFilter, await getPublicVenueCityReferences());
+}
+
+async function getPublicVenueCityFacetUniverse() {
+  const now = Date.now();
+  if (publicVenueCityFacetCache && publicVenueCityFacetCache.expiresAt > now) {
+    return publicVenueCityFacetCache.rows;
+  }
+  if (publicVenueCityFacetBuild) return publicVenueCityFacetBuild;
+  const generation = publicVenueCityReferencesGeneration;
+  const build = fetchLeanPublicVenueRows(VENUE_CATALOG_HUB_MAX, { leanText: false, skipEventCounts: true })
+    .then(async (rows) => {
+      const facetCandidateIds = rows
+        .filter((row) => row.kind === 'MEETING_POINT' || !isPublicVenueHub(row, { requireEvents: false }))
+        .map((row) => row.id);
+      const facets = await fetchVenueEventFacetCounts(facetCandidateIds);
+      const eligibleRows = applyVenueEventFacetCounts(rows, facets).map((row) => {
+        const mapped = {
+          ...row,
+          name: formatPublicVenueTitle(row.editorialTitle || row.name || row.title),
+        };
+        mapped.city = resolvePublicVenueCity(mapped);
+        return applyPublicVenueNormalization(mapped);
+      }).filter((row) => isPublicVenueHub(row, { requireEvents: false }));
+      return mergePublicVenueHubRows(eligibleRows)
+        .map(mapPublicVenueListItem)
+        .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug))
+        .map((venue) => ({ city: venue.city }));
+    })
+    .then((rows) => {
+      if (publicVenueCityReferencesGeneration === generation) {
+        publicVenueCityFacetCache = { expiresAt: Date.now() + PUBLIC_VENUE_CITY_REFERENCES_TTL_MS, rows };
+      }
+      return rows;
+    })
+    .finally(() => {
+      if (publicVenueCityFacetBuild === build) publicVenueCityFacetBuild = null;
+    });
+  publicVenueCityFacetBuild = build;
+  return build;
 }
 
 export async function warmPublicVenueCatalogCache(db) {
@@ -1140,6 +1251,7 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
   const leanRows = await fetchLeanPublicVenueRows(take, {
     leanText: false,
     skipEventCounts: shell,
+    cityScope: options.cityScope,
   });
   const venueIds = leanRows.map((row) => row.id);
   const missingHeroIds = shell
@@ -1162,6 +1274,24 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
     return applyPublicVenueNormalization(mapped);
   });
   return mergePublicVenueHubRows(enriched.filter((row) => isPublicVenueHub(row, options)));
+}
+
+export function buildPublicVenueCityRows(take, options, cityScope, buildRows = rebuildPublicVenueHubRows) {
+  const key = JSON.stringify([
+    cityScope.key,
+    Math.max(1, Number(take) || VENUE_CATALOG_HUB_MAX),
+    options?.requireEvents !== false,
+    options?.shell === true,
+    options?.forceFresh === true,
+  ]);
+  const inflight = publicVenueCityBuilds.get(key);
+  if (inflight) return inflight;
+  const build = buildRows(take, { ...options, cityScope })
+    .finally(() => {
+      if (publicVenueCityBuilds.get(key) === build) publicVenueCityBuilds.delete(key);
+    });
+  publicVenueCityBuilds.set(key, build);
+  return build;
 }
 
 function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
@@ -2548,16 +2678,24 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   };
 
   // Do NOT short-circuit on warmVenueCatalogList: it was built from hub take(500)
-  // and pinned hero/chips at exactly 500. Always load full catalog hub + paginate.
-
-  // Full eligible hub for accurate total/stats; page size via ?page= or legacy cursor.
-  // requireEvents:false keeps 0-event editorial must-see in /locations and /venues.
-  // shellCounts: skip distinct product SQL on cold miss (progressive /venues city switch).
-  const rows = await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, {
+  // and pinned hero/chips at exactly 500. Always use the complete eligible set.
+  // On a true cold miss, city pages can build only that city's rows; the shared
+  // global hub cache remains authoritative whenever it already has warm/soft rows.
+  const reusableGlobalHub = !options.freshHub &&
+    (findSoftVenueHubRows(VENUE_CATALOG_HUB_MAX, { requireEvents: false }) ||
+      publicVenueHubBuilds.has(venueHubCacheBaseKey(VENUE_CATALOG_HUB_MAX, { requireEvents: false })));
+  const cityScope = cityFilter && !query && !familyFilter && !hasEventsFilter && !isPins && !options.freshHub && !reusableGlobalHub
+    ? await resolvePublicVenueCityScope(cityFilter)
+    : null;
+  const useCityScopedBuild = Boolean(cityScope);
+  const hubOptions = {
     requireEvents: false,
     shell: shellCounts,
     forceFresh: options.freshHub === true,
-  });
+  };
+  const rows = useCityScopedBuild
+    ? await buildPublicVenueCityRows(VENUE_CATALOG_HUB_MAX, hubOptions, cityScope)
+    : await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, hubOptions);
   const fullWarm = publicVenueHubCaches.get(`${VENUE_CATALOG_HUB_MAX}:all`);
   // Warm full hub reused for shell request → counts already accurate (event≠slots).
   const servedFromFullHub = Boolean(fullWarm?.rows?.length && rows === fullWarm.rows);
@@ -2569,7 +2707,10 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
   const { filtered, cityUniverse, typeUniverse, scaleUniverse } = applyListFilters(mapped);
   const sorted = sortVenueCatalogItems(filtered, sortMode);
-  const facetSource = { cityUniverse, typeUniverse, scaleUniverse };
+  const scopedCityUniverse = useCityScopedBuild
+    ? await getPublicVenueCityFacetUniverse()
+    : cityUniverse;
+  const facetSource = { cityUniverse: scopedCityUniverse, typeUniverse, scaleUniverse };
 
   if (isPins) {
     return buildEnvelope(sorted.filter(hasValidVenueCatalogCoords), [], null, false, facetSource, false, 1);
@@ -3059,7 +3200,19 @@ export function publicVenueRowMatchesCityFilter(row, cityFilterRaw) {
   const filterCanon = canonicalCitySlug(cityFilter);
   const rowCityCanon = canonicalCitySlug(row?.city || '');
   const rowSlugCanon = canonicalCitySlug(row?.citySlug || '');
-  if (filterCanon && (rowCityCanon === filterCanon || rowSlugCanon === filterCanon)) return true;
+  // Only trust explicit address locality markers here; the generic city-name
+  // inference also scans venue titles and can mistake a person's name for a city.
+  const explicitLocality = inferVenueLocalityLabel('', row?.address);
+  const explicitLocalityCanon = explicitLocality
+    ? canonicalCitySlug(routeCityToPublicDisplayName(explicitLocality))
+    : '';
+  const addressContradictsCity = Boolean(
+    filterCanon && explicitLocalityCanon && explicitLocalityCanon !== filterCanon,
+  );
+  // An explicit locality wins over both stale cityId/title and slug aliases.
+  if (addressContradictsCity) return false;
+  if (filterCanon && rowCityCanon === filterCanon) return true;
+  if (filterCanon && rowSlugCanon === filterCanon) return true;
   if (rowCityCanon === cityFilter || rowSlugCanon === cityFilter) return true;
   const cityName = String(row?.city || '').toLowerCase();
   if (cityName.includes(cityFilter)) return true;

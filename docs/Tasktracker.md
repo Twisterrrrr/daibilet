@@ -4,6 +4,41 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-05 - Intl cache merge и закрытие forensic-фазы
+
+PR #97 прошёл independent code review и squash-merged в `feat/next-monorepo`:
+merge SHA `47c4261c8094cec4c3be47bb7df15beacb1454d6`. CI прошёл. Merge не
+запускал production deployment: deploy workflows остаются ручными.
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| PERF.INTL-FORMATTER-CACHE | Ограниченное повторное использование Intl.DateTimeFormat в трёх подтверждённых горячих вызовах taxonomy/landing; семантику DTO и существующие кеши сохранить | Высокий | ✅ PR #97; backend typecheck, 330/330 backend tests. Mapper A/B на 3 593 одинаковых rows: DTO hashes совпали; средний RSS 396.2 → 230.4 MiB, CPU 5.10 → 4.15 с, post-GC heap без изменения. PSS текущего повторения не измерялся; детали и ограничения в [отчёте](./reports/2026/intl-formatter-cache-pr-2026-12-05.md) |
+| PERF.DTO-WORKER-FULL-AB | До staging acceptance сравнить baseline/optimized full worker на идентичной БД и зафиксированном времени: SQL→mapper→regroup→indexes→serialization→snapshot publication, совместные RSS/PSS/API-worker метрики и output parity | Высокий | ⏳ Обязательный следующий acceptance gate. Текущий mapper A/B не покрывает все последующие worker stages и snapshot publication; повторить parity на согласованной staging fixture. Не запускать сейчас, не затрагивать production/staging до отдельной приемки |
+| PERF.HISTORICAL-OOM-RCA | Установить причину исторического API/DTO пика RSS около 2.48 GiB | Высокий | 🔒 Текущая forensic-фаза завершена со статусом **ROOT CAUSE UNRESOLVED**. Cache benefit подтверждён локально, но исторический пик не воспроизведён и причина не установлена. Не приписывать его DTO, staging или endpoint без доказательств; 24-часовое API наблюдение — отдельная операционная задача |
+
+Forensic-отчёты и sanitized benchmark summaries сохранены в репозитории:
+[PR report](./reports/2026/intl-formatter-cache-pr-2026-12-05.md),
+[Intl/ICU audit](./reports/2026/intl-icu-memory-investigation-2026-12-05.md),
+[benchmark artifacts](./reports/2026/artifacts/intl-formatter-cache-ab-summary.json).
+Временные каталоги и scratch harness файлы перечислены в
+[cleanup registry](./cleanup-registry.md); удалить их только после проверки,
+что artifacts уже сохранены и не используются.
+
+## 2026-12-03 - Production API SIGKILL/OOM
+
+Read-only расследование подтвердило, что пять SIGKILL 02.12 (20:51, 20:56,
+21:02, 21:37 и 22:12 UTC) были вызваны `api-healthcheck.sh` после двух
+неуспешных liveness probes. Отдельный OOM API в 20:04:31 UTC подтверждён
+kernel/systemd; cgroup достигал примерно 1.9 GiB RAM и 512 MiB swap. Источник
+роста памяти неизвестен. Повторные recovery до 22:12 показывают, что production
+API нестабилен; один успешный probe после последнего restart не закрывает
+двухчасовую/24-часовую acceptance. Production config не менялся. Подробности:
+[отчёт расследования](./reports/2026/production-api-sigkill-oom-investigation-2026-12-03.md).
+
+Основная открытая продуктово-техническая задача остаётся `PERF.CATALOG-API-TIMEOUT`
+ниже; отдельную дублирующую задачу не создавать. Runtime/systemd drift и cron
+parity остаются частью `OPS.PREFLIGHT-ENGINEERING-GATE`.
+
 ## 2026-12-03 - SEO Infrastructure: RSC & SSR Cache Audit
 
 Prompt 0: **CONDITIONAL GO**. Staging runtime подтвердил корректное разделение HTML/RSC и cache HIT на части маршрутов, но приемка ограничена застоявшимся staging snapshot и таймаутом API health. Подробные измерения и ограничения: [отчёт RSC/SSR cache](./reports/2026/seo-rsc-ssr-cache-audit-2026-12-03.md).
@@ -13,8 +48,8 @@ Prompt 0: **CONDITIONAL GO**. Staging runtime подтвердил коррек�
 | SEO.RSC-SSR-CACHE-ACCEPTANCE | Устранить broad `/events` query cache bypass для RSC и исключить деградированный fallback 200 из nginx cache; повторить HTML/RSC и API outage/recovery regression на staging | Высокий | ⏳ подтверждено: `/events?_rsc=...` всегда BYPASS; fallback `/kazan` оставался nginx HIT более 372 с после восстановления API. Минимальные рекомендации и замеры в отчёте; production не менялся |
 | SEO.EVENTPAGE-STAGING-INVALIDATION | Подтвердить редакционное обновление EventPage → Next ISR revalidation → nginx invalidation → полный HTML/RSC на staging | Высокий | ⏳ не пройдено: два доступных опубликованных slug не отдавали полноценную detail-страницу из-за staging API timeout; редакционные данные не менялись. Существующая процедура `OPS.EVENT-REVALIDATE` остаётся описанием процесса, этот пункт — непокрытая staging acceptance |
 | SEO.RSC-PREFETCH-PILOT | Сравнить стандартный `next/link` с выборочным `prefetch=false` на массовых карточках и длинном списке через browser navigation timings, request count и transfer bytes | Средний | ⏳ выполнен только HTTP RSC transport probe: 242,650 B на PDP, prefetch MISS ~182 мс/HIT ~174 мс; browser transition и массовый список не измерены. Глобальное отключение не выполнялось |
-| OPS.DEPLOY-STATIC-SITEMAP-COLD | Убрать post-swap cold latency `/sitemaps/static.xml` из deployment acceptance, сохранив cache-speed gate; измерить холодный origin path до изменения порога | Высокий | 🔄 warmup в merged PR #83 прошел HTTP 200 за 51.10 с в run `46981548686`; cache-speed smoke до sitemap не дошел, потому что раньше упал API health (`502`). Предыдущий deployment run `46975096722`: первый static запрос >60 с, второй 21.38 с; более поздняя crawler matrix `46977666572` дала 0.486/0.475 с. Итоговая cache-speed проверка после warmup всё ещё ожидает успешного API gate. См. runtime-отчёт |
-| OPS.DEPLOY-API-HEALTH-RETRY | Сохранить API health gate, повторяя transient 5xx в ограниченном окне после post-swap | Высокий | 🔄 run `46981548686`: sitemap warmup завершился успешно; public `/`, `/events`, `/cities` ответили 200, затем `/api/health` вернул transient 502 и smoke остановился. Позднее public API health 200 (0.15 с), прямой staging-independent loopback на MSK 200; сервис active. PR follow-up добавляет curl retry до 30 с, без обхода проверки `200` |
+| OPS.DEPLOY-STATIC-SITEMAP-COLD | Убрать post-swap cold latency `/sitemaps/static.xml` из deployment acceptance, сохранив cache-speed gate; измерить холодный origin path до изменения порога | Высокий | 🔄 acceptance восстановлена в run `47037921949`: venue warmup 3.65 с, static warmup 28.79 с; public smoke и Verify прошли, cache-speed gate выполнен. Первый static warmup всё ещё занимает 28.79 с; отдельно профилировать upstream/origin до изменения порога или генератора. См. runtime-отчёт |
+| OPS.DEPLOY-API-HEALTH-RETRY | Сохранить API health gate, повторяя transient 5xx в ограниченном окне после post-swap | Высокий | ✅ PR #85 добавил ограниченные curl retries (до 30 с) с сохранением обязательного HTTP 200. В run `47037921949` API health и city API ответили 200, весь public smoke и delayed observation прошли. Предыдущий transient 502 из `46981548686` больше не блокирует acceptance; причина API нестабильности не исследовалась и остается отдельной задачей |
 
 ## 2026-12-03 - Product Registry targeted implementation
 
@@ -33,7 +68,7 @@ PR #81 (`14e8f1d9b0065af0128330220fd0a342e70d82a2`) смержен после з
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
 | REL.PR81-PROD-ACCEPTANCE | Закрыть acceptance выпуска PR #81: установить и сверить healthcheck/cron, сохранить API/SSR/crawler проверки, проверить snapshot v3 | Высокий | 🟡 Web и cron установлены; cron запускался каждую минуту с 20:10 по 20:16 UTC, liveness 200. Workflow завершился с ошибкой content/cache gate; crawler alert затем зарегистрировал три Googlebot 500 и API OOM-рестарт. Сейчас сервис восстановлен, но полный acceptance не пройден. |
-| PERF.CATALOG-API-TIMEOUT | Разобрать подтверждённые SSR 500: таймауты Next.js → `127.0.0.1:4000`, OOM-kill API 20:04 UTC и связанные bot 5xx; Issue #76 оставить открытым | Высокий | ⏳ Логи установили `ConnectTimeoutError` до 10 секунд; API перезапущен systemd и сейчас отвечает 200. Синтетическая повторная проверка трёх URL из Googlebot-alert получила 404; маршруты требуют классификации. Изменения кода/лимитов в рамках приёмки не делались. За 19:06–20:06 UTC: Googlebot 3/141 5xx, YandexBot 0/54, Bingbot 13/81. |
+| PERF.CATALOG-API-TIMEOUT | Разобрать подтверждённые SSR 500: таймауты Next.js → `127.0.0.1:4000`, OOM-kill API 20:04 UTC и связанные bot 5xx; Issue #76 оставить открытым | Высокий | ⏳ Phase 2 read-only 03.12 05:10 UTC: после 22:12 повторились 4 healthcheck SIGKILL, новых OOM не найдено. Последний kill 04:52 совпал с независимой web deployment операцией, причинность не установлена; на 05:10 API отвечал 200, но cgroup вырос с 0.44 до 0.98 GB за 8 минут. Host swap занят, memory PSI full avg10 88-90%; staging API держит 1.03 GiB RAM и 1.63 GiB swap с высоким собственным PSI. Подготовлен bounded cgroup/PSI watcher, timeout/PID-safe recovery diagnostics и Node RSS/heap/event-loop/CPU/request/cache metrics. Источник роста RSS неизвестен. Stability `FAIL`, release `NO GO`; см. [отчёт](./reports/2026/production-api-sigkill-oom-investigation-2026-12-03.md). |
 | OPS.PREFLIGHT-ENGINEERING-GATE | Встроить в Preflight & Engineering Quality Gate учёт production drift и parity OS cron с репозиторием; staging должен иметь DTO v3 и представительный каталог до нагрузочной/cold-start приёмки | Высокий | ⏳ Системный разрыв подтверждён: web workflow меняет `.next`, но не гарантирует чистоту server worktree и синхронизацию `/etc/cron.d`; во время выпуска старый внешний `flock` блокировал внутренний lock PR #81, и проверки каждую минуту пропускались. Staging оставался на DTO v2 и 8 сеансах против production v3 и 32 936 представленных слотов. Не реализовывать в рамках текущей приёмки. |
 
 ## 2026-11-29 - Стабилизация DTO-кэша каталога
@@ -2991,7 +3026,7 @@ Stuck сейчас не на web deploy: product tip live. Реальные bloc
 | 0.1.2 | Rollback script / snapshot | Критический | ✅ |
 | 0.1.3 | `launch-prod-smoke-next.sh` (SSR curl) green | Критический | ✅ |
 | 0.1.4 | Мониторинг 24–48ч post-cutover | Высокий | ✅ |
-| 0.1.5 | Deprecate Vite public (`apps/public`) | Средний | ⏳ после закрытия 0.2–0.3 |
+| 0.1.5 | Retire Vite public prototype (`apps/public`) | Средний | ✅ app удалён отдельной веткой; local build/tests прошли, GitHub CI review ожидается |
 
 ### 0.2 Browser smoke — 4 эталонных slug
 

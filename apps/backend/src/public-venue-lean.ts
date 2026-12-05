@@ -117,6 +117,19 @@ export type VenueEventCounts = {
   future: number;
 };
 
+export type PublicVenueCityScope = {
+  cityIds: string[];
+  cityNames: string[];
+  slugPrefixes: string[];
+};
+
+/** Small reference list used to resolve legacy/public city aliases before venue reads. */
+export async function fetchPublicVenueCityReferences(): Promise<Array<{ id: string; title: string; slug: string }>> {
+  return prisma.city.findMany({
+    select: { id: true, title: true, slug: true },
+  });
+}
+
 /**
  * Count logical products per venue (not EventSession rows / dated TC twins).
  * Prefer EventOverride.mergeGroupKey, else normalized title.
@@ -218,22 +231,33 @@ export async function fetchVenueStopEventCounts(
  */
 export async function fetchLeanPublicVenueRows(
   limit = VENUE_LEAN_HUB_MAX,
-  options: { leanText?: boolean; q?: string; skipEventCounts?: boolean } = {},
+  options: {
+    leanText?: boolean;
+    q?: string;
+    skipEventCounts?: boolean;
+    cityScope?: PublicVenueCityScope;
+  } = {},
 ): Promise<LeanPublicVenueRow[]> {
   const take = Math.max(1, Math.min(Number(limit) || VENUE_LEAN_HUB_MAX, VENUE_LEAN_HUB_MAX));
   const q = String(options.q || '').trim();
   const skipEventCounts = options.skipEventCounts === true;
+  const cityScopeWhere = options.cityScope ? buildVenueCityScopeWhere(options.cityScope) : null;
+  const andWhere: Prisma.VenueWhereInput[] = [];
+  if (cityScopeWhere) andWhere.push(cityScopeWhere);
   const where: Prisma.VenueWhereInput = {
     pageStatus: { not: 'HIDDEN' },
   };
   if (q) {
-    where.OR = [
-      { title: { contains: q, mode: 'insensitive' } },
-      { editorialTitle: { contains: q, mode: 'insensitive' } },
-      { address: { contains: q, mode: 'insensitive' } },
-      { city: { is: { title: { contains: q, mode: 'insensitive' } } } },
-    ];
+    andWhere.push({
+      OR: [
+        { title: { contains: q, mode: 'insensitive' } },
+        { editorialTitle: { contains: q, mode: 'insensitive' } },
+        { address: { contains: q, mode: 'insensitive' } },
+        { city: { is: { title: { contains: q, mode: 'insensitive' } } } },
+      ],
+    });
   }
+  if (andWhere.length) where.AND = andWhere;
 
   const contentKinds = [...CONTENT_PLACE_DB_KINDS] as VenueKind[];
   // Full editorial set (SPB/KGD must-see etc.). Former A→Z take:400 dropped
@@ -244,7 +268,7 @@ export async function fetchLeanPublicVenueRows(
       where,
       select: venueListSelect,
       // Shell keeps _count order for «по афише» ranking; distinct products fill later.
-      orderBy: [{ events: { _count: 'desc' } }, { title: 'asc' }],
+      orderBy: [{ events: { _count: 'desc' } }, { title: 'asc' }, { id: 'asc' }],
       take,
     }),
     q
@@ -253,21 +277,53 @@ export async function fetchLeanPublicVenueRows(
           where: {
             pageStatus: { in: ['PUBLISHED', 'CANDIDATE'] },
             kind: { in: contentKinds },
-            OR: [
-              { shortDescription: { not: null } },
-              { hookFact: { not: null } },
-              { description: { not: null } },
+            AND: [
+              ...(cityScopeWhere ? [cityScopeWhere] : []),
+              {
+                OR: [
+                  { shortDescription: { not: null } },
+                  { hookFact: { not: null } },
+                  { description: { not: null } },
+                ],
+              },
             ],
           },
           select: venueListSelect,
-          orderBy: [{ title: 'asc' }],
+          orderBy: [{ title: 'asc' }, { id: 'asc' }],
           take: contentTake,
         }),
   ]);
 
+  // City IDs can be stale on duplicate supplier/editorial rows. Pull exact-title
+  // merge-group candidates after the city predicate so canonical event counts
+  // and row selection match the global hub. The catalog city filter is applied
+  // later, after public-city inference and merge normalization.
+  const mergeGroupTitles = options.cityScope && !q
+    ? [...new Set([...rows, ...contentRows]
+        .flatMap((row) => [row.title, row.editorialTitle])
+        .map((title) => String(title || '').trim())
+        .filter(Boolean))]
+    : [];
+  const mergeGroupRows = mergeGroupTitles.length
+    ? await prisma.venue.findMany({
+        where: {
+          pageStatus: { not: 'HIDDEN' },
+          OR: [
+            { title: { in: mergeGroupTitles } },
+            { editorialTitle: { in: mergeGroupTitles } },
+          ],
+        },
+        select: venueListSelect,
+        take,
+      })
+    : [];
+
   const byId = new Map<string, VenueListRecord>();
   for (const row of rows as VenueListRecord[]) byId.set(row.id, row);
   for (const row of contentRows as VenueListRecord[]) {
+    if (!byId.has(row.id)) byId.set(row.id, row);
+  }
+  for (const row of mergeGroupRows as VenueListRecord[]) {
     if (!byId.has(row.id)) byId.set(row.id, row);
   }
 
@@ -291,6 +347,20 @@ export async function fetchLeanPublicVenueRows(
       stopCounts.get(row.id) || 0,
     ),
   );
+}
+
+function buildVenueCityScopeWhere(scope: PublicVenueCityScope): Prisma.VenueWhereInput {
+  const clauses: Prisma.VenueWhereInput[] = [];
+  if (scope.cityIds.length) clauses.push({ cityId: { in: scope.cityIds } });
+  for (const prefix of scope.slugPrefixes) {
+    clauses.push({ slug: { startsWith: prefix, mode: 'insensitive' } });
+  }
+  for (const name of scope.cityNames) {
+    for (const field of ['title', 'editorialTitle', 'address'] as const) {
+      clauses.push({ [field]: { contains: name, mode: 'insensitive' } });
+    }
+  }
+  return { OR: clauses };
 }
 
 function mapLeanVenueRow(
