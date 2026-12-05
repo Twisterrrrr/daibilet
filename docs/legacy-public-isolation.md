@@ -1,6 +1,6 @@
 # Legacy Public Retirement: completion audit
 
-Дата аудита: 2026-12-05
+Дата аудита: 2026-12-06
 
 ## Цель и границы
 
@@ -25,7 +25,7 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 | Asset scripts | Аудиты и image worklist направлены на `apps/web/public/images`; blog helper, article rules и attribution paths указывают на web static root | Ссылки в scripts/apps/packages/deploy/Docker/CI проверены; runtime зависимости на `apps/public` не осталось |
 | Старые migration tools | Prototype data generator, Vite static server и одноразовые port/parity transforms удалены; незадействованных CI/root вызовов не найдено | Завершено |
 | Root commands | Prototype data command удалён; API performance command переименован `public:api:perf` | `pnpm install --frozen-lockfile` прошёл без app |
-| CI / Docker / deploy | Workflow/Docker не требовали app; legacy deploy entrypoints сохраняют fail-fast. Production static root — `apps/web/public/images` | PR #100 CI прошёл. PR #103 синхронизирован с `feat/next-monorepo`; полный Linux CI ожидается до merge |
+| CI / Docker / deploy | Workflow/Docker не требовали app; legacy deploy entrypoints сохраняют fail-fast. Production static root — `apps/web/public/images` | PR #100 CI прошёл. PR #103 base `feat/next-monorepo` SHA `965f3e8c`; полный Linux CI ожидается до merge |
 | Workspace metadata | `!apps/public` удалён из `pnpm-workspace.yaml`; Linguist rule удалён. `.gitignore` сохраняет фильтры локальных archived images | `pnpm install --frozen-lockfile` показал 8 оставшихся workspace projects |
 | Provenance | 22 `SOURCES.md` и один `GENERATED-SOURCES.md` перенесены в `docs/image-sources/legacy-public/` с теми же Git blob hashes; игнорируемые бинарные копии не удалялись | Завершено |
 | Agent/docs | AGENTS, `.cursorrules`, `.cursor`, текущие архитектурные инструкции и ссылки обновлены; старые handoff/runbook документы помечены историческими | Завершено |
@@ -41,9 +41,10 @@ Production systemd запускает `apps/backend` через `start:ts` (`ser
 
 ## Проверки и остаточный шаг
 
-1. Без `apps/public`: frozen install прошёл; web build 216/216 pages; backend suite 339/339; web suite 399/399; backend/web typecheck и admin build прошли.
-2. GitHub CI PR #100 зелёный. PR #103 пока draft и не запускает CI, потому что его base — PR #100 branch, не входящий в workflow `pull_request.branches`. После merge PR #100 нужно retarget PR #103 на `feat/next-monorepo` и дождаться полного Linux CI.
-3. Локальные shell-backed Node tests из workflow ограничены отсутствием `/bin/bash` в Windows WSL; результаты полного Linux suite для PR #103 пока не получены. Production deploy не включён.
+1. На исходном head `6e77b7e7970eb698f1e61041f9ad4d3674c8fd87`, без `apps/public`: frozen install прошёл; web build 216/216 pages; backend suite 339/339; web suite 399/399; backend/web typecheck и Admin build прошли.
+2. PR #100 CI run `47569677347` прошёл на `4e3528f273efdc2d51f9a73397f66c0447cd1dd6`: backend 340/340 и web 399/399; PR squash-merged в `965f3e8c46fbddfa43ad025dce4e01bcdc6c7884`.
+3. PR #103 на head `043452d4aa93bcd0d08c47671f9f87a58b34d804` retargeted на `feat/next-monorepo` SHA `965f3e8c46fbddfa43ad025dce4e01bcdc6c7884`, mergeable. Сравнение файлов PR #100 и итогового diff PR #103 показало два общих документа с отдельными Vite/provenance обновлениями; повторных backend/deploy/runtime changes нет.
+4. После смены base GitHub не создал новый workflow run; этот отчёт обновлён отдельным содержательным commit, чтобы запустить полный Linux CI через событие synchronize. Production deploy не включён.
 
 ## Итог
 
