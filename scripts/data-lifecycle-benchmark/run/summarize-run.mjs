@@ -9,38 +9,61 @@ const nodeRows = files.flatMap((file) => readJsonl(path.join(dir, file)).filter(
 const procRows = readJsonl(path.join(dir, 'linux-processes.jsonl')).filter((row) => row.source === 'linux-proc');
 const stageRows = files.flatMap((file) => readJsonl(path.join(dir, file)).filter((row) => row.source === 'worker-stage'));
 const stageMemoryRows = files.flatMap((file) => readJsonl(path.join(dir, file)).filter((row) => row.source === 'worker-stage-memory'));
-const pssByPidAndTime = new Map();
-for (const row of procRows) pssByPidAndTime.set(`${row.pid}:${row.timestampMs}`, row);
-const pairRows = [];
+const alignmentToleranceMs = 125;
+const nodeRowsByPid = new Map();
 for (const row of nodeRows) {
   if (row.role !== 'api' && row.role !== 'worker') continue;
-  let nearest;
-  let distance = Infinity;
-  for (const proc of procRows) {
-    if (proc.pid !== row.pid) continue;
-    const candidateDistance = Math.abs(proc.timestampMs - row.timestampMs);
-    if (candidateDistance < distance) { nearest = proc; distance = candidateDistance; }
+  const rows = nodeRowsByPid.get(row.pid) || [];
+  rows.push(row);
+  nodeRowsByPid.set(row.pid, rows);
+}
+for (const rows of nodeRowsByPid.values()) rows.sort((left, right) => left.timestampMs - right.timestampMs);
+function nearestNodeSample(pid, timestampMs) {
+  const rows = nodeRowsByPid.get(pid) || [];
+  let low = 0;
+  let high = rows.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (rows[middle].timestampMs < timestampMs) low = middle + 1;
+    else high = middle;
   }
-  if (!nearest || distance > 300) continue;
-  pairRows.push({ ...row, pssBytes: nearest.pssBytes, linuxRssBytes: nearest.rssBytes, cgroupMemoryCurrentBytes: nearest.cgroupMemoryCurrentBytes });
+  const options = [rows[low - 1], rows[low]].filter(Boolean);
+  options.sort((left, right) => Math.abs(left.timestampMs - timestampMs) - Math.abs(right.timestampMs - timestampMs));
+  const nearest = options[0];
+  if (!nearest || Math.abs(nearest.timestampMs - timestampMs) > alignmentToleranceMs) return null;
+  return { ...nearest, nodeSampleDeltaMs: Math.abs(nearest.timestampMs - timestampMs) };
 }
-const max = (rows, key) => rows.length ? Math.max(...rows.map((row) => Number(row[key] || 0))) : null;
-const sum = (rows, key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
-const api = pairRows.filter((row) => row.role === 'api');
-const worker = pairRows.filter((row) => row.role === 'worker');
-const times = new Map();
-for (const row of pairRows) {
-  const key = Math.floor(row.timestampMs / 250) * 250;
-  const value = times.get(key) || { timestampMs: key, apiRssBytes: 0, workerRssBytes: 0, apiPssBytes: 0, workerPssBytes: 0 };
-  value[`${row.role}RssBytes`] = row.rssBytes;
-  value[`${row.role}PssBytes`] = row.pssBytes;
-  times.set(key, value);
+const processRows = procRows.filter((row) => row.role === 'api' || row.role === 'worker').map((row) => {
+  const node = nearestNodeSample(row.pid, row.timestampMs);
+  return node ? { ...row, ...node, timestampMs: row.timestampMs, nodeSampleDeltaMs: node.nodeSampleDeltaMs } : null;
+}).filter(Boolean);
+const api = processRows.filter((row) => row.role === 'api');
+const worker = processRows.filter((row) => row.role === 'worker');
+const processTimes = new Map();
+for (const row of processRows) {
+  const roles = processTimes.get(row.timestampMs) || { api: [], worker: [] };
+  roles[row.role].push(row);
+  processTimes.set(row.timestampMs, roles);
 }
-const aligned = [...times.values()].map((row) => ({
+const aligned = [...processTimes.entries()].flatMap(([timestampMs, roles]) => {
+  if (!roles.api.length || !roles.worker.length) return [];
+  const sumRole = (rows, key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+  return [{
+    timestampMs,
+    apiRssBytes: sumRole(roles.api, 'rssBytes'),
+    workerRssBytes: sumRole(roles.worker, 'rssBytes'),
+    apiPssBytes: sumRole(roles.api, 'pssBytes'),
+    workerPssBytes: sumRole(roles.worker, 'pssBytes'),
+    cgroupMemoryCurrentBytes: Number(roles.api[0].cgroupMemoryCurrentBytes),
+    cgroupMemoryPeakBytes: Number(roles.api[0].cgroupMemoryPeakBytes),
+  }];
+}).sort((left, right) => left.timestampMs - right.timestampMs).map((row) => ({
   ...row,
   pairRssBytes: row.apiRssBytes + row.workerRssBytes,
   pairPssBytes: row.apiPssBytes + row.workerPssBytes,
 }));
+const max = (rows, key) => rows.length ? Math.max(...rows.map((row) => Number(row[key] || 0))) : null;
+const sum = (rows, key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
 const stageCompletions = stageRows.filter((row) => row.event === 'public_catalog_rebuild_stage' || row.event === 'public_catalog_snapshot_write_stage' || row.stageEvent === 'snapshot_read' || row.stageEvent === 'snapshot_parse');
 const driverRows = fs.existsSync(path.join(dir, 'driver.jsonl')) ? readJsonl(path.join(dir, 'driver.jsonl')) : [];
 const acceptedRevisions = driverRows.filter((row) => row.event === 'entity_revision' && row.ok === true);
@@ -52,7 +75,8 @@ const workerProcesses = [...new Set(nodeRows.filter((row) => row.role === 'worke
 const summary = {
   generatedAt: new Date().toISOString(),
   rawDirectory: dir,
-  sourceSamples: { nodeProcesses: nodeRows.length, matchedProcSamples: pairRows.length, procSamples: procRows.length, stageEvents: stageRows.length },
+  sourceSamples: { nodeProcesses: nodeRows.length, synchronizedProcessSamples: processRows.length, procSamples: procRows.length, exactlySynchronizedApiWorkerSamples: aligned.length, stageEvents: stageRows.length },
+  synchronization: { processSampleIntervalMs: 250, maximumNodeToProcDeltaMs: alignmentToleranceMs, pairSeriesUsesExactProcTimestamp: true },
   peaksMiB: {
     api: { rss: max(api, 'rssBytes') / 1048576, pss: max(api, 'pssBytes') / 1048576, heapUsed: max(api, 'heapUsedBytes') / 1048576, external: max(api, 'externalBytes') / 1048576, arrayBuffers: max(api, 'arrayBuffersBytes') / 1048576, cpuUserSeconds: sum(api, 'cpuUserDeltaUs') / 1e6, cpuSystemSeconds: sum(api, 'cpuSystemDeltaUs') / 1e6 },
     worker: { rss: max(worker, 'rssBytes') / 1048576, pss: max(worker, 'pssBytes') / 1048576, heapUsed: max(worker, 'heapUsedBytes') / 1048576, external: max(worker, 'externalBytes') / 1048576, arrayBuffers: max(worker, 'arrayBuffersBytes') / 1048576, cpuUserSeconds: sum(worker, 'cpuUserDeltaUs') / 1e6, cpuSystemSeconds: sum(worker, 'cpuSystemDeltaUs') / 1e6 },
@@ -65,7 +89,11 @@ const summary = {
   revisionSummary: { expected: expectedUpdates, accepted: acceptedRevisions.length },
   stageValidation: { required: requiredStages, missing: missingStages },
 };
-if (nodeRows.length === 0 || procRows.length === 0 || pairRows.length === 0) throw new Error('Missing synchronized Linux or Node memory samples.');
+if (nodeRows.length === 0 || procRows.length === 0 || processRows.length === 0 || aligned.length === 0) throw new Error('Missing synchronized Linux or Node API+worker memory samples.');
+const cgroupScopes = [...new Set(procRows.map((row) => row.cgroupScope).filter(Boolean))];
+if (cgroupScopes.length !== 1 || procRows.some((row) => !Number.isFinite(Number(row.cgroupMemoryCurrentBytes)) || Number(row.cgroupMemoryCurrentBytes) <= 0)) {
+  throw new Error('Could not identify one readable cgroup v2 scope for the API container.');
+}
 if (expectedUpdates > 0 && acceptedRevisions.length !== expectedUpdates) throw new Error(`Expected ${expectedUpdates} accepted entity revisions, received ${acceptedRevisions.length}.`);
 if (missingStages.length) throw new Error(`Missing worker profiling stages: ${missingStages.join(', ')}.`);
 if (workerProcesses.length === 0) throw new Error('No worker process memory samples were collected.');
