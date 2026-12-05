@@ -9,7 +9,6 @@ export const backendEnvSchema = z.object({
   DAIBILET_REQUIRE_ADMIN_AUTH: z.string().optional(),
   DAIBILET_TS_PUBLIC_CATALOG: z.string().optional(),
   DAIBILET_TS_PUBLIC_EVENT: z.string().optional(),
-  DAIBILET_TS_PUBLIC_CITY: z.string().optional(),
   DAIBILET_TS_PUBLIC_VENUE: z.string().optional(),
   DAIBILET_TS_ADMIN_EVENTS: z.string().optional(),
   DAIBILET_TS_ADMIN_ORDERS: z.string().optional(),

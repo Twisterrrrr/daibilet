@@ -5,7 +5,6 @@ import type { PublicDestinationsDto } from './public-city.dto.js';
 import type { TypedRouteHandler } from './validated-handler.js';
 
 export interface PublicCityHandlerDependencies {
-  enabled: boolean;
   buildDestinations: (forceRefresh?: boolean) => Promise<PublicDestinationsDto>;
   buildCity: (slugOrId: string, forceRefresh?: boolean) => Promise<PublicCityPageDto | null>;
 }
@@ -14,7 +13,7 @@ export function createPublicCityRouteHandler(
   deps: PublicCityHandlerDependencies,
 ): TypedRouteHandler {
   return async (context: RouteContext) => {
-    if (!deps.enabled || context.method !== 'GET') return false;
+    if (context.method !== 'GET') return false;
     const forceRefresh = context.searchParams.get('refresh') === '1';
     if (context.pathname === '/api/public/destinations') {
       sendPublicJson(context.response, await deps.buildDestinations(forceRefresh));

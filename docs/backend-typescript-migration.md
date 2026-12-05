@@ -318,10 +318,10 @@ Prisma public city read-model, 2026-07-01:
 - небольшие города сохраняют текущий routing в область, включая страницу `Московская область`, а canonical aliases `moscow -> moskva` и `saint-petersburg -> sankt-peterburg` работают на typed route;
 - площадки городской страницы читаются через Prisma отдельно от будущего каталога площадок; их raw event count сохранен для parity с legacy;
 - SEO-поля из `City` имеют приоритет, при их отсутствии DTO строит безопасный title, description и canonical path;
-- route включается независимо через `DAIBILET_TS_PUBLIC_CITY=1`, общий invalidator сбрасывает catalog, event и city caches;
+- с 2026-12 City / Destinations обслуживаются только typed handlers без legacy API fallback; общий invalidator сбрасывает catalog, event и city caches;
 - city parity совпал с legacy для полного каталога направлений, Москвы и Московской области; live HTTP smoke подтвердил 154 события и 24 площадки Москвы, 2 события и 1 площадку области.
 
-Остаточный performance-риск: первый typed `/api/public/destinations` ждет холодную сборку общего catalog read-model около 5 секунд. После прогрева city detail строится примерно за 120 ms. Перед включением флага по умолчанию нужно либо прогревать typed catalog при startup, либо материализовать легкий destination summary.
+Исторический performance-риск (замер 2026-07-01): первый typed `/api/public/destinations` ждал холодную сборку общего catalog read-model около 5 секунд; после прогрева city detail строился примерно за 120 ms. Сейчас City / Destinations route работает без feature flag; перед rollout необходимо подтвердить актуальный cold-start профиль. Существующий typed read-stack warmer прогревает catalog, venues и destinations при prewarm/post-sync.
 
 Prisma public venue read-model, 2026-07-01:
 

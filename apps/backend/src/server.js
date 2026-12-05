@@ -71,7 +71,6 @@ import {
   buildPublicVenuePage,
   buildPublicHome,
   buildPublicHomePreview,
-  buildPublicDestinations,
   buildPublicStats,
   buildPublicPromoBlocks,
   buildPublicLandingsCatalog,
@@ -212,6 +211,7 @@ const publicResponseCacheBuilds = new Map();
 const publicCacheInvalidators = new Set();
 const publicCacheWarmers = new Set();
 let activeCorsRequest = null;
+let publicCitySocialPreviewBuilder = buildPublicCityPage;
 
 function getAllowedOrigins() {
   const raw =
@@ -393,7 +393,7 @@ export async function handleRequest(request, response) {
         buildPublicVenuePage,
         buildPublicEventPage,
         buildPublicArticlePage,
-        buildPublicCityPage,
+        buildPublicCityPage: publicCitySocialPreviewBuilder,
         publicVenueSlug,
         publicVenuePageTemplate,
       });
@@ -432,12 +432,6 @@ export async function handleRequest(request, response) {
       const articleSlug = decodeURIComponent(publicArticleMatch[1]);
       const payload = await withPublicResponseCache(`articles:${articleSlug}`, () => buildPublicArticlePage(db, articleSlug));
       sendPublicJson(response, payload || { error: 'article_not_found' }, payload ? 200 : 404);
-      return;
-    }
-
-    if (route === 'GET /api/public/destinations') {
-      if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public destinations refresh');
-      sendPublicJson(response, await withPublicResponseCache('destinations', () => buildPublicDestinations(db)));
       return;
     }
 
@@ -620,15 +614,6 @@ export async function handleRequest(request, response) {
       const venueSlug = decodeURIComponent(publicVenueMatch[1]);
       const payload = await withPublicResponseCache(`venue:${venueSlug}`, () => buildPublicVenuePage(db, venueSlug));
       sendPublicJson(response, payload || { error: 'venue_not_found' }, payload ? 200 : 404);
-      return;
-    }
-
-    const publicCityMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/cities\/([^/]+)$/) : null;
-    if (publicCityMatch) {
-      const citySlug = decodeURIComponent(publicCityMatch[1]);
-      const payload = await withPublicResponseCache(`city:${citySlug}`, () => buildPublicCityPage(db, citySlug));
-      // Never 200+null: web generateMetadata treats miss as HTTP 500.
-      sendPublicJson(response, payload || { error: 'city_not_found' }, payload ? 200 : 404);
       return;
     }
 
@@ -1558,17 +1543,14 @@ async function buildPublicLandingPageWithFallback(db, landingSlug, cityFilter = 
 export async function warmPublicCaches(reason) {
   const startedAt = Date.now();
   try {
-    const [destinations, preview, stats] = await Promise.all([
-      buildPublicDestinations(db),
+    const [preview, stats] = await Promise.all([
       buildPublicHomePreview(db),
       buildPublicStats(db),
       warmPublicCatalogCache(db),
     ]);
     const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     await Promise.all([
-      // Key SSR routes: top cities + landings after deploy/sync.
-      withPublicResponseCache('city:sankt-peterburg', () => buildPublicCityPage(db, 'sankt-peterburg').catch(() => null)),
-      withPublicResponseCache('city:moscow', () => buildPublicCityPage(db, 'moscow').catch(() => null)),
+      // Key SSR landing routes after deploy/sync.
       withPublicResponseCache('landing:river-cruises', () => buildPublicLandingPageWithFallback(db, 'river-cruises').catch(() => null)),
       withPublicResponseCache('landing:bus-tours', () => buildPublicLandingPageWithFallback(db, 'bus-tours').catch(() => null)),
     ]);
@@ -1576,7 +1558,7 @@ export async function warmPublicCaches(reason) {
     const typedSummary = typed.filter(Boolean).map((item) =>
       `${item.events || 0} typed events in ${item.elapsedMs || elapsed}ms`).join(', ');
     console.log(
-      `Public cache warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms${typedSummary ? `; ${typedSummary}` : ''}`,
+      `Public cache warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events in ${elapsed}ms${typedSummary ? `; ${typedSummary}` : ''}`,
     );
     // Keep admin Events/Dashboard/Landings cold-start off the critical switch path.
     void warmAdminGroupedEventsCache(db, `after:${reason}`).catch((error) => {
@@ -1593,8 +1575,7 @@ export async function warmPublicCaches(reason) {
 export async function warmPublicCachesLight(reason) {
   const startedAt = Date.now();
   try {
-    const [destinations, preview, stats] = await Promise.all([
-      buildPublicDestinations(db),
+    const [preview, stats] = await Promise.all([
       buildPublicHomePreview(db),
       buildPublicStats(db),
     ]);
@@ -1602,7 +1583,7 @@ export async function warmPublicCachesLight(reason) {
     const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     const elapsed = Date.now() - startedAt;
     console.log(
-      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms${typed.filter(Boolean).length ? `; ${typed.filter(Boolean).length} typed read stacks warmed` : ''}`,
+      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events in ${elapsed}ms${typed.filter(Boolean).length ? `; ${typed.filter(Boolean).length} typed read stacks warmed` : ''}`,
     );
     return { elapsedMs: elapsed, mode: 'light' };
   } catch (error) {
@@ -1656,6 +1637,10 @@ export function registerPublicCacheInvalidator(invalidator) {
 export function registerPublicCacheWarmer(warmer) {
   publicCacheWarmers.add(warmer);
   return () => publicCacheWarmers.delete(warmer);
+}
+
+export function registerPublicCitySocialPreviewBuilder(builder) {
+  publicCitySocialPreviewBuilder = builder;
 }
 
 registerPublicCacheInvalidator((reason, options = {}) => {

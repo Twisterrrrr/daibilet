@@ -327,7 +327,6 @@ const PUBLIC_REGION_NAMES = new Set([
   ...Object.values(CITY_ROUTING.cityToRegion || {}).filter((name) => isPublicRegionName(name)),
 ]);
 let publicHomeCache = null;
-let publicDestinationsCache = null;
 let publicHomePreviewCache = null;
 const PUBLIC_HOME_PREVIEW_LIMIT = 96;
 let publicEventRowsCache = null;
@@ -346,7 +345,6 @@ const CATEGORY_SUBTITLE = new Map([
 
 export function clearPublicDataCaches() {
   publicHomeCache = null;
-  publicDestinationsCache = null;
   publicHomePreviewCache = null;
   publicEventRowsCache = null;
   // Soft-invalidate catalog: keep last sessions for SWR while rebuild runs.
@@ -4097,35 +4095,11 @@ export async function buildPublicHome(db) {
 }
 
 export async function buildPublicDestinations(db) {
-  const now = Date.now();
-  if (publicDestinationsCache && publicDestinationsCache.expiresAt > now) {
-    return publicDestinationsCache.payload;
-  }
-
-  if (publicHomeCache && publicHomeCache.expiresAt > now) {
-    const payload = {
-      generatedAt: publicHomeCache.payload.generatedAt,
-      destinations: publicHomeCache.payload.destinations,
-    };
-    publicDestinationsCache = {
-      expiresAt: publicHomeCache.expiresAt,
-      payload,
-    };
-    return payload;
-  }
-
   const destinations = await destinationRows(db);
-  const payload = {
+  return {
     generatedAt: new Date().toISOString(),
     destinations,
   };
-
-  publicDestinationsCache = {
-    expiresAt: now + PUBLIC_CATALOG_CACHE_MS,
-    payload,
-  };
-
-  return payload;
 }
 
 export async function buildPublicHomePreview(db) {

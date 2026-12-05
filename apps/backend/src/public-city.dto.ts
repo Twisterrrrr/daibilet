@@ -238,7 +238,10 @@ function scheduleCityPageRebuild(
       matchedSessions,
       requestedSlug || citySlugOrId,
       CITY_SSR_SESSION_LIMIT,
-    ).map((session) => toPublicCatalogListItem(session));
+    ).map((session) => ({
+      ...toPublicCatalogListItem(session),
+      ...(session.venueId ? { venueId: session.venueId } : {}),
+    }));
     const mapStartedAt = Date.now();
     const [sessionVenues, cityRecord, contentVenues, regionRecord] = await Promise.all([
       withTimeout(
@@ -338,9 +341,7 @@ function scheduleCityPageRebuild(
         slug: destination.slug,
         sourceSlug: destination.sourceSlug,
         name: destination.name,
-        title: isRegion
-          ? `${destination.name}: куда съездить и что посмотреть`
-          : destination.name,
+        title: destination.name,
         type: destination.type as DestinationType,
         isDestination: true,
         events: matchedSessions.length,
