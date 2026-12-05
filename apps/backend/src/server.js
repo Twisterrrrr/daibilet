@@ -128,7 +128,9 @@ import {
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(dirname, '..', '..', '..');
-loadRootEnv(rootDir);
+if (process.env.DAIBILET_EDITORIAL_SANDBOX_ID !== 'isolated-test') {
+  loadRootEnv(rootDir);
+}
 const port = Number(process.env.PORT || 4000);
 export const db = createDb(rootDir);
 const adminAuth = {

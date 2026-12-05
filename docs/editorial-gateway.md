@@ -1,14 +1,15 @@
 # Editorial Gateway v1
 
-Статус реализации: backend MVP в отдельной ветке. Gateway работает только в TypeScript backend (`pnpm --filter @daibilet/backend start:ts`). Production deploy, production credentials и staging acceptance в эту итерацию не входят.
+Статус реализации на 05.12.2026: Stage 1.1 код и DB integration покрыты на ветке PR #92, обновлённой merge-коммитом относительно актуальной `origin/feat/next-monorepo`. Places PDP использует существующие `PdpDocument` / `PdpDocumentRevision`; MCP adapter реализован поверх Gateway API. Локальный sandbox подготовлен на disposable PostgreSQL. Реальный вызов tools из ChatGPT и внешний HTTPS tunnel пока не подтверждены, поэтому самостоятельная работа ChatGPT ещё не принята.
 
 ## Архитектура и источники истины
 
 ```text
-ChatGPT Site plugin / custom MCP client
+ChatGPT Site plugin / MCP client
   -> HTTPS Editorial API `/api/editorial/v1/`
+  -> Streamable HTTP MCP adapter (`/mcp`)
   -> typed backend handler
-  -> действующие event-pages / DestinationPdp domain services
+  -> действующие EventPage / DestinationPdp / PdpDocument domain services
   -> PostgreSQL
 ```
 
@@ -20,12 +21,13 @@ ChatGPT Site plugin / custom MCP client
 | Рерайт короткого Event description | `EventOverride`; Ticketscloud upsert guard `scripts/lib/event-import-guard.js` сохраняет Event status при ручных moderation/editor fields и никогда не заменяет Event slug | Gateway пока не предоставляет отдельные EventOverride rewrite операции. Не путать с EventPage text rewrite marker |
 | Hash импортных данных | `RawImportRecord.payloadHash` SHA-256 от provider payload в `scripts/tc-import-catalog.js` | Это fingerprint сырого импорта, не `editorialHash`; отдельного общего редакционного hash в текущем gateway источнике не обнаружено |
 | City / region PDP | `DestinationPdpDocument`, `DestinationPdpRevision`; публичный snapshot читается публичным DTO | Чтение и draft update по текущей версии |
+| Place PDP | существующие `Venue`, `PdpDocument`, `PdpDocumentRevision`; используется `normalizePdpDocument` / `savePdpDocument` | Чтение и draft update для `DRAFT` / `REVIEW`; новый параллельный storage model не создаётся |
 | Городской flavor, must-see и локальные секции | `apps/web/src/lib/cityInfo-data.ts` (`CITY_INFO`), `city-hub-lazy.ts`/`city-hub-registry.ts`, `city-destination-registry.ts`, `data/geo/city-routing.ru.json`; runtime/hub DTO собирает несколько справочников | Read-only; gateway не записывает файловые источники |
 | Региональная география и маршрутизация | `data/geo/region-hubs.ru.json`; описательный PDP хранится отдельно в `DestinationPdpDocument` | Gateway меняет только PDP draft, не registry, tier, robots, sitemap или city routing |
 | Venue editorial packs | `apps/web/src/lib/venue-editorial-packs.ts` и соседние файловые справочники | Read-only, пока не появится поддерживаемая доменная точка записи |
 | Editorial rewrite batches | `data/ticketscloud/editorial/`, `data/teplohod/editorial/` | Версионируемые рабочие архивы/импортные пакеты, не runtime-хранилище gateway |
 
-EventPage save разрешён только для `DRAFT` и `REVIEW`, вызывает существующий `updateAdminEventPage` и добавляет revision. Опубликованные/готовые EventPage блокируются, чтобы черновое сохранение не затронуло live страницу. City/region PDP draft save вызывает `saveDestinationPdpDraft`, сохраняет revision и оставляет опубликованный snapshot отдельно. Каталог, коммерческие поля, маршруты, транспорт, геоданные, canonical и SEO-индексация не доступны для записи.
+EventPage save разрешён только для `DRAFT` и `REVIEW`, вызывает существующий `updateAdminEventPage` и добавляет revision. Rewrite marker является server-owned: Gateway не возвращает его редактору, при записи копирует из текущей записи, а если его нет - удаляет любой входящий marker. EventPage response не включает SEO/canonical/indexability, коммерческие поля и revision snapshots. City/region PDP draft save вызывает `saveDestinationPdpDraft`, сохраняет revision и оставляет опубликованный snapshot отдельно. Place PDP переиспользует действующий document normalizer/persistence и пишет immutable revision в существующую таблицу. Каталог, публикация, SEO, цены, расписания, offers, transport и геоданные не доступны через редакционный контракт.
 
 ## Auth и эксплуатационные переключатели
 
@@ -35,7 +37,7 @@ EventPage save разрешён только для `DRAFT` и `REVIEW`, выз�
 - Credentials передаются как `Authorization: Bearer ...`; проверка токена constant-time.
 - При включённом Gateway запуск завершается явной ошибкой, если любой токен отсутствует, короче 32 символов, содержит крайние пробелы или read/write токены совпадают. Значения секретов не попадают в текст ошибок и логи. Kill switch с выключенным Gateway не требует credentials.
 - Пустые токены всегда запрещают доступ. Read token не даёт write-доступа.
-- Ограничения: 120 запросов чтения/мин и 30 записей/мин на credential; максимум JSON body 250 KB и JSON response 350 KB; page queue ограничена 30 записями. EventPage DTO ограничивает source facts и revision history последними 20, не отдаёт admin routes, review candidates и snapshots. Destination PDP Gateway DTO содержит до 20 записей аудита без snapshot body и внутренних SEO/canonical/indexability полей.
+- Ограничения: 120 запросов чтения/мин и 30 записей/мин на credential; максимум JSON body 250 KB и JSON response 350 KB; entity listing ограничен 30 записями. Ответ выше лимита возвращает небольшой HTTP 413, не 500. EventPage DTO ограничивает source facts и revision history последними 20, не отдаёт admin routes, review candidates, SEO, marker, коммерческие ключи или snapshots. Destination и Place PDP DTO содержат последние 10 записей аудита без snapshot body и SEO/indexability полей.
 - Tokens должны быть случайными, раздельными для staging/prod, храниться только в secret manager, ротироваться раздельно и никогда не попадать в Git/логи/ответы.
 - Backend слушает loopback. Наружу публикуется только HTTPS reverse proxy либо MCP tunnel. Порт PostgreSQL не открывается.
 - Выключение: `DAIBILET_EDITORIAL_API_ENABLED=0` и перезапуск backend. Для немедленного отзыва доступа также удалить токены.
@@ -47,13 +49,13 @@ EventPage save разрешён только для `DRAFT` и `REVIEW`, выз�
 
 Возвращает поддерживаемые операции, источники данных и ограничения.
 
-### `GET /api/editorial/v1/queue?limit=10&cursor=<id>`
+### `GET /api/editorial/v1/entities?type=event-pages|places|cities|regions&limit=10&cursor=<id>`
 
-Возвращает EventPage без `ACTIVE_EDITORIAL_REWRITE`. `limit` ограничен 1..30. `nextCursor` передаётся как `cursor` следующего запроса.
+Возвращает страницу тестовых сущностей выбранного типа. `limit` ограничен 1..30. Для EventPage исключается `ACTIVE_EDITORIAL_REWRITE`; `nextCursor` передаётся как `cursor` следующего запроса.
 
 ### `GET /api/editorial/v1/event-pages/{id}`
 
-Возвращает ограниченный EventPage DTO: до 20 исходных событий и последних 20 revision metadata. Не содержит orders, tickets, buyer PII, admin review candidates, routes или source snapshots.
+Возвращает ограниченный EventPage DTO: до 20 исходных событий и последних 20 revision metadata. Не содержит orders, tickets, buyer PII, admin review candidates, routes, SEO, rewrite marker или source snapshots.
 
 ### `PATCH /api/editorial/v1/event-pages/{id}/draft`
 
@@ -82,36 +84,42 @@ Slug, hero image, SEO, canonical, indexability, status, события, слот
 
 Backend проверяет `If-Match` повторно внутри save path. Version conflict возвращается как HTTP 409, включая уникальный конфликт при конкурентном создании. Integration тест `pnpm --filter @daibilet/backend test:integration:editorial` требует отдельную пустую локальную БД `daibilet_editorial_test` на `127.0.0.1:5544`; он отказывается запускаться с любым другим host/port/database.
 
+### `GET /api/editorial/v1/places/{id}/pdp` и `PATCH /api/editorial/v1/places/{id}/pdp`
+
+GET возвращает safe source context Place, сохранённый PDP document и последние 10 metadata ревизий. PATCH требует `If-Match`, строгий `savePlacePdpDraftPayloadSchema`, variant и content; создаёт документ с версией 0 либо атомарно сравнивает текущую версию внутри транзакции с `SELECT Venue ... FOR UPDATE`. Разрешены только `DRAFT` / `REVIEW`; изменения `status`, SEO, расписаний, цен и offers schema отвергает. `actorId=editorial-gateway`, changeNote и content snapshot записываются в существующую таблицу `PdpDocumentRevision`.
+
+### `GET /api/editorial/v1/revisions/{event-pages|places|cities|regions}/{id}`
+
+Возвращает только bounded metadata ревизий (version, actorId, changeNote, createdAt); snapshot body не выдаётся.
+
 Полный OpenAPI контракт: [editorial-gateway.openapi.json](./editorial-gateway.openapi.json).
 
-## MCP tool definitions
+## MCP adapter и tools
 
-Site/MCP tool surface на данном этапе:
+Запуск локального adapter: `pnpm --filter @daibilet/backend mcp:editorial`. По умолчанию listener привязан к `127.0.0.1:4101`, endpoint `/mcp`, транспорт MCP Streamable HTTP. Включить Gateway можно только с `DAIBILET_EDITORIAL_API_ENABLED=1`, `DAIBILET_EDITORIAL_SANDBOX_ID=isolated-test`, `DATABASE_URL` на loopback `127.0.0.1:5544/daibilet_editorial_test`, HTTPS API endpoint (HTTP допускается только для loopback), двумя Gateway credentials и двумя отдельными клиентскими MCP credentials; каждый токен от 32 символов, все четыре различны. Сервер откажется стартовать при другом DB target; при sandbox ID `isolated-test` backend не загружает root `.env`. Любой production `*.daibilet.ru` MCP target запрещён. Клиентский read token не может вызвать write tools. В логах печатается только адрес/порт.
 
 | Tool | HTTP операция | Разрешение |
 |---|---|---|
 | `get_editorial_context` | `GET /context` | read |
-| `get_content_queue` | `GET /queue` | read |
-| `get_event_page` | `GET /event-pages/{id}` | read |
-| `save_event_page_draft` | `PATCH /event-pages/{id}/draft` | write; просить подтверждение ChatGPT перед вызовом |
-| `get_city_hub` | `GET /destinations/cities/{id}/pdp` | read |
-| `save_city_hub_draft` | `PATCH /destinations/cities/{id}/pdp` | write; просить подтверждение ChatGPT перед вызовом |
-| `get_region_hub` | `GET /destinations/regions/{id}/pdp` | read |
-| `save_region_hub_draft` | `PATCH /destinations/regions/{id}/pdp` | write; просить подтверждение ChatGPT перед вызовом |
+| `list_editorial_entities` | `GET /entities` | read |
+| `get_eventpage` / `save_eventpage_draft` | EventPage GET/PATCH | read / write |
+| `get_place_pdp` / `save_place_pdp_draft` | Place PDP GET/PATCH | read / write |
+| `get_city_pdp` / `save_city_pdp_draft` | City PDP GET/PATCH | read / write |
+| `get_region_pdp` / `save_region_pdp_draft` | Region PDP GET/PATCH | read / write |
+| `get_revision_history` | `GET /revisions/{type}/{id}` | read |
 
 Для каждого save tool сначала получить объект и `version`, затем передать эту версию в `If-Match`. После записи перечитать объект и убедиться, что revision выросла на один.
 
-## Подключение через ChatGPT Sites
+## Подключение через ChatGPT Sites и sandbox
 
-1. Владелец создаёт Site в аккаунте/workspace, где доступна функция MCP tools, и просит ChatGPT добавить инструменты из таблицы выше, используя этот OpenAPI контракт.
-2. Site подключает внешний Editorial API по публичному HTTPS endpoint; не вставлять DB credentials и не использовать production token в прототипе.
-3. Сначала подключить staging read token и проверить context, queue, получение одной тестовой записи.
-4. Подключить отдельный staging write token только к draft tools. Проверить сохранение и повторное чтение тестового черновика.
-5. Проверить версионный конфликт повтором запроса со старым `If-Match`; ожидается 409.
-6. Владелец публикует Site/plugin и устанавливает его из plugin card. После изменения tool schemas plugin требуется перепубликовать/обновить.
-7. Production write не включать до владельческой приёмки staging и отдельного решения о публикационном workflow.
+1. Поднять только тестовую PostgreSQL `daibilet_editorial_test` на `127.0.0.1:5544`; применить `pnpm db:deploy`, `pnpm db:generate`, затем создать fixtures через `pnpm --filter @daibilet/backend sandbox:editorial:seed`.
+2. Запустить отдельный TypeScript backend на loopback с `DAIBILET_EDITORIAL_API_ENABLED=1` и отдельными random 32+ read/write tokens. Не направлять его на shared, staging или production DB.
+3. Запустить MCP adapter со значениями из предыдущего раздела. MCP client read/write tokens отличаются и от Gateway tokens, и друг от друга.
+4. Для личного ChatGPT Plus приоритетен Site-hosted MCP plugin: создать private Site, попросить ChatGPT добавить MCP tools, которые вызывают Gateway API по HTTPS, затем owner должен опубликовать private Site, чтобы создать plugin. Установить plugin card в личном аккаунте и пройти OAuth/connection flow. Site runtime secrets держать только в защищённой конфигурации Site, не в source, hosting manifest, prompts или логах.
+5. Сейчас Gateway слушает loopback и не имеет внешнего HTTPS endpoint. Прямое custom MCP connection в Plus не поддерживает write actions; штатный Sites private tunnel доступен только в eligible Enterprise workspaces. Для личного Plus нужен изолированный публичный HTTPS API endpoint с коротким сроком жизни/отзывом и bearer auth либо отдельное решение владельца о подходящем внешнем sandbox. Не публиковать DB порт и не использовать production credentials.
+6. После подключения Site plugin вызвать `list_editorial_entities`, пройти все четыре Read → Edit → Save Draft → Read Again → Verify Revision → Version Conflict, включая один stale version на сущность. Убедиться в account UI, что Site остаётся private. Отозвать endpoint и тестовые токены, остановить backend, MCP adapter и тестовую БД по завершении acceptance.
 
-OpenAI указывает, что custom MCP connections на Pro доступны с read/fetch правами; полный MCP и write actions доступны Business и Enterprise/Edu. Site-hosted plugin имеет отдельный flow и требования к доступности Sites, владельцу и публикации. Поэтому доступность записи на конкретном Plus аккаунте надо подтвердить публикацией Site и тестовым staging draft; данный локальный код сам по себе не подтверждает ChatGPT end-to-end. См. [Sites plugins](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites) и [custom MCP connections](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt).
+OpenAI документирует Sites для Plus/Pro и Site-hosted MCP plugin: owner публикует Site, затем устанавливает plugin card; личная Plus Site не может делиться plugin напрямую с другими аккаунтами. Personal/Pro custom MCP connections не имеют write actions, full custom MCP доступен Business/Enterprise/Edu. Sites private network tunnels сейчас ограничены eligible Enterprise workspaces. Значит Plus-вариант теоретически возможен через Site-hosted plugin с внешним API, но не проверен на конкретном аккаунте и требует публично доступного HTTPS sandbox endpoint. Stage 1 acceptance остаётся pending до реального ChatGPT tool call. См. [Creating and using ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites), [Hosting a plugin with ChatGPT Sites](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites), [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) и [Sites private tunnels](https://help.openai.com/en/articles/20001606-connecting-chatgpt-sites-to-private-services-with-tunnels).
 
 ## Редакционный workflow и текущие ограничения
 
@@ -121,4 +129,4 @@ OpenAI указывает, что custom MCP connections на Pro доступн
 4. Сохранить draft с `If-Match`; проверить revision после ответа.
 5. Провести редакторскую проверку и указать score/sources в change note. Score не является независимой гарантией.
 
-В этой первой реализации отсутствуют: автоматическая semantic/source validation, batch entity model, batch preview/publish/rollback, place candidate/entity resolution, route/transport writes, прямое редактирование файловых city/place packs, отдельная OAuth identity/actor mapping и staging ChatGPT acceptance. Их нельзя имитировать или считать готовыми. Следующая итерация должна добавить только согласованные источники истины и обеспечить audit/idempotency для batch операций до экспонирования publish.
+Ограничения Stage 1.1: нет реального вызова инструментов из ChatGPT, внешнего sandbox endpoint/tunnel и acceptance на личном Plus аккаунте; OAuth/identity mapping отсутствует, audit actor фиксированный `editorial-gateway`. Не реализованы batch publish, rollback, automatic publication, SEO management, schedules, prices, offers, place candidate/entity resolution и file-backed registry writes. Их нельзя имитировать или считать готовыми.

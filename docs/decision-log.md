@@ -7,6 +7,14 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-05 — Editorial Gateway Stage 1.1 boundary
+
+**Decision:** Extend existing editorial persistence with Places PDP through `PdpDocument` and `PdpDocumentRevision`; do not add a parallel content model. Provide an MCP Streamable HTTP adapter with distinct read/write client credentials and proxying to Gateway API. Keep runtime use pinned to `isolated-test`, loopback PostgreSQL, and owner-only ChatGPT Site until real ChatGPT tool calls pass acceptance.
+
+**Safety boundary:** MCP tools expose editorial drafts and bounded revision metadata for EventPage, Place PDP, City PDP, and Region PDP only. The API has no publication, SEO management, price, offer, schedule, batch, rollback, or production data operations. ChatGPT Sites is available on Plus and can host a private MCP plugin, but a personal Plus Site still needs a reachable HTTPS Gateway. Direct custom MCP write is not available to personal Plus; Sites private tunnels are currently limited to eligible Enterprise workspaces.
+
+**Status:** Code and disposable PostgreSQL integration checks are implemented locally on PR #92. Do not mark Stage 1 accepted until all four entity workflows are called from ChatGPT and show Read → Edit → Save Draft → Read Again → revision → stale-version conflict. See [Editorial Gateway v1](./editorial-gateway.md).
+
 ## 2026-12-03 — Editorial Gateway MVP boundary
 
 **Decision:** Add an independently disabled, separately bearer-authenticated API in the existing TypeScript backend. Reuse EventPage and DestinationPdp domain services and PostgreSQL revisions. Expose bounded editorial reads and draft writes only. Keep file-backed city/venue editorial registries read-only until a safe repository-backed publishing path exists. Do not expose buyer, order, ticket, supplier, finance, arbitrary SQL, slug/canonical/indexability, batch publish, or rollback operations.

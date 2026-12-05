@@ -14,6 +14,7 @@ export const backendEnvSchema = z.object({
   DAIBILET_TS_ADMIN_EVENTS: z.string().optional(),
   DAIBILET_TS_ADMIN_ORDERS: z.string().optional(),
   DAIBILET_EDITORIAL_API_ENABLED: z.string().optional(),
+  DAIBILET_EDITORIAL_SANDBOX_ID: z.string().optional(),
   DAIBILET_EDITORIAL_READ_TOKEN: z.string().optional(),
   DAIBILET_EDITORIAL_WRITE_TOKEN: z.string().optional(),
   DAIBILET_PUBLIC_PREWARM_BEFORE_LISTEN: z.string().optional(),

@@ -10,7 +10,8 @@ import { applyApprovedEventChangeRequest } from './event-change-request-applier.
 import { reviewEventChangeRequest } from './event-change-request-review.js';
 import { createAdminLandingsRouteHandler } from './admin-landings-handler.js';
 import { createAdminDestinationPdpRouteHandler, saveDestinationPdpDraft } from './destination-pdp-handler.js';
-import { createEditorialGatewayHandler, validateEditorialGatewayConfig } from './editorial-gateway-handler.js';
+import { createEditorialGatewayHandler, validateEditorialGatewayConfig, validateEditorialGatewaySandboxConfig } from './editorial-gateway-handler.js';
+import { readEditorialPlacePdp, saveEditorialPlacePdpDraft } from './pdp-documents.js';
 import { createAdminOrdersRouteHandler } from './admin-orders-handler.js';
 import { createAdminOrdersReadRouteHandler } from './admin-orders-read-handler.js';
 import { buildAdminOrdersListDto } from './admin-orders.dto.js';
@@ -45,6 +46,11 @@ const editorialGatewayConfig = {
   writeToken: env.DAIBILET_EDITORIAL_WRITE_TOKEN || '',
 };
 validateEditorialGatewayConfig(editorialGatewayConfig);
+validateEditorialGatewaySandboxConfig({
+  enabled: editorialGatewayConfig.enabled,
+  sandboxId: env.DAIBILET_EDITORIAL_SANDBOX_ID || '',
+  databaseUrl: env.DATABASE_URL || '',
+});
 const host = '127.0.0.1';
 const adminAuth = createAdminAuthConfig(env);
 const publicFlags = {
@@ -111,6 +117,8 @@ const server = startServer({
         getEventPage: (id) => import('./event-pages.js').then(({ getEditorialEventPage }) => getEditorialEventPage(db, id)),
         updateEventPage: (id, payload, actorId) => import('./event-pages.js').then(({ updateAdminEventPage }) => updateAdminEventPage(db, id, payload, actorId ?? null)),
         saveDestinationPdp: (type, id, payload, expectedVersion) => saveDestinationPdpDraft(prisma, type, id, payload as never, expectedVersion, 'editorial-gateway'),
+        readPlacePdp: (id) => readEditorialPlacePdp(db, id),
+        savePlacePdp: (id, payload, expectedVersion) => saveEditorialPlacePdpDraft(db, id, payload as never, expectedVersion, 'editorial-gateway'),
         invalidatePublicCaches,
       }),
       createAdminEventsReadRouteHandler({

@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Daibilet Editorial Gateway",
-    "version": "1.0.0",
-    "description": "Bounded editorial read and draft-write API. No publication, commerce, buyer data, arbitrary SQL, or database access."
+    "version": "1.1.0",
+    "description": "Isolated-test-only, bounded editorial read and draft-write API. No publication, SEO management, prices, offers, schedules, buyer data, arbitrary SQL, or database access."
   },
   "servers": [{ "url": "https://{host}", "variables": { "host": { "default": "staging-api.example.invalid" } } }],
   "security": [{ "EditorialRead": [] }],
@@ -68,6 +68,19 @@
       "FaqItem": { "type": "object", "additionalProperties": false, "required": ["question", "answer"], "properties": { "question": { "type": "string", "minLength": 1, "maxLength": 500 }, "answer": { "type": "string", "minLength": 1, "maxLength": 3000 }, "sourceUrl": { "type": ["string", "null"], "maxLength": 2048 } } },
       "MediaItem": { "type": "object", "additionalProperties": false, "required": ["url", "alt"], "properties": { "url": { "type": "string", "maxLength": 2048 }, "alt": { "type": "string", "minLength": 1, "maxLength": 300 }, "caption": { "type": ["string", "null"], "maxLength": 500 }, "credit": { "type": ["string", "null"], "maxLength": 300 }, "sourceUrl": { "type": ["string", "null"], "maxLength": 2048 } } },
       "SourceItem": { "type": "object", "additionalProperties": false, "required": ["title", "url"], "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 240 }, "url": { "type": "string", "maxLength": 2048 }, "checkedAt": { "type": ["string", "null"], "format": "date" } } },
+      "PlacePdpDraft": {
+        "type": "object", "additionalProperties": false, "required": ["variant", "content"],
+        "properties": {
+          "variant": { "type": "string", "enum": ["museum", "theater", "concert_hall", "club", "pier", "landmark", "nature", "urban_area", "food", "attraction", "transport", "park", "space", "religion", "sport", "venue"] },
+          "content": { "type": "object", "additionalProperties": false, "properties": {
+            "summary": { "type": ["string", "null"], "maxLength": 2000 },
+            "gallery": { "type": "array", "maxItems": 30 }, "facts": { "type": "array", "maxItems": 40 },
+            "sections": { "type": "array", "maxItems": 50 }, "sources": { "type": "array", "maxItems": 100 }
+          } },
+          "changeNote": { "type": ["string", "null"], "maxLength": 1000 }
+        },
+        "description": "Conversion settings/targets, status, SEO, prices, schedules, and offers are intentionally excluded. Nested item URL fields accept HTTP(S) or local paths only."
+      },
       "Error": { "type": "object", "properties": { "error": { "type": "string" } }, "required": ["error"] }
     }
   },
@@ -75,20 +88,21 @@
     "/api/editorial/v1/context": {
       "get": { "operationId": "get_editorial_context", "responses": { "200": { "description": "Supported tools, sources of truth, and write restrictions." }, "401": { "description": "Invalid or missing read token." } } }
     },
-    "/api/editorial/v1/queue": {
+    "/api/editorial/v1/entities": {
       "get": {
-        "operationId": "get_content_queue", "parameters": [
+        "operationId": "list_editorial_entities", "parameters": [
+          { "name": "type", "in": "query", "required": true, "schema": { "type": "string", "enum": ["event-pages", "places", "cities", "regions"] } },
           { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 10 } },
           { "name": "cursor", "in": "query", "schema": { "type": "string" } }
-        ], "responses": { "200": { "description": "Bounded EventPage editorial queue." } }
+        ], "responses": { "200": { "description": "Bounded page of isolated editorial entities." }, "401": { "description": "Read token required." } }
       }
     },
     "/api/editorial/v1/event-pages/{id}": {
-      "get": { "operationId": "get_event_page", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "EventPage and revision history." }, "404": { "description": "EventPage not found." } } }
+      "get": { "operationId": "get_eventpage", "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }], "responses": { "200": { "description": "Bounded EventPage editorial DTO and revision metadata; excludes SEO, marker and snapshots." }, "404": { "description": "EventPage not found." } } }
     },
     "/api/editorial/v1/event-pages/{id}/draft": {
       "patch": {
-        "operationId": "save_event_page_draft", "security": [{ "EditorialWrite": [] }],
+        "operationId": "save_eventpage_draft", "security": [{ "EditorialWrite": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }, { "$ref": "#/components/parameters/IfMatchVersion" }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PageDraft" } } } },
         "responses": { "200": { "description": "Saved draft and new revision." }, "400": { "description": "Invalid payload." }, "401": { "description": "Write token required." }, "409": { "description": "Version conflict." } }
@@ -102,6 +116,22 @@
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["content"], "properties": { "summary": { "type": ["string", "null"], "maxLength": 3000 }, "heroImageUrl": { "type": ["string", "null"], "maxLength": 2048 }, "content": { "$ref": "#/components/schemas/DestinationPdpContent" }, "changeNote": { "type": ["string", "null"], "maxLength": 1000 } } } } } },
         "responses": { "200": { "description": "Saved draft and revision; published snapshot remains separate." }, "400": { "description": "Invalid payload." }, "401": { "description": "Write token required." }, "409": { "description": "Version conflict." } }
       }
+    },
+    "/api/editorial/v1/places/{id}/pdp": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": { "operationId": "get_place_pdp", "responses": { "200": { "description": "Place source context, draft and bounded revision metadata. Conversion fields are omitted." }, "401": { "description": "Read token required." }, "404": { "description": "Place not found." } } },
+      "patch": {
+        "operationId": "save_place_pdp_draft", "security": [{ "EditorialWrite": [] }], "parameters": [{ "$ref": "#/components/parameters/IfMatchVersion" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PlacePdpDraft" } } } },
+        "responses": { "200": { "description": "Saved Place draft and immutable existing-table revision." }, "400": { "description": "Invalid draft including forbidden conversion, status or commerce fields." }, "401": { "description": "Write token required." }, "409": { "description": "Version conflict or non-draft status." } }
+      }
+    },
+    "/api/editorial/v1/revisions/{type}/{id}": {
+      "parameters": [
+        { "name": "type", "in": "path", "required": true, "schema": { "type": "string", "enum": ["event-pages", "places", "cities", "regions"] } },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+      ],
+      "get": { "operationId": "get_revision_history", "responses": { "200": { "description": "Bounded revision metadata without snapshot bodies." }, "401": { "description": "Read token required." }, "404": { "description": "Entity not found." } } }
     }
   }
 }

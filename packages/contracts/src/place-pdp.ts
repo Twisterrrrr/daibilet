@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export const PLACE_TYPE_OPTIONS = [
   ['ARCHITECTURE', 'Архитектура'],
   ['MONUMENT', 'Памятники и мемориалы'],
@@ -297,3 +299,70 @@ export function suggestedPlacePdpVariant(
 export function isPlaceType(value: unknown): value is PlaceType {
   return typeof value === 'string' && PLACE_TYPE_OPTIONS.some(([type]) => type === value);
 }
+
+const placePdpSafeUrl = z.string().trim().max(2000).refine((value) => {
+  if (value === '') return true;
+  if (value.startsWith('/')) return !value.startsWith('//');
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}, 'Expected HTTP(S) URL or local path');
+const nullableEditorialText = (max: number) => z.string().trim().max(max).nullable().optional();
+const placePdpItemSchema = z.object({
+  title: z.string().trim().max(300),
+  description: nullableEditorialText(5000),
+  imageUrl: placePdpSafeUrl.optional(),
+  linkUrl: placePdpSafeUrl.optional(),
+  meta: nullableEditorialText(500),
+  sourceUrl: placePdpSafeUrl.optional(),
+  details: z.array(z.object({ label: z.string().trim().min(1).max(120), value: z.string().trim().max(500) }).strict()).max(20).optional(),
+}).strict();
+
+const placePdpContentSchema = z.object({
+  summary: nullableEditorialText(2000),
+  gallery: z.array(z.object({
+    url: placePdpSafeUrl,
+    alt: nullableEditorialText(300),
+    caption: nullableEditorialText(500),
+    credit: nullableEditorialText(300),
+  }).strict()).max(30).optional(),
+  facts: z.array(z.object({
+    label: z.string().trim().min(1).max(120),
+    value: z.string().trim().max(500),
+    sourceUrl: placePdpSafeUrl.optional(),
+    verifiedAt: nullableEditorialText(40),
+  }).strict()).max(40).optional(),
+  sections: z.array(z.object({
+    id: z.string().trim().min(1).max(100),
+    kind: z.string().trim().min(1).max(60),
+    title: nullableEditorialText(200),
+    body: nullableEditorialText(20_000),
+    items: z.array(placePdpItemSchema).max(100).optional(),
+  }).strict()).max(50).optional(),
+  sources: z.array(z.object({
+    title: z.string().trim().min(1).max(300),
+    url: placePdpSafeUrl,
+    checkedAt: z.string().date().nullable().optional(),
+  }).strict()).max(100).optional(),
+}).strict();
+
+/** Strict draft-only shape for the editorial Gateway. Status, SEO, and commerce are deliberately absent. */
+export const savePlacePdpDraftPayloadSchema = z.object({
+  variant: z.enum(Object.keys(PDP_VARIANT_SECTION_PROFILE) as [PlacePdpVariant, ...PlacePdpVariant[]]),
+  content: placePdpContentSchema,
+  changeNote: nullableEditorialText(1000),
+}).strict().superRefine((payload, ctx) => {
+  const profile = PDP_VARIANT_SECTION_PROFILE[payload.variant];
+  const allowed = new Set([...profile.core, ...profile.conditional]);
+  const ids = new Set<string>();
+  for (const [index, section] of (payload.content.sections ?? []).entries()) {
+    if (!allowed.has(section.kind)) ctx.addIssue({ code: 'custom', path: ['content', 'sections', index, 'kind'], message: 'Section is not supported by this Place PDP variant' });
+    if (ids.has(section.id)) ctx.addIssue({ code: 'custom', path: ['content', 'sections', index, 'id'], message: 'Section IDs must be unique' });
+    ids.add(section.id);
+  }
+});
+
+export type SavePlacePdpDraftPayload = z.infer<typeof savePlacePdpDraftPayloadSchema>;
