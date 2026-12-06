@@ -59,6 +59,33 @@ test('event social preview uses the injected typed event builder', async () => {
   assert.equal(preview?.image, '/event.jpg');
 });
 
+test('venue social preview uses the injected typed venue builder', async () => {
+  const db = { marker: 'test-db' };
+  const venue = {
+    slug: 'canonical-venue',
+    name: 'Venue title',
+    seoTitle: 'Venue share title: афиша и билеты на сегодня | Дайбилет',
+    seoDescription: 'Venue share description',
+    shortDescription: 'Venue short description',
+    canonicalPath: '/locations/canonical-venue',
+    heroImageUrl: '/venue.jpg',
+  };
+  let received = [];
+  const preview = await buildSocialPreviewForPath(db, '/venues/requested-alias', {
+    buildPublicVenue: async (...args) => {
+      received = args;
+      return { venue };
+    },
+  });
+
+  assert.deepEqual(received, [db, 'requested-alias']);
+  assert.equal(preview?.title, 'Venue share title: афиша и билеты на сегодня | Дайбилет');
+  assert.equal(preview?.description, 'Venue share description');
+  assert.equal(preview?.url, '/locations/canonical-venue');
+  assert.equal(preview?.redirectPath, '/locations/canonical-venue');
+  assert.equal(preview?.image, '/venue.jpg');
+});
+
 test('legacy public event DTO can clean imported HTML at runtime', () => {
   assert.equal(
     cleanImportedDescription('<p>Первый&nbsp;абзац</p><script>alert(1)</script><div>Второй &amp; третий</div>'),

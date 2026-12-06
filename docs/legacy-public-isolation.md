@@ -129,3 +129,25 @@ legacy DTO на synthetic Moscow event (основные поля и множе�
 1 skipped. Linux CI run `47576811418` завершился 3/3 (backend/web validation,
 catalog PostgreSQL integration, buyer mail PostgreSQL test). Production/staging
 не использовались.
+
+## Public Venue PDP, 2026-12-06
+
+Основа отдельной ветки `codex/legacy-venue-pdp-20261206` — merge SHA
+`01ce086c821121eb2a2003154cc1e67f60097fdd` после PR #106. Typed handler теперь
+всегда владеет `/api/public/venues/:slug`, `/event-counts` и `/map-tip`;
+legacy detail response-cache branch и map-tip branch из `server.js` удалены.
+Venue social preview получает `buildPublicVenueDto` из `server-entry.ts`; runtime
+импорты `buildPublicVenuePage`, `publicVenueSlug`, `publicVenuePageTemplate` и
+legacy map-tip handler удалены из `server.js`. `DAIBILET_TS_PUBLIC_VENUE`
+удалён из env schema и актуальных env/deploy инструкций. Typed venue cache и
+существующий read-stack warmup сохранены.
+
+Публичный DTO builder, SQL и grouping не менялись. Route tests подтверждают typed
+владение, сохранение 404 JSON/cache headers, event-counts payload и вызов
+injected venue builder из social preview с canonical URL. DB semantic parity
+сравнила legacy и typed детали синтетической московской candidate Location без
+событий: slug, имя, город, статус, описание, canonical path, event count,
+sessions и stats совпали; fixture удаляется в `finally`. Backend typecheck PASS.
+Полный backend suite на disposable PostgreSQL `127.0.0.1:55438` после `db:deploy`:
+350 passed / 1 skipped. Production/staging не использовались; disposable
+PostgreSQL был удалён после тестов. Linux CI и PR ещё ожидаются.

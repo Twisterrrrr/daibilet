@@ -330,7 +330,7 @@ Prisma public venue read-model, 2026-07-01:
 - detail сохраняет текущую семантику модерации: `HIDDEN` недоступен, `CANDIDATE` и `NONE` пока открываются, а `pageStatus` явно возвращается клиенту;
 - расписание площадки строится из общего Prisma catalog read-model, related venues читаются отдельным Prisma-запросом по городу;
 - ручные SEO-поля имеют приоритет, для пустых `seoH1`, title, description и canonical path создаются безопасные fallback-значения;
-- route включается независимо через `DAIBILET_TS_PUBLIC_VENUE=1`, venue cache подключен к общему invalidator;
+- каталог, detail, event-counts, map-tip и venue social preview обслуживаются typed route handlers; legacy venue detail/cache удалены, typed DTO cache подключен к общему invalidator;
 - venue parity прошел для `CANDIDATE` и простой локации `NONE`; live HTTP smoke подтвердил 189 площадок, detail 33 ms после catalog warmup и warm cache около 7 ms.
 
 Новый backend-каталог площадок готов, но отдельный public route `/venues` еще нужно подключить в React после стабилизации backend read path. До массовой индексации администратор должен перевести готовые страницы из `CANDIDATE` в `PUBLISHED`.

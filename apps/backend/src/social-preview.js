@@ -188,23 +188,20 @@ export function renderSocialPreviewHtml(meta, { redirectPath } = {}) {
 export async function buildSocialPreviewForPath(db, pathname, builders) {
   const path = String(pathname || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
   const {
-    buildPublicVenuePage,
+    buildPublicVenue,
     buildPublicEvent,
     buildPublicArticlePage,
     buildPublicCityPage,
-    publicVenueSlug,
-    publicVenuePageTemplate,
   } = builders;
 
   let venueMatch = path.match(/^\/(venues|locations)\/([^/]+)$/);
   if (venueMatch) {
     const slug = decodeURIComponent(venueMatch[2]);
-    const payload = await buildPublicVenuePage(db, slug);
+    if (typeof buildPublicVenue !== 'function') return null;
+    const payload = await buildPublicVenue(db, slug);
     if (!payload?.venue) return null;
     const venue = payload.venue;
-    const basePath = publicVenuePageTemplate(venue.type) === 'location' ? '/locations' : '/venues';
-    const canonicalSlug = publicVenueSlug(venue.slug, venue.name || venue.title, venue.id);
-    const canonicalPath = venue.canonicalPath || `${basePath}/${canonicalSlug}`;
+    const canonicalPath = venue.canonicalPath || path;
     return {
       title: resolveVenueShareTitle(venue),
       description:

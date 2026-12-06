@@ -2,12 +2,13 @@ import { sendPublicJson } from './http.js';
 import { matchPath, type RouteContext } from './routing.js';
 import type { PublicVenuePageDto, PublicVenuesDto } from './types/public.js';
 import type { TypedRouteHandler } from './validated-handler.js';
+import type { VenueMapTip } from './public-venue-map-tip.js';
 
 export interface PublicVenueHandlerDependencies {
-  enabled: boolean;
   buildVenues: (searchParams: URLSearchParams, forceRefresh?: boolean) => Promise<PublicVenuesDto>;
   buildVenue: (slugOrId: string, forceRefresh?: boolean) => Promise<PublicVenuePageDto | null>;
   buildVenueEventCounts?: (venueIds: string[]) => Promise<{ generatedAt: string; counts: Record<string, number> }>;
+  buildVenueMapTip: (idOrSlug: string) => Promise<VenueMapTip | null>;
   invalidatePublicVenues?: () => void;
 }
 
@@ -22,7 +23,6 @@ export function createPublicVenueRouteHandler(
       sendPublicJson(context.response, await deps.buildVenues(context.searchParams, forceRefresh));
       return true;
     }
-    if (!deps.enabled) return false;
     if (context.pathname === '/api/public/venues/event-counts') {
       const raw = String(context.searchParams.get('ids') || '').trim();
       const ids = raw
@@ -38,9 +38,8 @@ export function createPublicVenueRouteHandler(
       return true;
     }
     if (context.pathname === '/api/public/venues/map-tip') {
-      const { loadVenueMapTip } = await import('./public-venue-map-tip.js');
       const tipId = String(context.searchParams.get('id') || context.searchParams.get('slug') || '').trim();
-      const tip = await loadVenueMapTip(tipId);
+      const tip = await deps.buildVenueMapTip(tipId);
       if (!tip) {
         sendPublicJson(context.response, { error: 'not_found' }, { statusCode: 404 });
         return true;

@@ -46,7 +46,6 @@
 DAIBILET_TS_PUBLIC_CATALOG=1
 DAIBILET_TS_PUBLIC_EVENT=1
 DAIBILET_TS_PUBLIC_CITY=1
-DAIBILET_TS_PUBLIC_VENUE=1
 DAIBILET_PUBLIC_PREWARM_BEFORE_LISTEN=1
 ```
 - systemd: `start:ts` (см. `deploy/systemd/daibilet-api-staging-ts.service.example`)

@@ -67,7 +67,6 @@ import {
   buildPublicCityPage,
   buildPublicLandingPage,
   buildPublicLandingPageManaged,
-  buildPublicVenuePage,
   buildPublicHome,
   buildPublicHomePreview,
   buildPublicStats,
@@ -79,8 +78,6 @@ import {
   buildAdminArticleDetail,
   upsertAdminArticle,
   deleteAdminArticle,
-  publicVenueSlug,
-  publicVenuePageTemplate,
   clearPublicDataCaches,
   getDtoCacheSizes,
   warmPublicCatalogCache,
@@ -98,7 +95,6 @@ import {
   invalidateAdminGroupedEventsCache,
 } from './dto.js';
 import { buildPublicSearchDto, buildPublicSearchResultsDto } from './public-search.dto.ts';
-import { loadVenueMapTip } from './public-venue-map-tip.ts';
 import { buildPublicEventFreshnessMap, publicEventFreshnessPayload } from './public-event-freshness.ts';
 import {
   buildSocialPreviewForPath,
@@ -212,6 +208,7 @@ const publicCacheWarmers = new Set();
 let activeCorsRequest = null;
 let publicCitySocialPreviewBuilder = buildPublicCityPage;
 let publicEventSocialPreviewBuilder = null;
+let publicVenueSocialPreviewBuilder = null;
 
 function getAllowedOrigins() {
   const raw =
@@ -390,12 +387,10 @@ export async function handleRequest(request, response) {
     if (route === 'GET /api/public/social-preview') {
       const previewPath = String(url.searchParams.get('path') || '').trim();
       const meta = await buildSocialPreviewForPath(db, previewPath, {
-        buildPublicVenuePage,
+        buildPublicVenue: publicVenueSocialPreviewBuilder,
         buildPublicArticlePage,
         buildPublicCityPage: publicCitySocialPreviewBuilder,
         buildPublicEvent: publicEventSocialPreviewBuilder,
-        publicVenueSlug,
-        publicVenuePageTemplate,
       });
       const html = renderSocialPreviewHtml(meta || undefined, {
         redirectPath: meta?.redirectPath || meta?.url || previewPath,
@@ -595,25 +590,6 @@ export async function handleRequest(request, response) {
       } catch (error) {
         sendJson(response, { error: error.message || 'unauthorized' }, error.statusCode || 401);
       }
-      return;
-    }
-
-    if (route === 'GET /api/public/venues/map-tip') {
-      const tipId = String(url.searchParams.get('id') || url.searchParams.get('slug') || '').trim();
-      const tip = await loadVenueMapTip(tipId);
-      if (!tip) {
-        sendPublicJson(response, { error: 'not_found' }, { statusCode: 404 });
-        return;
-      }
-      sendPublicJson(response, { tip });
-      return;
-    }
-
-    const publicVenueMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/venues\/([^/]+)$/) : null;
-    if (publicVenueMatch) {
-      const venueSlug = decodeURIComponent(publicVenueMatch[1]);
-      const payload = await withPublicResponseCache(`venue:${venueSlug}`, () => buildPublicVenuePage(db, venueSlug));
-      sendPublicJson(response, payload || { error: 'venue_not_found' }, payload ? 200 : 404);
       return;
     }
 
@@ -1628,6 +1604,10 @@ export function registerPublicCitySocialPreviewBuilder(builder) {
 
 export function registerPublicEventSocialPreviewBuilder(builder) {
   publicEventSocialPreviewBuilder = builder;
+}
+
+export function registerPublicVenueSocialPreviewBuilder(builder) {
+  publicVenueSocialPreviewBuilder = builder;
 }
 
 registerPublicCacheInvalidator((reason, options = {}) => {
