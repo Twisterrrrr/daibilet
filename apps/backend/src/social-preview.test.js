@@ -86,6 +86,32 @@ test('venue social preview uses the injected typed venue builder', async () => {
   assert.equal(preview?.image, '/venue.jpg');
 });
 
+test('article social preview uses the injected typed article builder', async () => {
+  const db = { marker: 'test-db' };
+  const article = {
+    slug: 'typed-article',
+    title: 'Article title',
+    seoTitle: 'Article SEO title',
+    seoDescription: 'Колонка Автор: Полное описание статьи',
+    excerpt: 'Excerpt',
+    canonicalPath: '/blog/canonical-article',
+    coverImageUrl: '/images/blog/article.jpg',
+  };
+  let received = [];
+  const preview = await buildSocialPreviewForPath(db, '/blog/typed-article', {
+    buildPublicArticlePage: async (...args) => {
+      received = args;
+      return { article };
+    },
+  });
+
+  assert.deepEqual(received, [db, 'typed-article']);
+  assert.equal(preview?.title, 'Article SEO title');
+  assert.equal(preview?.description, 'Полное описание статьи');
+  assert.equal(preview?.url, '/blog/canonical-article');
+  assert.equal(preview?.image, '/images/blog/article-og.jpg');
+});
+
 test('legacy public event DTO can clean imported HTML at runtime', () => {
   assert.equal(
     cleanImportedDescription('<p>Первый&nbsp;абзац</p><script>alert(1)</script><div>Второй &amp; третий</div>'),

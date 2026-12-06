@@ -175,9 +175,9 @@ contract parity, поскольку вызываются те же builders и �
 
 ## Public Home / Landings, 2026-12-06
 
-Работа ведётся в отдельной ветке `codex/legacy-home-landings-20261206` от
+Изменение реализовано отдельной веткой `codex/legacy-home-landings-20261206` от
 merge SHA PR #108 `fd63634abfae1354633fffb515d39b3e4d8481e1`. Typed route handler
-получает владение `/api/public/home`, `/api/public/home/preview`,
+получил владение `/api/public/home`, `/api/public/home/preview`,
 `/api/public/landings-catalog` и `/api/public/landings/:slug`; соответствующие
 branches и route-response cache удаляются из `server.js`. Home cache и warmup
 перенесены в TS DTO boundary; существующие legacy DTO builders/SQL не меняются.
@@ -193,5 +193,27 @@ decoded landing slug и нормализованного city, прежний `n
 оставался проверен через legacy owner. Backend typecheck PASS после локального
 `pnpm db:generate` (dummy URL, без DB connection); целевые handler/fail-closed
 tests PASS 4/4. Полный backend suite на disposable PostgreSQL `127.0.0.1:55441`:
-356 passed / 1 skipped. Контейнер удалён после теста. PR/CI ещё ожидаются.
-Production/staging/deploy не использовались.
+356 passed / 1 skipped. Контейнер удалён после теста. PR #109 squash-merged в
+`8dffbb0898b16f8e69242aff3c2b1a73262ea220`; CI run `47637748825` завершился
+3/3. Production/staging/deploy не использовались.
+
+## Public Articles, 2026-12-06
+
+Работа продолжается в отдельной ветке `codex/legacy-articles-20261206` от merge
+SHA PR #109 `8dffbb0898b16f8e69242aff3c2b1a73262ea220`. Переносятся typed owners
+для `/api/public/articles` и `/api/public/articles/:slug`, а также social preview
+`/blog/:slug`, который ранее напрямую импортировал legacy `buildPublicArticlePage`
+из `dto.js`. Existing list/detail DTO builders и SQL остаются прежними; переносится
+лишь route/cache ownership и social-preview builder injection. Сохраняются
+query mapping списка, публичные cache headers, missing article JSON/404 и article
+social metadata/canonical/OG-image behavior. TS article cache получает
+single-flight и generation guard при invalidation, как у ранее перенесённых
+public read paths.
+
+Три handler tests проверяют список/query mapping, detail decode и 404, а также
+неперехват других методов/путей. Добавлена проверка injected typed article
+builder для social preview, включая SEO description cleanup, canonical path и
+OG image suffix. Backend typecheck PASS; полный suite на disposable PostgreSQL
+`127.0.0.1:55442`: 360 passed / 1 skipped; handler и social-preview tests 10/10.
+Disposable container удалён после прогона. PR/CI ожидаются. Production/staging/deploy
+не использовались.

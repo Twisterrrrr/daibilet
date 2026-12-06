@@ -17,7 +17,8 @@ import { createAdminAuthConfig } from './auth.js';
 import { readBackendEnv } from './env.js';
 import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTicket } from './dto.js';
 import { buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
-import { clearPublicArticlesDtoCache } from './public-articles.dto.js';
+import { buildPublicArticlePageDto, buildPublicArticlesListDto, clearPublicArticlesDtoCache } from './public-articles.dto.js';
+import { createPublicArticlesRouteHandler } from './public-articles-handler.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
 import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache } from './public-city.dto.js';
 import { createPublicCityRouteHandler } from './public-city-handler.js';
@@ -43,6 +44,7 @@ import {
   registerPublicCitySocialPreviewBuilder,
   registerPublicEventSocialPreviewBuilder,
   registerPublicVenueSocialPreviewBuilder,
+  registerPublicArticleSocialPreviewBuilder,
   startServer,
 } from './server.js';
 import { createAdminReviewsRouteHandler, createPublicReviewsRouteHandler } from './reviews-handler.js';
@@ -77,6 +79,7 @@ registerPublicCacheWarmer(createPublicReadStackWarmer({
 registerPublicCitySocialPreviewBuilder((_db: unknown, slug: string) => buildPublicCityDto(slug));
 registerPublicEventSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicEventDto(slug));
 registerPublicVenueSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicVenueDto(slug));
+registerPublicArticleSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicArticlePageDto(slug));
 const server = startServer({
   host,
   port: env.PORT,
@@ -105,6 +108,10 @@ const server = startServer({
         buildLanding: buildPublicLandingPageDto,
         buildLandingsCatalog: buildPublicLandingsCatalogDto,
         invalidateCaches: invalidatePublicCaches,
+      }),
+      createPublicArticlesRouteHandler({
+        buildArticlesList: buildPublicArticlesListDto,
+        buildArticlePage: buildPublicArticlePageDto,
       }),
       createPublicVenueRouteHandler({
         buildVenues: buildPublicVenuesDto,
