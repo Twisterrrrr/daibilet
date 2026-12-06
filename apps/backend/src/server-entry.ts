@@ -25,6 +25,7 @@ import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dt
 import { createPublicEventRouteHandler } from './public-event-handler.js';
 import { buildPublicVenueDto, buildPublicVenuesDto, buildPublicVenueEventCountsDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
 import { createPublicVenueRouteHandler } from './public-venue-handler.js';
+import { loadVenueMapTip } from './public-venue-map-tip.js';
 import { createPublicReadStackWarmer } from './public-warmup.js';
 import { publicCatalogQuerySchema } from './types/schemas.js';
 import { parseSearchParams } from './validation.js';
@@ -36,6 +37,7 @@ import {
   registerPublicCacheWarmer,
   registerPublicCitySocialPreviewBuilder,
   registerPublicEventSocialPreviewBuilder,
+  registerPublicVenueSocialPreviewBuilder,
   startServer,
 } from './server.js';
 import { createAdminReviewsRouteHandler, createPublicReviewsRouteHandler } from './reviews-handler.js';
@@ -46,7 +48,6 @@ const host = '127.0.0.1';
 const adminAuth = createAdminAuthConfig(env);
 const publicFlags = {
   catalog: env.DAIBILET_TS_PUBLIC_CATALOG === '1',
-  venue: env.DAIBILET_TS_PUBLIC_VENUE === '1',
 };
 const adminFlags = {
   events: env.DAIBILET_TS_ADMIN_EVENTS === '1',
@@ -60,13 +61,14 @@ registerPublicCacheInvalidator(() => {
   clearPublicArticlesDtoCache();
 });
 registerPublicCacheWarmer(createPublicReadStackWarmer({
-  flags: { ...publicFlags, city: true },
+  flags: { ...publicFlags, city: true, venue: true },
   buildCatalog: () => buildPublicCatalogDto(parseSearchParams(publicCatalogQuerySchema, new URLSearchParams())),
   buildDestinations: buildPublicDestinationsDto,
   buildVenues: () => buildPublicVenuesDto(new URLSearchParams()),
 }));
 registerPublicCitySocialPreviewBuilder((_db: unknown, slug: string) => buildPublicCityDto(slug));
 registerPublicEventSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicEventDto(slug));
+registerPublicVenueSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicVenueDto(slug));
 const server = startServer({
   host,
   port: env.PORT,
@@ -86,10 +88,10 @@ const server = startServer({
         buildPublicEvent: buildPublicEventDto,
       }),
       createPublicVenueRouteHandler({
-        enabled: publicFlags.venue,
         buildVenues: buildPublicVenuesDto,
         buildVenue: buildPublicVenueDto,
         buildVenueEventCounts: buildPublicVenueEventCountsDto,
+        buildVenueMapTip: loadVenueMapTip,
         invalidatePublicVenues: () => invalidatePublicCaches('public venues refresh'),
       }),
       createAdminOrdersReadRouteHandler({

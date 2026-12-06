@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import test from 'node:test';
+import { prisma } from '@daibilet/db';
 
 import { evaluateVenueDetailContentGate } from './public-venue-hub-gate.js';
 import { markVenueSitemapCanonicalSlugs, markVenueSitemapDetailAvailability } from './public-venue-read.js';
+import { buildPublicVenuePage, clearPublicDataCaches } from './dto.js';
+import { createDb } from './db.js';
+import { buildPublicVenueDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
+import { resolveProjectRoot } from './project-root.js';
+
+const legacyDb = createDb(resolveProjectRoot(import.meta.url));
 
 test('detail content gate matches the no-session venue branches', () => {
   const base = { title: 'Зал', kind: 'CONCERT_HALL', pageStatus: 'CANDIDATE', address: 'ул. 1' };
@@ -92,4 +100,67 @@ test('sitemap excludes a computed slug that does not resolve to its venue ID', a
   };
   const result = await markVenueSitemapCanonicalSlugs(items, db, hubRows);
   assert.equal(result[0]?.isIndexable, false);
+});
+
+test('typed Venue PDP preserves legacy semantic fields for a zero-event candidate location', async () => {
+  const cityId = `venue-parity-city-${randomUUID()}`;
+  const venueId = `venue-parity-${randomUUID()}`;
+  const slug = `venue-parity-${randomUUID()}`;
+
+  try {
+    await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Москва', isDestination: true } });
+    await prisma.venue.create({
+      data: {
+        id: venueId,
+        slug,
+        title: 'Тестовая локация без событий',
+        cityId,
+        kind: 'ATTRACTION',
+        pageStatus: 'CANDIDATE',
+        shortDescription: 'Изолированная fixture для проверки публичной страницы.',
+      },
+    });
+
+    clearPublicDataCaches();
+    clearPublicVenueDtoCache();
+    const [legacy, typed] = await Promise.all([
+      buildPublicVenuePage(legacyDb, slug),
+      buildPublicVenueDto(slug, true),
+    ]);
+    assert.ok(legacy, 'legacy venue page is available');
+    assert.ok(typed, 'typed venue page is available');
+    assert.deepEqual(
+      {
+        id: typed.venue.id,
+        slug: typed.venue.slug,
+        name: typed.venue.name,
+        city: typed.venue.city,
+        type: typed.venue.type,
+        pageStatus: typed.venue.pageStatus,
+        description: typed.venue.description,
+        canonicalPath: typed.venue.canonicalPath,
+        events: typed.venue.events,
+        sessions: typed.sessions.map((session: { id: string }) => session.id),
+        stats: typed.stats,
+      },
+      {
+        id: legacy.venue.id,
+        slug: legacy.venue.slug,
+        name: legacy.venue.name,
+        city: legacy.venue.city,
+        type: legacy.venue.type,
+        pageStatus: legacy.venue.pageStatus,
+        description: legacy.venue.description,
+        canonicalPath: legacy.venue.canonicalPath,
+        events: legacy.venue.events,
+        sessions: legacy.sessions.map((session: { id: string }) => session.id),
+        stats: legacy.stats,
+      },
+    );
+  } finally {
+    clearPublicDataCaches();
+    clearPublicVenueDtoCache();
+    await prisma.venue.deleteMany({ where: { id: venueId } });
+    await prisma.city.deleteMany({ where: { id: cityId } });
+  }
 });
