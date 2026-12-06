@@ -11,6 +11,21 @@ process.env.DATABASE_URL = 'postgresql://test:test@127.0.0.1:1/unavailable?conne
 process.env.DAIBILET_CATALOG_REBUILD_MODE = 'off';
 process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = path.join(os.tmpdir(), `daibilet-no-source-${process.pid}.json`);
 const { handleRequest } = await import('./server.js');
+const [{ buildPublicHomeDto, buildPublicHomePreviewDto }, { buildPublicLandingPageDto, buildPublicLandingsCatalogDto }, { createPublicHomeLandingRouteHandler }, { createValidatedHandler }] = await Promise.all([
+  import('./public-home.dto.js'),
+  import('./public-landing.dto.js'),
+  import('./public-home-landing-handler.js'),
+  import('./validated-handler.js'),
+]);
+const handler = createValidatedHandler(handleRequest, {
+  routeHandlers: [createPublicHomeLandingRouteHandler({
+    buildHome: buildPublicHomeDto,
+    buildHomePreview: buildPublicHomePreviewDto,
+    buildLanding: buildPublicLandingPageDto,
+    buildLandingsCatalog: buildPublicLandingsCatalogDto,
+    invalidateCaches: () => undefined,
+  })],
+});
 
 function makeResponse() {
   return {
@@ -31,7 +46,7 @@ test('public data endpoints fail closed when current database data is unavailabl
   try {
     for (const url of ['/api/public/home?refresh=1', '/api/catalog/sessions?refresh=1&limit=5']) {
       const response = makeResponse();
-      await handleRequest(
+      await handler(
         { method: 'GET', url, headers: { host: '127.0.0.1' } } as never,
         response as never,
       );

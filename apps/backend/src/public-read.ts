@@ -24,6 +24,11 @@ export {
   clearPublicLandingDtoCache,
 } from './public-landing.dto.js';
 export {
+  buildPublicHomeDto,
+  buildPublicHomePreviewDto,
+  clearPublicHomeDtoCache,
+} from './public-home.dto.js';
+export {
   buildPublicArticlesListDto,
   buildPublicArticlePageDto,
   clearPublicArticlesDtoCache,

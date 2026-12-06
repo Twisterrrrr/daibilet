@@ -156,8 +156,8 @@ sessions и stats совпали; fixture удаляется в `finally`. Backe
 
 ## Public Search, 2026-12-06
 
-Работа ведётся в отдельной ветке `codex/legacy-search-20261206` от актуальной
-основы после PR #107 `050b5b57bbf3d3fa5d88033fa9f416932f0e93c3`. Оба API
+Работа была выполнена в отдельной ветке `codex/legacy-search-20261206` от основы
+после PR #107 `050b5b57bbf3d3fa5d88033fa9f416932f0e93c3`. Оба API
 endpoint — header autocomplete `/api/public/search` и full results
 `/api/public/search/results` — уже используют typed DTO builders, но до этой
 итерации оставались в legacy router и общем `publicResponseCache`. Добавлен
@@ -168,6 +168,30 @@ typed route handler, зарегистрированный в `server-entry.ts`; 
 Handler tests проверяют точную передачу query для обоих endpoint, response
 payload/cache headers и оставление non-GET/unrelated paths без изменений. Backend
 typecheck PASS; полный backend suite на disposable PostgreSQL `127.0.0.1:55439`:
-353 passed / 1 skipped. Изменение обеспечивает route-level contract parity,
-поскольку вызываются те же builders и передаются те же `URLSearchParams`.
-Production/staging не использовались; CI/PR ещё ожидаются.
+353 passed / 1 skipped. PR #108 squash-merged в `fd63634abfae1354633fffb515d39b3e4d8481e1`;
+Linux CI run `47636458384` завершился 3/3. Изменение обеспечивает route-level
+contract parity, поскольку вызываются те же builders и передаются те же
+`URLSearchParams`. Production/staging не использовались.
+
+## Public Home / Landings, 2026-12-06
+
+Работа ведётся в отдельной ветке `codex/legacy-home-landings-20261206` от
+merge SHA PR #108 `fd63634abfae1354633fffb515d39b3e4d8481e1`. Typed route handler
+получает владение `/api/public/home`, `/api/public/home/preview`,
+`/api/public/landings-catalog` и `/api/public/landings/:slug`; соответствующие
+branches и route-response cache удаляются из `server.js`. Home cache и warmup
+перенесены в TS DTO boundary; существующие legacy DTO builders/SQL не меняются.
+Landing DTO cache сохраняет TTL, ключи с city scope, response contract и
+single-flight; cache invalidation не позволяет старой сборке перезаписать
+обновлённую запись. Общий read-stack warmup сохраняет preview и две основные
+landing страницы через typed cache warmer.
+
+Три handler tests проверяют Home refresh/invalidation и cache headers, передачу
+decoded landing slug и нормализованного city, прежний `null` payload, а также
+неперехват нерелевантных маршрутов. Изменён fail-closed regression test так,
+чтобы Home проверялся через новый typed route owner, а catalog fallback
+оставался проверен через legacy owner. Backend typecheck PASS после локального
+`pnpm db:generate` (dummy URL, без DB connection); целевые handler/fail-closed
+tests PASS 4/4. Полный backend suite на disposable PostgreSQL `127.0.0.1:55441`:
+356 passed / 1 skipped. Контейнер удалён после теста. PR/CI ещё ожидаются.
+Production/staging/deploy не использовались.

@@ -65,13 +65,8 @@ import {
   buildAccountPurchases,
   buildAccountOrderDetail,
   buildPublicCityPage,
-  buildPublicLandingPage,
-  buildPublicLandingPageManaged,
-  buildPublicHome,
-  buildPublicHomePreview,
   buildPublicStats,
   buildPublicPromoBlocks,
-  buildPublicLandingsCatalog,
   buildPublicArticlesList,
   buildPublicArticlePage,
   buildAdminArticlesList,
@@ -359,24 +354,6 @@ export async function handleRequest(request, response) {
       return;
     }
 
-    if (route === 'GET /api/public/home') {
-      if (url.searchParams.get('refresh') === '1') {
-        invalidatePublicCaches('public home refresh');
-        sendPublicJson(
-          response,
-          await buildPublicHome(db),
-        );
-        return;
-      }
-      sendPublicJson(
-        response,
-        await withPublicResponseCache('home', () =>
-          buildPublicHome(db),
-        ),
-      );
-      return;
-    }
-
     if (route === 'GET /api/public/stats') {
       if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public stats refresh');
       sendPublicJson(response, await withPublicResponseCache('stats', () => buildPublicStats(db)));
@@ -429,12 +406,6 @@ export async function handleRequest(request, response) {
       return;
     }
 
-    if (route === 'GET /api/public/home/preview') {
-      if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public home preview refresh');
-      sendPublicJson(response, await withPublicResponseCache('home:preview', () => buildPublicHomePreview(db)));
-      return;
-    }
-
     if (route === 'GET /api/public/events/freshness') {
       sendPublicJson(response, publicEventFreshnessPayload(await buildPublicEventFreshnessMap()));
       return;
@@ -442,11 +413,6 @@ export async function handleRequest(request, response) {
 
     if (route === 'GET /api/public/promo-blocks') {
       sendPublicJson(response, await withPublicResponseCache(`promo-blocks:${canonicalSearchParams(url.searchParams)}`, () => buildPublicPromoBlocks(db, url.searchParams)));
-      return;
-    }
-
-    if (route === 'GET /api/public/landings-catalog') {
-      sendPublicJson(response, await withPublicResponseCache(`landings-catalog:${canonicalSearchParams(url.searchParams)}`, () => buildPublicLandingsCatalog(db, url.searchParams)));
       return;
     }
 
@@ -569,18 +535,6 @@ export async function handleRequest(request, response) {
       } catch (error) {
         sendJson(response, { error: error.message || 'unauthorized' }, error.statusCode || 401);
       }
-      return;
-    }
-
-    const publicLandingMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/landings\/([^/]+)$/) : null;
-    if (publicLandingMatch) {
-      const landingSlug = decodeURIComponent(publicLandingMatch[1]);
-      const cityFilter = String(url.searchParams.get('city') || '').trim().toLowerCase();
-      const cacheKey = cityFilter && cityFilter !== 'all' ? `landing:${landingSlug}:${cityFilter}` : `landing:${landingSlug}`;
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(cacheKey, () => buildPublicLandingPageWithFallback(db, landingSlug, cityFilter)),
-      );
       return;
     }
 
@@ -1470,33 +1424,19 @@ function scheduleStaleOrderArchive() {
   console.log('Stale cancelled-order archive enabled: every 6h, threshold 30d');
 }
 
-async function buildPublicLandingPageWithFallback(db, landingSlug, cityFilter = '') {
-  const city = String(cityFilter || '').trim().toLowerCase();
-  const cityArg = city && city !== 'all' ? city : '';
-  const managed = await buildPublicLandingPageManaged(db, landingSlug, cityArg);
-  if (managed) return managed;
-  return buildPublicLandingPage(db, landingSlug, cityArg);
-}
-
 export async function warmPublicCaches(reason) {
   const startedAt = Date.now();
   try {
-    const [preview, stats] = await Promise.all([
-      buildPublicHomePreview(db),
+    const [stats] = await Promise.all([
       buildPublicStats(db),
       warmPublicCatalogCache(db),
     ]);
     const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
-    await Promise.all([
-      // Key SSR landing routes after deploy/sync.
-      withPublicResponseCache('landing:river-cruises', () => buildPublicLandingPageWithFallback(db, 'river-cruises').catch(() => null)),
-      withPublicResponseCache('landing:bus-tours', () => buildPublicLandingPageWithFallback(db, 'bus-tours').catch(() => null)),
-    ]);
     const elapsed = Date.now() - startedAt;
     const typedSummary = typed.filter(Boolean).map((item) =>
       `${item.events || 0} typed events in ${item.elapsedMs || elapsed}ms`).join(', ');
     console.log(
-      `Public cache warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events in ${elapsed}ms${typedSummary ? `; ${typedSummary}` : ''}`,
+      `Public cache warmed after ${reason}: ${stats?.stats?.events || 0} events in ${elapsed}ms${typedSummary ? `; ${typedSummary}` : ''}`,
     );
     // Keep admin Events/Dashboard/Landings cold-start off the critical switch path.
     void warmAdminGroupedEventsCache(db, `after:${reason}`).catch((error) => {
@@ -1513,15 +1453,14 @@ export async function warmPublicCaches(reason) {
 export async function warmPublicCachesLight(reason) {
   const startedAt = Date.now();
   try {
-    const [preview, stats] = await Promise.all([
-      buildPublicHomePreview(db),
+    const [stats] = await Promise.all([
       buildPublicStats(db),
     ]);
     await warmPublicCatalogCache(db);
     const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     const elapsed = Date.now() - startedAt;
     console.log(
-      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events in ${elapsed}ms${typed.filter(Boolean).length ? `; ${typed.filter(Boolean).length} typed read stacks warmed` : ''}`,
+      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || 0} events in ${elapsed}ms${typed.filter(Boolean).length ? `; ${typed.filter(Boolean).length} typed read stacks warmed` : ''}`,
     );
     return { elapsedMs: elapsed, mode: 'light' };
   } catch (error) {
