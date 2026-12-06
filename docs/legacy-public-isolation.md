@@ -149,5 +149,25 @@ injected venue builder из social preview с canonical URL. DB semantic parity
 событий: slug, имя, город, статус, описание, canonical path, event count,
 sessions и stats совпали; fixture удаляется в `finally`. Backend typecheck PASS.
 Полный backend suite на disposable PostgreSQL `127.0.0.1:55438` после `db:deploy`:
-350 passed / 1 skipped. Production/staging не использовались; disposable
-PostgreSQL был удалён после тестов. Linux CI и PR ещё ожидаются.
+350 passed / 1 skipped. PR #107 squash-merged в
+`050b5b57bbf3d3fa5d88033fa9f416932f0e93c3`; Linux CI run `47635342679` завершился
+3/3. Production/staging не использовались; disposable PostgreSQL был удалён после
+тестов.
+
+## Public Search, 2026-12-06
+
+Работа ведётся в отдельной ветке `codex/legacy-search-20261206` от актуальной
+основы после PR #107 `050b5b57bbf3d3fa5d88033fa9f416932f0e93c3`. Оба API
+endpoint — header autocomplete `/api/public/search` и full results
+`/api/public/search/results` — уже используют typed DTO builders, но до этой
+итерации оставались в legacy router и общем `publicResponseCache`. Добавлен
+typed route handler, зарегистрированный в `server-entry.ts`; legacy branches,
+их cache keys и runtime import search DTO builders удалены из `server.js`.
+Параметры поиска передаются builder без преобразования, DTO/SQL не менялись.
+
+Handler tests проверяют точную передачу query для обоих endpoint, response
+payload/cache headers и оставление non-GET/unrelated paths без изменений. Backend
+typecheck PASS; полный backend suite на disposable PostgreSQL `127.0.0.1:55439`:
+353 passed / 1 skipped. Изменение обеспечивает route-level contract parity,
+поскольку вызываются те же builders и передаются те же `URLSearchParams`.
+Production/staging не использовались; CI/PR ещё ожидаются.

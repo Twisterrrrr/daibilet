@@ -94,7 +94,6 @@ import {
   warmAdminGroupedEventsCache,
   invalidateAdminGroupedEventsCache,
 } from './dto.js';
-import { buildPublicSearchDto, buildPublicSearchResultsDto } from './public-search.dto.ts';
 import { buildPublicEventFreshnessMap, publicEventFreshnessPayload } from './public-event-freshness.ts';
 import {
   buildSocialPreviewForPath,
@@ -438,26 +437,6 @@ export async function handleRequest(request, response) {
 
     if (route === 'GET /api/public/events/freshness') {
       sendPublicJson(response, publicEventFreshnessPayload(await buildPublicEventFreshnessMap()));
-      return;
-    }
-
-    if (route === 'GET /api/public/search') {
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(`search-trgm:${canonicalSearchParams(url.searchParams)}`, () =>
-          buildPublicSearchDto(url.searchParams),
-        ),
-      );
-      return;
-    }
-
-    if (route === 'GET /api/public/search/results') {
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(`search-results:${canonicalSearchParams(url.searchParams)}`, () =>
-          buildPublicSearchResultsDto(url.searchParams),
-        ),
-      );
       return;
     }
 
