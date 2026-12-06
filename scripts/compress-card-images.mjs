@@ -20,7 +20,7 @@
  *   # review wrote/skipped; then without --dry-run
  *   node scripts/compress-card-images.mjs events
  * Event/venue sidecars stay on disk only (`git reset --hard` keeps untracked).
- * Blog listing `blog/*-card.jpg` — commit into apps/public (sync → web build).
+ * Blog listing `blog/*-card.jpg` — commit into apps/web/public/images.
  */
 import fs from 'node:fs';
 import path from 'node:path';

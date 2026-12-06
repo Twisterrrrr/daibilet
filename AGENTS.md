@@ -15,11 +15,10 @@
 - `apps/web` — Next.js App Router, **это production public**
 - `apps/admin`, `apps/backend` — админка и API
 - `apps/worker` — фоновые задачи
-- `apps/public` — **изолированный legacy Vite-фронт**, исключённый из pnpm
-  workspace и production/staging deploy. Его исходники не собирать и не менять.
-  Бинарные изображения `apps/public/public/images` архивированы вне Git в
-  синхронизируемом архиве с SHA-256-манифестом; сборка Next не читает legacy
-  image tree. Текстовые `SOURCES.md` остаются в Git как provenance.
+- Единственный публичный frontend — `apps/web` на Next.js. Удалённый Vite
+  прототип не восстанавливать; API `/api/public/*` обслуживается backend.
+  Изображения живут в постоянном `apps/web/public/images`, а provenance
+  архивированных legacy-изображений хранится в `docs/image-sources/legacy-public/`.
 - `packages/db` — Prisma 7.8, `packages/contracts` — Zod DTO, `packages/config` — tsconfig
 
 ## Перед любыми изменениями прочитай

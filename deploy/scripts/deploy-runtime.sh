@@ -72,7 +72,7 @@ purge_nginx_proxy_cache() {
 }
 
 # Nginx serves persistent /images/ files from apps/web/public/images. Deploys
-# must never hydrate this directory from legacy apps/public or mutate ownership.
+# must never hydrate this directory from an archive or mutate ownership.
 ensure_public_assets_deploy() {
   local app_dir="${APP_DIR:-/opt/daibilet}"
   local images_dir="${app_dir}/apps/web/public/images"

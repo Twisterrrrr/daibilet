@@ -2,6 +2,14 @@
 
 Дата проверки: 13 ноября 2026 года
 
+> Обновление 5 декабря 2026: прежнее описание Next build, вызывающего
+> `sync-public-assets.mjs` и читающего `apps/public`, историческое. В PR #100
+> вызов удалён; скрипт был no-op. Активная сборка и deploy используют
+> `apps/web/public/images`, runtime больше не имеет fallback к prototype
+> `apps/public/data.js`, а 22 tracked `SOURCES.md` перенесены в
+> `docs/image-sources/legacy-public/`. Архив ниже описывает состояние на дату
+> отдельных проверок и не является инструкцией восстанавливать sync.
+
 Статус: пользователь подтвердил синхронизацию реорганизованного архива 13.11.2026. Архив локально проверен по манифесту; точные дубли production между legacy и web удалены из legacy-копии. Уникальные и конфликтующие файлы сохранены.
 
 ## Проверенное состояние
@@ -41,7 +49,7 @@ Daibilet_images/
 
 Публичные адреса `/images/...` напрямую раздаёт Nginx из постоянного каталога `apps/web/public/images`. Каталог не симлинк, alias не менялся; после очистки он содержит 11 711 файлов и занимает около 2,7 GiB.
 
-В commit `e8b8c286f` deploy scripts больше не копируют изображения из `apps/public` на production и только проверяют постоянный web image root. Этот кодовый commit пока не установлен на production (checkout был `accbec979`). `pnpm web:build` всё ещё вызывает `apps/web/scripts/sync-public-assets.mjs`; он может добавлять отсутствующие в web файлы из оставшегося legacy-дерева, не перезаписывая существующие.
+В commit `e8b8c286f` deploy scripts больше не копируют изображения из `apps/public` на production и только проверяют постоянный web image root. Этот кодовый commit на момент проверки ещё не был установлен на production (checkout был `accbec979`). На 5 декабря 2026 вызов `sync-public-assets.mjs` удалён из Next build: он был no-op, а build больше не читает `apps/public`.
 
 Изображения в `apps/web/public/images` игнорируются Git, кроме точечных исключений. Перед очисткой или новым клонированием нужно сначала включить архив/production-пакет в процесс гидрации web-статики; генератор, который пишет новый файл только в `apps/web`, сам по себе не делает его доступным на CI или production.
 
@@ -67,8 +75,8 @@ Daibilet_images/
 
 ## Следующая задача
 
-Пользователь подтвердил синхронизацию `D:\Yandex.Disk\Daibilet_images` 13 ноября. Повторная проверка 17 ноября сверила все 11 400 бинарных файлов, tracked в `apps/public/public/images`: 11 395 совпали с архивом по прямой записи `source_root=public`, ещё 5 совпали по SHA-256 с архивом под другим путём. 23 текстовых `SOURCES.md` остаются tracked как provenance.
+Пользователь подтвердил синхронизацию `D:\Yandex.Disk\Daibilet_images` 13 ноября. Повторная проверка 17 ноября сверила все 11 400 бинарных файлов, tracked в `apps/public/public/images`: 11 395 совпали с архивом по прямой записи `source_root=public`, ещё 5 совпали по SHA-256 с архивом под другим путём. На 5 декабря 22 `SOURCES.md` и один `GENERATED-SOURCES.md` сохранены в Git под `docs/image-sources/legacy-public/` как provenance.
 
 Бинарные файлы удалены из Git index, но локальная копия текущего worktree сохранена. `.gitignore` запрещает добавлять image tree обратно. Сборочная синхронизация Next больше не читает `apps/public`. Это не переписывает старую Git-историю и не уменьшает уже опубликованный pack; активная web-статика обслуживается из постоянного `apps/web/public/images`.
 
-Следующий шаг — после проверки staging build отметить переходный image-sync в документации завершённым; старые бинарники в Git history не переписывать.
+5 декабря 2026: 22 tracked `SOURCES.md` и один `GENERATED-SOURCES.md` перемещены в `docs/image-sources/legacy-public/`, а Vite tree удалён в отдельной проверочной ветке. Старые бинарники в Git history не переписываются. Финальное подтверждение удаления зависит от полного build/test/CI на этой ветке.

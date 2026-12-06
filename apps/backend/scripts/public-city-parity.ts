@@ -9,6 +9,7 @@ import {
   clearPublicCityDtoCache,
 } from '../src/public-city.dto.js';
 import { clearPublicCatalogDtoCache } from '../src/public-catalog.dto.js';
+import { buildSocialPreviewForPath } from '../src/social-preview.js';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(dirname, '../../..');
@@ -29,20 +30,20 @@ assert.deepEqual(
 );
 console.log(`${typedDestinations.destinations.length} destinations, parity ok`);
 
-const city = typedDestinations.destinations.find((item) => item.type === 'city');
-const region = typedDestinations.destinations.find((item) => item.type === 'region');
-assert.ok(city, 'city sample');
-assert.ok(region, 'region sample');
+const parityCases = [
+  { name: 'Moscow', locator: 'moskva', type: 'city' },
+  { name: 'Saint Petersburg', locator: 'sankt-peterburg', type: 'city' },
+  { name: 'Moscow Oblast regional hub', locator: 'moskovskaya-oblast', type: 'region' },
+];
 
-for (const destination of [city, region]) {
-  const locator = destination.slug || destination.id;
-  assert.ok(locator, `${destination.name}: locator`);
+for (const destination of parityCases) {
   const [legacy, typed] = await Promise.all([
-    buildPublicCityPage(db, locator),
-    buildPublicCityDto(locator, true),
+    buildPublicCityPage(db, destination.locator),
+    buildPublicCityDto(destination.locator),
   ]);
   assert.ok(legacy, `${destination.name}: legacy page`);
   assert.ok(typed, `${destination.name}: typed page`);
+  assert.equal(typed.city.type, destination.type, `${destination.name}: destination type`);
   assert.deepEqual(cityCore(typed.city), cityCore(legacy.city), `${destination.name}: city`);
   assert.deepEqual(typed.sessions.map(sessionCore), legacy.sessions.map(sessionCore), `${destination.name}: sessions`);
   assert.deepEqual(typed.venues.map(venueCore), legacy.venues.map(venueCore), `${destination.name}: venues`);
@@ -50,6 +51,35 @@ for (const destination of [city, region]) {
   assert.deepEqual(typed.stats, legacy.stats, `${destination.name}: stats`);
   console.log(`${destination.name}: ${typed.sessions.length} events, ${typed.venues.length} venues, parity ok`);
 }
+
+const unknownSlug = '__legacy-api-parity-unknown-city__';
+const [legacyUnknown, typedUnknown] = await Promise.all([
+  buildPublicCityPage(db, unknownSlug),
+  buildPublicCityDto(unknownSlug, true),
+]);
+assert.equal(legacyUnknown, null, 'unknown city: legacy not-found');
+assert.equal(typedUnknown, null, 'unknown city: typed not-found');
+console.log('unknown city: legacy and typed not-found parity ok');
+
+const [legacyPreview, typedPreview] = await Promise.all([
+  buildSocialPreviewForPath(db, '/cities/moskva', {
+    buildPublicCityPage: buildPublicCityPage,
+  }),
+  buildSocialPreviewForPath(db, '/cities/moskva', {
+    buildPublicCityPage: (_db: unknown, slug: string) => buildPublicCityDto(slug),
+  }),
+]);
+assert.ok(legacyPreview, 'legacy Moscow social preview');
+assert.ok(typedPreview, 'typed Moscow social preview');
+assert.equal(typedPreview.type, legacyPreview.type, 'social preview type');
+assert.equal(typedPreview.url, legacyPreview.url, 'social preview canonical URL');
+assert.equal(typedPreview.title, legacyPreview.title, 'social preview title');
+assert.equal(typedPreview.description, legacyPreview.description, 'social preview description');
+console.log('Moscow social preview: title, description, type and canonical URL parity ok');
+
+const refreshDestinations = await buildPublicDestinationsDto(true);
+assert.deepEqual(refreshDestinations.destinations, typedDestinations.destinations, 'destination refresh contract');
+console.log('destination refresh: contract and semantic output ok');
 
 process.exit(0);
 

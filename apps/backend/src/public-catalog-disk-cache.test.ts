@@ -4,13 +4,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import type { PublicSessionDto } from './types/public.js';
 import {
   loadPublicCatalogDiskCache,
   loadPublicCatalogDiskCacheWithStat,
+  resolveCatalogRebuildLockPath,
   resolveCatalogRebuildMode,
   resolvePublicCatalogDiskCachePath,
   writePublicCatalogDiskCache,
 } from './public-catalog-disk-cache.js';
+import {
+  buildPublicCatalogLegacyIndexes,
+  hydratePublicCatalogLegacyIndexes,
+  serializePublicCatalogLegacyIndexes,
+} from './public-catalog-legacy-indexes.js';
 
 test('resolveCatalogRebuildMode defaults to child for Next/web heuristics', () => {
   const prev = {
@@ -43,6 +50,32 @@ test('resolveCatalogRebuildMode defaults to child for Next/web heuristics', () =
   }
 });
 
+test('typed legacy-index serializer preserves lookup keys and hydrates the canonical row references', () => {
+  const session = {
+    id: 'event_1', slug: 'moskva-museum', sourceSlug: 'музей-источник', groupEventIds: ['event_twin'],
+    cityId: 'city_moscow', city: 'Москва', destination: 'Москва', destinationType: 'city' as const,
+    citySlug: 'moskva', sourceCitySlug: 'moscow', venueId: 'venue_1', venueSlug: 'venue-moscow',
+    title: 'Museum', category: 'Музеи', landingSlugs: [], priceFrom: 1200, imageUrl: '/images/events/museum.jpg',
+  } as unknown as PublicSessionDto;
+  const maps = buildPublicCatalogLegacyIndexes([session]);
+  assert.deepEqual(maps.destinationIndex.get('city_moscow'), [session]);
+  assert.deepEqual(maps.destinationIndex.get('moskva'), [session]);
+  assert.deepEqual(maps.venueIndex.get('venue_1'), [session]);
+  assert.equal(maps.slugIndex.get('event_twin'), session);
+  assert.equal(maps.slugIndex.get('muzey-istochnik'), session);
+
+  const disk = serializePublicCatalogLegacyIndexes([session]);
+  const hydrated = hydratePublicCatalogLegacyIndexes([session], disk);
+  assert.equal(hydrated?.destinationIndex.get('moskva')?.[0], session);
+  assert.equal(hydrated?.venueIndex.get('venue_1')?.[0], session);
+  assert.equal(hydrated?.slugIndex.get('event_twin'), session);
+  assert.deepEqual(hydrated?.catalogFacets, disk.catalogFacets);
+  assert.deepEqual((disk.catalogFacets as { cities: Array<{ name: string; events: number }>; priceSteps: number[] }).cities, [
+    { name: 'Москва', events: 1 },
+  ]);
+  assert.deepEqual((disk.catalogFacets as { cities: Array<{ name: string; events: number }>; priceSteps: number[] }).priceSteps, [500, 1000]);
+});
+
 test('resolvePublicCatalogDiskCachePath honors env override', () => {
   const prev = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE;
   try {
@@ -50,6 +83,25 @@ test('resolvePublicCatalogDiskCachePath honors env override', () => {
     assert.equal(resolvePublicCatalogDiskCachePath(), '/tmp/daibilet-catalog-test.json');
   } finally {
     restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', prev);
+  }
+});
+
+test('catalog rebuild lock follows the snapshot path and honors explicit override', () => {
+  const previousSnapshot = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE;
+  const previousLock = process.env.DAIBILET_CATALOG_REBUILD_LOCK;
+  try {
+    process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = '/tmp/production/public-catalog-dto.json';
+    delete process.env.DAIBILET_CATALOG_REBUILD_LOCK;
+    assert.equal(resolveCatalogRebuildLockPath(), '/tmp/production/public-catalog-dto.json.lock');
+
+    process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = '/tmp/staging/public-catalog-dto.json';
+    assert.equal(resolveCatalogRebuildLockPath(), '/tmp/staging/public-catalog-dto.json.lock');
+
+    process.env.DAIBILET_CATALOG_REBUILD_LOCK = '/run/daibilet/catalog.lock';
+    assert.equal(resolveCatalogRebuildLockPath(), '/run/daibilet/catalog.lock');
+  } finally {
+    restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', previousSnapshot);
+    restoreEnv('DAIBILET_CATALOG_REBUILD_LOCK', previousLock);
   }
 });
 

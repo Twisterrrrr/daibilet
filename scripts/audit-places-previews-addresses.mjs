@@ -45,10 +45,7 @@ for (const m of imagesSrc.matchAll(/'([^']+)':\s*'(\/images\/venues\/[^']+)'/g))
 function fileExists(relUrl) {
   if (!relUrl || !relUrl.startsWith('/')) return false;
   const rel = relUrl.replace(/^\//, '');
-  return [
-    path.join(rootDir, 'apps/web/public', rel),
-    path.join(rootDir, 'apps/public/public', rel),
-  ].some((p) => fs.existsSync(p));
+  return fs.existsSync(path.join(rootDir, 'apps/web/public', rel));
 }
 
 function isRemoteHero(url) {

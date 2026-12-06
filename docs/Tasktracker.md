@@ -4,11 +4,42 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
-## 2026-12-04 - SSR Resilience: City & Venue
+## 2026-12-06 - Legacy API Retirement: API-first sequence
+
+PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. После merge #84
+текущий mainline — `af18d8367859aa46b62f31d48e248d53f9e4112b`. #100 прошёл CI
+340/340 backend + 399/399 web; #103 прошёл полный Linux CI 2/2 на head
+`5b303551b1cab63d1ec07127f9770f47a5f31fd8` и смёржен в
+`b8f6863c79ec901762b6df99cd926b1fa1e2551c`. Production/staging не менялись.
 
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
-| SEO.SSR-CITY-VENUE-RESILIENCE | Отделить временную недоступность API от реального 404, сохранить успешный stale SSR-контент, проверить ошибки cold cache и параллельную регенерацию для `/places/c/[city]` и Venue detail | Высокий | 🔄 PR #95: локальный production Next runtime подтвердил stale/recovery; runtime-валидация destinations и retry-log sanitization усилены, регрессионные тесты проходят. Cold outage выдаёт HTTP 500 no-store. nginx cache и 503 ingress, staging acceptance остаются PENDING. См. [отчёт](./reports/2026/ssr-resilience-city-venue-2026-12-04.md) |
+| F5.CITY-DESTINATIONS-CUTOVER | Удалить legacy City / Destinations API fallback и отдельные legacy response caches после typed parity; сохранить parity oracle и остальные DTO-потребители | Высокий | 🔄 PR #105 обновляется относительно mainline `af18d8367859aa46b62f31d48e248d53f9e4112b` (merge-коммит `2eca5a369`). Изолированный semantic parity: destinations, Москва, Санкт-Петербург, Московская область, unknown, social preview и refresh прошли; исправлены выявленные `venueId` и региональный title contract diffs. Typecheck + backend suite 344 passed / 1 skipped; Linux CI после push ожидается |
+| F5.API-RETIREMENT | Завершить API-перенос: Event PDP → Venue PDP → Search → Home / Landings → Articles; удалять соответствующие legacy handlers/caches/warmups только после parity; затем убрать runtime зависимости от `server.js` / `dto.js` и зафиксировать единый typed access layer | Высокий | ⏳ После CI и squash-merge #105 следующий отдельный PR — Event PDP. API contract/parity обязательны для каждого направления |
+| F5.DTO-DECOMPOSITION | Очередь агента №5: исключить historical rows из тяжёлых builds, декомпозировать DTO по назначению/географии/product, разделить static/dynamic data, убрать duplicate memory, Differential Sync / Selective Rebuild и итоговый integration benchmark | Высокий | ⏸ HOLD до завершения API Retirement агентом №3. Существующие #101/#104 сохраняются без новых commits/rebase/merge; интегрировать в обновлённую архитектуру после единого typed data access foundation |
+| F5.SSR-RSC | Возобновить SSR/RSC-фундамент на обновлённом typed API/DTO | Высокий | ⏳ После завершения API Retirement и DTO Decomposition очереди |
+
+Подробности этапа: [Legacy Public Retirement audit](./legacy-public-isolation.md).
+
+## 2026-12-05 - Intl cache merge и закрытие forensic-фазы
+
+PR #97 прошёл independent code review и squash-merged в `feat/next-monorepo`:
+merge SHA `47c4261c8094cec4c3be47bb7df15beacb1454d6`. CI прошёл. Merge не
+запускал production deployment: deploy workflows остаются ручными.
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| PERF.INTL-FORMATTER-CACHE | Ограниченное повторное использование Intl.DateTimeFormat в трёх подтверждённых горячих вызовах taxonomy/landing; семантику DTO и существующие кеши сохранить | Высокий | ✅ PR #97; backend typecheck, 330/330 backend tests. Mapper A/B на 3 593 одинаковых rows: DTO hashes совпали; средний RSS 396.2 → 230.4 MiB, CPU 5.10 → 4.15 с, post-GC heap без изменения. PSS текущего повторения не измерялся; детали и ограничения в [отчёте](./reports/2026/intl-formatter-cache-pr-2026-12-05.md) |
+| PERF.DTO-WORKER-FULL-AB | До staging acceptance сравнить baseline/optimized full worker на идентичной БД и зафиксированном времени: SQL→mapper→regroup→indexes→serialization→snapshot publication, совместные RSS/PSS/API-worker метрики и output parity | Высокий | ⏳ Обязательный следующий acceptance gate. Текущий mapper A/B не покрывает все последующие worker stages и snapshot publication; повторить parity на согласованной staging fixture. Не запускать сейчас, не затрагивать production/staging до отдельной приемки |
+| PERF.HISTORICAL-OOM-RCA | Установить причину исторического API/DTO пика RSS около 2.48 GiB | Высокий | 🔒 Текущая forensic-фаза завершена со статусом **ROOT CAUSE UNRESOLVED**. Cache benefit подтверждён локально, но исторический пик не воспроизведён и причина не установлена. Не приписывать его DTO, staging или endpoint без доказательств; 24-часовое API наблюдение — отдельная операционная задача |
+
+Forensic-отчёты и sanitized benchmark summaries сохранены в репозитории:
+[PR report](./reports/2026/intl-formatter-cache-pr-2026-12-05.md),
+[Intl/ICU audit](./reports/2026/intl-icu-memory-investigation-2026-12-05.md),
+[benchmark artifacts](./reports/2026/artifacts/intl-formatter-cache-ab-summary.json).
+Временные каталоги и scratch harness файлы перечислены в
+[cleanup registry](./cleanup-registry.md); удалить их только после проверки,
+что artifacts уже сохранены и не используются.
 
 ## 2026-12-03 - Production API SIGKILL/OOM
 
@@ -36,6 +67,17 @@ Prompt 0: **CONDITIONAL GO**. Staging runtime подтвердил коррек�
 | SEO.RSC-PREFETCH-PILOT | Сравнить стандартный `next/link` с выборочным `prefetch=false` на массовых карточках и длинном списке через browser navigation timings, request count и transfer bytes | Средний | ⏳ выполнен только HTTP RSC transport probe: 242,650 B на PDP, prefetch MISS ~182 мс/HIT ~174 мс; browser transition и массовый список не измерены. Глобальное отключение не выполнялось |
 | OPS.DEPLOY-STATIC-SITEMAP-COLD | Убрать post-swap cold latency `/sitemaps/static.xml` из deployment acceptance, сохранив cache-speed gate; измерить холодный origin path до изменения порога | Высокий | 🔄 acceptance восстановлена в run `47037921949`: venue warmup 3.65 с, static warmup 28.79 с; public smoke и Verify прошли, cache-speed gate выполнен. Первый static warmup всё ещё занимает 28.79 с; отдельно профилировать upstream/origin до изменения порога или генератора. См. runtime-отчёт |
 | OPS.DEPLOY-API-HEALTH-RETRY | Сохранить API health gate, повторяя transient 5xx в ограниченном окне после post-swap | Высокий | ✅ PR #85 добавил ограниченные curl retries (до 30 с) с сохранением обязательного HTTP 200. В run `47037921949` API health и city API ответили 200, весь public smoke и delayed observation прошли. Предыдущий transient 502 из `46981548686` больше не блокирует acceptance; причина API нестабильности не исследовалась и остается отдельной задачей |
+
+## 2026-12-03 - Product Registry targeted implementation
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| CAT.TC-ROW-ISOLATION | Валидировать записи Ticketscloud, изолировать только явно размеченные ошибки строки savepoint внутри общей транзакции; при частичном результате не деактивировать отсутствующие записи, coverage успехов остаётся обязательным, run=`FAILED` | Высокий | ✅ Исправлено; отдельная PostgreSQL integration regression и CI job подтверждают rollback города/cache, валидный FK следующей строки, coverage, `FAILED` и отсутствие деактивации. Полный CI run 47035097951 зелёный. |
+| EDITORIAL.SOURCE-HASH-V2 | Единый версионированный hash title/description/ageLimit; совместимость v1, сохранение canonical v2; NEEDS_REVIEW доступен для нового редакционного батча и аудируемого применения | Высокий | ✅ Code acceptance: v1/v2 contracts, legacy-safe comparison и explicit batch import покрыты тестами; catalog import не переписывает approved EventPage editorial text, active marker или stored hash. Отдельный аудит исторических записей остаётся в `EDITORIAL.HISTORICAL-REWRITE-AUDIT`. |
+| EDITORIAL.HISTORICAL-REWRITE-AUDIT | Сверить подтверждённые исторические rewrite markers с полным source payload и v2 hash; не менять тексты/markers автоматически | Высокий | ⏳ 103/103 записей с сохранённым hash совпали с v1; 2 012 записей без hash остаются `LEGACY_UNVERIFIED`. Для v2-сверки нужны исходные title/ageLimit и source payload; автоматической правки editorial text, marker и hash нет. |
+| CI.PR84-BASELINE-TODAY | Сделать preset-date тест независимым от UTC/Europe-Moscow при переходе суток, не менять каталоговую бизнес-логику | Высокий | ✅ Исправлено только в fixture; исходный CI run 46977555332 воспроизвёл дефект в 21:45 UTC 02.12.2026. Текущий тест использует московскую календарную дату. |
+| CAT.ENTITY-RESOLUTION-SAMPLES | Повторить сверку Harry Potter Combo 1–7/новогодних комбо/Zoo и событий без metaExternalId; не менять связи/URL/SEO | Высокий | ⏳ Production register от 02.12 показывает музейную страницу СПб с 6 Events, 3 новогодние combo-группы и 207 Zoo EventPage-строк в 5 городах. Нет external/metaExternal IDs и sessions/offers для подтверждения identity; связей не меняли. |
+| PR84.FINAL-ACCEPTANCE | Полный CI, typecheck, build, integration, независимая сверка полного diff PR #84 | Высокий | ✅ Code acceptance пройдена на обновлённой ветке; все 3 CI job зелёные в run 47572654855. Data acceptance отделена и остаётся в `EDITORIAL.HISTORICAL-REWRITE-AUDIT` и `CAT.ENTITY-RESOLUTION-SAMPLES`; отчёт: [PR #84 review](../data/ticketscloud/editorial/reports/pr84-independent-review-2026-12-03.md). |
 
 ## 2026-12-02 - Приёмка PR #81 и Preflight & Engineering Quality Gate
 
@@ -3002,7 +3044,7 @@ Stuck сейчас не на web deploy: product tip live. Реальные bloc
 | 0.1.2 | Rollback script / snapshot | Критический | ✅ |
 | 0.1.3 | `launch-prod-smoke-next.sh` (SSR curl) green | Критический | ✅ |
 | 0.1.4 | Мониторинг 24–48ч post-cutover | Высокий | ✅ |
-| 0.1.5 | Deprecate Vite public (`apps/public`) | Средний | ⏳ после закрытия 0.2–0.3 |
+| 0.1.5 | Retire Vite public prototype (`apps/public`) | Средний | ✅ app удалён отдельной веткой; local build/tests прошли, GitHub CI review ожидается |
 
 ### 0.2 Browser smoke — 4 эталонных slug
 

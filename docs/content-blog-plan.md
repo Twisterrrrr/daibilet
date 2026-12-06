@@ -49,8 +49,8 @@ Slug-набор **совпадает** со статикой 1:1 (заголов
 | 5 | `fentezi-fest-bylinnyy-bereg` | Былинный берег / Фэнтези Фест (полный текст Макса + `[buy]`) | `/images/blog/fentezi-fest-bylinnyy-bereg.jpg` | MD + buy shortcode; open-air HIDDEN |
 
 **Источник контента:** `content/blog/{slug}.md`  
-**Карточки:** `apps/web` + `apps/public` `src/data/blog-posts.ts`  
-**Обложки:** `apps/public/public/images/blog/` (+ sync в `apps/web/public/images/blog/`)  
+**Карточки:** `apps/web/src/data/blog-posts.ts`
+**Обложки:** `apps/web/public/images/blog/`
 **Публикация в CMS:** `npm run blog:upsert` (на сервере с `DATABASE_URL`).
 
 ---

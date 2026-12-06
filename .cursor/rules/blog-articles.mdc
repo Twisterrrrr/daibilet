@@ -1,6 +1,6 @@
 ---
 description: Обложки и контент SEO-статей блога Дайбилет
-globs: scripts/data/blog*.js,apps/public/src/**/blog*,apps/public/public/images/blog/**
+globs: scripts/data/blog*.js,apps/web/src/**/blog*,apps/web/public/images/blog/**
 alwaysApply: false
 ---
 
@@ -12,19 +12,19 @@ alwaysApply: false
 
 | Что | Конвенция |
 |-----|-----------|
-| Файл | `apps/public/public/images/blog/{slug}.jpg` |
+| Файл | `apps/web/public/images/blog/{slug}.jpg` |
 | URL | `/images/blog/{slug}.jpg` |
 | Seed | `scripts/data/blog-cover-path.js` → `blogCoverPath(slug)` |
-| Public fallback | `apps/public/src/lib/blog-cover.ts` → `blogCoverUrl(slug)` |
+| Public helper | `apps/web/src/lib/blog-cover.ts` → `blogCoverUrl(slug)` |
 
 ## Новая статья — чеклист
 
 1. Сгенерировать **оригинальную** обложку 16:9 под тему статьи (editorial, без текста и логотипов).
-2. Сохранить как `{slug}.jpg` в `apps/public/public/images/blog/`.
+2. Сохранить как `{slug}.jpg` в `apps/web/public/images/blog/`.
 3. В `scripts/data/blog-articles-*.js`:
    - `coverImageUrl: '/images/blog/{slug}.jpg'`
    - inline `[image ... src="/images/blog/{slug}.jpg"]` — та же обложка или отдельный `{slug}-inline.jpg`, если нужен второй кадр.
-4. Добавить карточку в `apps/public/src/data/blog-posts.ts` с `blogCoverUrl(slug)`.
+4. Добавить карточку в `apps/web/src/data/blog-posts.ts` с `blogCoverUrl(slug)`.
 5. Seed: `node scripts/seed-blog-articles.js` на prod после деплоя картинок.
 6. Деплой: `scp` папки `public/images/blog/{slug}.jpg` → `/var/www/daibilet/public/images/blog/`.
 
