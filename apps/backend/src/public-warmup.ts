@@ -1,7 +1,6 @@
 export interface PublicWarmupFlags {
   catalog: boolean;
   city: boolean;
-  event: boolean;
   venue: boolean;
 }
 

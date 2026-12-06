@@ -35,6 +35,7 @@ import {
   registerPublicCacheInvalidator,
   registerPublicCacheWarmer,
   registerPublicCitySocialPreviewBuilder,
+  registerPublicEventSocialPreviewBuilder,
   startServer,
 } from './server.js';
 import { createAdminReviewsRouteHandler, createPublicReviewsRouteHandler } from './reviews-handler.js';
@@ -45,7 +46,6 @@ const host = '127.0.0.1';
 const adminAuth = createAdminAuthConfig(env);
 const publicFlags = {
   catalog: env.DAIBILET_TS_PUBLIC_CATALOG === '1',
-  event: env.DAIBILET_TS_PUBLIC_EVENT === '1',
   venue: env.DAIBILET_TS_PUBLIC_VENUE === '1',
 };
 const adminFlags = {
@@ -66,6 +66,7 @@ registerPublicCacheWarmer(createPublicReadStackWarmer({
   buildVenues: () => buildPublicVenuesDto(new URLSearchParams()),
 }));
 registerPublicCitySocialPreviewBuilder((_db: unknown, slug: string) => buildPublicCityDto(slug));
+registerPublicEventSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicEventDto(slug));
 const server = startServer({
   host,
   port: env.PORT,
@@ -82,7 +83,6 @@ const server = startServer({
         buildCity: buildPublicCityDto,
       }),
       createPublicEventRouteHandler({
-        enabled: publicFlags.event,
         buildPublicEvent: buildPublicEventDto,
       }),
       createPublicVenueRouteHandler({

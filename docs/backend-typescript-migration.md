@@ -301,7 +301,7 @@ Prisma public event detail, 2026-07-01:
 - билетные категории и цены читаются из offer-уровня, цены ниже 100 рублей не попадают в публичную витрину;
 - единый `provider-purchase.ts` использует identity сеанса для Ticketscloud и parent event identity для Teplohod;
 - импортированное описание очищается от HTML, SEO override и ссылки на город/площадку сохраняют текущий public contract;
-- новый route `GET /api/public/events/:slug` включается флагом `DAIBILET_TS_PUBLIC_EVENT=1`, legacy path остается fallback для контролируемого rollout;
+- `GET /api/public/events/:slug` и event social preview обслуживаются typed builder без legacy route fallback; legacy builder сохраняется только как oracle для parity-проверки;
 - время `TIMESTAMP WITHOUT TIME ZONE` приводится из московского wall time к UTC в `public-datetime.ts`;
 - event parity прошел для Ticketscloud, Teplohod с расписанием и Teplohod с открытой датой; catalog parity сохранился для 445 карточек и 916 session identities.
 

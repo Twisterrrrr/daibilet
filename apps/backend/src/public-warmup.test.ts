@@ -5,7 +5,7 @@ import { createPublicReadStackWarmer } from './public-warmup.js';
 test('always warms typed catalog and venue list handlers, plus enabled city read model', async () => {
   const calls: string[] = [];
   const warm = createPublicReadStackWarmer({
-    flags: { catalog: true, city: true, event: true, venue: false },
+    flags: { catalog: true, city: true, venue: false },
     buildCatalog: async () => {
       calls.push('catalog');
       return { total: 2 };
@@ -23,10 +23,10 @@ test('always warms typed catalog and venue list handlers, plus enabled city read
   assert.equal(result?.venuesWarmed, true);
 });
 
-test('warms mandatory public list handlers even when all PDP feature flags are disabled', async () => {
+test('warms mandatory public lists when the configurable city and venue flags are disabled', async () => {
   const calls: string[] = [];
   const warm = createPublicReadStackWarmer({
-    flags: { catalog: false, city: false, event: false, venue: false },
+    flags: { catalog: false, city: false, venue: false },
     buildCatalog: async () => { calls.push('catalog'); },
     buildDestinations: async () => { calls.push('destinations'); },
     buildVenues: async () => { calls.push('venues'); },
