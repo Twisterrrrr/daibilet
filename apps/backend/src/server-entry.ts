@@ -23,6 +23,8 @@ import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache
 import { createPublicCityRouteHandler } from './public-city-handler.js';
 import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dto.js';
 import { createPublicEventRouteHandler } from './public-event-handler.js';
+import { buildPublicSearchDto, buildPublicSearchResultsDto } from './public-search.dto.js';
+import { createPublicSearchRouteHandler } from './public-search-handler.js';
 import { buildPublicVenueDto, buildPublicVenuesDto, buildPublicVenueEventCountsDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
 import { createPublicVenueRouteHandler } from './public-venue-handler.js';
 import { loadVenueMapTip } from './public-venue-map-tip.js';
@@ -86,6 +88,10 @@ const server = startServer({
       }),
       createPublicEventRouteHandler({
         buildPublicEvent: buildPublicEventDto,
+      }),
+      createPublicSearchRouteHandler({
+        buildSearch: buildPublicSearchDto,
+        buildResults: buildPublicSearchResultsDto,
       }),
       createPublicVenueRouteHandler({
         buildVenues: buildPublicVenuesDto,
