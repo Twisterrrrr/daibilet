@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack --port 3000",
-    "build": "node scripts/sync-public-assets.mjs && node scripts/next-build.mjs",
+    "build": "node scripts/next-build.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

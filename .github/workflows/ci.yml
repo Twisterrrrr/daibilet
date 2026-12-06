@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [integrate/mvp-launch, feat/next-monorepo, main, master]
   pull_request:
@@ -92,6 +93,7 @@ jobs:
         run: |
           pnpm backend:typecheck
           pnpm backend:test:ts
+          node --test apps/backend/src/editorial-text.test.js scripts/tc-import-resilience.test.cjs scripts/build-active-rewrites-register.test.mjs
 
       - name: Web lib unit tests (CI allowlist)
         run: pnpm web:test:ci
@@ -125,6 +127,7 @@ jobs:
         run: |
           python3 deploy/nginx/test_events_seo_patch.py
           node --test scripts/api-healthcheck.test.mjs
+          node --test scripts/oom-watch.test.mjs
           node --test scripts/crawler-infra.test.mjs
           node --test scripts/smoke-indexability-prod.test.mjs
           python3 deploy/scripts/switch-web-upstream.test.py
@@ -139,6 +142,7 @@ jobs:
           bash -n scripts/deploy-msk-web.sh
           bash -n deploy/cron/crawler-log-monitor.sh
           bash -n deploy/cron/api-healthcheck.sh
+          bash -n deploy/scripts/oom-watch.sh
           bash -n deploy/cron/indexnow-sitemaps.sh
           node --check scripts/tc-import-catalog.js
           node --check scripts/sync-invariants-check.js
@@ -156,3 +160,44 @@ jobs:
           bash -n deploy/scripts/install-postgres-backup-cron.sh
           bash -n scripts/post-deploy-check.sh
           bash -n scripts/run-parity-check.sh
+
+  catalog-postgres-integration:
+    runs-on: ubuntu-latest
+    env:
+      EVENTPAGE_EDITORIAL_TEST_DATABASE_URL: postgresql://daibilet:daibilet@127.0.0.1:5437/daibilet_editorial_test
+      TC_IMPORT_TEST_DATABASE_URL: postgresql://daibilet:daibilet@127.0.0.1:5437/daibilet_tc_import_test
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: daibilet
+          POSTGRES_USER: daibilet
+          POSTGRES_PASSWORD: daibilet
+        ports:
+          - 5437:5432
+        options: >-
+          --health-cmd "pg_isready -U daibilet -d daibilet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Create disposable integration databases
+        env:
+          PGPASSWORD: daibilet
+        run: |
+          createdb -h 127.0.0.1 -p 5437 -U daibilet daibilet_editorial_test
+          createdb -h 127.0.0.1 -p 5437 -U daibilet daibilet_tc_import_test
+      - name: Run PostgreSQL integration regressions
+        run: |
+          node scripts/test-eventpage-editorial-import.integration.mjs
+          node scripts/test-tc-import-savepoint.integration.mjs

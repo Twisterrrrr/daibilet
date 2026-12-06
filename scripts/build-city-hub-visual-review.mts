@@ -9,7 +9,7 @@ import { resolveVenueHeroImage } from '../apps/web/src/lib/city-place-images.ts'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(root, 'apps/web/package.json'));
 const sharp = require('sharp');
-const publicDir = path.join(root, 'apps/public/public');
+const publicDir = path.join(root, 'apps/web/public');
 const outDir = path.join(process.env.TEMP || process.env.TMP || '.', 'daibilet-hub-visual-review');
 // The active city hubs currently under the operational city routes. Moscow and
 // Saint Petersburg are explicitly excluded from this image audit.

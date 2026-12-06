@@ -5,7 +5,6 @@
  */
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import type { PublicSessionDto } from './types/public.js';
 import { resolveProjectRoot } from './project-root.js';
@@ -256,10 +255,9 @@ export function resolveCatalogRebuildMode(): 'inline' | 'child' | 'off' {
 export function resolveCatalogRebuildLockPath(): string {
   const fromEnv = String(process.env.DAIBILET_CATALOG_REBUILD_LOCK || '').trim();
   if (fromEnv) return fromEnv;
-  if (process.platform === 'win32') {
-    return path.join(os.tmpdir(), 'daibilet-catalog-dto.lock');
-  }
-  return '/var/lock/daibilet-catalog-dto.lock';
+  // Scope the lock to the snapshot path so independent environments do not
+  // block each other, while every producer of the same snapshot shares a lock.
+  return `${resolvePublicCatalogDiskCachePath()}.lock`;
 }
 
 export function resolveCatalogRebuildScriptPath(): string {

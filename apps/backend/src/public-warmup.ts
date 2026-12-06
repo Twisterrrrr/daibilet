@@ -1,5 +1,3 @@
-import type { PublicSessionDto } from './types/public.js';
-
 export interface PublicWarmupFlags {
   catalog: boolean;
   city: boolean;
@@ -9,7 +7,7 @@ export interface PublicWarmupFlags {
 
 export interface PublicWarmupDependencies {
   flags: PublicWarmupFlags;
-  getCatalogSessions: () => Promise<PublicSessionDto[]>;
+  buildCatalog: () => Promise<unknown>;
   buildDestinations: () => Promise<unknown>;
   buildVenues: () => Promise<unknown>;
 }
@@ -18,6 +16,7 @@ export interface PublicWarmupResult {
   reason: string;
   elapsedMs: number;
   events: number;
+  catalogWarmed: boolean;
   destinationsWarmed: boolean;
   venuesWarmed: boolean;
 }
@@ -26,19 +25,21 @@ export function createPublicReadStackWarmer(
   deps: PublicWarmupDependencies,
 ): (reason: string) => Promise<PublicWarmupResult | null> {
   return async (reason: string) => {
-    if (!Object.values(deps.flags).some(Boolean)) return null;
     const startedAt = Date.now();
-    const sessions = await deps.getCatalogSessions();
-    const jobs: Promise<unknown>[] = [];
-    if (deps.flags.city) jobs.push(deps.buildDestinations());
-    if (deps.flags.venue) jobs.push(deps.buildVenues());
-    await Promise.all(jobs);
+    // These list routes are always typed, independent of the PDP feature flags.
+    const catalog = await deps.buildCatalog();
+    await deps.buildVenues();
+    if (deps.flags.city) await deps.buildDestinations();
+    const events = catalog && typeof catalog === 'object' && 'total' in catalog
+      ? Number((catalog as { total?: unknown }).total) || 0
+      : 0;
     return {
       reason,
       elapsedMs: Date.now() - startedAt,
-      events: sessions.length,
+      events,
+      catalogWarmed: true,
       destinationsWarmed: deps.flags.city,
-      venuesWarmed: deps.flags.venue,
+      venuesWarmed: true,
     };
   };
 }

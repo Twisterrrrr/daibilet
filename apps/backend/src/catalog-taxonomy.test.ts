@@ -92,6 +92,17 @@ test('weekend list follows the event city timezone', () => {
   assert.deepEqual(lists, ['weekend']);
 });
 
+test('weekend list follows local time across UTC midnight', () => {
+  assert.deepEqual(resolveCatalogLists({
+    startsAt: '2026-12-04T20:30:00.000Z',
+    timeZone: 'Europe/Moscow',
+  }), []);
+  assert.deepEqual(resolveCatalogLists({
+    startsAt: '2026-12-04T21:30:00.000Z',
+    timeZone: 'Europe/Moscow',
+  }), ['weekend']);
+});
+
 test('moves cinema, circus, planetarium and aquarium into the entertainment place type', () => {
   for (const subtype of ['cinema', 'circus', 'planetarium', 'aquarium']) {
     assert.equal(placeSubtypeIssue('ENTERTAINMENT', subtype), null);

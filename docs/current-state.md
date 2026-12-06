@@ -6,9 +6,40 @@
 > выпуска. Для текущих задач см. [Tasktracker.md](./Tasktracker.md), для
 > устойчивой архитектуры — [Project.md](./Project.md).
 
+## Product Registry targeted implementation - 03.12.2026
+
+В отдельной ветке `codex/product-registry-targeted-20261203` реализованы
+валидация TC-записей до записи и savepoint-изоляция явно размеченных ошибок
+строки внутри общей транзакции. Ошибки PostgreSQL и неизвестные программные
+ошибки прерывают sync; rollback восстанавливает `cityIdCache`. Coverage
+успешно импортированных ID обязателен и при partial; полный snapshot с
+отклонёнными строками записывается как `FAILED` и не деактивирует отсутствующие
+записи.
+
+Редакционный hash version 1 сравнивает только нормализованное описание;
+неверсионированные исторические approvals считаются v1, поэтому отсутствующие
+исторические title/age не создают ложных `NEEDS_REVIEW`. Hash v2 учитывает
+эффективные title, description и age limit, исключает цену/расписание и
+сохраняется после принятия нового или повторного rewrite. `NEEDS_REVIEW`
+включён в редакционную выборку, а stale batch/marker отклоняются.
+
+Реальные PostgreSQL regressions выполнены в disposable databases, а backend/web
+проверки и build — на отдельном clone staging. Production DB, URL и SEO не
+менялись. Доступная staging выборка содержит 50 EventPage и 8 762 Event, но не
+содержит активных rewrite markers или обязательных Harry Potter/Zoo pages.
+Hash-contract diff по этой выборке: old/new status counts совпали (48 PENDING,
+2 BLOCKED), changed statuses=0, false NEEDS_REVIEW transitions=0; это не
+заменяет проверку реального активного rewrite registry. Подробности и итоговые
+gates: [PR #84 review](../data/ticketscloud/editorial/reports/pr84-independent-review-2026-12-03.md)
+и [Tasktracker](./Tasktracker.md).
+
 ## Последние подтверждённые срезы
 
+- **Legacy Public retirement, 06.12.2026:** PR #100 и #103 squash-merged; после merge #84 текущий mainline — `af18d8367859aa46b62f31d48e248d53f9e4112b`. PR #105 обновлён относительно этого SHA и прошёл короткий semantic parity на изолированной PostgreSQL для destinations, Москвы, Санкт-Петербурга, Московской области, unknown city, social preview и refresh. Parity выявил и закрыл потерю `venueId` и различие регионального `city.title`; HTTP 200 JSON, refresh forwarding и 404 not-found покрыты тестами. Backend typecheck прошёл, suite 344 passed / 1 skipped; Linux CI на обновлённом PR ещё ожидается. PR #105 не смёржен; production/staging/deploy не затронуты. Агент №5 и PR #101/#104 на HOLD до завершения API Retirement; последовательность описана в [аудите](./legacy-public-isolation.md) и [Tasktracker](./Tasktracker.md).
+- **Intl formatter cache и завершение текущей forensic-фазы, 05.12.2026:** PR #97 squash-merged в `feat/next-monorepo`, merge SHA `47c4261c8094cec4c3be47bb7df15beacb1454d6`; CI jobs прошли, production deployment workflow не запускался. Общий LRU на 64 записи охватывает три подтверждённых горячих вызова taxonomy/landing; полный backend suite — 330/330. На одинаковых 3 593 mapper rows и фиксированном JS-времени DTO hashes совпали; локально средний RSS mapper снизился 396.2 → 230.4 MiB, CPU 5.10 → 4.15 с, post-GC heap не изменился. PSS в этом повторе не снимался (Windows); ранее полученные Linux PSS данные сохранены отдельно. Исторический пик RSS 2.48 GiB закрыт как текущая forensic-фаза со статусом **ROOT CAUSE UNRESOLVED**. Не считать результат объяснением исторических OOM. До staging acceptance обязательны full worker A/B (включая snapshot serialization/publication) и parity проверки на согласованной staging fixture; production/staging не менялись. Отчёты и sanitized benchmark summaries: [cache PR report](./reports/2026/intl-formatter-cache-pr-2026-12-05.md), [Intl/ICU audit](./reports/2026/intl-icu-memory-investigation-2026-12-05.md), [artifact summaries](./reports/2026/artifacts/intl-formatter-cache-ab-summary.json). Очередь временных каталогов: [cleanup registry](./cleanup-registry.md).
+- **Production API SIGKILL/OOM, read-only срез 03.12.2026 05:10 UTC:** после среза 22:12 были четыре healthcheck SIGKILL (00:05, 02:08, 02:46, 04:52 UTC); новых kernel/cgroup OOM не найдено. Последний API restart 04:52:32, в 05:10 `/api/health` вернул 200. За 8 минут после 05:02 API cgroup вырос примерно с 0.44 до 0.98 GB; Node RSS около 965 MiB, но JS heap/external раздельно не измерялись. В 04:51-04:52 шла независимая web deployment операция, временно совпавшая с последним kill; причинность не установлена. Swap занят 2047/2048 MiB, host memory PSI full avg10 достигал 88-90%; staging API держал 1.03 GiB RAM и 1.63 GiB swap с высоким cgroup PSI. Источник API stalls остаётся неизвестным; release readiness **NO GO**. См. [отчёт](./reports/2026/production-api-sigkill-oom-investigation-2026-12-03.md).
 - **SEO Infrastructure / Engineering Quality Gate, staging и deploy follow-up 03.12.2026:** Prompt 0 имеет статус **CONDITIONAL GO**. HTML/RSC раздельно проверены; выявлены bypass `/events?_rsc` и cache poisoning мягким fallback города после API outage. Staging API health превысил timeout, snapshot устарел, EventPage editor→ISR→nginx invalidation и browser prefetch pilot не приняты. Последний штатный Deploy MSK web run `47037921949` успешно развернул свежий origin SHA `d42ceb3980ba72ef17c68ef668cc2965c75e414a` (build ID `NduJbz4-HPt0SZSquPLM0`): build, swap, Verify, sitemap warmup, public smoke и delayed observation прошли. Static sitemap warmup занял 28.79 с, cache-speed gate `<5 с` сохранен. Ранее run `47035121584` показал SSH timeout runner→MSK на порту 22; workflow продолжал SSG без API и падал с `ECONNREFUSED :4000`. PR #88 сделал API tunnel preflight обязательным; при том deploy preflight и весь pipeline прошли. DTO и production nginx не менялись; API stability/OOM RCA остается отдельной задачей. См. [runtime-отчёт](./reports/2026/seo-rsc-ssr-cache-audit-2026-12-03.md) и [Tasktracker](./Tasktracker.md).
+
 - **PR #81 и production-релиз, 02.12.2026:** PR смержен в `14e8f1d9b0065af0128330220fd0a342e70d82a2` после зелёного CI `46941553629`. Штатный web workflow `46947867956` выполнил swap на MSK и активировал Build ID `CYazbTPXjsKJ4U2_9LY8G`; однако завершился с ошибкой на smoke/послерелизных gate-проверках. Public smoke сообщил о проверке cache TTFB `999s` для `/sitemaps/static.xml`; post-deploy crawler smoke получил HTTP 200, но провалил проверки HTML-содержимого главной, `/events`, регионального FAQ и списков площадок/локаций. В отдельном окне crawler health за 19:06–20:06 UTC записал 3 Googlebot 500 и 0 ошибок ссылок.
   - Nginx и Next.js связывают три Googlebot 500 (`/venues/karaoke-holl-solo`, `/venues/yunion`, `/locations/kuzbasskii-avtodrom`, 19:40–19:58 UTC) с `ConnectTimeoutError` к API `127.0.0.1:4000` после 10 секунд. За то же окно access log содержит 3/141 Googlebot 5xx (2,1%), 0/54 YandexBot 5xx и 13/81 Bingbot 5xx; это User-Agent выборка, Googlebot IP из трёх alert-запросов разрешились в `googlebot.com`. Синтетическая повторная проверка этих трёх URL с Googlebot User-Agent после восстановления API получила 404 на каждом; повторных 5xx при этой проверке не было, но сами URL требуют отдельной классификации. Позже, в 20:04:31 UTC, systemd зафиксировал OOM-kill API и перезапустил его (restart counter 1 → 2). Сейчас API и публичные SSR-маршруты отвечают 200; web restarts 0, API restarts после OOM не добавлялись.
   - Найдена несогласованность установки: healthcheck-скрипт PR #81 уже находился в `/opt/daibilet`, но `/etc/cron.d/daibilet-tasks` сохранял внешний `flock` на тот же lock-файл, который берёт сам скрипт. Поэтому каждая минутная проверка завершалась `SKIP: another API healthcheck instance is running`. Cron-файл установлен из merged SHA; его hash совпадает с Git, права `root:root 644`, daemon `cron` active. Изменение внутреннего healthcheck lock подтверждает последовательные cron ticks в 20:10–20:16 UTC; после установки пропусков и рестартов нет, liveness 200.
