@@ -25,6 +25,9 @@ import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dt
 import { createPublicEventRouteHandler } from './public-event-handler.js';
 import { buildPublicSearchDto, buildPublicSearchResultsDto } from './public-search.dto.js';
 import { createPublicSearchRouteHandler } from './public-search-handler.js';
+import { buildPublicHomeDto, buildPublicHomePreviewDto, clearPublicHomeDtoCache, warmPublicHomeLandingDtos } from './public-home.dto.js';
+import { createPublicHomeLandingRouteHandler } from './public-home-landing-handler.js';
+import { buildPublicLandingPageDto, buildPublicLandingsCatalogDto, clearPublicLandingDtoCache } from './public-landing.dto.js';
 import { buildPublicVenueDto, buildPublicVenuesDto, buildPublicVenueEventCountsDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
 import { createPublicVenueRouteHandler } from './public-venue-handler.js';
 import { loadVenueMapTip } from './public-venue-map-tip.js';
@@ -61,7 +64,10 @@ registerPublicCacheInvalidator(() => {
   clearPublicEventDtoCache();
   clearPublicVenueDtoCache();
   clearPublicArticlesDtoCache();
+  clearPublicHomeDtoCache();
+  clearPublicLandingDtoCache();
 });
+registerPublicCacheWarmer(async () => warmPublicHomeLandingDtos());
 registerPublicCacheWarmer(createPublicReadStackWarmer({
   flags: { ...publicFlags, city: true, venue: true },
   buildCatalog: () => buildPublicCatalogDto(parseSearchParams(publicCatalogQuerySchema, new URLSearchParams())),
@@ -92,6 +98,13 @@ const server = startServer({
       createPublicSearchRouteHandler({
         buildSearch: buildPublicSearchDto,
         buildResults: buildPublicSearchResultsDto,
+      }),
+      createPublicHomeLandingRouteHandler({
+        buildHome: buildPublicHomeDto,
+        buildHomePreview: buildPublicHomePreviewDto,
+        buildLanding: buildPublicLandingPageDto,
+        buildLandingsCatalog: buildPublicLandingsCatalogDto,
+        invalidateCaches: invalidatePublicCaches,
       }),
       createPublicVenueRouteHandler({
         buildVenues: buildPublicVenuesDto,
