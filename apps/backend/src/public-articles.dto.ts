@@ -24,6 +24,9 @@ export type PublicArticlesListOptions = {
 
 const listCache = new Map<string, CachedPayload<Awaited<ReturnType<typeof buildPublicArticlesList>>>>();
 const pageCache = new Map<string, CachedPayload<Awaited<ReturnType<typeof buildPublicArticlePage>>>>();
+const listBuilds = new Map<string, Promise<Awaited<ReturnType<typeof buildPublicArticlesList>>>>();
+const pageBuilds = new Map<string, Promise<Awaited<ReturnType<typeof buildPublicArticlePage>>>>();
+let cacheGeneration = 0;
 
 let legacyDb: ReturnType<typeof createDb> | null = null;
 
@@ -43,8 +46,11 @@ function listCacheKey(options: PublicArticlesListOptions = {}): string {
 }
 
 export function clearPublicArticlesDtoCache(): void {
+  cacheGeneration += 1;
   listCache.clear();
   pageCache.clear();
+  listBuilds.clear();
+  pageBuilds.clear();
 }
 
 export async function buildPublicArticlesListDto(
@@ -59,18 +65,36 @@ export async function buildPublicArticlesListDto(
   const cacheKey = listCacheKey(options);
   const cached = listCache.get(cacheKey);
   if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.payload;
+  if (forceRefresh) clearPublicArticlesDtoCache();
+  const pending = listBuilds.get(cacheKey);
+  if (pending) return pending;
 
-  const payload = await buildPublicArticlesList(getLegacyDb(), options);
-  listCache.set(cacheKey, { expiresAt: Date.now() + ARTICLES_CACHE_MS, payload });
-  return payload;
+  const generation = cacheGeneration;
+  const build = Promise.resolve().then(() => buildPublicArticlesList(getLegacyDb(), options)).then((payload) => {
+    if (generation === cacheGeneration) listCache.set(cacheKey, { expiresAt: Date.now() + ARTICLES_CACHE_MS, payload });
+    return payload;
+  }).finally(() => {
+    if (listBuilds.get(cacheKey) === build) listBuilds.delete(cacheKey);
+  });
+  listBuilds.set(cacheKey, build);
+  return build;
 }
 
 export async function buildPublicArticlePageDto(slug: string, forceRefresh = false) {
-  const cacheKey = String(slug || '').trim().toLowerCase();
+  const cacheKey = String(slug || '').trim();
   const cached = pageCache.get(cacheKey);
   if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.payload;
+  if (forceRefresh) clearPublicArticlesDtoCache();
+  const pending = pageBuilds.get(cacheKey);
+  if (pending) return pending;
 
-  const payload = await buildPublicArticlePage(getLegacyDb(), cacheKey);
-  pageCache.set(cacheKey, { expiresAt: Date.now() + ARTICLES_CACHE_MS, payload });
-  return payload;
+  const generation = cacheGeneration;
+  const build = Promise.resolve().then(() => buildPublicArticlePage(getLegacyDb(), cacheKey)).then((payload) => {
+    if (generation === cacheGeneration) pageCache.set(cacheKey, { expiresAt: Date.now() + ARTICLES_CACHE_MS, payload });
+    return payload;
+  }).finally(() => {
+    if (pageBuilds.get(cacheKey) === build) pageBuilds.delete(cacheKey);
+  });
+  pageBuilds.set(cacheKey, build);
+  return build;
 }

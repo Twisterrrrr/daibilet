@@ -67,8 +67,6 @@ import {
   buildPublicCityPage,
   buildPublicStats,
   buildPublicPromoBlocks,
-  buildPublicArticlesList,
-  buildPublicArticlePage,
   buildAdminArticlesList,
   buildAdminArticleDetail,
   upsertAdminArticle,
@@ -95,7 +93,6 @@ import {
   isSocialPreviewAgent,
   renderSocialPreviewHtml,
 } from './social-preview.js';
-import { clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { revalidateEventPageIndexabilityChanges, revalidateNextBlogArticle } from './revalidate-next-blog.js';
 import {
   assertAuthRateLimit,
@@ -203,6 +200,7 @@ let activeCorsRequest = null;
 let publicCitySocialPreviewBuilder = buildPublicCityPage;
 let publicEventSocialPreviewBuilder = null;
 let publicVenueSocialPreviewBuilder = null;
+let publicArticleSocialPreviewBuilder = null;
 
 function getAllowedOrigins() {
   const raw =
@@ -364,7 +362,7 @@ export async function handleRequest(request, response) {
       const previewPath = String(url.searchParams.get('path') || '').trim();
       const meta = await buildSocialPreviewForPath(db, previewPath, {
         buildPublicVenue: publicVenueSocialPreviewBuilder,
-        buildPublicArticlePage,
+        buildPublicArticlePage: publicArticleSocialPreviewBuilder,
         buildPublicCityPage: publicCitySocialPreviewBuilder,
         buildPublicEvent: publicEventSocialPreviewBuilder,
       });
@@ -377,32 +375,6 @@ export async function handleRequest(request, response) {
         ...buildCorsHeaders(request),
       });
       response.end(html);
-      return;
-    }
-
-    if (route === 'GET /api/public/articles') {
-      const citySlug = url.searchParams.get('citySlug') || undefined;
-      const includeBroad = url.searchParams.get('includeBroad') === '1';
-      const limitRaw = Number(url.searchParams.get('limit') || 0);
-      const cacheKey = `articles:list:${citySlug || 'all'}:${includeBroad ? 1 : 0}:${limitRaw || 100}`;
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(cacheKey, () =>
-          buildPublicArticlesList(db, {
-            citySlug,
-            includeBroad,
-            limit: limitRaw > 0 ? limitRaw : undefined,
-          }),
-        ),
-      );
-      return;
-    }
-
-    const publicArticleMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/articles\/([^/]+)$/) : null;
-    if (publicArticleMatch) {
-      const articleSlug = decodeURIComponent(publicArticleMatch[1]);
-      const payload = await withPublicResponseCache(`articles:${articleSlug}`, () => buildPublicArticlePage(db, articleSlug));
-      sendPublicJson(response, payload || { error: 'article_not_found' }, payload ? 200 : 404);
       return;
     }
 
@@ -1528,8 +1500,11 @@ export function registerPublicVenueSocialPreviewBuilder(builder) {
   publicVenueSocialPreviewBuilder = builder;
 }
 
+export function registerPublicArticleSocialPreviewBuilder(builder) {
+  publicArticleSocialPreviewBuilder = builder;
+}
+
 registerPublicCacheInvalidator((reason, options = {}) => {
-  clearPublicArticlesDtoCache();
   const reasonText = String(reason || '');
   const isEventUpdate = /event\s+(override|moderation|taxonomy|venue|change|page)/i.test(reasonText);
   // Admin city PATCH: always bust Next destinations Data Cache (TTL 86400), not only on warm.

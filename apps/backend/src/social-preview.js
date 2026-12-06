@@ -235,6 +235,7 @@ export async function buildSocialPreviewForPath(db, pathname, builders) {
   const blogMatch = path.match(/^\/blog\/([^/]+)$/);
   if (blogMatch) {
     const slug = decodeURIComponent(blogMatch[1]);
+    if (typeof buildPublicArticlePage !== 'function') return null;
     const payload = await buildPublicArticlePage(db, slug);
     const article = payload?.article;
     if (!article) return null;
