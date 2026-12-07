@@ -220,3 +220,24 @@ test('filterPodborkiByMood: null mood returns all', () => {
   assert.equal(filterPodborkiByMood(items, 'kids').map((i) => i.slug).join(','), 'family-kids');
   assert.equal(filterPodborkiByMood(items, 'friends').map((i) => i.slug).join(','), 'standup');
 });
+
+test('New Year leads national and city hero despite older featured roles', () => {
+  const now = new Date('2026-12-07T09:00:00+03:00');
+  for (const slug of ['bridges-night', 'concerts-genre', 'river-cruises']) {
+    const previous = { slug, title: slug, events: 120, layoutVariant: 'HERO_FEATURED' };
+    const holiday = { slug: 'new-year', title: 'New Year', events: 1 };
+    assert.equal(pickPodborkiFeatured([previous, holiday], now)?.slug, 'new-year');
+    assert.equal(pickPodborkiFeatured([previous, {...holiday, events: 0}], now)?.slug, slug);
+    assert.equal(pickPodborkiFeatured([previous], now)?.slug, slug);
+    assert.ok(!pickPodborkiTrending([previous, holiday], 'new-year', 5, now).some((x) => x.slug === 'new-year'));
+  }
+});
+
+test('New Year hero respects Moscow calendar boundaries and rejects empty inventory', () => {
+  const x = [{ slug:'new-year', title:'New Year', events:2, layoutVariant:'HERO_FEATURED' }];
+  assert.equal(pickPodborkiFeatured(x, new Date('2026-11-14T20:59:59Z')), null);
+  assert.equal(pickPodborkiFeatured(x, new Date('2026-11-14T21:00:00Z'))?.slug, 'new-year');
+  assert.equal(pickPodborkiFeatured(x, new Date('2027-01-15T20:59:59Z'))?.slug, 'new-year');
+  assert.equal(pickPodborkiFeatured(x, new Date('2027-01-15T21:00:00Z')), null);
+  assert.equal(pickPodborkiFeatured([{...x[0], events:0}], new Date('2026-12-07T09:00:00+03:00')), null);
+});

@@ -7,6 +7,25 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-07 — New Year as the lead card in Podborki
+
+**Decision:** On the national and city-scoped Podborki catalogs, use
+`new-year` in the large hero slot if the scoped catalog reports at least one
+upcoming event and the existing Moscow-time season is active (November 15
+through January 15, inclusive). During that window it takes precedence over
+the configured featured role, for example `bridges-night` in Saint Petersburg.
+The existing fallback still applies if the city has no eligible New Year
+collection. Do not duplicate the featured card in Trending.
+
+**Scope:** This only changes the shared hero selection in the catalog.
+It does not change collection URLs, canonical tags, indexing rules, sitemaps,
+availability, or the homepage Editors' Picks. Off-season collections remain
+addressable under the existing policies.
+
+**Verification:** The owner-pack UI tests cover national and city pools, date
+boundaries in Europe/Moscow, empty inventory, and Trending deduplication.
+This change is proposed for review; it is not deployed.
+
 ## 2026-12-05 — Remove the frozen Vite public prototype
 
 **Decision:** Keep `apps/web` as the only public frontend and remove the
