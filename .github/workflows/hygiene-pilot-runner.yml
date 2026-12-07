@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 12
       - name: Run trusted checker on real pilot PR metadata
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,5 +40,10 @@ jobs:
           trap 'rm -f "$repofile" "$prfile" "$eventfile"' EXIT
           gh api "repos/$GITHUB_REPOSITORY" > "$repofile"
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PILOT_NUMBER" > "$prfile"
+          tested_base=$(jq -r '.base.sha' "$prfile")
+          [[ "$tested_base" =~ ^[0-9a-f]{40}$ ]]
+          test "$(jq -r '.base.ref' "$prfile")" = 'hygiene-pilot/v21-base'
+          git merge-base --is-ancestor "$tested_base" "$GITHUB_SHA"
+          git checkout --detach "$tested_base"
           jq -n --slurpfile repo "$repofile" --slurpfile pr "$prfile" '{repository:$repo[0],pull_request:$pr[0]}' > "$eventfile"
           env GITHUB_EVENT_NAME=pull_request_target GITHUB_EVENT_PATH="$eventfile" node scripts/repository-hygiene.mjs --github
