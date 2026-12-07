@@ -1,0 +1,44 @@
+name: Isolated hygiene pilot runner
+
+on:
+  push:
+    branches:
+      - hygiene-pilot/v21-base
+    paths:
+      - .github/workflows/hygiene-pilot-runner.yml
+
+permissions: {}
+
+jobs:
+  evaluate:
+    name: Evaluate existing pilot PR ${{ matrix.number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        number: [116, 117]
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Run trusted checker on real pilot PR metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PILOT_NUMBER: ${{ matrix.number }}
+        run: |
+          set -eu
+          case "$PILOT_NUMBER" in 116|117) ;; *) exit 2 ;; esac
+          repofile=$(mktemp)
+          prfile=$(mktemp)
+          eventfile=$(mktemp)
+          trap 'rm -f "$repofile" "$prfile" "$eventfile"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY" > "$repofile"
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PILOT_NUMBER" > "$prfile"
+          jq -n --slurpfile repo "$repofile" --slurpfile pr "$prfile" '{repository:$repo[0],pull_request:$pr[0]}' > "$eventfile"
+          env GITHUB_EVENT_NAME=pull_request_target GITHUB_EVENT_PATH="$eventfile" node scripts/repository-hygiene.mjs --github
