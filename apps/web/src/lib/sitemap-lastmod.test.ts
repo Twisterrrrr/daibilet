@@ -4,6 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 
 import {
+  buildIndexableIntentSitemapPaths,
+  coalesceStaticSitemapGeneration,
   collectVenueSitemapPages,
   cityPlacesSitemapPath,
   renderSitemapIndexXml,
@@ -12,6 +14,9 @@ import {
   sitemapResponseHeaders,
   destinationPdpSitemapPath,
 } from '@/lib/sitemap-data';
+import { catalogIntentPath, listCatalogIntents } from '@/lib/catalog-intent-routes';
+import { PRIORITY_LISTING_CITY_SLUGS } from '@/lib/landing-routes';
+import { PODBORKI_SEO_PILOT_CITY_SLUGS, isPodborkiSeoPilotCitySlug } from '@/lib/podborki-city-seo';
 
 // The pure helpers are tested through their own module: public-read only
 // re-exports buildPublicEventFreshnessMap, not the row mapper.
@@ -54,6 +59,42 @@ test('venue sitemap respects its configured maximum and stops requesting pages',
   assert.deepEqual(calls, [1, 2]);
   assert.deepEqual(payload.venues?.map((venue) => venue.id), ['1-a', '1-b', '1-c', '2-a']);
   assert.equal(payload.hasMore, true);
+});
+
+test('static sitemap skips invariant pilot reads but retains exact URL order and thresholds', async () => {
+  const cities = [...new Set([...PRIORITY_LISTING_CITY_SLUGS, ...PODBORKI_SEO_PILOT_CITY_SLUGS])];
+  for (const count of [0, 1, 5, 6]) {
+    const calls: Array<[string, string | null]> = [];
+    const actual = await buildIndexableIntentSitemapPaths(async (intent, city) => {
+      calls.push([intent, city ?? null]);
+      return count;
+    });
+    const expected = listCatalogIntents().flatMap(({ intent }) => [
+      ...(count >= 6 ? [catalogIntentPath(intent)] : []),
+      ...cities.filter((city) => count >= 6 || isPodborkiSeoPilotCitySlug(city))
+        .map((city) => catalogIntentPath(intent, city)),
+    ]);
+    assert.deepEqual(actual, expected);
+    assert.equal(calls.length, 20);
+    assert.equal(calls.filter(([, city]) => city === null).length, 5);
+    assert.ok(calls.every(([, city]) => city === null || !isPodborkiSeoPilotCitySlug(city)));
+  }
+});
+
+test('static sitemap shares one active render and retains neither completed XML nor errors', async () => {
+  let calls = 0;
+  let finish!: (s: string) => void;
+  const pending = new Promise<string>((resolve) => { finish = resolve; });
+  const build = () => { calls += 1; return pending; };
+  const parallel = Array.from({ length: 8 }, () => coalesceStaticSitemapGeneration(build));
+  finish('first XML');
+  assert.deepEqual(await Promise.all(parallel), Array(8).fill('first XML'));
+  assert.equal(calls, 1);
+  assert.equal(await coalesceStaticSitemapGeneration(async () => 'new XML'), 'new XML');
+  const fail = coalesceStaticSitemapGeneration(async () => { throw new Error('failed generation'); });
+  assert.equal(coalesceStaticSitemapGeneration(async () => 'unreachable'), fail);
+  await assert.rejects(fail, /failed generation/);
+  assert.equal(await coalesceStaticSitemapGeneration(async () => 'recovered'), 'recovered');
 });
 
 test('sitemap cache does not advertise a long stale window for changing catalogs', () => {
