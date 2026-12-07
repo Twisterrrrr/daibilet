@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ImageOptimizerCache } from 'next/dist/server/image-optimizer.js';
 import nextConfig, { resolveImageOptimizerFormats } from '../../next.config.ts';
 import { shouldBypassNextImageOptimizer } from './remote-image-bypass.ts';
 
@@ -53,4 +54,28 @@ test('changing codec does not invalidate image dimensions, qualities or remote o
   assert.ok(nextConfig.images?.remotePatterns?.some(
     (pattern) => pattern.hostname === new URL(source).hostname,
   ));
+});
+
+test('legacy optimizer URLs remain valid and isolated by negotiated format', () => {
+  // Validate with the pinned Next implementation, not with a second validator.
+  const req = {
+    headers: { accept: 'image/avif,image/webp,image/*,*/*;q=0.8' },
+  } as Parameters<typeof ImageOptimizerCache.validateParams>[0];
+  const config = (profile?: string) => ({
+    images: { ...nextConfig.images, formats: resolveImageOptimizerFormats(profile) },
+  }) as unknown as Parameters<typeof ImageOptimizerCache.validateParams>[2];
+  const source = 'https://ticketscloud-prod.storage.yandexcloud.net/poster.jpg';
+  for (const q of [70, 75, 80, 85, 88, 90, 92, 95]) {
+    for (const w of [384, 640, 1080, 1920]) {
+      const query = { url: source, w: String(w), q: String(q) };
+      const dual = ImageOptimizerCache.validateParams(req, query, config(), false);
+      const webp = ImageOptimizerCache.validateParams(req, query, config('webp-only'), false);
+      assert.ok('mimeType' in dual, JSON.stringify(dual));
+      assert.ok('mimeType' in webp, JSON.stringify(webp));
+      assert.equal(dual.mimeType, 'image/avif');
+      assert.equal(webp.mimeType, 'image/webp');
+      assert.equal(webp.quality, q);
+      assert.notEqual(ImageOptimizerCache.getCacheKey(dual), ImageOptimizerCache.getCacheKey(webp));
+    }
+  }
 });
