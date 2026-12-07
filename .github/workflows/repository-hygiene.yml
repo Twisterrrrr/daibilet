@@ -1,0 +1,35 @@
+name: Trusted Repository Hygiene
+
+on:
+  pull_request_target:
+    branches:
+      - feat/next-monorepo
+      - hygiene-pilot/v21-base
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: trusted-repository-hygiene-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  trusted-hygiene-evaluator:
+    name: Evaluate trusted repository policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      # Never check out or execute PR head/merge content in this workflow.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Inspect hosted PR paths and post exact-head status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/repository-hygiene.mjs --github

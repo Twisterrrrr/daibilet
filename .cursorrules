@@ -33,3 +33,5 @@
 - Не включать wide catalog CTA без явного запроса owner.
 - Не force-push (в т.ч. на `main`/`master`/`feat/next-monorepo`).
 - Не коммитить secrets, `.env`, credentials, приватные ключи.
+
+Корневая политика Repository Hygiene в AGENTS.md обязательна для Cursor и его вложенных правил. Временные материалы хранить только вне репозитория в D:\coding\_scratch\daibilet\YYYY-MM-DD\{task-id}. Игнорирование через .gitignore не делает временные материалы допустимыми в рабочем дереве.
