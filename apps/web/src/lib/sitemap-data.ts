@@ -203,19 +203,22 @@ async function countIntentOffers(intentSlug: string, citySlug?: string | null): 
 }
 
 /** Intent URLs: threshold 6, except pilot city×intent (stable when offers>0 or SEO skeleton). */
-export async function buildIndexableIntentSitemapPaths(): Promise<string[]> {
+export async function buildIndexableIntentSitemapPaths(
+  countOffers: typeof countIntentOffers = countIntentOffers,
+): Promise<string[]> {
   const paths = new Set<string>();
   const cities = listingSitemapCitySlugs();
 
   for (const item of listCatalogIntents()) {
-    const offers = await countIntentOffers(item.intent);
+    const offers = await countOffers(item.intent);
     if (evaluateListingIndexability({ offers, minOffers: MIN_LISTING_OFFERS_FOR_INDEX }).indexable) {
       paths.add(catalogIntentPath(item.intent));
     }
 
     for (const city of cities) {
-      const cityOffers = await countIntentOffers(item.intent, city);
       const pilot = isPodborkiSeoPilotCitySlug(city);
+      // Stable SEO pilots remain indexable with a skeleton even at zero offers.
+      const cityOffers = pilot ? 0 : await countOffers(item.intent, city);
       if (
         evaluateListingIndexability({
           offers: cityOffers,
@@ -230,6 +233,18 @@ export async function buildIndexableIntentSitemapPaths(): Promise<string[]> {
   }
 
   return [...paths];
+}
+
+let staticSitemapGeneration: Promise<string> | null = null;
+
+/** Share only the active static render, not completed or failed data. */
+export function coalesceStaticSitemapGeneration(build: () => Promise<string>): Promise<string> {
+  if (!staticSitemapGeneration) {
+    staticSitemapGeneration = Promise.resolve().then(build).finally(() => {
+      staticSitemapGeneration = null;
+    });
+  }
+  return staticSitemapGeneration;
 }
 
 export async function buildStaticSitemapEntries(): Promise<SitemapEntry[]> {
