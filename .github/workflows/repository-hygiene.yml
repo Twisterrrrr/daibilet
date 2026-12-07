@@ -1,17 +1,11 @@
 name: Trusted Repository Hygiene
 
 on:
-  pull_request_target:
-    branches:
-      - feat/next-monorepo
-      - hygiene-pilot/v21-base
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [Repository Hygiene Ingress]
+    types: [completed]
 
 permissions: {}
-
-concurrency:
-  group: trusted-repository-hygiene-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   trusted-hygiene-evaluator:
@@ -19,14 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       pull-requests: read
       statuses: write
     steps:
-      # Never check out or execute PR head/merge content in this workflow.
+      # The workflow_run context is on default. Never check out its head_sha,
+      # consume artifacts/cache, or otherwise execute anything from the PR.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 1
       - name: Inspect hosted PR paths and post exact-head status

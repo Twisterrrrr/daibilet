@@ -122,23 +122,25 @@ function auditLocal(root) {
 }
 
 async function hosted() {
-  // This code runs from the trusted base checkout. The PR is NEVER checked out.
-  if (process.env.GITHUB_EVENT_NAME !== 'pull_request_target') throw new Error('unsupported GitHub event');
+  // This code runs from GitHub's default-branch workflow_run checkout.
+  // The ingress signal requests evaluation, never supplies results or code.
+  if (process.env.GITHUB_EVENT_NAME !== 'workflow_run') throw new Error('unsupported GitHub event');
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  const pr = event.pull_request;
+  const run = event.workflow_run;
   const repository = process.env.GITHUB_REPOSITORY;
+  const trustedSha = process.env.GITHUB_SHA;
   if (!repository || repository.toLowerCase() !== policy.repository.toLowerCase() ||
       event.repository?.full_name?.toLowerCase() !== repository.toLowerCase() ||
-      !Number.isSafeInteger(pr?.number) || pr.number < 1 || !hash.test(pr.head?.sha) || !hash.test(pr.base?.sha) ||
-      pr.base.repo?.id !== event.repository.id || git('rev-parse', 'HEAD').trim() !== pr.base.sha) {
-    throw new Error('unexpected repository, PR metadata or trusted checkout');
+      event.repository?.owner?.id !== 59615636 ||
+      !hash.test(trustedSha) || git('rev-parse', 'HEAD').trim() !== trustedSha ||
+      event.action !== 'completed' || run?.event !== 'pull_request' || run.status !== 'completed' ||
+      !Number.isSafeInteger(run.id) || !Number.isSafeInteger(run.workflow_id) ||
+      !hash.test(run.head_sha) || !Number.isSafeInteger(run.head_repository?.id) ||
+      typeof run.head_repository?.owner?.login !== 'string' || typeof run.head_branch !== 'string' ||
+      (run.repository?.id != null && run.repository.id !== event.repository.id)) {
+    throw new Error('unexpected repository, completed ingress metadata or trusted checkout');
   }
-  const context = statusContext(pr.base.ref);
-  if (!context) throw new Error('unapproved base ref for hosted status');
-  const head = pr.head.sha;
-  const base = pr.base.sha;
   const baseEndpoint = '/repos/' + repository;
-  const prEndpoint = baseEndpoint + '/pulls/' + pr.number;
   const ghToken = process.env.GH_TOKEN;
   if (!ghToken) throw new Error('missing scoped GitHub token');
 
@@ -154,13 +156,41 @@ async function hosted() {
   async function pages(endpoint, max = 30) {
     const result = [];
     for (let page = 1; page <= max; page++) {
-      const {json, more} = await api(endpoint + '?per_page=100&page=' + page);
+      const {json, more} = await api(endpoint + (endpoint.includes('?') ? '&' : '?') + 'per_page=100&page=' + page);
       if (!Array.isArray(json)) throw new Error('unexpected API list');
       result.push(...json);
       if (!more) return result;
     }
     throw new Error('GitHub API page limit exceeded; split the PR');
   }
+  const ingressFile = 'repository-hygiene-ingress.yml';
+  const {json: ingress} = await api(baseEndpoint + '/actions/workflows/' + ingressFile);
+  if (ingress.id !== run.workflow_id || ingress.path !== '.github/workflows/' + ingressFile) {
+    throw new Error('the signal did not come from the canonical ingress workflow');
+  }
+  const branch = 'feat/next-monorepo';
+  const associated = [...new Set((Array.isArray(run.pull_requests) ? run.pull_requests : [])
+    .map((link) => link.number).filter((n) => Number.isSafeInteger(n) && n > 0))];
+  const prs = associated.length ? await Promise.all(associated.map(async (n) => (await api(baseEndpoint + '/pulls/' + n)).json))
+    : await pages(baseEndpoint + '/pulls?state=open&base=' + encodeURIComponent(branch) +
+      '&head=' + encodeURIComponent(run.head_repository.owner.login + ':' + run.head_branch));
+  const matches = prs.filter((candidate) => {
+    const links = Array.isArray(run.pull_requests) ? run.pull_requests : [];
+    const linkedToExactHead = links.some((link) =>
+      link.number === candidate.number && link.head?.sha === candidate.head?.sha &&
+      link.head?.repo?.id === candidate.head?.repo?.id && link.base?.repo?.id === event.repository.id);
+    return candidate.state === 'open' && candidate.base?.ref === branch &&
+      candidate.base.repo?.id === event.repository.id && hash.test(candidate.base.sha) &&
+      hash.test(candidate.head?.sha) && candidate.head.repo?.id === run.head_repository.id &&
+      candidate.head.ref === run.head_branch &&
+      (candidate.head.sha === run.head_sha || (linkedToExactHead && candidate.merge_commit_sha === run.head_sha));
+  });
+  if (matches.length !== 1) throw new Error('ingress does not identify one current exact-head pull request');
+  const pr = matches[0];
+  const prEndpoint = baseEndpoint + '/pulls/' + pr.number;
+  const head = pr.head.sha, base = pr.base.sha;
+  const context = statusContext(pr.base.ref);
+  if (context !== 'repository-hygiene') throw new Error('unexpected canonical commit status context');
   const status = (state, description) => api(baseEndpoint + '/statuses/' + head, {
     method: 'POST', body: JSON.stringify({state, description, context}),
   });
@@ -168,7 +198,7 @@ async function hosted() {
   try {
     const verify = (current) => {
       if (current.state !== 'open' || current.head?.sha !== head || current.base?.sha !== base || current.base?.ref !== pr.base.ref ||
-          current.user?.id !== pr.user?.id || !Number.isSafeInteger(current.changed_files) || current.changed_files > 3000) {
+          current.head?.repo?.id !== run.head_repository.id || current.head?.ref !== run.head_branch || current.user?.id !== pr.user?.id || !Number.isSafeInteger(current.changed_files) || current.changed_files > 3000) {
         throw new Error('PR moved or exceeds GitHub diff limits; reopen or split');
       }
     };
@@ -188,6 +218,8 @@ async function hosted() {
     });
     const ownerId = event.repository.owner?.id;
     if (ownerId !== 59615636) throw new Error('unresolved immutable GitHub owner ID');
+    // Fetch the validated canonical base as Git objects only; never check it out.
+    if (base !== trustedSha) git('fetch', '--no-tags', '--depth=1', 'https://github.com/' + policy.repository + '.git', base);
     const currentTree = existingAt(base);
     let errors = audit({existing: currentTree, changes});
     if (errors.some((row) => row.reason.includes('owner review') || row.reason.includes('approved layout'))) {

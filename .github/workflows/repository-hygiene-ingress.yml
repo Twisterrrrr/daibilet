@@ -1,0 +1,17 @@
+name: Repository Hygiene Ingress
+
+on:
+  pull_request:
+    branches: [feat/next-monorepo]
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+
+permissions: {}
+
+jobs:
+  request-hygiene:
+    name: Request trusted repository hygiene evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # No checkout, token permissions, untrusted interpolation, artifacts or cache.
+      - run: echo "Requested repository hygiene evaluation"
