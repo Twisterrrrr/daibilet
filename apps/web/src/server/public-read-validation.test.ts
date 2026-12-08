@@ -68,3 +68,19 @@ test('rejects invalid regional collections and accepts optional/null regional da
     regionTier: 'B',
   }));
 });
+
+test('validates optional destination identifiers and the complete hub tag shape', () => {
+  const base = { name: 'Москва', type: 'city', events: 3, venues: 1, categories: [] };
+  const tag = { label: 'Музеи', events: 2, kind: 'category' };
+  const parse = (extra: object) => parsePublicDestinations({ destinations: [{ ...base, ...extra }] });
+  for (const extra of [
+    { id: null }, { slug: 5 }, { slug: ' ' }, { sourceSlug: {} }, { sourceSlug: null },
+    { hubTags: null }, { hubTags: {} }, { hubTags: [null] }, { hubTags: [{}] },
+    { hubTags: [{ ...tag, slug: {} }] }, { hubTags: [{ ...tag, label: 1 }] },
+    { hubTags: [{ ...tag, events: -1 }] }, { hubTags: [{ ...tag, events: 1.5 }] },
+    { hubTags: [{ ...tag, kind: 'unknown' }] },
+  ]) assert.throws(() => parse(extra), /malformed_payload/);
+  assert.doesNotThrow(() => parse({}));
+  assert.doesNotThrow(() => parse({ id: 'city-moscow', slug: 'moscow', sourceSlug: 'москва', hubTags: [] }));
+  assert.doesNotThrow(() => parse({ hubTags: [tag, { ...tag, slug: null }, { ...tag, kind: 'landing', slug: 'museums' }] }));
+});

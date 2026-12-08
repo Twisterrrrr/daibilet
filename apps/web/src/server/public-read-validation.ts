@@ -83,8 +83,13 @@ export function parsePublicDestinations(v: unknown): PublicDestinationsPayload {
   if (!object(v) || !Array.isArray(v.destinations) ||
     (v.complete !== undefined && typeof v.complete !== 'boolean') ||
     !v.destinations.every((d: unknown) => object(d) && text(d.name) && type(d.type) &&
+      (d.id === undefined || text(d.id)) && (d.slug === undefined || text(d.slug)) &&
+      (d.sourceSlug === undefined || text(d.sourceSlug)) &&
       count(d.events) && count(d.venues) && members(d.categories,
-        (c) => object(c) && text(c.name) && count(c.events)))) malformed();
+        (c) => object(c) && text(c.name) && count(c.events)) &&
+      optionalArray(d.hubTags, (tag) => object(tag) && text(tag.label) && count(tag.events) &&
+        (tag.kind === 'landing' || tag.kind === 'category') &&
+        (tag.slug == null || text(tag.slug))))) malformed();
   // Older API versions may signal an unavailable snapshot as HTTP 200 + [].
   // A complete empty snapshot is valid; the producer must attest completeness.
   if (v.complete === false || (!v.destinations.length && v.complete !== true)) {

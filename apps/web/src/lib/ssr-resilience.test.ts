@@ -20,7 +20,7 @@ test('city page distinguishes unavailable API from a real missing city and share
   assert.match(page, /const resolveCity = cache\(async \(raw: string\) => \{\s*const ssrTrace = createSsrApiTrace\('places-city'\)/);
   assert.doesNotMatch(page, /noStore\(|unstable_noStore\(|CityUnavailablePage/);
   assert.match(destinations, /const getCachedDestinationsForRender = cache\(/);
-  assert.match(destinations, /'public-destinations-v5-validated'/);
+  assert.match(destinations, /'public-destinations-v6-validated'/);
   assert.match(destinations, /revalidate: 86_400/);
   assert.match(destinations, /destinationsReadFlight.run/);
   assert.match(destinations, /parse: parsePublicDestinations/);

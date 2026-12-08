@@ -129,7 +129,7 @@ const getCachedDestinationsForRender = cache(async (ssrTrace?: SsrApiTrace) => {
       ssrTrace: ssrTrace ?? createSsrApiTrace('destinations'),
       parse: parsePublicDestinations,
     })),
-    ['public-destinations-v5-validated', apiBase],
+    ['public-destinations-v6-validated', apiBase],
     {
       revalidate: 86_400,
       tags: [PUBLIC_SURFACES_CACHE_TAG, DESTINATIONS_CACHE_TAG],
