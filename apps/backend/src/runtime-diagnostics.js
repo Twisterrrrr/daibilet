@@ -1,5 +1,8 @@
 import { constants, monitorEventLoopDelay, performance, PerformanceObserver } from 'node:perf_hooks';
 
+let diagnosticServers = 0;
+export const isApiProcessDiagnosticsActive = () => diagnosticServers > 0;
+
 const DISABLED_VALUES = new Set(['0', 'false', 'no', 'off']);
 
 export function isRuntimeDiagnosticsEnabled(value = process.env.DAIBILET_API_DIAGNOSTICS) {
@@ -29,8 +32,10 @@ export function classifyRouteGroup(pathname) {
 export function startRuntimeDiagnostics({ server, getCacheSizes, getPoolMetrics = () => ({}), intervalMs = 60_000, log = console.info }) {
   const histogram = monitorEventLoopDelay({ resolution: 20 });
   histogram.enable();
+  diagnosticServers += 1;
   let activeRequests = 0;
   let routeGroupCounts = Object.create(null);
+  const activeRouteGroups = Object.create(null);
   let previousElu = performance.eventLoopUtilization();
   let previousCpu = process.cpuUsage();
 
@@ -76,11 +81,13 @@ export function startRuntimeDiagnostics({ server, getCacheSizes, getPoolMetrics 
     const started = performance.now();
     const pathname = String(request.url || '/').split('?', 1)[0];
     const routeGroup = classifyRouteGroup(pathname);
+    activeRouteGroups[routeGroup] = (activeRouteGroups[routeGroup] || 0) + 1;
     routeGroupCounts[routeGroup] = (routeGroupCounts[routeGroup] || 0) + 1;
     const done = (aborted) => {
       response.removeListener('finish', finish);
       response.removeListener('close', close);
       activeRequests = Math.max(0, activeRequests - 1);
+      if (--activeRouteGroups[routeGroup] === 0) delete activeRouteGroups[routeGroup];
       const durationMs = Math.round(performance.now() - started);
       const row = requests[routeGroup] ??= { completed: 0, aborted: 0, totalMs: 0, maxMs: 0 };
       row[aborted ? 'aborted' : 'completed'] += 1;
@@ -121,6 +128,8 @@ export function startRuntimeDiagnostics({ server, getCacheSizes, getPoolMetrics 
         max_ms: Number((histogram.max / 1e6).toFixed(1)),
       };
       log(`[api-runtime-diagnostics] ${JSON.stringify({
+        atUtc: new Date().toISOString(),
+        pid: process.pid,
         rss: memory.rss,
         heapUsed: memory.heapUsed,
         heapTotal: memory.heapTotal,
@@ -131,6 +140,7 @@ export function startRuntimeDiagnostics({ server, getCacheSizes, getPoolMetrics 
         cpuUserMicros: cpu.user,
         cpuSystemMicros: cpu.system,
         activeRequests,
+        activeRouteGroups,
         peakActiveRequests,
         intervalActualMs,
         gc: { ...gc, totalMs: Math.round(gc.totalMs), maxMs: Math.round(gc.maxMs) },
@@ -153,7 +163,11 @@ export function startRuntimeDiagnostics({ server, getCacheSizes, getPoolMetrics 
   }, intervalMs);
   timer.unref();
 
+  let stopped = false;
   const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    diagnosticServers -= 1;
     clearInterval(timer);
     clearInterval(poolTimer);
     observer.disconnect();

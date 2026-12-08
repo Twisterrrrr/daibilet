@@ -171,3 +171,36 @@ test('forced local GC is reported without retaining entries', { skip: typeof glo
     stop();
   }
 });
+test('reports still-active fixed groups across windows and captures a multi-second loop stall', async () => {
+  const server = new EventEmitter();
+  const response = new EventEmitter();
+  const reports: Array<{ activeRouteGroups: Record<string, number>; eventLoopDelay: { max_ms: number }; requestDurations: Record<string, { completed: number }> }> = [];
+  const stop = startRuntimeDiagnostics({
+    server, intervalMs: 100, getCacheSizes: () => ({}),
+    log(line) {
+      if (line.startsWith('[api-runtime-diagnostics] {')) reports.push(JSON.parse(line.slice(line.indexOf('{'))));
+    },
+  });
+  async function until(predicate: () => boolean) {
+    const deadline = performance.now() + 2500;
+    while (!predicate() && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.ok(predicate());
+  }
+  try {
+    server.emit('request', { url: '/api/public/venues/private-path?token=private' }, response);
+    await until(() => reports.some((report) => report.activeRouteGroups.api_venues === 1));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const start = performance.now();
+    while (performance.now() - start < 2200) { /* deliberate stall, isolated test */ }
+    await until(() => reports.some((report) => report.eventLoopDelay.max_ms >= 2000));
+    const max = Math.max(...reports.map((report) => report.eventLoopDelay.max_ms));
+    console.info('isolated stall requested_ms=2200 measured_max_ms=' + max);
+    assert.ok(max <= 2750, 'isolated stall max was ' + max + 'ms');
+    response.emit('finish');
+    response.emit('close');
+    await until(() => reports.some((report) => report.requestDurations.api_venues?.completed === 1 && !report.activeRouteGroups.api_venues));
+    assert.doesNotMatch(JSON.stringify(reports), /private-path|token=private/);
+  } finally {
+    stop();
+  }
+});
