@@ -6,7 +6,6 @@ import { prisma } from '@/lib/db';
 import { isLandingInSelection } from '@/lib/landing-features';
 import { orderLandingCatalogItems } from '@/lib/landing-catalog-order';
 import type {
-  PublicDestinationDto,
   PublicLandingDto,
   PublicVenuesDto,
 } from '@daibilet/contracts/public';
@@ -25,6 +24,11 @@ import {
   type SsrApiTrace,
 } from '@/server/public-api-client';
 
+import { destinationsReadFlight, venuesCatalogReadFlight } from '@/server/public-read-flight';
+import { parsePublicDestinations, parsePublicVenues } from '@/server/public-read-validation';
+
+export type { PublicDestinationsPayload } from '@/server/public-read-validation';
+
 /** Hot catalog DTOs for /podborki, /venues, /locations - short TTL, no Redis yet. */
 export { DESTINATIONS_CACHE_TAG, PUBLIC_SURFACES_CACHE_TAG };
 
@@ -38,32 +42,6 @@ export type PodborkiMetaPayload = {
   categoryBySlug: Record<string, string | null>;
   categories: PodborkiCategoryMeta[];
 };
-
-export type PublicDestinationsPayload = {
-  generatedAt?: string;
-  destinations: PublicDestinationDto[];
-};
-
-// Metadata, page and layout can enter the same cold Next cache key from separate render scopes.
-// Coalesce only the active loader promise; persistent freshness remains owned by Next caches.
-const destinationsInFlight = new Map<string, Promise<PublicDestinationsPayload>>();
-
-function loadDestinationsOnce(apiBase: string, ssrTrace?: SsrApiTrace) {
-  const existing = destinationsInFlight.get(apiBase);
-  if (existing) return existing;
-
-  const trace = ssrTrace ?? createSsrApiTrace('destinations');
-  const pending = fetchPublicApiJson<PublicDestinationsPayload>('/api/public/destinations', {
-    timeoutMs: 3_000,
-    revalidateSeconds: 86_400,
-    ssrTrace: trace,
-  });
-  destinationsInFlight.set(apiBase, pending);
-  void pending.finally(() => {
-    if (destinationsInFlight.get(apiBase) === pending) destinationsInFlight.delete(apiBase);
-  }).catch(() => undefined);
-  return pending;
-}
 
 export type PublicLandingsCatalogPayload = {
   generatedAt?: string;
@@ -145,8 +123,13 @@ export async function getCachedLandingsCatalog(city = 'all') {
 const getCachedDestinationsForRender = cache(async (ssrTrace?: SsrApiTrace) => {
   const apiBase = resolvePublicApiBaseForPath('/api/public/destinations');
   return unstable_cache(
-    () => loadDestinationsOnce(apiBase, ssrTrace),
-    ['public-destinations-v4-http', apiBase],
+    // Only the validated DTO is persisted by Next; raw HTTP is never cached.
+    () => destinationsReadFlight.run(apiBase, () => fetchPublicApiJson('/api/public/destinations', {
+      timeoutMs: 3_000,
+      ssrTrace: ssrTrace ?? createSsrApiTrace('destinations'),
+      parse: parsePublicDestinations,
+    })),
+    ['public-destinations-v5-validated', apiBase],
     {
       revalidate: 86_400,
       tags: [PUBLIC_SURFACES_CACHE_TAG, DESTINATIONS_CACHE_TAG],
@@ -191,8 +174,10 @@ export async function getCachedVenuesCatalog(
   const q = options.q?.trim() || '';
   const shell = options.counts === false;
   // Cache key: city+kind+page(+scale/logistics[+sort/q]) + shell/full.
+  const apiBase = resolvePublicApiBaseForPath('/api/public/venues');
   const cacheKeyParts = [
-    'public-venues-catalog-v8-page',
+    'public-venues-catalog-v9-validated',
+    apiBase,
     family,
     String(limit),
     city || 'all',
@@ -206,7 +191,7 @@ export async function getCachedVenuesCatalog(
     shell ? 'shell' : 'full',
   ];
   const cached = unstable_cache(
-    () => {
+    () => venuesCatalogReadFlight.run(JSON.stringify(cacheKeyParts), () => {
       const searchParams: Record<string, string | number> = { limit };
       if (family === 'institution' || family === 'location') searchParams.family = family;
       if (city) searchParams.city = city;
@@ -222,12 +207,12 @@ export async function getCachedVenuesCatalog(
       return fetchPublicApiJson<PublicVenuesDto>('/api/public/venues', {
         searchParams,
         timeoutMs: shell ? 3_000 : 5_000,
-        revalidateSeconds: surfaceCacheOptions.revalidate,
+        parse: parsePublicVenues,
         retries: options.retries,
         retryDelayMs: 150,
         ssrTrace: options.ssrTrace,
       });
-    },
+    }),
     cacheKeyParts,
     surfaceCacheOptions,
   );

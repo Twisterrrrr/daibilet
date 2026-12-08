@@ -9,15 +9,15 @@ import {
   type SsrApiTrace,
 } from '@/server/public-api-client';
 
+import { venueReadFlight } from '@/server/public-read-flight';
+import { parsePublicVenue } from '@/server/public-read-validation';
+
 export { VENUE_PAGE_CACHE_TAG };
 
 const venueCacheOptions = {
   revalidate: PUBLIC_PAGE_REVALIDATE,
   tags: [VENUE_PAGE_CACHE_TAG] as string[],
 };
-
-// generateMetadata and page may execute in separate React cache scopes on a cold request.
-const venueDtoInFlight = new Map<string, Promise<PublicVenuePageDto | null>>();
 
 function normalizeVenueSlug(slug: string): string {
   try {
@@ -47,23 +47,25 @@ class VenueDtoMissError extends Error {
  * for live URLs (e.g. /locations/saint-petersburg-vladimirskiy-sobor while API still had the row).
  */
 async function loadCachedPublicVenueDto(key: string, ssrTrace?: SsrApiTrace) {
+  const path = `/api/public/venues/${encodeURIComponent(key)}`;
+  const apiBase = resolvePublicApiBaseForPath(path);
   const cached = unstable_cache(
-    async () => {
+    () => venueReadFlight.run(JSON.stringify([apiBase, key]), async () => {
       const payload = await fetchPublicApiJson<PublicVenuePageDto | null>(
-        `/api/public/venues/${encodeURIComponent(key)}`,
+        path,
         {
           // Cold DTO work can exceed 8s; one bounded retry lets the completed backend build be reused.
           timeoutMs: 12_000,
           retries: 1,
           notFoundAsNull: true,
-          revalidateSeconds: PUBLIC_PAGE_REVALIDATE,
+          parse: parsePublicVenue,
           ssrTrace,
         },
       );
-      if (!payload?.venue) throw new VenueDtoMissError(key);
+      if (payload === null) throw new VenueDtoMissError(key);
       return payload;
-    },
-    ['public-venue-dto-v8-transient-retry', key],
+    }),
+    ['public-venue-dto-v10-validated', apiBase, key],
     venueCacheOptions,
   );
 
@@ -93,18 +95,5 @@ export async function getCachedPublicVenueDto(slug: string, ssrTrace?: SsrApiTra
   const key = normalizeVenueSlug(slug);
   if (!key) return null;
 
-  const apiBase = resolvePublicApiBaseForPath(`/api/public/venues/${encodeURIComponent(key)}`);
-  const inFlightKey = `${apiBase}\u0000${key}`;
-  const existing = venueDtoInFlight.get(inFlightKey);
-  if (existing) return existing;
-
-  const pending = loadCachedPublicVenueDto(key, ssrTrace);
-  venueDtoInFlight.set(inFlightKey, pending);
-  void pending.finally(() => {
-    const cleanup = setTimeout(() => {
-      if (venueDtoInFlight.get(inFlightKey) === pending) venueDtoInFlight.delete(inFlightKey);
-    }, 750);
-    cleanup.unref?.();
-  }).catch(() => undefined);
-  return pending;
+  return loadCachedPublicVenueDto(key, ssrTrace);
 }

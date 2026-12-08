@@ -178,3 +178,21 @@ test('cold API failure rejects without a fallback payload; the next request can 
     warnings.restore();
   }
 });
+
+test('different request IDs keep cacheable transport identity stable and retain local diagnostic correlation', async (t) => {
+  const log = captureConsole('info');
+  t.after(() => log.restore());
+  const inits: RequestInit[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: RequestInfo | URL, init: RequestInit) => {
+    inits.push(init);
+    return Response.json({});
+  });
+  const traces = [createSsrApiTrace('destinations'), createSsrApiTrace('destinations')];
+  for (const ssrTrace of traces) {
+    await fetchPublicApiJson('/api/public/destinations', { ssrTrace, revalidateSeconds: 600 });
+  }
+  const comparableHeaders = (init: RequestInit) => [...new Headers(init.headers).entries()];
+  assert.deepEqual(comparableHeaders(inits[0]!), comparableHeaders(inits[1]!));
+  assert.equal(new Headers(inits[0]!.headers).has('x-request-id'), false);
+  assert.deepEqual(log.lines.map((line) => JSON.parse(line).requestId), traces.map(({ requestId }) => requestId));
+});

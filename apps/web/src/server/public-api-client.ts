@@ -1,5 +1,6 @@
 import '@/lib/env';
 import { randomUUID } from 'node:crypto';
+import { InvalidPublicReadError } from './public-read-validation';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.DAIBILET_PUBLIC_API_TIMEOUT_MS || 3_000);
 
@@ -138,6 +139,8 @@ export async function fetchPublicApiJson<T>(
     searchParams?: PublicApiSearchParams | null;
     timeoutMs?: number;
     notFoundAsNull?: boolean;
+    /** A strict typed read uses only an actual HTTP 404 for null/miss. */
+    parse?: (payload: unknown) => T;
     /** Build-only retries (default 3 in production build, 0 at runtime). */
     retries?: number;
     retryDelayMs?: number;
@@ -175,7 +178,8 @@ export async function fetchPublicApiJson<T>(
         headers: {
           Accept: 'application/json',
           'User-Agent': 'daibilet-web-ssr',
-          ...(options.ssrTrace ? { 'X-Request-ID': options.ssrTrace.requestId } : {}),
+          ...(options.ssrTrace && (revalidateSeconds === null || revalidateSeconds === 0)
+            ? { 'X-Request-ID': options.ssrTrace.requestId } : {}),
         },
         ...(revalidateSeconds != null
           ? { next: { revalidate: revalidateSeconds } }
@@ -192,7 +196,14 @@ export async function fetchPublicApiJson<T>(
         throw new Error(`Public API ${apiPath} failed: HTTP ${response.status}`);
       }
 
-      const payload = (await response.json()) as T;
+      let raw: unknown;
+      try {
+        raw = await response.json();
+      } catch (error) {
+        if (options.parse && error instanceof SyntaxError) throw new InvalidPublicReadError('malformed_payload');
+        throw error;
+      }
+      const payload = options.parse ? options.parse(raw) : raw as T;
       logSsrApiAttempt(options.ssrTrace, apiPath, attempt, retries, startedAt, httpStatus, 'ok');
       // Legacy handlers sometimes replied 200 + JSON null for misses.
       if (options.notFoundAsNull && (payload == null || payload === undefined)) {
@@ -209,7 +220,8 @@ export async function fetchPublicApiJson<T>(
         retries,
         startedAt,
         httpStatus,
-        isTimeoutError(error) ? 'timeout' : httpStatus != null ? 'http_error' : 'network_error',
+        error instanceof InvalidPublicReadError ? error.reason :
+          isTimeoutError(error) ? 'timeout' : httpStatus != null ? 'http_error' : 'network_error',
         retryScheduled,
       );
       if (retryScheduled) {
@@ -222,7 +234,7 @@ export async function fetchPublicApiJson<T>(
   }
 
   // Match top-event-slugs: do not abort the whole Next build when API is down in CI.
-  if (isProductionBuildPhase() && isUnavailableError(lastError) && options.notFoundAsNull) {
+  if (isProductionBuildPhase() && isUnavailableError(lastError) && options.notFoundAsNull && !options.parse) {
     console.warn(`[public-api] unavailable during SSG, soft-null ${apiPath}:`, lastError);
     return null as T;
   }
@@ -237,7 +249,7 @@ function logSsrApiAttempt(
   retries: number,
   startedAt: number,
   httpStatus: number | null,
-  outcome: 'ok' | 'not_found' | 'timeout' | 'http_error' | 'network_error',
+  outcome: 'ok' | 'not_found' | 'timeout' | 'http_error' | 'network_error' | 'malformed_payload' | 'unexpected_empty_payload',
   retryScheduled = false,
 ): void {
   if (!trace) return;

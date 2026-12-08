@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { adminApiFetch } from '@/server/admin-api-fetch';
 import { CITY_PAGE_CACHE_TAG } from '@/server/cache-config';
+import { cityReadFlight } from '@/server/public-read-flight';
 import type { DestinationPdpContent, DestinationPdpStatus } from '@daibilet/contracts/city-pdp';
 
 export type DestinationOwnerType = 'cities' | 'regions';
@@ -41,6 +42,7 @@ function revalidateDestination(type: DestinationOwnerType, id: string) {
   revalidatePath(type === 'regions'
     ? `/admin/cities/regions/${encodeURIComponent(id)}`
     : `/admin/cities/${encodeURIComponent(id)}`);
+  cityReadFlight.invalidate();
   updateTag(CITY_PAGE_CACHE_TAG);
   revalidatePath('/cities/[slug]', 'page');
   revalidatePath('/sitemaps/[chunk]', 'page');

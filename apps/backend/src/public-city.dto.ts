@@ -74,6 +74,8 @@ async function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T, labe
 
 export interface PublicDestinationsDto {
   generatedAt: string;
+  /** False only when no authoritative snapshot is available (legacy 200 fallback). */
+  complete?: boolean;
   destinations: PublicDestinationDto[];
 }
 
@@ -141,10 +143,11 @@ function scheduleDestinationsRebuild(forceRefresh: boolean): Promise<PublicDesti
     // Soft timeout with null: keep previous destinations payload when possible.
     if (!sessions) {
       if (destinationsCache?.payload) return destinationsCache.payload;
-      return { generatedAt: new Date().toISOString(), destinations: [] };
+      return { generatedAt: new Date().toISOString(), complete: false, destinations: [] };
     }
     const payload = {
       generatedAt: new Date().toISOString(),
+      complete: true,
       destinations: buildPublicDestinationRowsFromSessions(sessions),
     };
     const builtAt = Date.now();

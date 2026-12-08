@@ -4,7 +4,9 @@ import '@/lib/env';
 import type { PublicCityPageDto } from '@daibilet/contracts/public';
 import type { BlogCardDto } from '@/lib/blog-utils';
 import { CITY_PAGE_CACHE_TAG, PUBLIC_PAGE_REVALIDATE } from '@/server/cache-config';
-import { fetchPublicApiJson } from '@/server/public-api-client';
+import { fetchPublicApiJson, isProductionBuildPhase, resolvePublicApiBaseForPath } from '@/server/public-api-client';
+import { cityReadFlight } from '@/server/public-read-flight';
+import { parsePublicCity, parsePublicDestinations } from '@/server/public-read-validation';
 
 export { CITY_PAGE_CACHE_TAG };
 
@@ -59,21 +61,23 @@ export async function getCachedPublicCityDto(slug: string) {
   const key = normalizeCitySlug(slug);
   if (!key) return null;
 
+  const path = `/api/public/cities/${encodeURIComponent(key)}`;
+  const apiBase = resolvePublicApiBaseForPath(path);
   const cached = unstable_cache(
-    async () => {
+    () => cityReadFlight.run(JSON.stringify([apiBase, key]), async () => {
       const payload = await fetchPublicApiJson<PublicCityPagePayload | null>(
-        `/api/public/cities/${encodeURIComponent(key)}`,
+        path,
         {
           // Cold city DTO (SPB) can exceed 5s after API restart; align with venue hub.
           timeoutMs: 8_000,
           notFoundAsNull: true,
-          revalidateSeconds: PUBLIC_PAGE_REVALIDATE,
+          parse: parsePublicCity,
         },
       );
-      if (!payload?.city) throw new CityDtoMissError(key);
+      if (payload === null) throw new CityDtoMissError(key);
       return payload;
-    },
-    ['public-city-dto-v7-isr-fetch', key],
+    }),
+    ['public-city-dto-v10-validated', apiBase, key],
     cityCacheOptions,
   );
 
@@ -105,7 +109,9 @@ export async function loadCityDto(slug: string): Promise<CityDtoLoad> {
     const cached = await getCachedPublicCityDto(key);
     if (cached?.city) return { kind: 'ok', payload: cached };
     return { kind: 'miss' };
-  } catch {
+  } catch (error) {
+    // A selected SSG city must not be published as a fallback/false 404.
+    if (isProductionBuildPhase()) throw error;
     return { kind: 'unavailable' };
   }
 }
@@ -147,13 +153,11 @@ export async function listTopCitySlugsForSsg(): Promise<string[]> {
   if (limit <= 0) return [];
 
   try {
-    const payload = await fetchPublicApiJson<{ destinations?: Array<{
-      slug?: string | null;
-      type?: string | null;
-      events?: number | null;
-      name: string;
-    }> }>('/api/public/destinations', { timeoutMs: 3_000 });
-    return (payload.destinations || [])
+    const payload = await fetchPublicApiJson('/api/public/destinations', {
+      timeoutMs: 3_000,
+      parse: parsePublicDestinations,
+    });
+    return payload.destinations
       .filter((item) => item.type === 'city' && item.slug && (item.events || 0) > 0)
       .sort((a, b) => (b.events || 0) - (a.events || 0) || a.name.localeCompare(b.name, 'ru'))
       .slice(0, limit)
