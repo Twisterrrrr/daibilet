@@ -61,3 +61,18 @@ test('SSR API diagnostics carry a bounded correlation ID without query or body l
   assert.match(client, /attempt < retries/);
   assert.doesNotMatch(client, /JSON\.stringify\(payload\)/);
 });
+
+
+test('only the non-indexable Perm preview may use its fallback during an offline build', () => {
+  const preview = read('app/perm2/page.tsx');
+  const city = read('app/cities/[slug]/page.tsx');
+  const loader = read('src/server/cached-city-data.ts');
+
+  assert.match(preview, /robots:\s*\{ index: false, follow: false \}/);
+  assert.match(preview, /loadCityDto\('perm', \{ optionalDuringBuild: true \}\)/);
+  assert.match(preview, /if \(loaded\.kind !== 'ok' \|\| !guide\)/);
+  assert.match(city, /loadCityDto\(decodedSlug\)/);
+  assert.doesNotMatch(city, /optionalDuringBuild/);
+  assert.match(loader, /if \(isProductionBuildPhase\(\) && !options\.optionalDuringBuild\) throw error/);
+  assert.match(loader, /parse: parsePublicCity/);
+});

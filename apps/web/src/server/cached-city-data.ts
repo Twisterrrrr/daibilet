@@ -101,7 +101,10 @@ export async function getCachedPublicCityDto(slug: string) {
  * DYNAMIC_SERVER_USAGE → HTTP 500 on revalidate routes.
  * True miss → safeNotFound(); transient API errors → soft unavailable UI (venues parity).
  */
-export async function loadCityDto(slug: string): Promise<CityDtoLoad> {
+export async function loadCityDto(
+  slug: string,
+  options: { optionalDuringBuild?: boolean } = {},
+): Promise<CityDtoLoad> {
   const key = normalizeCitySlug(slug);
   if (!key) return { kind: 'miss' };
 
@@ -111,7 +114,9 @@ export async function loadCityDto(slug: string): Promise<CityDtoLoad> {
     return { kind: 'miss' };
   } catch (error) {
     // A selected SSG city must not be published as a fallback/false 404.
-    if (isProductionBuildPhase()) throw error;
+    // A non-indexable preview can render its authored fallback, but the
+    // failed DTO read still rejected before the persistent cache boundary.
+    if (isProductionBuildPhase() && !options.optionalDuringBuild) throw error;
     return { kind: 'unavailable' };
   }
 }
