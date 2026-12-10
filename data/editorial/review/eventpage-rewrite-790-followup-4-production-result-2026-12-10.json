@@ -1,0 +1,730 @@
+{
+  "schemaVersion": 1,
+  "sourcePackage": "DAIBILET-all-rewrites-790-latest.json",
+  "sourceBatchId": "daibilet-790-followup-4-2026-12-10",
+  "sourceSha256": "5f8ab940939a37127d0a8dd502e5f549085e3817112fe93bc205e7e77d07b184",
+  "resultGeneratedAt": "2026-12-10T18:29:58.831Z",
+  "importedCount": 9,
+  "alreadyActiveCount": 1,
+  "outcomes": [
+    {
+      "eventPageId": "066d3c57-8810-4405-a707-969a5c9cc24c",
+      "slug": "/events/rozhdestvo-kotorogo-my-ne-znali-tradicii-vkusy-i-obrazy-prazdnika-moskva",
+      "sourceHash": "1d8054c3ffaa4e4991927b75d6935592b857cd08f1a23f7a8ae6eaf83be625a0",
+      "sourceEventIds": [
+        "evt_6b12b649996a750cf6b2e067"
+      ],
+      "activeEditorialText": "Историк искусства Арина Калачёва расскажет, как встречали Рождество в дореволюционной России. В первой части лекции — императорская ёлка в Зимнем дворце: её украшения, подарки Романовых и праздничный стол.\n\nЗатем разговор перейдёт к московским и петербургским квартирам и к тому, что было общим у придворного праздника и домашнего вечера. Отдельная часть посвящена образам Рождества в русской живописи и графике — от парадных сцен до уютных домашних сюжетов.",
+      "practicalInformation": "В билет включён бокал вина.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-066d3c57-8810-4405-a707-969a5c9cc24c",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b12b649996a750cf6b2e067",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "1d8054c3ffaa4e4991927b75d6935592b857cd08f1a23f7a8ae6eaf83be625a0",
+        "liveEventIds": [
+          "evt_6b12b649996a750cf6b2e067"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 4,
+        "reviewBatch": null,
+        "editorialNote": "Сверены тема лекции, имя и специализация Арины Калачёвой, охват Зимнего дворца, городских квартир и живописи; бокал вина оставлен в практической информации как включённая услуга."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.150Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "0c25bda5-87c3-421b-bfeb-b55f0d83857a",
+      "slug": "/events/rozhdestvenskaya-elka-v-kz-u-finlyandskogo-spektakl-misteriya-rozhdestvo-sankt-peterburg",
+      "sourceHash": "5c5368b700a0e7a6aeca5082e7971ce246d9694344d308230570cc164f7e8a24",
+      "sourceEventIds": [
+        "evt_6b11af1882491d0630eb9e51"
+      ],
+      "activeEditorialText": "Творческое объединение «КАНАРЕЙКА» проводит семейную рождественскую ёлку: сначала гостей ждёт игровая программа с рождественскими песнями и колядками, затем — спектакль-мистерия «Рождество» о библейской истории.\n\nПостановка задумана как живой вертеп и зримая сказка, с музыкой, костюмами и мультимедийными элементами. Режиссёр проекта — Ева Канна. Среди участников названы Владимир Дяденистов, Николай Клочьев, Виктор Хозяинов, Ксения Дяденистова, Артём Шилов, Светлана Кузнецова и Дарья Дар; текст читает Олег Куликович.",
+      "practicalInformation": "Продолжительность спектакля — 40 минут.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-0c25bda5-87c3-421b-bfeb-b55f0d83857a",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b11af1882491d0630eb9e51",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "5c5368b700a0e7a6aeca5082e7971ce246d9694344d308230570cc164f7e8a24",
+        "liveEventIds": [
+          "evt_6b11af1882491d0630eb9e51"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 9,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сохранены порядок программы, жанр, режиссёр и состав из анонса; рекламные оценки и неподтверждённое описание реакции зрителя удалены. Уточнено, что 40 минут — длительность спектакля."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.141Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "0fbba629-1abf-45b2-a005-09156c286b2d",
+      "slug": "/events/dmitrii-kazachkov-prednovogodnii-koncert-moskva",
+      "sourceHash": "4513da1a4839e292c4d9b03d1b879ddaf2f58818e23d61fcb847f5ca03b3cb08",
+      "sourceEventIds": [
+        "evt_6b09781b548f0ad54af7faa8"
+      ],
+      "activeEditorialText": "Дмитрий Казачков, вокалист и гитарист московской rhythm-and-blues сцены, представит обновлённую электрическую программу. В неё войдут знакомые поклонникам номера и новые композиции.\n\nВ анонсе названы южный рок, блюз и кантри; среди перечисленных авторов и исполнителей — Lynyrd Skynyrd, Алан Прайс, Джон Харрис, Кенни Уэйн Шеппард, Джон Мэйолл и Карл Верхейен. Концерт приурочен к предновогоднему сезону, а конкретный порядок песен организатор не публикует.",
+      "practicalInformation": "Вход на новую сцену — через Lions Head Pub.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-0fbba629-1abf-45b2-a005-09156c286b2d",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b09781b548f0ad54af7faa8",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "4513da1a4839e292c4d9b03d1b879ddaf2f58818e23d61fcb847f5ca03b3cb08",
+        "liveEventIds": [
+          "evt_6b09781b548f0ad54af7faa8"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Сохранены формат электрической программы, жанры и имена из анонса; не обещается точный сет-лист. Вход через Lions Head Pub вынесен отдельно, поскольку это условие доступа."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.141Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "1162231d-fa4b-44fb-b4d3-5f66bc50ef83",
+      "slug": "/events/rozhdestvo-s-thundervoice-v-the-right-place-sankt-peterburg",
+      "sourceHash": "62a8d24cb890f61747d4da35740a5746ef78a35680fd9fcf4448f930a9c19fb3",
+      "sourceEventIds": [
+        "evt_6b0e9d3b68ada785a8d837d0"
+      ],
+      "activeEditorialText": "В рождественской программе выступят группа ThunderVoice («Голос Грома») и Михаил Иванов. В анонсе заявлена подборка хитов русского и зарубежного рока; точный список песен организатор не приводит.\n\nФормат вечера — концерт с живым рок-звучанием и вокалом. Это вариант для тех, кто хочет провести праздничный вечер под знакомые гитарные композиции, без обещания конкретных песен или приглашённых артистов, не указанных в афише.",
+      "practicalInformation": "Телефон организатора: +7 (812) 929-88-44.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-1162231d-fa4b-44fb-b4d3-5f66bc50ef83",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0e9d3b68ada785a8d837d0",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "62a8d24cb890f61747d4da35740a5746ef78a35680fd9fcf4448f930a9c19fb3",
+        "liveEventIds": [
+          "evt_6b0e9d3b68ada785a8d837d0"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 9,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверены артисты и общий характер программы. Не выдумываю названия песен; телефон организатора сохранён, дата, площадка и возраст уже заданы структурно."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.909Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "4dbdfdf0-3e40-453d-bead-da08eff66b21",
+      "slug": "/events/rozhdestvenskii-koncert-dlya-skripki-i-klavesina-pri-svechah-vivaldi-bah-korelli-moskva",
+      "sourceHash": "607fb97910a9b5992fca93f8a6c18640426d608084a39bd53355cc6337b6627a",
+      "sourceEventIds": [
+        "evt_6b08432a0ea2ba356fc0bbc0"
+      ],
+      "activeEditorialText": "Рождественский камерный концерт соединит скрипку и клавесин. В программе заявлены сочинения Антонио Вивальди, Иоганна Себастьяна Баха и Арканджело Корелли, а также рождественские гимны.\n\nИсполнители — клавесинистка Маргарита Корешкова и скрипачка Елена Шпагина. Организатор обещает специальный музыкальный сюрприз, но не раскрывает его заранее; концерт заявлен при свечах.",
+      "practicalInformation": "Площадка находится на 5-м этаже; туда можно подняться на лифте.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-4dbdfdf0-3e40-453d-bead-da08eff66b21",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b08432a0ea2ba356fc0bbc0",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "607fb97910a9b5992fca93f8a6c18640426d608084a39bd53355cc6337b6627a",
+        "liveEventIds": [
+          "evt_6b08432a0ea2ba356fc0bbc0"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 9,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверены программа, инструменты и имена исполнительниц; не добавлены неизвестные названия сюрприза или произведений. Практическая информация сохраняет доступ на пятый этаж."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.141Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "42a70c31-dceb-41bc-8c97-9ebce9b84005",
+      "slug": "/events/novogodnee-puteshestvie-v-shkolu-magii-sankt-peterburg",
+      "sourceHash": "d20996f18b2d5753e761b5f0f6532ef0d42c9a2c7d98a853dfff8ea0e51aca7f",
+      "sourceEventIds": [
+        "evt_6b05c3253e14e935f28371b6",
+        "evt_6b05c3263e14e935f28371c8",
+        "evt_6b05c3273e14e935f28371da",
+        "evt_6b05c3283e14e935f28371ec",
+        "evt_6b05c3283e14e935f28371fe",
+        "evt_6b05c3293e14e935f2837210",
+        "evt_6b05c32a3e14e935f2837222",
+        "evt_6b05c32b3e14e935f2837234",
+        "evt_6b05c32c3e14e935f2837246",
+        "evt_6b05c32d3e14e935f2837258",
+        "evt_6b05c32e3e14e935f283726a",
+        "evt_6b05c32e3e14e935f283727c",
+        "evt_6b05c32f3e14e935f283728e",
+        "evt_6b05c3303e14e935f28372a0",
+        "evt_6b05c3313e14e935f28372b2",
+        "evt_6b05c3323e14e935f28372c4",
+        "evt_6b05c3333e14e935f28372d6"
+      ],
+      "activeEditorialText": "В новогоднем приключении по Музею Магии участникам предстоит помочь празднику: пройти магические испытания и разгадать тайны, из-за которых волшебство оказалось под угрозой. Сюжет построен вокруг школы магии и спасения Нового года.\n\nВ финале детей поздравит Дед Мороз и вручит каждому памятный новогодний подарок. Это сюжетная праздничная программа с заданиями и финалом, описанными организатором; отдельные персонажи или этапы квеста в анонсе не уточняются.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-42a70c31-dceb-41bc-8c97-9ebce9b84005",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b05c3253e14e935f28371b6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3263e14e935f28371c8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3273e14e935f28371da",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3283e14e935f28371ec",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3283e14e935f28371fe",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3293e14e935f2837210",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c32a3e14e935f2837222",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c32b3e14e935f2837234",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c32c3e14e935f2837246",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c32d3e14e935f2837258",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c32e3e14e935f283726a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c32e3e14e935f283727c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c32f3e14e935f283728e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3303e14e935f28372a0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3313e14e935f28372b2",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3323e14e935f28372c4",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c3333e14e935f28372d6",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "d20996f18b2d5753e761b5f0f6532ef0d42c9a2c7d98a853dfff8ea0e51aca7f",
+        "liveEventIds": [
+          "evt_6b05c3253e14e935f28371b6",
+          "evt_6b05c3263e14e935f28371c8",
+          "evt_6b05c3273e14e935f28371da",
+          "evt_6b05c3283e14e935f28371ec",
+          "evt_6b05c3283e14e935f28371fe",
+          "evt_6b05c3293e14e935f2837210",
+          "evt_6b05c32a3e14e935f2837222",
+          "evt_6b05c32b3e14e935f2837234",
+          "evt_6b05c32c3e14e935f2837246",
+          "evt_6b05c32d3e14e935f2837258",
+          "evt_6b05c32e3e14e935f283726a",
+          "evt_6b05c32e3e14e935f283727c",
+          "evt_6b05c32f3e14e935f283728e",
+          "evt_6b05c3303e14e935f28372a0",
+          "evt_6b05c3313e14e935f28372b2",
+          "evt_6b05c3323e14e935f28372c4",
+          "evt_6b05c3333e14e935f28372d6"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 5,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверено по исходнику: новогодний сюжет, испытания в Музее Магии и подарок каждому ребёнку. Не переношу в текст сравнение с Хогвартсом, чтобы не создавать ложное впечатление о лицензированной программе; структура не смешивается с музейным посещением."
+      },
+      "outcome": "ALREADY_ACTIVE_NO_REIMPORT",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T13:51:28.380Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "existingRewriteBatch": "fd7add91-1f9f-4faa-aedd-12a786f92625",
+        "existingRewriteJobId": "7781a3f4-0fdf-4b37-84c8-180a44fdae71"
+      }
+    },
+    {
+      "eventPageId": "c04a474d-6d7e-4ff6-bc74-8e46bd95f484",
+      "slug": "/events/bah-i-chaikovskii-organ-i-royal-sankt-peterburg",
+      "sourceHash": "21929a2a51e7d04ba9f0aa6bbf76cd8965b7b58120e259c3b9d90faa154448a4",
+      "sourceEventIds": [
+        "evt_6af0a9ffd84d74a890c17499",
+        "evt_6af0aa04d84d74a890c17749"
+      ],
+      "activeEditorialText": "Концерт проекта «Амадеус» из цикла «Битва клавиров» построен как музыкальный диалог органа и рояля. Поочерёдно прозвучит музыка Иоганна Себастьяна Баха и Петра Чайковского.\n\nИсполняют ведущие музыканты Петербурга — лауреаты международных конкурсов и приглашённые артисты Мариинского театра и Петербургской филармонии. Конкретные имена в анонсе не указаны; название цикла отсылает к старинной традиции музыкальных поединков, но концерт не предполагает выбора «победителя».",
+      "practicalInformation": "Продолжительность — 1 час, без антракта.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-c04a474d-6d7e-4ff6-bc74-8e46bd95f484",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6af0a9ffd84d74a890c17499",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6af0aa04d84d74a890c17749",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "21929a2a51e7d04ba9f0aa6bbf76cd8965b7b58120e259c3b9d90faa154448a4",
+        "liveEventIds": [
+          "evt_6af0a9ffd84d74a890c17499",
+          "evt_6af0aa04d84d74a890c17749"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 9,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сохранены проект «Амадеус», цикл, оба инструмента и композитора, состав обозначен ровно на уровне исходника. Длительность перенесена в практический блок."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:55.916Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "cf88606d-e468-4cfa-965f-38bcb6f7ec5a",
+      "slug": "/events/pushistyi-novyi-god-barnaul",
+      "sourceHash": "4f91d0d6983b3edfc0b6be923f9525e584e7eab014b110cdcc6858b64b3f9374",
+      "sourceEventIds": [
+        "evt_6b1233ef1ac8544020951e00",
+        "evt_6b1233f01ac8544020951e17"
+      ],
+      "activeEditorialText": "В сказке-квесте «Пушистый Новый год» дети помогают барашкам Кудряшу и Пушке подготовить праздник для Деда Мороза и Снегурочки. В программе — игротанцы, эстафеты с пушистыми рукавичками, загадки и сборка снеговика из шаров.\n\nГости встретят мишку-обнимишку, зайку-предсказайку и танцЕНОТа, сыграют в «Где едет Дед Мороз?» и поводят хоровод вокруг ёлки. В финале каждый ребёнок сделает волшебную палочку из синельной проволоки; организатор также заявляет вручение подарков.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-cf88606d-e468-4cfa-965f-38bcb6f7ec5a",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b1233ef1ac8544020951e00",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b1233f01ac8544020951e17",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "4f91d0d6983b3edfc0b6be923f9525e584e7eab014b110cdcc6858b64b3f9374",
+        "liveEventIds": [
+          "evt_6b1233ef1ac8544020951e00",
+          "evt_6b1233f01ac8544020951e17"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Сохранены персонажи, основные активности, творческая часть и обещанные организатором подарки; не добавлены возраст, длительность или условия участия, которых нет в исходнике и структуре."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.141Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "e0bae414-c65f-4ecc-a190-59c7c876836a",
+      "slug": "/events/immersivnoe-detskoe-shou-kvest-taina-rozhdestvenskoi-zvezdy-po-sledam-kolyadok-sankt-peterburg",
+      "sourceHash": "3c0a9a07c213ccd57cecbdd2ac49d011b517f2d41bdeba018ac37b68c5f67934",
+      "sourceEventIds": [
+        "evt_6b08b2ea6727226099f8e7d0",
+        "evt_6b08b2eb6727226099f8e7d8",
+        "evt_6b08b2eb6727226099f8e7e0",
+        "evt_6b08b2ec6727226099f8e7e8",
+        "evt_6b08b2ec6727226099f8e7f0",
+        "evt_6b08b2ec6727226099f8e7f8",
+        "evt_6b08b2ed6727226099f8e800",
+        "evt_6b08b2ed6727226099f8e808",
+        "evt_6b08b2ee6727226099f8e810",
+        "evt_6b08b2ee6727226099f8e818",
+        "evt_6b08b2ef6727226099f8e820",
+        "evt_6b08b2ef6727226099f8e828",
+        "evt_6b08b2f06727226099f8e830",
+        "evt_6b08b2f06727226099f8e838",
+        "evt_6b08b2f16727226099f8e840",
+        "evt_6b08b2f16727226099f8e848"
+      ],
+      "activeEditorialText": "Детский иммерсивный квест приглашает пройти рождественскую историю «По следам колядок». Участников ждут игры и загадки, а сюжет знакомит с праздничными традициями и зимними обычаями.\n\nПосле квестовой части запланирован мастер-класс по созданию ёлочной игрушки; организатор также указывает угощение для гостей. Формат предполагает участие детей в истории, а не только просмотр представления.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-e0bae414-c65f-4ecc-a190-59c7c876836a",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b08b2ea6727226099f8e7d0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2eb6727226099f8e7d8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2eb6727226099f8e7e0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ec6727226099f8e7e8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ec6727226099f8e7f0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ec6727226099f8e7f8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ed6727226099f8e800",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ed6727226099f8e808",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ee6727226099f8e810",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ee6727226099f8e818",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ef6727226099f8e820",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2ef6727226099f8e828",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2f06727226099f8e830",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2f06727226099f8e838",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2f16727226099f8e840",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b08b2f16727226099f8e848",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "3c0a9a07c213ccd57cecbdd2ac49d011b517f2d41bdeba018ac37b68c5f67934",
+        "liveEventIds": [
+          "evt_6b08b2ea6727226099f8e7d0",
+          "evt_6b08b2eb6727226099f8e7d8",
+          "evt_6b08b2eb6727226099f8e7e0",
+          "evt_6b08b2ec6727226099f8e7e8",
+          "evt_6b08b2ec6727226099f8e7f0",
+          "evt_6b08b2ec6727226099f8e7f8",
+          "evt_6b08b2ed6727226099f8e800",
+          "evt_6b08b2ed6727226099f8e808",
+          "evt_6b08b2ee6727226099f8e810",
+          "evt_6b08b2ee6727226099f8e818",
+          "evt_6b08b2ef6727226099f8e820",
+          "evt_6b08b2ef6727226099f8e828",
+          "evt_6b08b2f06727226099f8e830",
+          "evt_6b08b2f06727226099f8e838",
+          "evt_6b08b2f16727226099f8e840",
+          "evt_6b08b2f16727226099f8e848"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Сверены квестовые задания, рождественская тематика, мастер-класс и угощение. Возраст, даты, адрес и цену не дублирую из актуальных структурированных полей."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.141Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    },
+    {
+      "eventPageId": "3e5069d3-20f1-47bf-8802-c3f722573669",
+      "slug": "/events/koncert-dlya-samyh-malenkih-muzyka-novogodnih-multfilmov-sankt-peterburg",
+      "sourceHash": "9fe2477686cb521950891308a38725e6602d3312da0e54dcd9234c2eb28f70ce",
+      "sourceEventIds": [
+        "evt_6b083f04781de18ed1a5eace"
+      ],
+      "activeEditorialText": "Концерт для маленьких слушателей и родителей собрал музыку из новогодних и рождественских мультфильмов. Названия произведений в анонсе не перечислены, поэтому программа обозначена как подборка тем из мультфильмов.\n\nКоманда особняка подготовит пространство для свободного движения малышей: перед концертом на пол укладывают специальный паркет, а мебель расставляют так, чтобы взрослым было удобно наблюдать за детьми. Музыка прозвучит в камерном зале особняка XIX века.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave5-3e5069d3-20f1-47bf-8802-c3f722573669",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b083f04781de18ed1a5eace",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "9fe2477686cb521950891308a38725e6602d3312da0e54dcd9234c2eb28f70ce",
+        "liveEventIds": [
+          "evt_6b083f04781de18ed1a5eace"
+        ],
+        "reviewedAt": "2026-12-10T13:11:00.322Z",
+        "sourceBatch": 11,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверены тематика концерта и адаптация пространства для малышей и родителей. Не приписываю программе названия мультфильмов, исполнителей или инструменты, которых анонс не указывает."
+      },
+      "outcome": "IMPORTED_AND_INDEXABLE",
+      "liveVerification": {
+        "checkedAt": "2026-12-10T18:29:58.831Z",
+        "pageStatus": "READY",
+        "isIndexable": true,
+        "publishedAt": "2026-12-10T15:23:56.141Z",
+        "sourceHashStatus": "MATCH",
+        "publicHttpStatus": 200,
+        "robots": "index, follow",
+        "selfCanonical": true,
+        "sitemapIncluded": true,
+        "importedInThisRun": true
+      }
+    }
+  ]
+}
