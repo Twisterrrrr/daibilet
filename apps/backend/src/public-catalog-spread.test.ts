@@ -107,3 +107,20 @@ test('seededNearBiasedShuffleSessions: far non-hits stay after near pool', () =>
   assert.ok(ids.indexOf('aug') < novIndex);
   assert.ok(ids.indexOf('hit-nov') < novIndex);
 });
+
+test('near-dedupe invalidates cached features without changing request-order winners', () => {
+  const a = { id: 'a', title: 'Ночной музей экскурсия вечером', imageUrl: 'https://example.test/a.jpg' };
+  const b = { id: 'b', title: 'Ночной музей экскурсия утром', imageUrl: 'https://example.test/b.jpg' };
+  const ids = (rows: (typeof a)[]) => dedupeCatalogNearDuplicates(rows).map(({ id }) => id);
+  assert.deepEqual(ids([a, b]), ['a']);
+  assert.deepEqual(ids([b, a]), ['b']);
+  assert.deepEqual(ids([b]), ['b']);
+
+  b.title = 'Речные прогулки';
+  assert.deepEqual(ids([a, b]), ['a', 'b']);
+  b.imageUrl = a.imageUrl;
+  assert.deepEqual(ids([b, a]), ['b']);
+
+  const replacement = { ...b, imageUrl: 'https://example.test/c.jpg' };
+  assert.deepEqual(ids([a, replacement]), ['a', 'b']);
+});

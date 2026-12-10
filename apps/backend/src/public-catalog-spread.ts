@@ -149,6 +149,46 @@ export function isCatalogTitleNearDuplicate(
   return catalogTitleSimilarity(left, right) >= threshold;
 }
 
+type CatalogNearDescriptor = {
+  rawTitle: SpreadSession['title'];
+  rawImage: SpreadSession['imageUrl'];
+  imageKey: string | null;
+  title: string;
+  block: string;
+  scoreTitle: string;
+  leading: string | null;
+  grams?: Map<string, number>;
+};
+const nearDescriptors = new WeakMap<SpreadSession, CatalogNearDescriptor>();
+
+function readNearDescriptor(session: SpreadSession): CatalogNearDescriptor {
+  const cached = nearDescriptors.get(session);
+  if (cached && cached.rawTitle === session.title && cached.rawImage === session.imageUrl) return cached;
+  const title = normalizeCatalogTitleForSimilarity(session.title);
+  // The original comparator normalizes the already normalized block title again.
+  const scoreTitle = normalizeCatalogTitleForSimilarity(title);
+  const words = scoreTitle.split(' ').filter(Boolean);
+  const value: CatalogNearDescriptor = {
+    rawTitle: session.title, rawImage: session.imageUrl,
+    imageKey: normalizePublicSessionImageKey(session.imageUrl),
+    title, block: titleBlockKey(title), scoreTitle,
+    leading: words.length >= 3 ? words.slice(0, 3).join(' ') : null,
+  };
+  nearDescriptors.set(session, value);
+  return value;
+}
+
+function nearDescriptorsMatch(a: CatalogNearDescriptor, b: CatalogNearDescriptor, threshold: number): boolean {
+  if (a.leading !== null && a.leading === b.leading) return true;
+  if (!a.scoreTitle || !b.scoreTitle) return 0 >= threshold;
+  if (a.scoreTitle === b.scoreTitle) return 1 >= threshold;
+  const left = a.grams ??= bigramCounts(a.scoreTitle);
+  const right = b.grams ??= bigramCounts(b.scoreTitle);
+  let overlap = 0;
+  for (const [gram, count] of left) overlap += Math.min(count, right.get(gram) || 0);
+  return (2 * overlap) / (Math.max(1, a.scoreTitle.length - 1) + Math.max(1, b.scoreTitle.length - 1)) >= threshold;
+}
+
 /**
  * Default catalog feed: keep one card per cover + drop near-duplicate titles (≥66% Dice).
  * Preserves input order (first wins after shuffle).
@@ -162,25 +202,24 @@ export function dedupeCatalogNearDuplicates<T extends SpreadSession>(
 
   const kept: T[] = [];
   const seenImageKeys = new Set<string>();
-  const keptByTitleBlock = new Map<string, string[]>();
+  const keptByTitleBlock = new Map<string, CatalogNearDescriptor[]>();
 
   for (const session of sessions) {
-    const imageKey = normalizePublicSessionImageKey(session.imageUrl);
+    const descriptor = readNearDescriptor(session);
+    const { imageKey, title, block } = descriptor;
     if (imageKey && seenImageKeys.has(imageKey)) continue;
 
-    const title = normalizeCatalogTitleForSimilarity(session.title);
     if (title) {
-      const block = titleBlockKey(title);
       const peers = keptByTitleBlock.get(block) || [];
       let nearDup = false;
       for (const prev of peers) {
-        if (isCatalogTitleNearDuplicate(title, prev, threshold)) {
+        if (nearDescriptorsMatch(descriptor, prev, threshold)) {
           nearDup = true;
           break;
         }
       }
       if (nearDup) continue;
-      peers.push(title);
+      peers.push(descriptor);
       keptByTitleBlock.set(block, peers);
     }
 
