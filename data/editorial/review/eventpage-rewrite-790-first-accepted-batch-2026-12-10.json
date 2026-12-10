@@ -1,0 +1,569 @@
+{
+  "batchId": "daibilet-790-first-accepted-2026-12-10",
+  "packageId": "DAIBILET-all-rewrites-790-latest.json",
+  "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+  "claimIds": [],
+  "importable": [
+    {
+      "eventPageId": "49c911eb-3081-42fe-920e-5e4b71c55be9",
+      "slug": "/events/formula-lyubvi-moskva",
+      "sourceHash": "bfffb035236d6074d40b255aed45018486bdf51d188eb6ab5a943015991b1fcd",
+      "sourceEventIds": [
+        "evt_6adddb6319bca293d82d12b8",
+        "evt_6adddb6419bca293d82d12d0",
+        "evt_6adddb6419bca293d82d12c8",
+        "evt_6adddb6319bca293d82d12c0"
+      ],
+      "activeEditorialText": "В Москве проходит театрализованное путешествие «Формула любви», построенное вокруг алхимического поиска. Участники услышат семь историй любви известных людей и соберут собственную формулу из символических элементов, которые появляются в программе.\n\nНачало у памятника Пушкину: группу встречают помощники в красных плащах. После покупки организатор присылает инструкцию к путешествию. Истории связывают с темами встречи, близости и сохранения чувств.",
+      "practicalInformation": "После покупки свяжитесь с организатором по телефону +7 985 288-45-01. При сильном дожде программу могут перенести на другой день.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-human-style editorial review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-acceptance-2026-12-10-49c911eb-3081-42fe-920e-5e4b71c55be9",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6adddb6319bca293d82d12b8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6adddb6419bca293d82d12d0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6adddb6419bca293d82d12c8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6adddb6319bca293d82d12c0",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "bfffb035236d6074d40b255aed45018486bdf51d188eb6ab5a943015991b1fcd",
+        "liveEventIds": [
+          "evt_6adddb6319bca293d82d12b8",
+          "evt_6adddb6319bca293d82d12c0",
+          "evt_6adddb6419bca293d82d12c8",
+          "evt_6adddb6419bca293d82d12d0"
+        ],
+        "reviewedAt": "2026-12-10T11:49:29Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверено с исходным описанием; структурированные дату, адрес/место и возраст не дублировать."
+      }
+    },
+    {
+      "eventPageId": "14dc4d57-ab6b-434f-9d68-804e21d8078e",
+      "slug": "/events/master-klass-po-prigotovleniyu-chak-chaka-kazan",
+      "sourceHash": "7e7fc28d3747dcd75f537e2ceb8ea18a67cb291e8885e8c3f7a08c89f894460a",
+      "sourceEventIds": [
+        "evt_6ade12cf96e40f94e9fdf687",
+        "evt_6ade12d196e40f94e9fdf6b7",
+        "evt_6ade12d196e40f94e9fdf6af",
+        "evt_6ade12d096e40f94e9fdf6a7",
+        "evt_6ade12d096e40f94e9fdf69f",
+        "evt_6ade12cf96e40f94e9fdf697",
+        "evt_6b0483862a91142d1bdc0d11",
+        "evt_6b0745aaadb9b886d783721e",
+        "evt_6b0745a9adb9b886d7837216",
+        "evt_6b0745a9adb9b886d783720e",
+        "evt_6b0745a8adb9b886d7837206",
+        "evt_6b0745a8adb9b886d78371fe",
+        "evt_6b0745a7adb9b886d78371f6",
+        "evt_6b0745a7adb9b886d78371ee",
+        "evt_6b0745a6adb9b886d78371e6",
+        "evt_6b074610e5892573cb83719e"
+      ],
+      "activeEditorialText": "В доме-музее татарской кулинарии в Старо-Татарской слободе Казани проходит мастер-класс, на котором гости готовят чак-чак. Хозяйки помогают участникам во время практической части.\n\nЗанятие дополняет театрализованная экскурсия о быте, истории и культуре татарского народа. После приготовления гостей ждут татарский травяной чай с чак-чаком, а в музее есть тематические места для фотографий.",
+      "practicalInformation": "",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 96.89,
+      "model": "independent-human-style editorial review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-acceptance-2026-12-10-14dc4d57-ab6b-434f-9d68-804e21d8078e",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ade12cf96e40f94e9fdf687",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ade12d196e40f94e9fdf6b7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ade12d196e40f94e9fdf6af",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ade12d096e40f94e9fdf6a7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ade12d096e40f94e9fdf69f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ade12cf96e40f94e9fdf697",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0483862a91142d1bdc0d11",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745aaadb9b886d783721e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745a9adb9b886d7837216",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745a9adb9b886d783720e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745a8adb9b886d7837206",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745a8adb9b886d78371fe",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745a7adb9b886d78371f6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745a7adb9b886d78371ee",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0745a6adb9b886d78371e6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b074610e5892573cb83719e",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "7e7fc28d3747dcd75f537e2ceb8ea18a67cb291e8885e8c3f7a08c89f894460a",
+        "liveEventIds": [
+          "evt_6ade12cf96e40f94e9fdf687",
+          "evt_6ade12cf96e40f94e9fdf697",
+          "evt_6ade12d096e40f94e9fdf69f",
+          "evt_6ade12d096e40f94e9fdf6a7",
+          "evt_6ade12d196e40f94e9fdf6af",
+          "evt_6ade12d196e40f94e9fdf6b7",
+          "evt_6b0483862a91142d1bdc0d11",
+          "evt_6b0745a6adb9b886d78371e6",
+          "evt_6b0745a7adb9b886d78371ee",
+          "evt_6b0745a7adb9b886d78371f6",
+          "evt_6b0745a8adb9b886d78371fe",
+          "evt_6b0745a8adb9b886d7837206",
+          "evt_6b0745a9adb9b886d783720e",
+          "evt_6b0745a9adb9b886d7837216",
+          "evt_6b0745aaadb9b886d783721e",
+          "evt_6b074610e5892573cb83719e"
+        ],
+        "reviewedAt": "2026-12-10T11:49:29Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверено с исходным описанием; структурированные дату, адрес/место и возраст не дублировать."
+      }
+    },
+    {
+      "eventPageId": "8db6b610-3194-482c-bb1e-e6d29a73b757",
+      "slug": "/events/novogodnii-master-klass-po-rospisi-gipsovyh-figurok-prazdnichnoe-tvorchestvo-svoimi-rukami-perm",
+      "sourceHash": "8d47e3374cb8a61053c797618f4793a7b3ef479d51f89a7cd12801b8a70e9a7f",
+      "sourceEventIds": [
+        "evt_6b114e84da330605cddb772c",
+        "evt_6b114e82da330605cddb7706",
+        "evt_6b114e81da330605cddb76e0",
+        "evt_6b114e7fda330605cddb76ba"
+      ],
+      "activeEditorialText": "В пермской студии «Огонёк» расписывают гипсовые изделия к зимнему празднику. Для работы предлагают ёлочки, снежинки, лошадок и шкатулки; их можно оформить узорами и золотистыми акцентами.\n\nОпыт в творчестве не обязателен: участники сами выбирают цвета и придумывают оформление. Готовую работу можно забрать и использовать как праздничный декор или подарок. Мастер-класс подходит для семьи, друзей или коллег.",
+      "practicalInformation": "",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.53,
+      "model": "independent-human-style editorial review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-acceptance-2026-12-10-8db6b610-3194-482c-bb1e-e6d29a73b757",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b114e84da330605cddb772c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b114e82da330605cddb7706",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b114e81da330605cddb76e0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b114e7fda330605cddb76ba",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "8d47e3374cb8a61053c797618f4793a7b3ef479d51f89a7cd12801b8a70e9a7f",
+        "liveEventIds": [
+          "evt_6b114e7fda330605cddb76ba",
+          "evt_6b114e81da330605cddb76e0",
+          "evt_6b114e82da330605cddb7706",
+          "evt_6b114e84da330605cddb772c"
+        ],
+        "reviewedAt": "2026-12-10T11:49:29Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверено с исходным описанием; структурированные дату, адрес/место и возраст не дублировать."
+      }
+    },
+    {
+      "eventPageId": "68267792-756c-43e2-b944-c406170c9053",
+      "slug": "/events/master-klass-kinoglina-ot-studii-keramiki-keramista-16-sankt-peterburg",
+      "sourceHash": "5d024d0a62756a09fc3f40a408a9f57a0a3f886bb7e5988cb484e57d0c530f37",
+      "sourceEventIds": [
+        "evt_6b129791e3e08ea121951ee9",
+        "evt_6b129790e3e08ea121951ed7",
+        "evt_6b12978fe3e08ea121951ec5",
+        "evt_6b12978ee3e08ea121951eb3",
+        "evt_6b12978de3e08ea121951ea1",
+        "evt_6b12978de3e08ea121951e8f",
+        "evt_6b12978ce3e08ea121951e7d",
+        "evt_6b12978be3e08ea121951e6b",
+        "evt_6b12978ae3e08ea121951e59",
+        "evt_6b12978ae3e08ea121951e47",
+        "evt_6b129789e3e08ea121951e35",
+        "evt_6b129788e3e08ea121951e23",
+        "evt_6b129787e3e08ea121951e11",
+        "evt_6b129787e3e08ea121951dff"
+      ],
+      "activeEditorialText": "«Киноглина» объединяет ручную лепку и просмотр фильма. За первые полчаса мастер знакомит гостей с приёмами работы с глиной. Затем участник выбирает изделие: кружку, миску или тарелку, и приступает к созданию.\n\nВо время кинопоказа гости продолжают работу и добавляют цвет при помощи ангобов. Вечер сопровождают попкорн и напитки. Готовую керамику выдают после всех обжигов, ориентировочно через пять недель; изделие будет готово к использованию.",
+      "practicalInformation": "После покупки запишитесь у организатора: +7 984 467-46-16 или Telegram +7 904 335-99-96 (@artistaspb). Там же уточните фильм и наличие мест; если мест нет, можно согласовать другую дату. Вопросы: leads@artistastudio.ru.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-human-style editorial review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-acceptance-2026-12-10-68267792-756c-43e2-b944-c406170c9053",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b129791e3e08ea121951ee9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129790e3e08ea121951ed7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978fe3e08ea121951ec5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978ee3e08ea121951eb3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978de3e08ea121951ea1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978de3e08ea121951e8f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978ce3e08ea121951e7d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978be3e08ea121951e6b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978ae3e08ea121951e59",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12978ae3e08ea121951e47",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129789e3e08ea121951e35",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129788e3e08ea121951e23",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129787e3e08ea121951e11",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129787e3e08ea121951dff",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "5d024d0a62756a09fc3f40a408a9f57a0a3f886bb7e5988cb484e57d0c530f37",
+        "liveEventIds": [
+          "evt_6b129787e3e08ea121951dff",
+          "evt_6b129787e3e08ea121951e11",
+          "evt_6b129788e3e08ea121951e23",
+          "evt_6b129789e3e08ea121951e35",
+          "evt_6b12978ae3e08ea121951e47",
+          "evt_6b12978ae3e08ea121951e59",
+          "evt_6b12978be3e08ea121951e6b",
+          "evt_6b12978ce3e08ea121951e7d",
+          "evt_6b12978de3e08ea121951e8f",
+          "evt_6b12978de3e08ea121951ea1",
+          "evt_6b12978ee3e08ea121951eb3",
+          "evt_6b12978fe3e08ea121951ec5",
+          "evt_6b129790e3e08ea121951ed7",
+          "evt_6b129791e3e08ea121951ee9"
+        ],
+        "reviewedAt": "2026-12-10T11:49:29Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверено с исходным описанием; структурированные дату, адрес/место и возраст не дублировать."
+      }
+    },
+    {
+      "eventPageId": "735ba48c-00bc-4ded-8d74-df87262d6b75",
+      "slug": "/events/ekskursiya-v-vyborg-po-korolevskoi-doroge-sankt-peterburg",
+      "sourceHash": "e12ec5d9eee8941bdb9365939c02ae9f6f24eea85a79d2f7127cbe6efc264e1d",
+      "sourceEventIds": [
+        "evt_6b09254c15bb7af9fe7c4be4",
+        "evt_6b09254e15bb7af9fe7c4c18",
+        "evt_6b09255015bb7af9fe7c4c3f",
+        "evt_6b09255215bb7af9fe7c4c73",
+        "evt_6b09255415bb7af9fe7c4c9a",
+        "evt_6b09255615bb7af9fe7c4cce",
+        "evt_6b09255815bb7af9fe7c4cf5",
+        "evt_6b09255b15bb7af9fe7c4d29",
+        "evt_6b09255d15bb7af9fe7c4d50",
+        "evt_6b09255d15bb7af9fe7c4d5d",
+        "evt_6b09255e15bb7af9fe7c4d6a",
+        "evt_6b09255e15bb7af9fe7c4d77",
+        "evt_6b09256015bb7af9fe7c4d91",
+        "evt_6b09256115bb7af9fe7c4dab",
+        "evt_6b09256315bb7af9fe7c4ddf",
+        "evt_6b09256515bb7af9fe7c4e06",
+        "evt_6b09256715bb7af9fe7c4e3a",
+        "evt_6b09256915bb7af9fe7c4e61",
+        "evt_6b09256b15bb7af9fe7c4e95",
+        "evt_6b09256d15bb7af9fe7c4ebc",
+        "evt_6b09256f15bb7af9fe7c4ef0",
+        "evt_6b09257115bb7af9fe7c4f17",
+        "evt_6b09257415bb7af9fe7c4f4b",
+        "evt_6b09257515bb7af9fe7c4f72",
+        "evt_6b09257815bb7af9fe7c4fa6",
+        "evt_6b09257a15bb7af9fe7c4fda",
+        "evt_6b09257c15bb7af9fe7c5001",
+        "evt_6b09257e15bb7af9fe7c5028"
+      ],
+      "activeEditorialText": "Поездка по Королевской дороге ведёт из Петербурга в Выборг. Прогулка по узким мощёным улицам знакомит гостей с главными достопримечательностями старого города.\n\nМаршрут также включает Замковый остров и парк Монрепо. Во время поездки участники узнают об истории этих мест и увидят архитектуру Выборга и природные пейзажи парка.",
+      "practicalInformation": "Включение входных билетов и посещение интерьеров уточните у организатора.",
+      "qualityScore": 92,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-human-style editorial review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-acceptance-2026-12-10-735ba48c-00bc-4ded-8d74-df87262d6b75",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b09254c15bb7af9fe7c4be4",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09254e15bb7af9fe7c4c18",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255015bb7af9fe7c4c3f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255215bb7af9fe7c4c73",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255415bb7af9fe7c4c9a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255615bb7af9fe7c4cce",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255815bb7af9fe7c4cf5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255b15bb7af9fe7c4d29",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255d15bb7af9fe7c4d50",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255d15bb7af9fe7c4d5d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255e15bb7af9fe7c4d6a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09255e15bb7af9fe7c4d77",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256015bb7af9fe7c4d91",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256115bb7af9fe7c4dab",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256315bb7af9fe7c4ddf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256515bb7af9fe7c4e06",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256715bb7af9fe7c4e3a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256915bb7af9fe7c4e61",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256b15bb7af9fe7c4e95",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256d15bb7af9fe7c4ebc",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09256f15bb7af9fe7c4ef0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09257115bb7af9fe7c4f17",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09257415bb7af9fe7c4f4b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09257515bb7af9fe7c4f72",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09257815bb7af9fe7c4fa6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09257a15bb7af9fe7c4fda",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09257c15bb7af9fe7c5001",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b09257e15bb7af9fe7c5028",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "e12ec5d9eee8941bdb9365939c02ae9f6f24eea85a79d2f7127cbe6efc264e1d",
+        "liveEventIds": [
+          "evt_6b09254c15bb7af9fe7c4be4",
+          "evt_6b09254e15bb7af9fe7c4c18",
+          "evt_6b09255015bb7af9fe7c4c3f",
+          "evt_6b09255215bb7af9fe7c4c73",
+          "evt_6b09255415bb7af9fe7c4c9a",
+          "evt_6b09255615bb7af9fe7c4cce",
+          "evt_6b09255815bb7af9fe7c4cf5",
+          "evt_6b09255b15bb7af9fe7c4d29",
+          "evt_6b09255d15bb7af9fe7c4d50",
+          "evt_6b09255d15bb7af9fe7c4d5d",
+          "evt_6b09255e15bb7af9fe7c4d6a",
+          "evt_6b09255e15bb7af9fe7c4d77",
+          "evt_6b09256015bb7af9fe7c4d91",
+          "evt_6b09256115bb7af9fe7c4dab",
+          "evt_6b09256315bb7af9fe7c4ddf",
+          "evt_6b09256515bb7af9fe7c4e06",
+          "evt_6b09256715bb7af9fe7c4e3a",
+          "evt_6b09256915bb7af9fe7c4e61",
+          "evt_6b09256b15bb7af9fe7c4e95",
+          "evt_6b09256d15bb7af9fe7c4ebc",
+          "evt_6b09256f15bb7af9fe7c4ef0",
+          "evt_6b09257115bb7af9fe7c4f17",
+          "evt_6b09257415bb7af9fe7c4f4b",
+          "evt_6b09257515bb7af9fe7c4f72",
+          "evt_6b09257815bb7af9fe7c4fa6",
+          "evt_6b09257a15bb7af9fe7c4fda",
+          "evt_6b09257c15bb7af9fe7c5001",
+          "evt_6b09257e15bb7af9fe7c5028"
+        ],
+        "reviewedAt": "2026-12-10T11:49:29Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Сверено с исходным описанием; структурированные дату, адрес/место и возраст не дублировать."
+      }
+    }
+  ]
+}

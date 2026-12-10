@@ -4,7 +4,9 @@
  *
  * Dry-run is the default. --apply uses the standard EventPage admin domain
  * functions, keeps all routes and links untouched, and rolls back the whole
- * publication transaction if any live guard changes or fails.
+ * publication transaction if any live guard changes or fails. Use
+ * --event-page-ids=id1,id2 to scope the pass. --allow-local-production permits
+ * a loopback production DB on port 5437 and requires an explicit ID list.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +17,19 @@ import { editorialPlainText, editorialSourceHash } from '../apps/backend/src/edi
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const reportDir = path.join(root, 'data/ticketscloud/editorial/reports');
 const outputPath = path.join(reportDir, 'eventpage-index-ready-preflight-2026-12-03.json');
-const apply = process.argv.includes('--apply');
+const args = new Map(process.argv.slice(2).map((raw) => {
+  const [key, ...rest] = raw.replace(/^--/u, '').split('=');
+  return [key, rest.length ? rest.join('=') : true];
+}));
+const apply = args.has('apply');
+const allowLocalProduction = args.has('allow-local-production');
+const requestedIds = args.has('event-page-ids')
+  ? String(args.get('event-page-ids')).split(',').map((value) => value.trim()).filter(Boolean)
+  : [];
+if (new Set(requestedIds).size !== requestedIds.length || requestedIds.some((id) => !/^[0-9a-f-]{36}$/iu.test(id))) {
+  throw new Error('Invalid or duplicate --event-page-ids value');
+}
+if (requestedIds.length > 100) throw new Error('--event-page-ids is limited to 100 pages');
 
 function loadRootEnv() {
   const envPath = path.join(root, '.env');
@@ -152,8 +166,15 @@ async function main() {
   loadRootEnv();
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   const databaseUrl = new URL(process.env.DATABASE_URL);
-  if (databaseUrl.pathname !== '/daibilet' || !['127.0.0.1', 'localhost'].includes(databaseUrl.hostname) || databaseUrl.port !== '15433') {
-    throw new Error('Refusing to use a database other than the tunneled production daibilet database');
+  const isLocalProdDb = allowLocalProduction && databaseUrl.pathname === '/daibilet'
+    && ['127.0.0.1', 'localhost'].includes(databaseUrl.hostname) && databaseUrl.port === '5437';
+  const isTunneledProdDb = databaseUrl.pathname === '/daibilet'
+    && ['127.0.0.1', 'localhost'].includes(databaseUrl.hostname) && databaseUrl.port === '15433';
+  if (!isTunneledProdDb && !isLocalProdDb) {
+    throw new Error('Refusing a database other than the expected production daibilet tunnel or explicitly scoped local connection');
+  }
+  if (allowLocalProduction && requestedIds.length === 0) {
+    throw new Error('--allow-local-production requires explicit --event-page-ids');
   }
   const { updateAdminEventPage, publishAdminEventPage } = await import(pathToFileURL(path.join(root, 'apps/backend/src/event-pages.js')).href);
   const { Pool } = createRequire(path.join(root, 'packages/db/package.json'))('pg');
@@ -179,7 +200,13 @@ async function main() {
   try {
     const identity = (await db.query(`SELECT current_database() AS database, now() AS checked_at, current_setting('transaction_read_only') AS read_only`)).rows[0];
     if (identity.database !== 'daibilet' || identity.read_only !== 'off') throw new Error('Production database identity check failed');
-    const result = await db.query(pagesSql);
+    const selectedPagesSql = requestedIds.length
+      ? pagesSql.replace('WHERE page.content #>>', 'WHERE page.id = ANY($1::text[])\n    AND page.content #>>')
+      : pagesSql;
+    const result = await db.query(selectedPagesSql, requestedIds.length ? [requestedIds] : undefined);
+    if (requestedIds.length && result.rows.length !== requestedIds.length) {
+      throw new Error(`Selected EventPage set changed or is missing: expected ${requestedIds.length}, found ${result.rows.length}`);
+    }
     const audits = result.rows.map(auditPage);
     const ready = audits.filter((item) => item.indexReady);
     const blocked = audits.filter((item) => !item.indexReady);
@@ -195,6 +222,7 @@ async function main() {
     const combinedPages = new Map([...(priorApply?.pages || []), ...audits].map((item) => [item.eventPageId, item]));
     const report = {
       database: identity.database, checkedAt: identity.checked_at, mode: apply ? 'apply' : 'dry-run',
+      selectedEventPageIds: requestedIds.length ? requestedIds : null,
       total: combinedPages.size, ready: ready.length + priorApplied.length, blocked: blocked.length,
       blockers: Object.fromEntries([...new Set(blocked.flatMap((item) => item.blockers))].map((reason) => [reason, blocked.filter((item) => item.blockers.includes(reason)).length])),
       pages: [...combinedPages.values()],
