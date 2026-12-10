@@ -1,0 +1,36 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-10T20:15:14.173Z",
+  "mode": "dry-run",
+  "selectedEventPageIds": [
+    "bb293c36-110f-4d66-b2d6-988ce45f4d74"
+  ],
+  "total": 1,
+  "ready": 1,
+  "blocked": 0,
+  "blockers": {},
+  "pages": [
+    {
+      "eventPageId": "bb293c36-110f-4d66-b2d6-988ce45f4d74",
+      "slug": "zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "url": "/events/zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "title": "Зимнее таинство. Орган и виолончель",
+      "sourceEventIds": [
+        "evt_6b0f61426b7e2b7bb0b76711"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "f05c84c0f26bca96fd57e42ededaa57dd14e5945617e9ef27ecd9135855b7dd3",
+      "markerSourceHash": "f05c84c0f26bca96fd57e42ededaa57dd14e5945617e9ef27ecd9135855b7dd3",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    }
+  ],
+  "applied": []
+}

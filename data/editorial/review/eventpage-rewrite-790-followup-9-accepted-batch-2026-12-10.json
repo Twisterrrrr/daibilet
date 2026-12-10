@@ -1,0 +1,1298 @@
+{
+  "batchId": "daibilet-790-followup-9-2026-12-10",
+  "packageId": "DAIBILET-all-rewrites-790-latest.json",
+  "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+  "claimIds": [],
+  "importable": [
+    {
+      "eventPageId": "169d2622-4ea1-4a10-9d57-64f7b19c9cf0",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-muzyka-i-skazka-sankt-peterburg",
+      "sourceHash": "62b49e8202a6c389faa33338a38b5ca5fa60405cc9880c6ea4b035a0929ef5aa",
+      "sourceEventIds": [
+        "evt_6b0dcfca119e6e826ea1d711"
+      ],
+      "activeEditorialText": "Александр Новосёлов исполнит праздничную органную программу, в которой сказочная музыка соседствует с барокко. Hornpipe из «Музыки на воде» Генделя, канон Пахельбеля и «Зима» Вивальди прозвучат на одном инструменте; баховский блок включает хорал Jesus bleibet meine Freude и прелюдию с фугой BWV 532.\n\nДалее концерт обратится к трём номерам из «Щелкунчика» Чайковского, фантазии «Бах в Ирландии» и пьесе Ellyllon Штамма. Завершением станет рождественская токката Дени Бедара. Программа проходит в церкви Святой Екатерины в рамках фестиваля «От Рождества до Рождества».",
+      "practicalInformation": "",
+      "qualityScore": 97,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-169d2622-4ea1-4a10-9d57-64f7b19c9cf0",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dcfca119e6e826ea1d711",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "62b49e8202a6c389faa33338a38b5ca5fa60405cc9880c6ea4b035a0929ef5aa",
+        "liveEventIds": [
+          "evt_6b0dcfca119e6e826ea1d711"
+        ],
+        "liveSourceLastSessionAt": "2027-01-09T15:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "23f2d5ec-560e-488a-a846-e5f3de2ee2fd",
+      "slug": "/events/rozhdestvo-v-stile-dzhaz-sankt-peterburg",
+      "sourceHash": "8246f98a282e5460a31a4205acd63863095636e67e0c5a6bbc2e272ec57a8f86",
+      "sourceEventIds": [
+        "evt_6b0e882d72b88b804557f1b4"
+      ],
+      "activeEditorialText": "Коллектив 5o’clock Jazz Quartet сыграет в Мальтийской капелле рождественскую программу. Ксения Ельникова исполнит вокальные партии, Михаил Удалов — гитарные, Роман Киселёв сыграет на контрабасе, а Константин Плеханов — на альте.\n\nАнсамбль соединит праздничные мелодии с популярными песнями советской эстрады в джазовых аранжировках. Камерное пространство капеллы станет местом для концерта вокала, гитары, контрабаса и альта.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-23f2d5ec-560e-488a-a846-e5f3de2ee2fd",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0e882d72b88b804557f1b4",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "8246f98a282e5460a31a4205acd63863095636e67e0c5a6bbc2e272ec57a8f86",
+        "liveEventIds": [
+          "evt_6b0e882d72b88b804557f1b4"
+        ],
+        "liveSourceLastSessionAt": "2027-01-07T16:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "3fa0abae-5c5e-449b-ba10-2897798981f0",
+      "slug": "/events/zimnii-bal-v-kuskovo-valsy-polonezy-romansy-operetta-moskva",
+      "sourceHash": "20f5368dfc9d1de3f24a9a863f5c4b57823bf10dfcb6808182d69cd7a291baa6",
+      "sourceEventIds": [
+        "evt_6b09464d83fe419327067310"
+      ],
+      "activeEditorialText": "В портретной галерее Большой каменной оранжереи Кускова состоится зимний концерт бальной музыки и оперетты. Программа объединяет венские вальсы, полонезы, мазурки и русские романсы.\n\nСреди заявленных произведений — «На прекрасном голубом Дунае» Штрауса, «Вальс цветов» Чайковского, полонез из «Евгения Онегина», ария Мистера Икс и дуэт из «Весёлой вдовы». Марина Кузьминых (меццо-сопрано) и Валерий Суковых (баритон) выступят вместе со скрипачкой Елизаветой Фёдоровой и пианистом Дмитрием Максименко.",
+      "practicalInformation": "",
+      "qualityScore": 97,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-3fa0abae-5c5e-449b-ba10-2897798981f0",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b09464d83fe419327067310",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "20f5368dfc9d1de3f24a9a863f5c4b57823bf10dfcb6808182d69cd7a291baa6",
+        "liveEventIds": [
+          "evt_6b09464d83fe419327067310"
+        ],
+        "liveSourceLastSessionAt": "2027-01-09T12:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "48c70a53-7ff4-4bd5-b31c-ee1cca4a7f8f",
+      "slug": "/events/semeinaya-novogodnyaya-elka-moskva",
+      "sourceHash": "6d176472c75a6187cfda53c86f1362ac1962a2a38936c0e6f52f782b4ba6d420",
+      "sourceEventIds": [
+        "evt_6b13c8c7abd0a9f168db76c3",
+        "evt_6b13c8c8abd0a9f168db76da",
+        "evt_6b13c8c9abd0a9f168db76f1",
+        "evt_6b13c8caabd0a9f168db7708",
+        "evt_6b13c8cbabd0a9f168db771f",
+        "evt_6b13c8ccabd0a9f168db7736",
+        "evt_6b13c8cdabd0a9f168db774d",
+        "evt_6b13c8ceabd0a9f168db7764",
+        "evt_6b13c8cfabd0a9f168db777b",
+        "evt_6b13c8d0abd0a9f168db7792",
+        "evt_6b13c8d1abd0a9f168db77a9",
+        "evt_6b13c8d2abd0a9f168db77c0",
+        "evt_6b13c8d3abd0a9f168db77d7",
+        "evt_6b13c8d4abd0a9f168db77ee",
+        "evt_6b13c8d5abd0a9f168db7805",
+        "evt_6b13c8d5abd0a9f168db781c",
+        "evt_6b13c8d6abd0a9f168db7833",
+        "evt_6b13c8d7abd0a9f168db784a",
+        "evt_6b13c8d8abd0a9f168db7861",
+        "evt_6b13c8d9abd0a9f168db7878",
+        "evt_6b13c8daabd0a9f168db788f"
+      ],
+      "activeEditorialText": "Семейная ёлка в Москве предлагает взрослым и детям вместе познакомиться с историей зимних праздников. В программу входит рассказ о новогодних обычаях и рождественская сказка.\n\nТворческая часть посвящена изготовлению украшений в технике горячей эмали. Участники создадут собственный ёлочный декор, который можно сохранить как памятную вещь и использовать в последующие годы.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "uniquenessScore": 99,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-48c70a53-7ff4-4bd5-b31c-ee1cca4a7f8f",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b13c8c7abd0a9f168db76c3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8c8abd0a9f168db76da",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8c9abd0a9f168db76f1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8caabd0a9f168db7708",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8cbabd0a9f168db771f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8ccabd0a9f168db7736",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8cdabd0a9f168db774d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8ceabd0a9f168db7764",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8cfabd0a9f168db777b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d0abd0a9f168db7792",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d1abd0a9f168db77a9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d2abd0a9f168db77c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d3abd0a9f168db77d7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d4abd0a9f168db77ee",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d5abd0a9f168db7805",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d5abd0a9f168db781c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d6abd0a9f168db7833",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d7abd0a9f168db784a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d8abd0a9f168db7861",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8d9abd0a9f168db7878",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b13c8daabd0a9f168db788f",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "6d176472c75a6187cfda53c86f1362ac1962a2a38936c0e6f52f782b4ba6d420",
+        "liveEventIds": [
+          "evt_6b13c8c7abd0a9f168db76c3",
+          "evt_6b13c8c8abd0a9f168db76da",
+          "evt_6b13c8c9abd0a9f168db76f1",
+          "evt_6b13c8caabd0a9f168db7708",
+          "evt_6b13c8cbabd0a9f168db771f",
+          "evt_6b13c8ccabd0a9f168db7736",
+          "evt_6b13c8cdabd0a9f168db774d",
+          "evt_6b13c8ceabd0a9f168db7764",
+          "evt_6b13c8cfabd0a9f168db777b",
+          "evt_6b13c8d0abd0a9f168db7792",
+          "evt_6b13c8d1abd0a9f168db77a9",
+          "evt_6b13c8d2abd0a9f168db77c0",
+          "evt_6b13c8d3abd0a9f168db77d7",
+          "evt_6b13c8d4abd0a9f168db77ee",
+          "evt_6b13c8d5abd0a9f168db7805",
+          "evt_6b13c8d5abd0a9f168db781c",
+          "evt_6b13c8d6abd0a9f168db7833",
+          "evt_6b13c8d7abd0a9f168db784a",
+          "evt_6b13c8d8abd0a9f168db7861",
+          "evt_6b13c8d9abd0a9f168db7878",
+          "evt_6b13c8daabd0a9f168db788f"
+        ],
+        "liveSourceLastSessionAt": "2027-01-04T11:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "73ba70a9-8f64-49e6-9a5f-a264f1b5fb42",
+      "slug": "/events/koncert-prezentaciya-novogo-alboma-dero-goi-ex-ooomph-moskva",
+      "sourceHash": "e27cf0dda41c0907fd851a695995ede48d849d99e4e8076fc6405eb7b8d7957f",
+      "sourceEventIds": [
+        "evt_6aa7ee59e75accab917f00bf"
+      ],
+      "activeEditorialText": "Dero Goi, бывший вокалист и сооснователь Oomph!, представит новый альбом в московском клубе IZI. После работы с индустриальным роком музыкант развивает сольный электронный проект; дебютная пластинка «1984» сочетала эстетику восьмидесятых, EBM и ретро-синтезаторные мелодии.\n\nНа концерте заявлены песни готовящегося альбома и уже известные сольные композиции. Вечер посвящён нынешнему творчеству Dero Goi.",
+      "practicalInformation": "Билет Meet & Greet не даёт права входа на концерт; для посещения нужен отдельный входной билет.",
+      "qualityScore": 95,
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-73ba70a9-8f64-49e6-9a5f-a264f1b5fb42",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aa7ee59e75accab917f00bf",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "e27cf0dda41c0907fd851a695995ede48d849d99e4e8076fc6405eb7b8d7957f",
+        "liveEventIds": [
+          "evt_6aa7ee59e75accab917f00bf"
+        ],
+        "liveSourceLastSessionAt": "2027-04-17T16:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "98a28536-4e5f-49f3-81eb-5add1abfcf5e",
+      "slug": "/events/novogodnii-master-klass-po-rospisi-stolovyh-svechei-sozdaem-prazdnichnyi-dekor-svoimi-rukami-perm",
+      "sourceHash": "5b32706244a101e81211cc44a8ce4b4293dc5c37b70e07fae432e072c42f37e2",
+      "sourceEventIds": [
+        "evt_6b1156eebb72f47b90db76ba",
+        "evt_6b1156efbb72f47b90db76cc",
+        "evt_6b1156f0bb72f47b90db76de",
+        "evt_6b1156f1bb72f47b90db76f0"
+      ],
+      "activeEditorialText": "В пермской студии «Огонёк» расписывают готовые столовые свечи, превращая их в праздничный декор. Участники выбирают цветовую гамму и украшают свечи зимними мотивами: звёздами, снежинками, ёлочками, бантами или собственными орнаментами.\n\nОпыт рисования не требуется. Готовую работу можно забрать с собой и использовать для новогоднего стола или подарить близким.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "uniquenessScore": 97,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-98a28536-4e5f-49f3-81eb-5add1abfcf5e",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b1156eebb72f47b90db76ba",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b1156efbb72f47b90db76cc",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b1156f0bb72f47b90db76de",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b1156f1bb72f47b90db76f0",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "5b32706244a101e81211cc44a8ce4b4293dc5c37b70e07fae432e072c42f37e2",
+        "liveEventIds": [
+          "evt_6b1156eebb72f47b90db76ba",
+          "evt_6b1156efbb72f47b90db76cc",
+          "evt_6b1156f0bb72f47b90db76de",
+          "evt_6b1156f1bb72f47b90db76f0"
+        ],
+        "liveSourceLastSessionAt": "2026-12-26T09:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "9a19b449-d260-439a-a406-7f827c33338e",
+      "slug": "/events/istoricheskii-organ-v-maltiiskoi-kapelle-rozhdestvo-v-parizhskih-soborah-sankt-peterburg",
+      "sourceHash": "a0a6a4032732d78b89cc80aa7e1c0d565daf77508d9ed3f92b0637c3fb72aa96",
+      "sourceEventIds": [
+        "evt_6b10151ce9e36017b92ac9ae"
+      ],
+      "activeEditorialText": "Даниэль Зарецкий сыграет рождественский концерт на органе Walcker 1909 года в Мальтийской капелле. В программе музыка Луи Маршана и Луи Дакена, четыре хоральные миниатюры из «Органной книжечки» Баха, его фантазия соль мажор и арии.\n\nФранцузскую романтическую традицию представят произведения Видора и Вьерна; прозвучат также Флетчер, Джонсон и «Снег над Ленинградом» Таривердиева. Исторический инструмент создавался специально для акустики этого зала.",
+      "practicalInformation": "Для концерта доступен отдельный тариф «Концерт с экскурсией». Он включает рассказ об истории Воронцовского дворца, Мальтийского ордена и Пажеского корпуса, а также посещение часовни святого Максимилиана Лейхтенбергского. Количество мест ограничено.",
+      "qualityScore": 96,
+      "uniquenessScore": 99,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-9a19b449-d260-439a-a406-7f827c33338e",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b10151ce9e36017b92ac9ae",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "a0a6a4032732d78b89cc80aa7e1c0d565daf77508d9ed3f92b0637c3fb72aa96",
+        "liveEventIds": [
+          "evt_6b10151ce9e36017b92ac9ae"
+        ],
+        "liveSourceLastSessionAt": "2027-01-06T11:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "a31910ba-88dc-48f9-9008-89d64a9bb48d",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-pod-rozhdestvenskoi-zvezdoi-sankt-peterburg",
+      "sourceHash": "65d07b8e00bb8be1d0c4383981b6864f60d2ef2523e601e7292b03fe675a26d8",
+      "sourceEventIds": [
+        "evt_6b0dce47456af72c4edd65eb"
+      ],
+      "activeEditorialText": "В органной программе Кристины Ротаевой «Под рождественской звездой» пасторальные образы Баха встречаются с английскими праздничными мелодиями и музыкой, посвящённой волхвам. Прозвучат баховские хоральные обработки, канон Пахельбеля и менуэт Роули на темы рождественских песен.\n\nОрганистка из Петрозаводска исполнит пастораль фа мажор Баха, а также музыку Хосмэра, Саломе, Йона, Штамма и Мишеля Рондо. Завершает концерт пьеса Теодора Дюбуа Fiat lux («Да будет свет»).",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 99,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-a31910ba-88dc-48f9-9008-89d64a9bb48d",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dce47456af72c4edd65eb",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "65d07b8e00bb8be1d0c4383981b6864f60d2ef2523e601e7292b03fe675a26d8",
+        "liveEventIds": [
+          "evt_6b0dce47456af72c4edd65eb"
+        ],
+        "liveSourceLastSessionAt": "2027-01-06T16:30:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "a3df1258-ae37-40fc-af86-93067737dc0b",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-muzyka-rozhdestva-sankt-peterburg",
+      "sourceHash": "518efba5a7c2980d14463f538106cc6228543b9406f1f1cbc3fdaa5ab764a6d0",
+      "sourceEventIds": [
+        "evt_6b0dcebf456af72c4edd6602"
+      ],
+      "activeEditorialText": "Андрей Шейко сыграет в церкви Святой Екатерины органную программу, объединяющую Баха, Николя де Гриньи и Роберта Шумана. В рождественском концерте старинная духовная музыка соседствует с романтическим обращением к полифонии, в частности с каноническими сочинениями Шумана.\n\nВ программе — Пастораль фа мажор Баха, Récit de tierce en taille Николя де Гриньи и полифонические сочинения Шумана. Финал объединяет токкату и фугу фа мажор BWV 540 с Трио-сонатой № 3 ре минор, которая прозвучит между ними.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-a3df1258-ae37-40fc-af86-93067737dc0b",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dcebf456af72c4edd6602",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "518efba5a7c2980d14463f538106cc6228543b9406f1f1cbc3fdaa5ab764a6d0",
+        "liveEventIds": [
+          "evt_6b0dcebf456af72c4edd6602"
+        ],
+        "liveSourceLastSessionAt": "2027-01-07T16:30:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "b91e83f6-38a4-4a0f-b41a-8dde3f280dee",
+      "slug": "/events/novogodnyaya-russkaya-diskoteka-90-h-2026-luchshie-tancevalnye-i-karaoke-hity-noch-znakomstv-ufa",
+      "sourceHash": "90d72b5549643e0df9b47b8ff155f3c66c4b46ec2ef47c0a4bf66e3ccc5c21c4",
+      "sourceEventIds": [
+        "evt_6b1007cf3ec3ea5683a9d084"
+      ],
+      "activeEditorialText": "В уфимском «Доме печати» новогодняя дискотека соединит русскую поп-музыку девяностых и нулевых с более современными хитами. В плейлисте заявлены песни «Руки Вверх!», t.A.T.u., «ВИА Гра», МакSим, JONY, Клавы Коки и других артистов.\n\nЗа музыку отвечает DJ IDRISOV. Помимо танцев запланированы караоке, конкурсы, танцевальный батл, общая ламбада и знакомства с помощью цветных браслетов.",
+      "practicalInformation": "Двери открываются в 19:00, программа начинается в 20:00.",
+      "qualityScore": 95,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-b91e83f6-38a4-4a0f-b41a-8dde3f280dee",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b1007cf3ec3ea5683a9d084",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "90d72b5549643e0df9b47b8ff155f3c66c4b46ec2ef47c0a4bf66e3ccc5c21c4",
+        "liveEventIds": [
+          "evt_6b1007cf3ec3ea5683a9d084"
+        ],
+        "liveSourceLastSessionAt": "2026-12-27T15:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "bb293c36-110f-4d66-b2d6-988ce45f4d74",
+      "slug": "/events/zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "sourceHash": "f05c84c0f26bca96fd57e42ededaa57dd14e5945617e9ef27ecd9135855b7dd3",
+      "sourceEventIds": [
+        "evt_6b0f61426b7e2b7bb0b76711"
+      ],
+      "activeEditorialText": "В Смоленском Доме музыки виолончелист Марк Дробинский и органист Александр Хмарный представят вечер памяти Мстислава Ростроповича, Пабло Казальса и Жаклин дю Пре. Дробинский играет на виолончели Карло Антонио Тесторе 1748 года, которую восстанавливали десять лет.\n\nВ двух отделениях прозвучат «Зима» Вивальди, адажио Шостаковича и Элгара, «Песня птиц» Казальса, токката и фуга Баха, концерт Боккерини и «Вокализ» Рахманинова. Сольные органные эпизоды сменяются звучанием дуэта виолончели и органа «Аурелия».",
+      "practicalInformation": "Льготные билеты выпускаются ограниченным тиражом и продаются в кассе Дома музыки со среды по субботу, с 10:00 до 16:00.",
+      "qualityScore": 97,
+      "uniquenessScore": 99,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-bb293c36-110f-4d66-b2d6-988ce45f4d74",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0f61426b7e2b7bb0b76711",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "f05c84c0f26bca96fd57e42ededaa57dd14e5945617e9ef27ecd9135855b7dd3",
+        "liveEventIds": [
+          "evt_6b0f61426b7e2b7bb0b76711"
+        ],
+        "liveSourceLastSessionAt": "2027-01-29T16:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "c47b9707-11e9-4479-9eee-3dc03d47a640",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-svet-sredi-nochi-sankt-peterburg",
+      "sourceHash": "52ce3612b450af2de6d4369ec38b5121aa014249b3764563a11549be753f86ca",
+      "sourceEventIds": [
+        "evt_6b0dcda3f72398a905ef9e5b"
+      ],
+      "activeEditorialText": "Анна Кириллова представит в церкви Святой Екатерины органную программу о драматической стороне Рождества. Прелюдия и фуга си минор Баха и хоральная обработка Aus der Tiefe rufe ich задают настроение размышления; фантазия Букстехуде об утренней звезде противопоставляет ему светлый образ праздника.\n\nВариации Свелинка Onder een linde groen и обработка рождественского гимна у Николя де Гриньи связывают старинные напевы с духовной традицией. Во второй половине прозвучат соната си-бемоль минор Филиппа Вольфрума и финал первой сонаты Александра Гильмана. Концерт на органе W. Sauer входит в фестиваль «От Рождества до Рождества».",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 97,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-c47b9707-11e9-4479-9eee-3dc03d47a640",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dcda3f72398a905ef9e5b",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "52ce3612b450af2de6d4369ec38b5121aa014249b3764563a11549be753f86ca",
+        "liveEventIds": [
+          "evt_6b0dcda3f72398a905ef9e5b"
+        ],
+        "liveSourceLastSessionAt": "2027-01-05T16:30:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "c5d035b1-c5d8-4ef2-a787-cc95ea738a22",
+      "slug": "/events/arsenal-pozdravlyaet-s-rozhdestvom-moskva",
+      "sourceHash": "b570c726f60a57e7098e3fecb8d7797ff51108f56b4d0c602cc2b2cce793b4d5",
+      "sourceEventIds": [
+        "evt_6b11a797e0578dc7b56eb918"
+      ],
+      "activeEditorialText": "Рождественскую программу «Арсенала» в Клубе Алексея Козлова возглавит саксофонистка Анна Королева, которую основатель коллектива выбрал своей преемницей. В её музыкальной биографии — фьюжн, авторские альбомы, международные сотрудничества и работа с ансамблем с 2024 года.\n\nВместе с Королевой заявлены Юрий Погиба на рояле и клавишных, бас-гитарист Евгений Шариков, перкуссионист Вартан Бабаян и один из двух барабанщиков — Эдуард Петрухин или Аркадий Баклагин. Это праздничное выступление действующего состава «Арсенала».",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-c5d035b1-c5d8-4ef2-a787-cc95ea738a22",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b11a797e0578dc7b56eb918",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "b570c726f60a57e7098e3fecb8d7797ff51108f56b4d0c602cc2b2cce793b4d5",
+        "liveEventIds": [
+          "evt_6b11a797e0578dc7b56eb918"
+        ],
+        "liveSourceLastSessionAt": "2027-01-08T17:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "cc9a9539-4dc1-40a8-9002-c19b02abfb2a",
+      "slug": "/events/rozhdestvenskii-koncert-gruppy-oyme-moskva",
+      "sourceHash": "cb93abcbc0f629ca127daca729010500bad0aee17721b17cfc6c65da2402d790",
+      "sourceEventIds": [
+        "evt_6b08222b037755f13f7eae3b"
+      ],
+      "activeEditorialText": "Коллектив Oyme подготовил святочную программу, в которой финно-угорские песенные традиции соединяются с современным музыкальным звучанием. Название ансамбля в переводе с эрзянского означает «душа»; многоголосие занимает важное место в его работе.\n\nКонцерт включает народные напевы, музыкальные истории, традиционные святочные игры и гадания как часть праздничного фольклора. Организаторы анонсируют московскую премьеру «Песни Рождественского дома» и совместное исполнение колядок вместе с залом.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 97,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-cc9a9539-4dc1-40a8-9002-c19b02abfb2a",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b08222b037755f13f7eae3b",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "cb93abcbc0f629ca127daca729010500bad0aee17721b17cfc6c65da2402d790",
+        "liveEventIds": [
+          "evt_6b08222b037755f13f7eae3b"
+        ],
+        "liveSourceLastSessionAt": "2027-01-08T16:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "d76090c6-b197-47b7-bfa0-3061affca956",
+      "slug": "/events/rozhdestvenskaya-skazka-moskva",
+      "sourceHash": "e6facdc09435262986e9e5d6396af117e55c53998b92cae12c9927cdd1a2132b",
+      "sourceEventIds": [
+        "evt_6b0e0ddb35acef82c2f8e7d3"
+      ],
+      "activeEditorialText": "Студия «Звуколэнд» представляет музыкальную сказку о маленьком ослике, который отправляется на поиски рождественского чуда. В истории о Вифлеемской звезде и рождении Иисуса важное место занимают добрые поступки и помощь на трудном пути.\n\nКсения Олишевская оживляет персонажей сказки, а Маргарита Санкина сопровождает повествование на гитаре и гиталеле. В музыкальную ткань включены рождественские песни разных народов; после представления зрители смогут познакомиться с инструментами и попробовать на них играть.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 99,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-d76090c6-b197-47b7-bfa0-3061affca956",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0e0ddb35acef82c2f8e7d3",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "e6facdc09435262986e9e5d6396af117e55c53998b92cae12c9927cdd1a2132b",
+        "liveEventIds": [
+          "evt_6b0e0ddb35acef82c2f8e7d3"
+        ],
+        "liveSourceLastSessionAt": "2027-01-07T08:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "e10e80ce-bb90-46c8-b838-6b1c88287618",
+      "slug": "/events/alisa-novyi-uroven-sankt-peterburg",
+      "sourceHash": "4e7c7b3585f80dae096d1856395d88c08656128243be7eee5e3e5d3c38c5d700",
+      "sourceEventIds": [
+        "evt_6aff309969280bb1bb539be8"
+      ],
+      "activeEditorialText": "Хип-хоп-мюзикл «Алиса. Новый уровень» переносит героев Льюиса Кэрролла в цифровое пространство: вместо кроличьей норы появляется интернет, а история Алисы становится рассказом о подростке, которому трудно быть услышанным вне экрана. Постановка соединяет уличную эстетику, живой бит, современный танец и цифровые технологии.\n\nРежиссёры — Дмитрий Сарвин и Ангелина Бургонская. В ролях Елена Калинина, Андрей Шимко, Алёна Крючкина, Артём Демков, Даниил Воронин, Михаил Михайлов и Мария Баева; также участвуют Арина Прохорова, Татьяна Федорченко, Тимофей Федечкин, Марина Копытова, Александра Лукьянова, Екатерина Дезорцева, Ева Бор и Сабрина Сайдалиева. Музыку и саунд-дизайн создали ARINEL, D.Paul, ShonZi и Илья Константинов; на сцене также выступят скрипачка Янина Заславская и танцевальная школа SWAGGA ROCKA DANCE SCHOOL.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 95,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-e10e80ce-bb90-46c8-b838-6b1c88287618",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aff309969280bb1bb539be8",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "4e7c7b3585f80dae096d1856395d88c08656128243be7eee5e3e5d3c38c5d700",
+        "liveEventIds": [
+          "evt_6aff309969280bb1bb539be8"
+        ],
+        "liveSourceLastSessionAt": "2027-01-05T16:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "e809db12-c42e-4335-ae89-b52b443cf554",
+      "slug": "/events/noch-pered-rozhdestvom-teplyi-lampovyi-akusticheskii-koncert-surgut",
+      "sourceHash": "67a98636b3078fbea2343b2667704e5a7e43a918d032fb5d0d1607f44adde9de",
+      "sourceEventIds": [
+        "evt_6b111d7f74fbd026c852e87e"
+      ],
+      "activeEditorialText": "В сочельник сургутская площадка «Компромат» устроит камерный акустический концерт «Ночь перед Рождеством». Вместо громкого клубного формата организаторы предлагают авторские песни, живые инструменты и каверы при свете гирлянд.\n\nВ программе — дуэт One Day, Максим Зонов (ART-REVOLUTION), Искренне, Таня, Саня Марин («Внутреннее состояние»), Даря и Равиль Янмаев («Космопорт17»). Вечер соберёт разные голоса местной музыкальной сцены в единой акустической программе.",
+      "practicalInformation": "Двери площадки открываются за полчаса до начала концерта — в 18:30.",
+      "qualityScore": 96,
+      "uniquenessScore": 92,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-e809db12-c42e-4335-ae89-b52b443cf554",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b111d7f74fbd026c852e87e",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "67a98636b3078fbea2343b2667704e5a7e43a918d032fb5d0d1607f44adde9de",
+        "liveEventIds": [
+          "evt_6b111d7f74fbd026c852e87e"
+        ],
+        "liveSourceLastSessionAt": "2027-01-06T14:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "ebe82f65-e573-4a75-b6a2-afe9b65cbb08",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-ansamblevyi-koncert-genrih-biber-rozhdestvenskie-istorii-sankt-peterburg",
+      "sourceHash": "04221781197b4242e9748f050a3b44f9c2b277cd26b47ba43d285fd030529791",
+      "sourceEventIds": [
+        "evt_6b0dcf2d6c885438a57f17f7"
+      ],
+      "activeEditorialText": "Рождественский фестиваль в лютеранской церкви Святой Екатерины представляет отдельную программу музыки Генриха Игнаца Франца фон Бибера. Слушателей ждут звуковые картины XVII века: соната о крестьянах, идущих в храм, серенада «Ночной сторож», танцевальная сюита Mensa sonora и Балетти.\n\nРелигиозная часть включает сонату «Рождество Христово», Pastorella и сольную Пассакалию «Ангел-хранитель». Играет Студия старинной музыки Владимира Шуляковского: Алексей Тищенко, Эйрик Михайловский и Софья Лоос на барочных скрипках, Богдан Минаев на альте и Прасковья Шуляковская на виолончели.",
+      "practicalInformation": "",
+      "qualityScore": 97,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-ebe82f65-e573-4a75-b6a2-afe9b65cbb08",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dcf2d6c885438a57f17f7",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "04221781197b4242e9748f050a3b44f9c2b277cd26b47ba43d285fd030529791",
+        "liveEventIds": [
+          "evt_6b0dcf2d6c885438a57f17f7"
+        ],
+        "liveSourceLastSessionAt": "2027-01-08T16:30:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "aab8a5c0-c0d9-4c39-b374-df41725a8310",
+      "slug": "/events/xmas-fest-moskva",
+      "sourceHash": "fdaa40b426273470e37cafc2175201181df238d2984ffa7529f2b231b84137ea",
+      "sourceEventIds": [
+        "evt_6b0d6e7361dbff3917ae7c57"
+      ],
+      "activeEditorialText": "XMAS FEST соберёт на сцене IZI Moscow участников разных музыкальных проектов. Среди заявленных имён — Евгений Пищалев, «валюта скуратов», «империя зла», @тундра, «судныйдень» и fever lie.\n\nВ афише также указаны zombiqe, yumixx, k4geyoshi, «парапустяков», #меланхолик, coldn1ght и «нефор». Ещё один специальный гость пока не назван, поэтому окончательный состав остаётся сюрпризом.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "uniquenessScore": 88,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-aab8a5c0-c0d9-4c39-b374-df41725a8310",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0d6e7361dbff3917ae7c57",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "fdaa40b426273470e37cafc2175201181df238d2984ffa7529f2b231b84137ea",
+        "liveEventIds": [
+          "evt_6b0d6e7361dbff3917ae7c57"
+        ],
+        "liveSourceLastSessionAt": "2026-12-25T15:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "098b8f20-bbe9-4054-a02e-7516d50581f3",
+      "slug": "/events/daniil-kramer-igry-v-dzhaz-moskva",
+      "sourceHash": "19d735db8c51fb9be01561cd7cb973c2ffe6730cec5e7852277b7fa572a823e5",
+      "sourceEventIds": [
+        "evt_6b0072fe71ca0b57f927c5f8"
+      ],
+      "activeEditorialText": "В программе «Игры в джаз» пианист Даниил Крамер соединяет традиционный джаз, современные импровизационные направления и элементы академического репертуара, включая Third Stream — сочетание джаза и академической музыки. Крамер — народный артист России и одна из заметных фигур отечественной джазовой сцены; с 1984 года он участвовал в российских джазовых фестивалях и выступал на зарубежных сценах.\n\nВместе с Крамером за роялем выступят контрабасистка Дарья Чернакова и барабанщик Омар Саидов. С 1995 года пианист организует концертные циклы на стыке джаза и классики, а также создаёт проекты с ведущими российскими и зарубежными музыкантами и симфоническими оркестрами.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-098b8f20-bbe9-4054-a02e-7516d50581f3",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0072fe71ca0b57f927c5f8",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "19d735db8c51fb9be01561cd7cb973c2ffe6730cec5e7852277b7fa572a823e5",
+        "liveEventIds": [
+          "evt_6b0072fe71ca0b57f927c5f8"
+        ],
+        "liveSourceLastSessionAt": "2027-01-09T17:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "4bafe07c-1fb8-487e-9540-b77bea1af538",
+      "slug": "/events/eteri-beriashvili-i-vitalii-kis-parizh-moskva-lyubov-moskva",
+      "sourceHash": "2629db84c972a28bfe4876d76dc276a0dcf820efd895361abe3abeccab7cfbe5",
+      "sourceEventIds": [
+        "evt_6b11a0c84e0bc1ba8a5934cf"
+      ],
+      "activeEditorialText": "Этери Бериашвили и Виталий Кись представят совместный проект «Париж. Москва. Любовь.». Вокально-гитарный дуэт соединит русский романс, французский шансон и песни советской эстрады вокруг общей темы любви.\n\nБериашвили участвовала в телепроекте «Голос», мюзикле Mamma Mia! и проекте LAB Антона Беляева, а также выступала с камерными коллективами. Виталий Кись — солист Московской филармонии, гитарист, композитор и аранжировщик; он сотрудничал с оркестрами «Виртуозы Москвы», «Русская филармония» и коллективом Олега Лундстрема.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-4bafe07c-1fb8-487e-9540-b77bea1af538",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b11a0c84e0bc1ba8a5934cf",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "2629db84c972a28bfe4876d76dc276a0dcf820efd895361abe3abeccab7cfbe5",
+        "liveEventIds": [
+          "evt_6b11a0c84e0bc1ba8a5934cf"
+        ],
+        "liveSourceLastSessionAt": "2027-01-07T17:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "3e5d4e6c-636b-4249-bc01-e0e514fd7ed7",
+      "slug": "/events/cuba-live-feliz-navidad-moskva",
+      "sourceHash": "c76f91051cb3b7183a7fd8388ae3c82f461a44555fb55375feffa236a1561efc",
+      "sourceEventIds": [
+        "evt_6b06d786067695b18b2c21f4"
+      ],
+      "activeEditorialText": "Братья Данило и Йоэль Морейра представят праздничную программу Feliz Navidad своего проекта Cuba Live. В ней сочетаются собственные произведения музыкантов, знакомые мировые хиты и традиционные кубинские мелодии — от сона и болеро до ча-ча-ча и румбы.\n\nАвторская инструментальная линия Йоэля соединяется с латиноамериканским джазом, вдохновлённым музыкой Чучо Вальдеса, Артуро Сандоваля, Пакито д’Риверы, Гонсало Рубалькабы и Чано Позо. В акустическом составе используются кубинский трес, контрабас, гитара, конги, маракасы, бонго и гуиро.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": 96,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-3e5d4e6c-636b-4249-bc01-e0e514fd7ed7",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b06d786067695b18b2c21f4",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "c76f91051cb3b7183a7fd8388ae3c82f461a44555fb55375feffa236a1561efc",
+        "liveEventIds": [
+          "evt_6b06d786067695b18b2c21f4"
+        ],
+        "liveSourceLastSessionAt": "2027-01-06T17:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "28fb7add-ed52-4eae-85e6-01cc6a576c9f",
+      "slug": "/events/organ-simfonicheskii-orkestr-kazan",
+      "sourceHash": "85f7192b636061a39b88fccebad894bb80dded8dc976c2506feb3a54070ef79a",
+      "sourceEventIds": [
+        "evt_6ada6c377b736beb220cc786"
+      ],
+      "activeEditorialText": "«ЭПИКА. Музыка великих историй» — концерт симфонического оркестра Misteria Music, в котором большое органное звучание соединяется с оркестровым. В программе — музыка из «Интерстеллара», «Гарри Поттера», «Звёздных войн», «Игры престолов», «Гладиатора», «Пиратов Карибского моря», «Титаника», «Мстителей» и других фильмов и сериалов, а также неоклассические произведения.\n\nОрган становится частью общего ансамбля из десятков инструментов. Световое и мультимедийное оформление дополняет исполнение, а знакомые кинематографические темы получают масштабное симфоническое звучание.",
+      "practicalInformation": "",
+      "qualityScore": 97,
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-28fb7add-ed52-4eae-85e6-01cc6a576c9f",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ada6c377b736beb220cc786",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "85f7192b636061a39b88fccebad894bb80dded8dc976c2506feb3a54070ef79a",
+        "liveEventIds": [
+          "evt_6ada6c377b736beb220cc786"
+        ],
+        "liveSourceLastSessionAt": "2027-02-13T15:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": [
+          {
+            "url": "https://www.gbkz-rt.ru/tt/news/news3205",
+            "scope": "Название, организатор, орган, симфонический оркестр, музыкальная программа и свет/мультимедиа",
+            "retrievedAt": "2026-12-10"
+          }
+        ]
+      }
+    },
+    {
+      "eventPageId": "224120cd-b75b-43cc-a84f-4e3a36bd18a6",
+      "slug": "/events/stanislav-drobyshevskii-tanzaniya-rodina-lyudei-moskva",
+      "sourceHash": "a35fb2c3a7ac188c6bc079eedd0ea75a68696f525f801dcd4a52a9c6e255dbfb",
+      "sourceEventIds": [
+        "evt_6b1051b47204fb30b655955e"
+      ],
+      "activeEditorialText": "Почему именно Танзания занимает важное место в исследованиях происхождения человека? Антрополог Станислав Дробышевский расскажет о найденных на территории страны окаменелостях и археологических материалах, позволяющих проследить эволюцию наших предков на протяжении нескольких миллионов лет.\n\nОт ранних австралопитеков до людей современного типа — лекция познакомит слушателей с тем, как отдельные находки складываются в представление о далёком прошлом человечества. Дробышевский — кандидат биологических наук, доцент МГУ и научный редактор портала «Антропогенез.ру».",
+      "practicalInformation": "Контакт организатора: +7 905 763-05-67.",
+      "qualityScore": 97,
+      "uniquenessScore": 95,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-224120cd-b75b-43cc-a84f-4e3a36bd18a6",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b1051b47204fb30b655955e",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "a35fb2c3a7ac188c6bc079eedd0ea75a68696f525f801dcd4a52a9c6e255dbfb",
+        "liveEventIds": [
+          "evt_6b1051b47204fb30b655955e"
+        ],
+        "liveSourceLastSessionAt": "2027-03-13T16:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "b83b71d0-d1ab-48cf-b25a-2908246df1bb",
+      "slug": "/events/zbs-shou-motofristail-spb-ska-arena-sankt-peterburg",
+      "sourceHash": "b92f1d1ea8e881dcab6570613c6d7841bcf3e55a777af64657e795b3c94daa22",
+      "sourceEventIds": [
+        "evt_6ace485942662bb685f9f67f"
+      ],
+      "activeEditorialText": "Мотофристайл-шоу «ЗБС» на СКА Арене посвящено трюковой езде на мотоциклах. Райдеры выполнят воздушные прыжки и фигуры над площадкой; номера объединены в постановку с декорациями и музыкальным сопровождением.\n\nВ шоу также заявлены световые и огненные эффекты. Рёв моторов и динамичная сценография становятся частью зрелищной программы.",
+      "practicalInformation": "В программе используются громкие моторы, яркий свет и огненные эффекты.",
+      "qualityScore": 95,
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-b83b71d0-d1ab-48cf-b25a-2908246df1bb",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ace485942662bb685f9f67f",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "b92f1d1ea8e881dcab6570613c6d7841bcf3e55a777af64657e795b3c94daa22",
+        "liveEventIds": [
+          "evt_6ace485942662bb685f9f67f"
+        ],
+        "liveSourceLastSessionAt": "2027-01-09T15:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "65f202e0-26fc-40bb-aa2e-54619b5741e1",
+      "slug": "/events/kak-vazhno-byt-ernestom-ekaterinburg",
+      "sourceHash": "261179b3c379e8921239ddcdcb23f804c669034f5b9c53164760cb7fe6e018ae",
+      "sourceEventIds": [
+        "evt_6affb616c6aff280976bfd09"
+      ],
+      "activeEditorialText": "Театр непрофессиональных актёров «На сцене» представит комедию Оскара Уайльда «Как важно быть Эрнестом» в постановке Алексея Щипанова. Джек и Алджернон придумывают несуществующих знакомых, чтобы избежать светских обязанностей, но их выдумки сталкиваются в загородном поместье.\n\nУайльд строит комедию на парадоксах, двойной жизни и путанице с именем Эрнест. В ролях Сергей Балакирев, Федор Благодатный, Татьяна Костенко, Светлана Шаемова, Ольга Куклина, Ольга Гузь, Сергей Пономарев и Алексей Горбатенко.",
+      "practicalInformation": "",
+      "qualityScore": 97,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-65f202e0-26fc-40bb-aa2e-54619b5741e1",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6affb616c6aff280976bfd09",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "261179b3c379e8921239ddcdcb23f804c669034f5b9c53164760cb7fe6e018ae",
+        "liveEventIds": [
+          "evt_6affb616c6aff280976bfd09"
+        ],
+        "liveSourceLastSessionAt": "2027-02-16T14:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "5976a92b-75d5-4d31-95c2-2fcff62d9377",
+      "slug": "/events/vremena-goda-ne-vivaldi-ekaterinburg",
+      "sourceHash": "8d68c976b2a6b7407040f6bf501ff183cfd98f989b9b0eefcbccbdf829fdf27b",
+      "sourceEventIds": [
+        "evt_6ab3f88dfe11ffecb08479d9"
+      ],
+      "activeEditorialText": "Оркестр «Модерн» сопоставит две музыкальные интерпретации годового цикла: Recomposed Макса Рихтера и «Времена года в Буэнос-Айресе» Астора Пьяццоллы. Первая обращается к наследию Вивальди через современный минимализм, вторая передаёт смену сезонов языком аргентинского танго.\n\nОбе четырёхчастные композиции написаны для программы с солирующей скрипкой и оркестром. На сцену выйдут скрипачи Любовь Крутенкова и Михаил Калупин; дирижировать будет Алексей Доркин. Концерт открывает классическое направление коллектива.",
+      "practicalInformation": "",
+      "qualityScore": 97,
+      "uniquenessScore": 99,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-5976a92b-75d5-4d31-95c2-2fcff62d9377",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ab3f88dfe11ffecb08479d9",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "8d68c976b2a6b7407040f6bf501ff183cfd98f989b9b0eefcbccbdf829fdf27b",
+        "liveEventIds": [
+          "evt_6ab3f88dfe11ffecb08479d9"
+        ],
+        "liveSourceLastSessionAt": "2027-03-05T14:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "266be8ce-15ac-4f2a-839e-821370c51e5b",
+      "slug": "/events/muzykalnaya-skazka-s-pesochnoi-animaciei-snezhnaya-koroleva-sankt-peterburg",
+      "sourceHash": "1a4d503b6a62580de0000e90221f1acfbd183dc212a7ba72b77a84be978d6b80",
+      "sourceEventIds": [
+        "evt_6a7afb32317f69eaaeaa24e6"
+      ],
+      "activeEditorialText": "Музыкальная сказка «Снежная королева» из цикла Ольги Пикколо «Музыка песчаных сказок» соединяет сюжет Андерсена, исполнение музыки Яна Сибелиуса и песочную анимацию. История рассказывает о путешествии Герды, которая отправляется на поиски Кая.\n\nАвтор и ведущая Ольга Пикколо создаёт интерактивное представление вместе с Сергеем Бурановым (вибрафон и перкуссия), Александрой Чекмак (флейта), Александром Ураманчеевым (фортепиано) и художницей Анастасией Ярковой. Премьера сказки состоялась на Приморской сцене Мариинского театра в 2018 году.",
+      "practicalInformation": "Вход в культурный центр — со стороны кафе, на втором этаже торгового комплекса «Экополис Premium». Телефон для справок: 8 911 911-57-20.",
+      "qualityScore": 97,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-266be8ce-15ac-4f2a-839e-821370c51e5b",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6a7afb32317f69eaaeaa24e6",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "1a4d503b6a62580de0000e90221f1acfbd183dc212a7ba72b77a84be978d6b80",
+        "liveEventIds": [
+          "evt_6a7afb32317f69eaaeaa24e6"
+        ],
+        "liveSourceLastSessionAt": "2027-02-20T09:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": [
+          {
+            "url": "https://petroconcert.spb.ru/ab/music_sand_fairy_tales_2026_2027",
+            "scope": "Цикл Ольги Пикколо и формат песочных музыкальных сказок",
+            "retrievedAt": "2026-12-10"
+          }
+        ]
+      }
+    },
+    {
+      "eventPageId": "510c1928-81c0-4927-9da1-83ae5fd400d3",
+      "slug": "/events/denis-guzhenko-bolshoi-solnyi-koncert-moskva",
+      "sourceHash": "f0ebd5fbe5c26c91772b28aefa5338a3409243c1bb9fa9b2987c151d840f9721",
+      "sourceEventIds": [
+        "evt_6a2845f057c9e78f571d71de"
+      ],
+      "activeEditorialText": "Метал-вокалист Денис Гуженко представит сольную программу с группой в московском GLASTONBERRY. Артист Ростовского государственного музыкального театра известен ролями в постановках метал-оперы «Эльфийская рукопись» и победами на вокальных конкурсах «Арии» и Сергея Маврина.\n\nВ сет войдут авторские песни и композиции других рок-коллективов. Специальный гость Сергей Терентьев, бывший гитарист «Арии», исполнит вместе с Гуженко произведения собственного авторства. Организаторы также заявляют видеооформление и сценические спецэффекты.",
+      "practicalInformation": "",
+      "qualityScore": 97,
+      "uniquenessScore": 99,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-510c1928-81c0-4927-9da1-83ae5fd400d3",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6a2845f057c9e78f571d71de",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "f0ebd5fbe5c26c91772b28aefa5338a3409243c1bb9fa9b2987c151d840f9721",
+        "liveEventIds": [
+          "evt_6a2845f057c9e78f571d71de"
+        ],
+        "liveSourceLastSessionAt": "2027-02-07T16:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    },
+    {
+      "eventPageId": "687b74cd-0771-4f83-9798-e5cd77ee5744",
+      "slug": "/events/solnyi-koncert-hanny-v-sankt-peterburge-sankt-peterburg",
+      "sourceHash": "84b17efffe10360979f8683578483045c356c413df067bd226d40dda44b2b2a0",
+      "sourceEventIds": [
+        "evt_6aedbacee9d66c36b0c1c25a"
+      ],
+      "activeEditorialText": "Ханна представит в петербургской «Авроре» сольную программу «Девочка расцвела». В неё войдут новые композиции и песни из прежнего репертуара, среди которых в анонсе названы «Французский поцелуй», «Музыка звучит» и «Потеряла голову».\n\nНомера задуманы как полноценная сценическая постановка с хореографией, световым оформлением и костюмами. Музыкальную часть дополняет визуальная составляющая шоу.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "uniquenessScore": 98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-9-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave9-687b74cd-0771-4f83-9798-e5cd77ee5744",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aedbacee9d66c36b0c1c25a",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "84b17efffe10360979f8683578483045c356c413df067bd226d40dda44b2b2a0",
+        "liveEventIds": [
+          "evt_6aedbacee9d66c36b0c1c25a"
+        ],
+        "liveSourceLastSessionAt": "2027-04-23T17:00:00",
+        "reviewedAt": "2026-12-10",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        },
+        "externalSources": []
+      }
+    }
+  ]
+}

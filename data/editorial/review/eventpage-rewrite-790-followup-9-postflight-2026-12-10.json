@@ -1,0 +1,765 @@
+{
+  "checkedAt": "2026-12-10T20:19:40.626Z",
+  "database": "daibilet",
+  "pages": 30,
+  "ready": 30,
+  "issueCount": 0,
+  "errors": [],
+  "totals": {
+    "publishedIndexableRewrites": 1818,
+    "activeRewriteMarkers": 2697,
+    "indexableEventPages": 1818
+  },
+  "pagesDetail": [
+    {
+      "eventPageId": "d76090c6-b197-47b7-bfa0-3061affca956",
+      "slug": "rozhdestvenskaya-skazka-moskva",
+      "title": "Рождественская сказка",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.979Z",
+      "canonicalPath": "/events/rozhdestvenskaya-skazka-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/rozhdestvenskaya-skazka-moskva",
+          "owner": "d76090c6-b197-47b7-bfa0-3061affca956"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 2,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "687b74cd-0771-4f83-9798-e5cd77ee5744",
+      "slug": "solnyi-koncert-hanny-v-sankt-peterburge-sankt-peterburg",
+      "title": "Сольный концерт Ханны в Санкт-Петербурге!",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.122Z",
+      "canonicalPath": "/events/solnyi-koncert-hanny-v-sankt-peterburge-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/solnyi-koncert-hanny-v-sankt-peterburge-sankt-peterburg",
+          "owner": "687b74cd-0771-4f83-9798-e5cd77ee5744"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 99,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "cc9a9539-4dc1-40a8-9002-c19b02abfb2a",
+      "slug": "rozhdestvenskii-koncert-gruppy-oyme-moskva",
+      "title": "Рождественский концерт группы Oyme",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.979Z",
+      "canonicalPath": "/events/rozhdestvenskii-koncert-gruppy-oyme-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/rozhdestvenskii-koncert-gruppy-oyme-moskva",
+          "owner": "cc9a9539-4dc1-40a8-9002-c19b02abfb2a"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 7,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "510c1928-81c0-4927-9da1-83ae5fd400d3",
+      "slug": "denis-guzhenko-bolshoi-solnyi-koncert-moskva",
+      "title": "Денис Гуженко - Большой сольный концерт",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.211Z",
+      "canonicalPath": "/events/denis-guzhenko-bolshoi-solnyi-koncert-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/denis-guzhenko-bolshoi-solnyi-koncert-moskva",
+          "owner": "510c1928-81c0-4927-9da1-83ae5fd400d3"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 10,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "c5d035b1-c5d8-4ef2-a787-cc95ea738a22",
+      "slug": "arsenal-pozdravlyaet-s-rozhdestvom-moskva",
+      "title": "«АРСЕНАЛ» ПОЗДРАВЛЯЕТ С РОЖДЕСТВОМ!",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.211Z",
+      "canonicalPath": "/events/arsenal-pozdravlyaet-s-rozhdestvom-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/arsenal-pozdravlyaet-s-rozhdestvom-moskva",
+          "owner": "c5d035b1-c5d8-4ef2-a787-cc95ea738a22"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 43,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "4bafe07c-1fb8-487e-9540-b77bea1af538",
+      "slug": "eteri-beriashvili-i-vitalii-kis-parizh-moskva-lyubov-moskva",
+      "title": "ЭТЕРИ БЕРИАШВИЛИ И ВИТАЛИЙ КИСЬ: «ПАРИЖ. МОСКВА. ЛЮБОВЬ.»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.211Z",
+      "canonicalPath": "/events/eteri-beriashvili-i-vitalii-kis-parizh-moskva-lyubov-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/eteri-beriashvili-i-vitalii-kis-parizh-moskva-lyubov-moskva",
+          "owner": "4bafe07c-1fb8-487e-9540-b77bea1af538"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 44,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "73ba70a9-8f64-49e6-9a5f-a264f1b5fb42",
+      "slug": "koncert-prezentaciya-novogo-alboma-dero-goi-ex-ooomph-moskva",
+      "title": "Концерт-презентация нового альбома Dero Goi (ex-Ooomph!)",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.178Z",
+      "canonicalPath": "/events/koncert-prezentaciya-novogo-alboma-dero-goi-ex-ooomph-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/koncert-prezentaciya-novogo-alboma-dero-goi-ex-ooomph-moskva",
+          "owner": "73ba70a9-8f64-49e6-9a5f-a264f1b5fb42"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 14,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "23f2d5ec-560e-488a-a846-e5f3de2ee2fd",
+      "slug": "rozhdestvo-v-stile-dzhaz-sankt-peterburg",
+      "title": "Рождество в стиле джаз",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.062Z",
+      "canonicalPath": "/events/rozhdestvo-v-stile-dzhaz-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/rozhdestvo-v-stile-dzhaz-sankt-peterburg",
+          "owner": "23f2d5ec-560e-488a-a846-e5f3de2ee2fd"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 4,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "ebe82f65-e573-4a75-b6a2-afe9b65cbb08",
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-ansamblevyi-koncert-genrih-biber-rozhdestvenskie-istorii-sankt-peterburg",
+      "title": "Фестиваль «От Рождества до Рождества». Ансамблевый концерт «Генрих Бибер. Рождественские истории»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.211Z",
+      "canonicalPath": "/events/festival-ot-rozhdestva-do-rozhdestva-ansamblevyi-koncert-genrih-biber-rozhdestvenskie-istorii-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/festival-ot-rozhdestva-do-rozhdestva-ansamblevyi-koncert-genrih-biber-rozhdestvenskie-istorii-sankt-peterburg",
+          "owner": "ebe82f65-e573-4a75-b6a2-afe9b65cbb08"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 3,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "a31910ba-88dc-48f9-9008-89d64a9bb48d",
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-pod-rozhdestvenskoi-zvezdoi-sankt-peterburg",
+      "title": "Фестиваль «От Рождества до Рождества». Органный концерт «Под рождественской звездой»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.989Z",
+      "canonicalPath": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-pod-rozhdestvenskoi-zvezdoi-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-pod-rozhdestvenskoi-zvezdoi-sankt-peterburg",
+          "owner": "a31910ba-88dc-48f9-9008-89d64a9bb48d"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 3,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "9a19b449-d260-439a-a406-7f827c33338e",
+      "slug": "istoricheskii-organ-v-maltiiskoi-kapelle-rozhdestvo-v-parizhskih-soborah-sankt-peterburg",
+      "title": "Исторический орган в Мальтийской капелле. Рождество в Парижских соборах",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.119Z",
+      "canonicalPath": "/events/istoricheskii-organ-v-maltiiskoi-kapelle-rozhdestvo-v-parizhskih-soborah-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/istoricheskii-organ-v-maltiiskoi-kapelle-rozhdestvo-v-parizhskih-soborah-sankt-peterburg",
+          "owner": "9a19b449-d260-439a-a406-7f827c33338e"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 1,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "c47b9707-11e9-4479-9eee-3dc03d47a640",
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-svet-sredi-nochi-sankt-peterburg",
+      "title": "Фестиваль «От Рождества до Рождества». Органный концерт «Рождество: свет среди ночи»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.097Z",
+      "canonicalPath": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-svet-sredi-nochi-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-svet-sredi-nochi-sankt-peterburg",
+          "owner": "c47b9707-11e9-4479-9eee-3dc03d47a640"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 3,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "266be8ce-15ac-4f2a-839e-821370c51e5b",
+      "slug": "muzykalnaya-skazka-s-pesochnoi-animaciei-snezhnaya-koroleva-sankt-peterburg",
+      "title": "Музыкальная сказка с песочной анимацией «СНЕЖНАЯ КОРОЛЕВА»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.184Z",
+      "canonicalPath": "/events/muzykalnaya-skazka-s-pesochnoi-animaciei-snezhnaya-koroleva-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/muzykalnaya-skazka-s-pesochnoi-animaciei-snezhnaya-koroleva-sankt-peterburg",
+          "owner": "266be8ce-15ac-4f2a-839e-821370c51e5b"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 3,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "b91e83f6-38a4-4a0f-b41a-8dde3f280dee",
+      "slug": "novogodnyaya-russkaya-diskoteka-90-h-2026-luchshie-tancevalnye-i-karaoke-hity-noch-znakomstv-ufa",
+      "title": "Новогодняя русская дискотека 90-х – 2026: лучшие танцевальные и караоке хиты + ночь знакомств 🎄💿",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.797Z",
+      "canonicalPath": "/events/novogodnyaya-russkaya-diskoteka-90-h-2026-luchshie-tancevalnye-i-karaoke-hity-noch-znakomstv-ufa",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/novogodnyaya-russkaya-diskoteka-90-h-2026-luchshie-tancevalnye-i-karaoke-hity-noch-znakomstv-ufa",
+          "owner": "b91e83f6-38a4-4a0f-b41a-8dde3f280dee"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 2,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "5976a92b-75d5-4d31-95c2-2fcff62d9377",
+      "slug": "vremena-goda-ne-vivaldi-ekaterinburg",
+      "title": "Времена года...*не Вивальди",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.728Z",
+      "canonicalPath": "/events/vremena-goda-ne-vivaldi-ekaterinburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/vremena-goda-ne-vivaldi-ekaterinburg",
+          "owner": "5976a92b-75d5-4d31-95c2-2fcff62d9377"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 8,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "b83b71d0-d1ab-48cf-b25a-2908246df1bb",
+      "slug": "zbs-shou-motofristail-spb-ska-arena-sankt-peterburg",
+      "title": "ЗБС ШОУ мотофристайл СПб СКА Арена",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.873Z",
+      "canonicalPath": "/events/zbs-shou-motofristail-spb-ska-arena-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/zbs-shou-motofristail-spb-ska-arena-sankt-peterburg",
+          "owner": "b83b71d0-d1ab-48cf-b25a-2908246df1bb"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 127,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "bb293c36-110f-4d66-b2d6-988ce45f4d74",
+      "slug": "zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "title": "Зимнее таинство. Орган и виолончель",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:15:23.175Z",
+      "canonicalPath": "/events/zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/zimnee-tainstvo-organ-i-violonchel-smolensk",
+          "owner": "bb293c36-110f-4d66-b2d6-988ce45f4d74"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 4,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "28fb7add-ed52-4eae-85e6-01cc6a576c9f",
+      "slug": "organ-simfonicheskii-orkestr-kazan",
+      "title": "ЭПИКА. Музыка великих историй",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.938Z",
+      "canonicalPath": "/events/organ-simfonicheskii-orkestr-kazan",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/organ-simfonicheskii-orkestr-kazan",
+          "owner": "28fb7add-ed52-4eae-85e6-01cc6a576c9f"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 20,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "3e5d4e6c-636b-4249-bc01-e0e514fd7ed7",
+      "slug": "cuba-live-feliz-navidad-moskva",
+      "title": "CUBA LIVE: «FELIZ NAVIDAD»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.211Z",
+      "canonicalPath": "/events/cuba-live-feliz-navidad-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/cuba-live-feliz-navidad-moskva",
+          "owner": "3e5d4e6c-636b-4249-bc01-e0e514fd7ed7"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 43,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "aab8a5c0-c0d9-4c39-b374-df41725a8310",
+      "slug": "xmas-fest-moskva",
+      "title": "XMAS FEST",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.838Z",
+      "canonicalPath": "/events/xmas-fest-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/xmas-fest-moskva",
+          "owner": "aab8a5c0-c0d9-4c39-b374-df41725a8310"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 13,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "a3df1258-ae37-40fc-af86-93067737dc0b",
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-muzyka-rozhdestva-sankt-peterburg",
+      "title": "Фестиваль «От Рождества до Рождества». Органный концерт «Музыка Рождества»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.236Z",
+      "canonicalPath": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-muzyka-rozhdestva-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-muzyka-rozhdestva-sankt-peterburg",
+          "owner": "a3df1258-ae37-40fc-af86-93067737dc0b"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 3,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "169d2622-4ea1-4a10-9d57-64f7b19c9cf0",
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-muzyka-i-skazka-sankt-peterburg",
+      "title": "Фестиваль «От Рождества до Рождества». Органный концерт «Рождество: музыка и сказка»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.095Z",
+      "canonicalPath": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-muzyka-i-skazka-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-muzyka-i-skazka-sankt-peterburg",
+          "owner": "169d2622-4ea1-4a10-9d57-64f7b19c9cf0"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 3,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "224120cd-b75b-43cc-a84f-4e3a36bd18a6",
+      "slug": "stanislav-drobyshevskii-tanzaniya-rodina-lyudei-moskva",
+      "title": "Станислав Дробышевский. Танзания — родина людей.",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.726Z",
+      "canonicalPath": "/events/stanislav-drobyshevskii-tanzaniya-rodina-lyudei-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/stanislav-drobyshevskii-tanzaniya-rodina-lyudei-moskva",
+          "owner": "224120cd-b75b-43cc-a84f-4e3a36bd18a6"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 13,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "3fa0abae-5c5e-449b-ba10-2897798981f0",
+      "slug": "zimnii-bal-v-kuskovo-valsy-polonezy-romansy-operetta-moskva",
+      "title": "«ЗИМНИЙ БАЛ В КУСКОВО. Вальсы • Полонезы • Романсы • Оперетта»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.953Z",
+      "canonicalPath": "/events/zimnii-bal-v-kuskovo-valsy-polonezy-romansy-operetta-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/zimnii-bal-v-kuskovo-valsy-polonezy-romansy-operetta-moskva",
+          "owner": "3fa0abae-5c5e-449b-ba10-2897798981f0"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 6,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "e10e80ce-bb90-46c8-b838-6b1c88287618",
+      "slug": "alisa-novyi-uroven-sankt-peterburg",
+      "title": "Алиса. Новый уровень",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:29.981Z",
+      "canonicalPath": "/events/alisa-novyi-uroven-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/alisa-novyi-uroven-sankt-peterburg",
+          "owner": "e10e80ce-bb90-46c8-b838-6b1c88287618"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 5,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "65f202e0-26fc-40bb-aa2e-54619b5741e1",
+      "slug": "kak-vazhno-byt-ernestom-ekaterinburg",
+      "title": "Как важно быть Эрнестом",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.175Z",
+      "canonicalPath": "/events/kak-vazhno-byt-ernestom-ekaterinburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/kak-vazhno-byt-ernestom-ekaterinburg",
+          "owner": "65f202e0-26fc-40bb-aa2e-54619b5741e1"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 9,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "098b8f20-bbe9-4054-a02e-7516d50581f3",
+      "slug": "daniil-kramer-igry-v-dzhaz-moskva",
+      "title": "ДАНИИЛ КРАМЕР: «ИГРЫ В ДЖАЗ»",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:30.211Z",
+      "canonicalPath": "/events/daniil-kramer-igry-v-dzhaz-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/daniil-kramer-igry-v-dzhaz-moskva",
+          "owner": "098b8f20-bbe9-4054-a02e-7516d50581f3"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 43,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "98a28536-4e5f-49f3-81eb-5add1abfcf5e",
+      "slug": "novogodnii-master-klass-po-rospisi-stolovyh-svechei-sozdaem-prazdnichnyi-dekor-svoimi-rukami-perm",
+      "title": "Новогодний мастер-класс по росписи столовых свечей — создаём праздничный декор своими руками",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.794Z",
+      "canonicalPath": "/events/novogodnii-master-klass-po-rospisi-stolovyh-svechei-sozdaem-prazdnichnyi-dekor-svoimi-rukami-perm",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 4,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/novogodnii-master-klass-po-rospisi-stolovyh-svechei-sozdaem-prazdnichnyi-dekor-svoimi-rukami-perm",
+          "owner": "98a28536-4e5f-49f3-81eb-5add1abfcf5e"
+        }
+      ],
+      "revisions": 8,
+      "activeOffers": 12,
+      "futureSessions": 3,
+      "errors": []
+    },
+    {
+      "eventPageId": "e809db12-c42e-4335-ae89-b52b443cf554",
+      "slug": "noch-pered-rozhdestvom-teplyi-lampovyi-akusticheskii-koncert-surgut",
+      "title": "НОЧЬ ПЕРЕД РОЖДЕСТВОМ: тёплый ламповый акустический концерт",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:31.251Z",
+      "canonicalPath": "/events/noch-pered-rozhdestvom-teplyi-lampovyi-akusticheskii-koncert-surgut",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 1,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/noch-pered-rozhdestvom-teplyi-lampovyi-akusticheskii-koncert-surgut",
+          "owner": "e809db12-c42e-4335-ae89-b52b443cf554"
+        }
+      ],
+      "revisions": 5,
+      "activeOffers": 1,
+      "futureSessions": 1,
+      "errors": []
+    },
+    {
+      "eventPageId": "48c70a53-7ff4-4bd5-b31c-ee1cca4a7f8f",
+      "slug": "semeinaya-novogodnyaya-elka-moskva",
+      "title": "Семейная новогодняя ёлка",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-10T17:14:32.071Z",
+      "canonicalPath": "/events/semeinaya-novogodnyaya-elka-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "sourceArchiveOriginalArchived": true,
+      "linkedIds": 21,
+      "linkedIdsUnchanged": true,
+      "sourceHashMatch": true,
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/semeinaya-novogodnyaya-elka-moskva",
+          "owner": "48c70a53-7ff4-4bd5-b31c-ee1cca4a7f8f"
+        }
+      ],
+      "revisions": 25,
+      "activeOffers": 28,
+      "futureSessions": 7,
+      "errors": []
+    }
+  ]
+}

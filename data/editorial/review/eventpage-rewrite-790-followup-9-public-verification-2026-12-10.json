@@ -1,0 +1,283 @@
+{
+  "checkedAt": "2026-12-10T20:18:49.835887+00:00",
+  "pages": 30,
+  "http200": 30,
+  "indexFollow": 30,
+  "selfCanonical": 30,
+  "sitemapExact": 30,
+  "textVisible": 30,
+  "issueCount": 0,
+  "issues": [],
+  "results": [
+    {
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-muzyka-i-skazka-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-muzyka-i-skazka-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Александр Новосёлов исполнит праздничную органную программу, в которой сказ",
+      "sitemapExact": true
+    },
+    {
+      "slug": "rozhdestvo-v-stile-dzhaz-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/rozhdestvo-v-stile-dzhaz-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Коллектив 5o’clock Jazz Quartet сыграет в Мальтийской капелле рождественску",
+      "sitemapExact": true
+    },
+    {
+      "slug": "zimnii-bal-v-kuskovo-valsy-polonezy-romansy-operetta-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/zimnii-bal-v-kuskovo-valsy-polonezy-romansy-operetta-moskva",
+      "textVisible": true,
+      "excerpt": "В портретной галерее Большой каменной оранжереи Кускова состоится зимний ко",
+      "sitemapExact": true
+    },
+    {
+      "slug": "semeinaya-novogodnyaya-elka-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/semeinaya-novogodnyaya-elka-moskva",
+      "textVisible": true,
+      "excerpt": "Семейная ёлка в Москве предлагает взрослым и детям вместе познакомиться с и",
+      "sitemapExact": true
+    },
+    {
+      "slug": "koncert-prezentaciya-novogo-alboma-dero-goi-ex-ooomph-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/koncert-prezentaciya-novogo-alboma-dero-goi-ex-ooomph-moskva",
+      "textVisible": true,
+      "excerpt": "Dero Goi, бывший вокалист и сооснователь Oomph!, представит новый альбом в ",
+      "sitemapExact": true
+    },
+    {
+      "slug": "novogodnii-master-klass-po-rospisi-stolovyh-svechei-sozdaem-prazdnichnyi-dekor-svoimi-rukami-perm",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/novogodnii-master-klass-po-rospisi-stolovyh-svechei-sozdaem-prazdnichnyi-dekor-svoimi-rukami-perm",
+      "textVisible": true,
+      "excerpt": "В пермской студии «Огонёк» расписывают готовые столовые свечи, превращая их",
+      "sitemapExact": true
+    },
+    {
+      "slug": "istoricheskii-organ-v-maltiiskoi-kapelle-rozhdestvo-v-parizhskih-soborah-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/istoricheskii-organ-v-maltiiskoi-kapelle-rozhdestvo-v-parizhskih-soborah-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Даниэль Зарецкий сыграет рождественский концерт на органе Walcker 1909 года",
+      "sitemapExact": true
+    },
+    {
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-pod-rozhdestvenskoi-zvezdoi-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-pod-rozhdestvenskoi-zvezdoi-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "В органной программе Кристины Ротаевой «Под рождественской звездой» пастора",
+      "sitemapExact": true
+    },
+    {
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-muzyka-rozhdestva-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-muzyka-rozhdestva-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Андрей Шейко сыграет в церкви Святой Екатерины органную программу, объединя",
+      "sitemapExact": true
+    },
+    {
+      "slug": "novogodnyaya-russkaya-diskoteka-90-h-2026-luchshie-tancevalnye-i-karaoke-hity-noch-znakomstv-ufa",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/novogodnyaya-russkaya-diskoteka-90-h-2026-luchshie-tancevalnye-i-karaoke-hity-noch-znakomstv-ufa",
+      "textVisible": true,
+      "excerpt": "В уфимском «Доме печати» новогодняя дискотека соединит русскую поп-музыку д",
+      "sitemapExact": true
+    },
+    {
+      "slug": "zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "textVisible": true,
+      "excerpt": "В Смоленском Доме музыки виолончелист Марк Дробинский и органист Александр ",
+      "sitemapExact": true
+    },
+    {
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-svet-sredi-nochi-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-svet-sredi-nochi-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Анна Кириллова представит в церкви Святой Екатерины органную программу о др",
+      "sitemapExact": true
+    },
+    {
+      "slug": "arsenal-pozdravlyaet-s-rozhdestvom-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/arsenal-pozdravlyaet-s-rozhdestvom-moskva",
+      "textVisible": true,
+      "excerpt": "Рождественскую программу «Арсенала» в Клубе Алексея Козлова возглавит саксо",
+      "sitemapExact": true
+    },
+    {
+      "slug": "rozhdestvenskii-koncert-gruppy-oyme-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/rozhdestvenskii-koncert-gruppy-oyme-moskva",
+      "textVisible": true,
+      "excerpt": "Коллектив Oyme подготовил святочную программу, в которой финно-угорские пес",
+      "sitemapExact": true
+    },
+    {
+      "slug": "rozhdestvenskaya-skazka-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/rozhdestvenskaya-skazka-moskva",
+      "textVisible": true,
+      "excerpt": "Студия «Звуколэнд» представляет музыкальную сказку о маленьком ослике, кото",
+      "sitemapExact": true
+    },
+    {
+      "slug": "alisa-novyi-uroven-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/alisa-novyi-uroven-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Хип-хоп-мюзикл «Алиса. Новый уровень» переносит героев Льюиса Кэрролла в ци",
+      "sitemapExact": true
+    },
+    {
+      "slug": "noch-pered-rozhdestvom-teplyi-lampovyi-akusticheskii-koncert-surgut",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/noch-pered-rozhdestvom-teplyi-lampovyi-akusticheskii-koncert-surgut",
+      "textVisible": true,
+      "excerpt": "В сочельник сургутская площадка «Компромат» устроит камерный акустический к",
+      "sitemapExact": true
+    },
+    {
+      "slug": "festival-ot-rozhdestva-do-rozhdestva-ansamblevyi-koncert-genrih-biber-rozhdestvenskie-istorii-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/festival-ot-rozhdestva-do-rozhdestva-ansamblevyi-koncert-genrih-biber-rozhdestvenskie-istorii-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Рождественский фестиваль в лютеранской церкви Святой Екатерины представляет",
+      "sitemapExact": true
+    },
+    {
+      "slug": "xmas-fest-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/xmas-fest-moskva",
+      "textVisible": true,
+      "excerpt": "XMAS FEST соберёт на сцене IZI Moscow участников разных музыкальных проекто",
+      "sitemapExact": true
+    },
+    {
+      "slug": "daniil-kramer-igry-v-dzhaz-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/daniil-kramer-igry-v-dzhaz-moskva",
+      "textVisible": true,
+      "excerpt": "В программе «Игры в джаз» пианист Даниил Крамер соединяет традиционный джаз",
+      "sitemapExact": true
+    },
+    {
+      "slug": "eteri-beriashvili-i-vitalii-kis-parizh-moskva-lyubov-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/eteri-beriashvili-i-vitalii-kis-parizh-moskva-lyubov-moskva",
+      "textVisible": true,
+      "excerpt": "Этери Бериашвили и Виталий Кись представят совместный проект «Париж. Москва",
+      "sitemapExact": true
+    },
+    {
+      "slug": "cuba-live-feliz-navidad-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/cuba-live-feliz-navidad-moskva",
+      "textVisible": true,
+      "excerpt": "Братья Данило и Йоэль Морейра представят праздничную программу Feliz Navida",
+      "sitemapExact": true
+    },
+    {
+      "slug": "organ-simfonicheskii-orkestr-kazan",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/organ-simfonicheskii-orkestr-kazan",
+      "textVisible": true,
+      "excerpt": "«ЭПИКА. Музыка великих историй» — концерт симфонического оркестра Misteria ",
+      "sitemapExact": true
+    },
+    {
+      "slug": "stanislav-drobyshevskii-tanzaniya-rodina-lyudei-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/stanislav-drobyshevskii-tanzaniya-rodina-lyudei-moskva",
+      "textVisible": true,
+      "excerpt": "Почему именно Танзания занимает важное место в исследованиях происхождения ",
+      "sitemapExact": true
+    },
+    {
+      "slug": "zbs-shou-motofristail-spb-ska-arena-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/zbs-shou-motofristail-spb-ska-arena-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Мотофристайл-шоу «ЗБС» на СКА Арене посвящено трюковой езде на мотоциклах. ",
+      "sitemapExact": true
+    },
+    {
+      "slug": "kak-vazhno-byt-ernestom-ekaterinburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/kak-vazhno-byt-ernestom-ekaterinburg",
+      "textVisible": true,
+      "excerpt": "Театр непрофессиональных актёров «На сцене» представит комедию Оскара Уайль",
+      "sitemapExact": true
+    },
+    {
+      "slug": "vremena-goda-ne-vivaldi-ekaterinburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/vremena-goda-ne-vivaldi-ekaterinburg",
+      "textVisible": true,
+      "excerpt": "Оркестр «Модерн» сопоставит две музыкальные интерпретации годового цикла: R",
+      "sitemapExact": true
+    },
+    {
+      "slug": "muzykalnaya-skazka-s-pesochnoi-animaciei-snezhnaya-koroleva-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/muzykalnaya-skazka-s-pesochnoi-animaciei-snezhnaya-koroleva-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Музыкальная сказка «Снежная королева» из цикла Ольги Пикколо «Музыка песчан",
+      "sitemapExact": true
+    },
+    {
+      "slug": "denis-guzhenko-bolshoi-solnyi-koncert-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/denis-guzhenko-bolshoi-solnyi-koncert-moskva",
+      "textVisible": true,
+      "excerpt": "Метал-вокалист Денис Гуженко представит сольную программу с группой в моско",
+      "sitemapExact": true
+    },
+    {
+      "slug": "solnyi-koncert-hanny-v-sankt-peterburge-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/solnyi-koncert-hanny-v-sankt-peterburge-sankt-peterburg",
+      "textVisible": true,
+      "excerpt": "Ханна представит в петербургской «Авроре» сольную программу «Девочка расцве",
+      "sitemapExact": true
+    }
+  ]
+}

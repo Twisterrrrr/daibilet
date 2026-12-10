@@ -1,0 +1,274 @@
+{
+  "database": "daibilet",
+  "ok": true,
+  "dryRun": false,
+  "checked": 30,
+  "written": 30,
+  "idempotent": 0,
+  "pages": [
+    {
+      "eventPageId": "169d2622-4ea1-4a10-9d57-64f7b19c9cf0",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-muzyka-i-skazka-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dcfca119e6e826ea1d711"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "23f2d5ec-560e-488a-a846-e5f3de2ee2fd",
+      "slug": "/events/rozhdestvo-v-stile-dzhaz-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0e882d72b88b804557f1b4"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "3fa0abae-5c5e-449b-ba10-2897798981f0",
+      "slug": "/events/zimnii-bal-v-kuskovo-valsy-polonezy-romansy-operetta-moskva",
+      "sourceEventIds": [
+        "evt_6b09464d83fe419327067310"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "48c70a53-7ff4-4bd5-b31c-ee1cca4a7f8f",
+      "slug": "/events/semeinaya-novogodnyaya-elka-moskva",
+      "sourceEventIds": [
+        "evt_6b13c8c7abd0a9f168db76c3",
+        "evt_6b13c8c8abd0a9f168db76da",
+        "evt_6b13c8c9abd0a9f168db76f1",
+        "evt_6b13c8caabd0a9f168db7708",
+        "evt_6b13c8cbabd0a9f168db771f",
+        "evt_6b13c8ccabd0a9f168db7736",
+        "evt_6b13c8cdabd0a9f168db774d",
+        "evt_6b13c8ceabd0a9f168db7764",
+        "evt_6b13c8cfabd0a9f168db777b",
+        "evt_6b13c8d0abd0a9f168db7792",
+        "evt_6b13c8d1abd0a9f168db77a9",
+        "evt_6b13c8d2abd0a9f168db77c0",
+        "evt_6b13c8d3abd0a9f168db77d7",
+        "evt_6b13c8d4abd0a9f168db77ee",
+        "evt_6b13c8d5abd0a9f168db7805",
+        "evt_6b13c8d5abd0a9f168db781c",
+        "evt_6b13c8d6abd0a9f168db7833",
+        "evt_6b13c8d7abd0a9f168db784a",
+        "evt_6b13c8d8abd0a9f168db7861",
+        "evt_6b13c8d9abd0a9f168db7878",
+        "evt_6b13c8daabd0a9f168db788f"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "73ba70a9-8f64-49e6-9a5f-a264f1b5fb42",
+      "slug": "/events/koncert-prezentaciya-novogo-alboma-dero-goi-ex-ooomph-moskva",
+      "sourceEventIds": [
+        "evt_6aa7ee59e75accab917f00bf"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "98a28536-4e5f-49f3-81eb-5add1abfcf5e",
+      "slug": "/events/novogodnii-master-klass-po-rospisi-stolovyh-svechei-sozdaem-prazdnichnyi-dekor-svoimi-rukami-perm",
+      "sourceEventIds": [
+        "evt_6b1156eebb72f47b90db76ba",
+        "evt_6b1156efbb72f47b90db76cc",
+        "evt_6b1156f0bb72f47b90db76de",
+        "evt_6b1156f1bb72f47b90db76f0"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "9a19b449-d260-439a-a406-7f827c33338e",
+      "slug": "/events/istoricheskii-organ-v-maltiiskoi-kapelle-rozhdestvo-v-parizhskih-soborah-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b10151ce9e36017b92ac9ae"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "a31910ba-88dc-48f9-9008-89d64a9bb48d",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-pod-rozhdestvenskoi-zvezdoi-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dce47456af72c4edd65eb"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "a3df1258-ae37-40fc-af86-93067737dc0b",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-muzyka-rozhdestva-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dcebf456af72c4edd6602"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "b91e83f6-38a4-4a0f-b41a-8dde3f280dee",
+      "slug": "/events/novogodnyaya-russkaya-diskoteka-90-h-2026-luchshie-tancevalnye-i-karaoke-hity-noch-znakomstv-ufa",
+      "sourceEventIds": [
+        "evt_6b1007cf3ec3ea5683a9d084"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "bb293c36-110f-4d66-b2d6-988ce45f4d74",
+      "slug": "/events/zimnee-tainstvo-organ-i-violonchel-smolensk",
+      "sourceEventIds": [
+        "evt_6b0f61426b7e2b7bb0b76711"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "c47b9707-11e9-4479-9eee-3dc03d47a640",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvo-svet-sredi-nochi-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dcda3f72398a905ef9e5b"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "c5d035b1-c5d8-4ef2-a787-cc95ea738a22",
+      "slug": "/events/arsenal-pozdravlyaet-s-rozhdestvom-moskva",
+      "sourceEventIds": [
+        "evt_6b11a797e0578dc7b56eb918"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "cc9a9539-4dc1-40a8-9002-c19b02abfb2a",
+      "slug": "/events/rozhdestvenskii-koncert-gruppy-oyme-moskva",
+      "sourceEventIds": [
+        "evt_6b08222b037755f13f7eae3b"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "d76090c6-b197-47b7-bfa0-3061affca956",
+      "slug": "/events/rozhdestvenskaya-skazka-moskva",
+      "sourceEventIds": [
+        "evt_6b0e0ddb35acef82c2f8e7d3"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "e10e80ce-bb90-46c8-b838-6b1c88287618",
+      "slug": "/events/alisa-novyi-uroven-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aff309969280bb1bb539be8"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "e809db12-c42e-4335-ae89-b52b443cf554",
+      "slug": "/events/noch-pered-rozhdestvom-teplyi-lampovyi-akusticheskii-koncert-surgut",
+      "sourceEventIds": [
+        "evt_6b111d7f74fbd026c852e87e"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "ebe82f65-e573-4a75-b6a2-afe9b65cbb08",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-ansamblevyi-koncert-genrih-biber-rozhdestvenskie-istorii-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dcf2d6c885438a57f17f7"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "aab8a5c0-c0d9-4c39-b374-df41725a8310",
+      "slug": "/events/xmas-fest-moskva",
+      "sourceEventIds": [
+        "evt_6b0d6e7361dbff3917ae7c57"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "098b8f20-bbe9-4054-a02e-7516d50581f3",
+      "slug": "/events/daniil-kramer-igry-v-dzhaz-moskva",
+      "sourceEventIds": [
+        "evt_6b0072fe71ca0b57f927c5f8"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "4bafe07c-1fb8-487e-9540-b77bea1af538",
+      "slug": "/events/eteri-beriashvili-i-vitalii-kis-parizh-moskva-lyubov-moskva",
+      "sourceEventIds": [
+        "evt_6b11a0c84e0bc1ba8a5934cf"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "3e5d4e6c-636b-4249-bc01-e0e514fd7ed7",
+      "slug": "/events/cuba-live-feliz-navidad-moskva",
+      "sourceEventIds": [
+        "evt_6b06d786067695b18b2c21f4"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "28fb7add-ed52-4eae-85e6-01cc6a576c9f",
+      "slug": "/events/organ-simfonicheskii-orkestr-kazan",
+      "sourceEventIds": [
+        "evt_6ada6c377b736beb220cc786"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "224120cd-b75b-43cc-a84f-4e3a36bd18a6",
+      "slug": "/events/stanislav-drobyshevskii-tanzaniya-rodina-lyudei-moskva",
+      "sourceEventIds": [
+        "evt_6b1051b47204fb30b655955e"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "b83b71d0-d1ab-48cf-b25a-2908246df1bb",
+      "slug": "/events/zbs-shou-motofristail-spb-ska-arena-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ace485942662bb685f9f67f"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "65f202e0-26fc-40bb-aa2e-54619b5741e1",
+      "slug": "/events/kak-vazhno-byt-ernestom-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6affb616c6aff280976bfd09"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "5976a92b-75d5-4d31-95c2-2fcff62d9377",
+      "slug": "/events/vremena-goda-ne-vivaldi-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6ab3f88dfe11ffecb08479d9"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "266be8ce-15ac-4f2a-839e-821370c51e5b",
+      "slug": "/events/muzykalnaya-skazka-s-pesochnoi-animaciei-snezhnaya-koroleva-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6a7afb32317f69eaaeaa24e6"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "510c1928-81c0-4927-9da1-83ae5fd400d3",
+      "slug": "/events/denis-guzhenko-bolshoi-solnyi-koncert-moskva",
+      "sourceEventIds": [
+        "evt_6a2845f057c9e78f571d71de"
+      ],
+      "activeRevisionCreated": true
+    },
+    {
+      "eventPageId": "687b74cd-0771-4f83-9798-e5cd77ee5744",
+      "slug": "/events/solnyi-koncert-hanny-v-sankt-peterburge-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aedbacee9d66c36b0c1c25a"
+      ],
+      "activeRevisionCreated": true
+    }
+  ],
+  "alreadyApplied": []
+}
