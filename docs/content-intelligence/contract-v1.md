@@ -54,7 +54,7 @@ One JSON object per line, UTF-8, schema version `1`:
 
 Use supplier/catalog facts and verified related entities first. For enrichment, prefer official organizer, venue, artist, museum or theatre sites. Kultura.RF, Wikidata and reputable media are secondary references when official material is unavailable. Each external `sources` item must contain an HTTP `url`, ISO `retrievedAt`, short `excerpt` and the fact `scope`. Conflicting evidence or insufficient support yields `NEEDS_REVIEW`. Venue facts do not establish the program of a specific event. Do not copy source prose. Extract facts into the existing catalog fields where appropriate, but never overwrite price, schedule, age, cancellation or other structured/commercial data automatically from a model result. Preserve unslotted conditions in the evidence archive and flag the gap.
 
-`manifest.json` records `schemaVersion`, `batchId`, generation timestamp, task count, ordered job IDs, SHA-256 of exact `tasks.jsonl` bytes, rules/prompt versions and lease ID. `READY` contains the batch ID and task-file digest. The exporter defaults to 25 tasks; `--batch=N` can select up to 200. A manifest-backed daily export cap defaults to 200 jobs per UTC day and can be configured with `--daily-limit=N` or `DAIBILET_EDITORIAL_DAILY_LIMIT`.
+`manifest.json` records `schemaVersion`, `batchId`, generation timestamp, task count, ordered job IDs, SHA-256 of exact `tasks.jsonl` bytes, rules/prompt versions and lease ID. `READY` contains the batch ID and task-file digest. The exporter defaults to 25 tasks; `--batch=N` can select up to 300. A manifest-backed daily export cap defaults to 200 jobs per UTC day and can be configured with `--daily-limit=N` or `DAIBILET_EDITORIAL_DAILY_LIMIT`.
 
 ## Result record
 

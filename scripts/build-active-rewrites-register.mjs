@@ -536,7 +536,7 @@ async function readProductionSnapshot(extraRead = null) {
     const identity = (await client.query(`SELECT current_database() AS database, now() AS checked_at,
       current_setting('transaction_read_only') AS read_only, current_setting('server_version') AS server_version`)).rows[0];
     if (identity.database !== 'daibilet' || identity.read_only !== 'on') throw new Error('Read-only production identity check failed');
-    await client.query("SET LOCAL statement_timeout = '25000ms'");
+    await client.query("SET LOCAL statement_timeout = '90000ms'");
     const queries = getProductQueries();
     const timings = [];
     let started = performance.now();
@@ -672,7 +672,7 @@ async function readDirectBatch(databaseUrl, limit, claimedPageIds, { explain = f
     const identity = (await client.query(`SELECT current_database() AS database, now() AS checked_at,
       current_setting('transaction_read_only') AS read_only, current_setting('server_version') AS server_version`)).rows[0];
     if (identity.database !== 'daibilet' || identity.read_only !== 'on') throw new Error('Read-only production identity check failed');
-    await client.query("SET LOCAL statement_timeout = '25000ms'");
+    await client.query("SET LOCAL statement_timeout = '90000ms'");
     const started = performance.now();
     let selected;
     const selectionSql = `
@@ -833,7 +833,7 @@ async function main() {
   }
   if (args['profile-batch']) {
     const n = Number(args['profile-batch']);
-    if (!Number.isInteger(n) || n < 1 || n > 200) throw new Error('--profile-batch must be an integer from 1 to 200');
+    if (!Number.isInteger(n) || n < 1 || n > 300) throw new Error('--profile-batch must be an integer from 1 to 300');
     loadRootEnv();
     const databaseUrl = process.env.EVENT_MAP_DATABASE_URL || process.env.DATABASE_URL;
     if (!databaseUrl) throw new Error('EVENT_MAP_DATABASE_URL or DATABASE_URL must be set');
@@ -869,7 +869,7 @@ async function main() {
     const claimedPageIds = new Set(claims.flatMap((claim) => claim.eventPageIds));
     const batchRequested = Boolean(args.batch || args.claim);
     const batchLimit = !batchRequested ? null : args.batch === true || !args.batch ? 25 : Number(args.batch);
-    if (batchRequested && (!Number.isInteger(batchLimit) || batchLimit < 1 || batchLimit > 200)) throw new Error('--batch must be an integer from 1 to 200');
+    if (batchRequested && (!Number.isInteger(batchLimit) || batchLimit < 1 || batchLimit > 300)) throw new Error('--batch must be an integer from 1 to 300');
     if (args.batch && !args.claim) throw new Error('Transfer batch export requires --claim to reserve jobs');
     const dailyLimit = batchRequested
       ? Number(args['daily-limit'] == null ? (process.env.DAIBILET_EDITORIAL_DAILY_LIMIT || 200) : args['daily-limit'])
