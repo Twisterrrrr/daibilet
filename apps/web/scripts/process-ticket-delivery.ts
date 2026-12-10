@@ -1,4 +1,4 @@
-import { prisma } from '@daibilet/db';
+import { disconnectPrisma } from '@daibilet/db';
 import { processDueBuyerTicketEmails, requestBuyerTicketEmailResend } from '../src/server/buyer-ticket-delivery.js';
 
 async function main() {
@@ -11,4 +11,4 @@ async function main() {
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; })
-  .finally(async () => { await prisma.$disconnect(); });
+  .finally(async () => { await disconnectPrisma(); });

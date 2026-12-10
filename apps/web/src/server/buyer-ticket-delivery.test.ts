@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import net from 'node:net';
+import path from 'node:path';
+import os from 'node:os';
+import { mkdtemp, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { prisma } from '@daibilet/db';
 import { enqueueBuyerTicketEmail, processDueBuyerTicketEmails } from './buyer-ticket-delivery';
 import { sendBuyerTicketEmail } from './buyer-ticket-mail';
@@ -92,5 +97,52 @@ test('real SMTP transport recovers from a refused connection and delivers once',
     for (const socket of sockets) socket.destroy();
     if (smtp.listening) await new Promise<void>((resolve) => smtp.close(() => resolve()));
     await prisma.buyerTicketEmailDelivery.deleteMany({ where: { publicCode: code } });
+  }
+});
+
+test('empty delivery CLI releases the externally owned PostgreSQL pool', {
+  skip: process.env.CI !== 'true' && process.env.DAIBILET_TEST_MAIL_EMPTY_CLI !== '1',
+}, async () => {
+  const now = new Date();
+  const db = new URL(process.env.DATABASE_URL || 'postgresql://localhost');
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(db.hostname));
+  assert.equal(await prisma.buyerTicketEmailDelivery.count({
+    where: { OR: [
+      { status: { in: ['PENDING', 'RETRY'] }, nextAttemptAt: { lte: now } },
+      { status: 'PROCESSING', lockedAt: { lte: new Date(now.getTime() - 15 * 60_000) } },
+    ] },
+  }), 0);
+  const cwd = path.resolve(__dirname, '../..');
+  const temp = await mkdtemp(path.join(os.tmpdir(), 'daibilet-mail-pool-'));
+  const preload = path.join(temp, 'probe.cjs');
+  try {
+    // The actual TSX CLI runs the one-shot worker in a subprocess. Assert that
+    // the externally owned pool was removed, not that a wall-time limit was met.
+    await writeFile(preload, [
+      "process.once('beforeExit', () => {",
+      "  if (globalThis.__daibiletPgPool !== undefined) {",
+      "    console.error('ticket delivery worker retained the PostgreSQL pool');",
+      "    process.exitCode = 97;",
+      "  }",
+      "});",
+    ].join('\n'));
+    const { stdout } = await promisify(execFile)(process.execPath, [
+      path.join(cwd, 'node_modules/tsx/dist/cli.mjs'), '--tsconfig', 'tsconfig.json',
+      'scripts/process-ticket-delivery.ts', '--limit=1',
+    ], {
+      cwd, encoding: 'utf8', timeout: 30_000,
+      env: {
+        ...process.env,
+        NODE_OPTIONS: '--require "' + preload.split(path.sep).join('/') + '"',
+        FINANCE_API_BASE_URL: 'http://127.0.0.1:1',
+        DAIBILET_FINANCE_API_BASE_URL: 'http://127.0.0.1:1',
+        SMTP_HOST: '127.0.0.1',
+        SMTP_PORT: '1',
+      },
+    });
+    assert.deepEqual(JSON.parse(stdout.trim()), { processed: 0, results: [] });
+  } finally {
+    await unlink(preload).catch(() => undefined);
+    await rmdir(temp);
   }
 });
