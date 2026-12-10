@@ -36,3 +36,23 @@ export async function getCachedCatalog(query: PublicCatalogQuery): Promise<Publi
   });
   return cached();
 }
+
+/** Cache only a validated count for the static sitemap; never admit a malformed 200. */
+export async function getCachedCatalogTotalForSitemap(query: PublicCatalogQuery): Promise<number> {
+  const key = catalogQueryCacheKey(query);
+  return unstable_cache(async () => {
+    const { city, date, minPrice, maxPrice, sort } = query;
+    const payload = await fetchPublicApiJson<{ total: number }>('/api/public/catalog/sitemap-count/v1', {
+      searchParams: { city, date, minPrice, maxPrice, sort },
+      timeoutMs: 8_000,
+    });
+    const total = payload?.total;
+    if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) {
+      throw new Error('Catalog returned an invalid total during static sitemap generation');
+    }
+    return total;
+  }, ['catalog-page-v3-http-sitemap-count-v2', key], {
+    ...catalogCacheOptions,
+    tags: [...catalogCacheOptions.tags, `catalog-query-${key}`],
+  })();
+}

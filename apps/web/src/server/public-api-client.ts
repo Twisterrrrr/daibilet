@@ -22,7 +22,7 @@ export function resolvePublicApiBase(env: NodeJS.ProcessEnv = process.env): stri
  */
 export function isPublicCatalogApiPath(apiPath: string): boolean {
   const path = apiPath.startsWith('/') ? apiPath : `/${apiPath}`;
-  return /^\/api\/public\/(?:events(?:\/[^/]+)?|venues(?:\/(?:event-counts|map-tip|[^/]+))?|cities\/[^/]+|destinations|articles(?:\/[^/]+)?|landings\/[^/]+|landings-catalog|search(?:\/results)?)$/.test(path);
+  return /^\/api\/public\/(?:events(?:\/[^/]+)?|catalog\/sitemap-count\/v1|venues(?:\/(?:event-counts|map-tip|[^/]+))?|cities\/[^/]+|destinations|articles(?:\/[^/]+)?|landings\/[^/]+|landings-catalog|search(?:\/results)?)$/.test(path);
 }
 
 export function resolvePublicApiBaseForPath(
