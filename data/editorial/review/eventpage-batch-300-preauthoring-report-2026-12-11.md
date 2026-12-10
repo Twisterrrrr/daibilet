@@ -9,7 +9,7 @@
 
 ## Identity screen before writing
 
-The reusable audit `scripts/audit-rewrite-batch-identity.mjs` compared the claimed set with the production rewrite register and flagged **110/300** pages for product-identity review. The other **190** are cleared only for editorial review; this does not approve their content for import.
+The reusable audit `scripts/audit-rewrite-batch-identity.mjs` compared the claimed set with the production rewrite register, the 790-package editorial decisions, and the current effective-source hashes. The first screen alone flagged 110 pages; the archive comparison raised the full hold set to **194/300**.
 
 Identity signals overlap:
 
@@ -17,15 +17,17 @@ Identity signals overlap:
 - 45 cards share an exact source hash with another active rewritten EventPage.
 - 21 groups match on normalized programme title, city, and venue.
 - 6 title groups appear across cities and need a TourGroup / shared-program check.
-- The union of all signals is 110 cards.
+- 111 pages match an EventPage ID in the 790-package review: 50 `HOLD`, 34 `NOT_STANDALONE`, 8 `REVISE`, and 19 `PREFLIGHT_CANDIDATE`.
+- Of the 19 preflight candidates, 16 still have the exact current source hash and an archived draft to review for reuse; 3 have changed sources and need a fresh text.
+- The union of identity/archive holds is 194 cards. Remaining work is 16 archived drafts for editorial review plus 90 new texts for editorial review. Neither group is yet approved for import.
 
 The repeated sets include the `Большой стендап` and `Музыкальное лото` date series. They remain separate EventPages in the source data. The audit flags them for review only and does not merge pages or change links.
 
 ## Why the previous first-stage selector missed these
 
-The candidate query primarily recognizes explicit merge/tour metadata and exact title, city, and venue duplicates. Session dates embedded in titles prevent exact title matches. Effective source hashes are attached after selection, so the selector cannot compare descriptions across EventPages before exporting a batch. A candidate can also lack a `TourGroup` link even when an active rewritten page describes the same programme in another city.
+The candidate query primarily recognizes explicit merge/tour metadata and exact title, city, and venue duplicates. Session dates embedded in titles prevent exact title matches. Effective source hashes are attached after selection, so the selector cannot compare descriptions across EventPages before exporting a batch. A candidate can also lack a `TourGroup` link even when an active rewritten page describes the same programme in another city. The selector also does not consult the prior 790-package editorial dispositions before exporting.
 
-The new audit is a pre-writing gate. A longer-term fix should move group fingerprinting into candidate selection and expose grouped identities before claim/export. Any match stays a review signal; it must not rewrite EventPage links automatically.
+The new audit is a pre-writing gate and accepts an optional `--archive-json=<790-package.json>` input. A longer-term fix should move group fingerprinting and archive dispositions into candidate selection and expose grouped identities before claim/export. Any match stays a review signal; it must not rewrite EventPage links automatically.
 
 ## Files
 
