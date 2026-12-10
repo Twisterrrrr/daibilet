@@ -872,10 +872,10 @@ async function main() {
     if (batchRequested && (!Number.isInteger(batchLimit) || batchLimit < 1 || batchLimit > 300)) throw new Error('--batch must be an integer from 1 to 300');
     if (args.batch && !args.claim) throw new Error('Transfer batch export requires --claim to reserve jobs');
     const dailyLimit = batchRequested
-      ? Number(args['daily-limit'] == null ? (process.env.DAIBILET_EDITORIAL_DAILY_LIMIT || 200) : args['daily-limit'])
+      ? Number(args['daily-limit'] == null ? (process.env.DAIBILET_EDITORIAL_DAILY_LIMIT || 1000) : args['daily-limit'])
       : null;
-    if (batchRequested && (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 10_000)) {
-      throw new Error('--daily-limit / DAIBILET_EDITORIAL_DAILY_LIMIT must be an integer from 1 to 10000');
+    if (batchRequested && (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1_000)) {
+      throw new Error('--daily-limit / DAIBILET_EDITORIAL_DAILY_LIMIT must be an integer from 1 to 1000');
     }
     const exportedToday = batchRequested ? countDailyExports(editorialDir, claims) : 0;
     const dailyRemaining = batchRequested ? dailyLimit - exportedToday : null;
