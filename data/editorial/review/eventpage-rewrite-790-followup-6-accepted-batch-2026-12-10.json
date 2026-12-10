@@ -1,0 +1,5042 @@
+{
+  "batchId": "daibilet-790-followup-6-2026-12-10",
+  "packageId": "DAIBILET-all-rewrites-790-latest.json",
+  "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+  "claimIds": [],
+  "importable": [
+    {
+      "eventPageId": "9cc54680-b0b7-4fa0-ba47-51d35e47111d",
+      "slug": "/events/paradnyi-peterburg-i-legendarnaya-avrora-avtobusnaya-ekskursiya-sankt-peterburg",
+      "sourceHash": "c1046ced9282962798e098a4e0fb627f472374ae5c0939a48373f2b932ce6877",
+      "sourceEventIds": [
+        "evt_6afbdf70e9bdaf6cba8a3f4d",
+        "evt_6afbdf71e9bdaf6cba8a3f69",
+        "evt_6afbdf72e9bdaf6cba8a3f85",
+        "evt_6afbdf73e9bdaf6cba8a3fa1",
+        "evt_6afbdf75e9bdaf6cba8a3fbd",
+        "evt_6afbdf76e9bdaf6cba8a3fd9",
+        "evt_6afbdf77e9bdaf6cba8a3ff5",
+        "evt_6afbdf78e9bdaf6cba8a4011",
+        "evt_6afbdf79e9bdaf6cba8a402d",
+        "evt_6afbdf7be9bdaf6cba8a4049",
+        "evt_6afbdf7ce9bdaf6cba8a4065",
+        "evt_6afbdf7de9bdaf6cba8a4081",
+        "evt_6afbdf7ee9bdaf6cba8a409d",
+        "evt_6afbdf80e9bdaf6cba8a40b9",
+        "evt_6afbdf81e9bdaf6cba8a40d5",
+        "evt_6afbdf82e9bdaf6cba8a40f1",
+        "evt_6afbdf83e9bdaf6cba8a410d",
+        "evt_6afbdf84e9bdaf6cba8a4129",
+        "evt_6afbdf85e9bdaf6cba8a4145",
+        "evt_6afbdf86e9bdaf6cba8a4161",
+        "evt_6afbdf88e9bdaf6cba8a417d",
+        "evt_6afbdf89e9bdaf6cba8a4199",
+        "evt_6afbdf8ae9bdaf6cba8a41b5",
+        "evt_6afbdf8be9bdaf6cba8a41d1",
+        "evt_6afbdf8ce9bdaf6cba8a41ed",
+        "evt_6afbdf8ee9bdaf6cba8a4209",
+        "evt_6afbdf8fe9bdaf6cba8a4225",
+        "evt_6afbdf90e9bdaf6cba8a4241",
+        "evt_6afbdf91e9bdaf6cba8a425d",
+        "evt_6afbdf93e9bdaf6cba8a4279",
+        "evt_6afbdf94e9bdaf6cba8a4295",
+        "evt_6afbdf95e9bdaf6cba8a42b1",
+        "evt_6afbdf96e9bdaf6cba8a42cd",
+        "evt_6afbdf97e9bdaf6cba8a42e9",
+        "evt_6afbdf98e9bdaf6cba8a4305",
+        "evt_6afbdf9ae9bdaf6cba8a4321",
+        "evt_6afbdf9be9bdaf6cba8a433d",
+        "evt_6afbdf9ce9bdaf6cba8a4359",
+        "evt_6afbdf9de9bdaf6cba8a4375",
+        "evt_6afbdf9fe9bdaf6cba8a4391",
+        "evt_6afbdfa0e9bdaf6cba8a43ad",
+        "evt_6afbdfa1e9bdaf6cba8a43c9",
+        "evt_6afbdfa2e9bdaf6cba8a43e5",
+        "evt_6afbdfa3e9bdaf6cba8a4401",
+        "evt_6afbdfa4e9bdaf6cba8a441d",
+        "evt_6afbdfa5e9bdaf6cba8a4439",
+        "evt_6afbdfa6e9bdaf6cba8a4455",
+        "evt_6afbdfa8e9bdaf6cba8a4471",
+        "evt_6afbdfa9e9bdaf6cba8a448d",
+        "evt_6afbdfaae9bdaf6cba8a44a9",
+        "evt_6afbdface9bdaf6cba8a44c5",
+        "evt_6afbdfade9bdaf6cba8a44e1",
+        "evt_6afbdfaee9bdaf6cba8a44fd",
+        "evt_6afbdfafe9bdaf6cba8a4519",
+        "evt_6afbdfb0e9bdaf6cba8a4535",
+        "evt_6afbdfb1e9bdaf6cba8a4551",
+        "evt_6afbdfb2e9bdaf6cba8a456d",
+        "evt_6afbdfb3e9bdaf6cba8a4589",
+        "evt_6afbdfb4e9bdaf6cba8a45a5",
+        "evt_6afbdfb5e9bdaf6cba8a45c1",
+        "evt_6afbdfb7e9bdaf6cba8a45dd",
+        "evt_6afbdfb8e9bdaf6cba8a45f9",
+        "evt_6afbdfb9e9bdaf6cba8a4615",
+        "evt_6afbdfbae9bdaf6cba8a4631",
+        "evt_6afbdfbbe9bdaf6cba8a464d",
+        "evt_6afbdfbce9bdaf6cba8a4669",
+        "evt_6afbdfbde9bdaf6cba8a4685",
+        "evt_6afbdfbee9bdaf6cba8a46a1",
+        "evt_6afbdfc0e9bdaf6cba8a46bd",
+        "evt_6afbdfc1e9bdaf6cba8a46d9",
+        "evt_6afbdfc2e9bdaf6cba8a46f5",
+        "evt_6afbdfc3e9bdaf6cba8a4711",
+        "evt_6afbdfc4e9bdaf6cba8a472d",
+        "evt_6afbdfc5e9bdaf6cba8a4749",
+        "evt_6afbdfc6e9bdaf6cba8a4765",
+        "evt_6afbdfc7e9bdaf6cba8a4781",
+        "evt_6afbdfc8e9bdaf6cba8a479d",
+        "evt_6afbdfcae9bdaf6cba8a47b9",
+        "evt_6afbdfcbe9bdaf6cba8a47d5",
+        "evt_6afbdfcce9bdaf6cba8a47f1",
+        "evt_6afbdfcde9bdaf6cba8a480d",
+        "evt_6afbdfcee9bdaf6cba8a4829",
+        "evt_6afbdfcfe9bdaf6cba8a4845",
+        "evt_6afbdfd0e9bdaf6cba8a4861",
+        "evt_6afbdfd1e9bdaf6cba8a487d",
+        "evt_6afbdfd3e9bdaf6cba8a4899",
+        "evt_6afbdfd4e9bdaf6cba8a48b5",
+        "evt_6afbdfd5e9bdaf6cba8a48d1",
+        "evt_6afbdfd6e9bdaf6cba8a48ed",
+        "evt_6afbdfd7e9bdaf6cba8a4909",
+        "evt_6afbdfd9e9bdaf6cba8a4925",
+        "evt_6afbdfdae9bdaf6cba8a4941",
+        "evt_6afbdfdbe9bdaf6cba8a495d",
+        "evt_6afbdfdce9bdaf6cba8a4979",
+        "evt_6afbdfdde9bdaf6cba8a4995",
+        "evt_6afbdfdee9bdaf6cba8a49b1",
+        "evt_6afbdfdfe9bdaf6cba8a49cd",
+        "evt_6afbdfe0e9bdaf6cba8a49e9",
+        "evt_6afbdfe2e9bdaf6cba8a4a05",
+        "evt_6afbdfe3e9bdaf6cba8a4a21",
+        "evt_6afbdfe4e9bdaf6cba8a4a3d",
+        "evt_6afbdfe5e9bdaf6cba8a4a59",
+        "evt_6afbdfe7e9bdaf6cba8a4a75",
+        "evt_6afbdfe8e9bdaf6cba8a4a91",
+        "evt_6afbdfeae9bdaf6cba8a4aad",
+        "evt_6afbdfebe9bdaf6cba8a4ac9",
+        "evt_6afbdfece9bdaf6cba8a4ae5",
+        "evt_6afbdfede9bdaf6cba8a4b01",
+        "evt_6afbdfeee9bdaf6cba8a4b1d",
+        "evt_6afbdfefe9bdaf6cba8a4b39",
+        "evt_6afbdff1e9bdaf6cba8a4b55",
+        "evt_6afbdff2e9bdaf6cba8a4b71",
+        "evt_6afbdff3e9bdaf6cba8a4b8d",
+        "evt_6afbdff4e9bdaf6cba8a4ba9",
+        "evt_6afbdff5e9bdaf6cba8a4bc5",
+        "evt_6afbdff6e9bdaf6cba8a4be1",
+        "evt_6afbdff8e9bdaf6cba8a4bfd",
+        "evt_6afbdff9e9bdaf6cba8a4c19",
+        "evt_6afbdffae9bdaf6cba8a4c35",
+        "evt_6afbdffbe9bdaf6cba8a4c51",
+        "evt_6afbdffce9bdaf6cba8a4c6d",
+        "evt_6afbdffde9bdaf6cba8a4c89",
+        "evt_6afbdffee9bdaf6cba8a4ca5",
+        "evt_6afbe000e9bdaf6cba8a4cc1",
+        "evt_6afbe001e9bdaf6cba8a4cdd",
+        "evt_6afbe002e9bdaf6cba8a4cf9",
+        "evt_6afbe003e9bdaf6cba8a4d15",
+        "evt_6afbe004e9bdaf6cba8a4d31",
+        "evt_6afbe006e9bdaf6cba8a4d4d",
+        "evt_6afbe007e9bdaf6cba8a4d69",
+        "evt_6afbe008e9bdaf6cba8a4d85",
+        "evt_6afbe009e9bdaf6cba8a4da1",
+        "evt_6afbe00be9bdaf6cba8a4dbd",
+        "evt_6afbe00ce9bdaf6cba8a4dd9",
+        "evt_6afbe00de9bdaf6cba8a4df5",
+        "evt_6afbe00ee9bdaf6cba8a4e11",
+        "evt_6afbe00fe9bdaf6cba8a4e2d",
+        "evt_6afbe010e9bdaf6cba8a4e49",
+        "evt_6afbe012e9bdaf6cba8a4e65",
+        "evt_6afbe013e9bdaf6cba8a4e81",
+        "evt_6afbe014e9bdaf6cba8a4e9d",
+        "evt_6afbe015e9bdaf6cba8a4eb9",
+        "evt_6afbe016e9bdaf6cba8a4ed5",
+        "evt_6afbe018e9bdaf6cba8a4ef1",
+        "evt_6afbe019e9bdaf6cba8a4f0d",
+        "evt_6afbe01ae9bdaf6cba8a4f29",
+        "evt_6afbe01be9bdaf6cba8a4f45",
+        "evt_6afbe01ce9bdaf6cba8a4f61",
+        "evt_6afbe01de9bdaf6cba8a4f7d",
+        "evt_6afbe01ee9bdaf6cba8a4f99",
+        "evt_6afbe020e9bdaf6cba8a4fb5",
+        "evt_6afbe021e9bdaf6cba8a4fd1",
+        "evt_6afbe022e9bdaf6cba8a4fed",
+        "evt_6afbe023e9bdaf6cba8a5009",
+        "evt_6afbe024e9bdaf6cba8a5025",
+        "evt_6afbe025e9bdaf6cba8a5041",
+        "evt_6afbe026e9bdaf6cba8a505d",
+        "evt_6afbe028e9bdaf6cba8a5079",
+        "evt_6afbe029e9bdaf6cba8a5095",
+        "evt_6afbe02ae9bdaf6cba8a50b1",
+        "evt_6afbe02be9bdaf6cba8a50cd",
+        "evt_6afbe02ce9bdaf6cba8a50e9",
+        "evt_6afbe02de9bdaf6cba8a5105",
+        "evt_6afbe02fe9bdaf6cba8a5121",
+        "evt_6afbe030e9bdaf6cba8a513d",
+        "evt_6afbe031e9bdaf6cba8a5159",
+        "evt_6afbe032e9bdaf6cba8a5175",
+        "evt_6afbe034e9bdaf6cba8a5191",
+        "evt_6afbe035e9bdaf6cba8a51ad",
+        "evt_6afbe036e9bdaf6cba8a51c9",
+        "evt_6afbe037e9bdaf6cba8a51e5",
+        "evt_6afbe039e9bdaf6cba8a5201",
+        "evt_6afbe03ae9bdaf6cba8a521d",
+        "evt_6afbe03ce9bdaf6cba8a5239",
+        "evt_6afbe03de9bdaf6cba8a5255",
+        "evt_6afbe03ee9bdaf6cba8a5271"
+      ],
+      "activeEditorialText": "Автобусная экскурсия соединяет обзорный маршрут по историческому центру с посещением крейсера «Аврора» и прогулкой по Петропавловской крепости. По пути автобус проходит по Невскому проспекту и Аничкову мосту; предусмотрены фотоостановки у площади Искусств и Спаса на Крови. С Исаакиевской площади, Дворцовой набережной и у Стрелки Васильевского острова открываются виды на собор, Зимний дворец и Дворцовый мост. На «Авроре» гости увидят палубу, корабельные орудия и музейную экспозицию; входной билет включён.\n\nВ крепости гид покажет Петропавловский собор и расскажет, как оборонительное сооружение стало также одной из известных государственных тюрем Российской империи. В программе есть остановка в сувенирном пространстве с кафе. Это насыщенный автобусный маршрут с несколькими выходами для осмотра; порядок остановок может меняться из-за погоды, дорожной обстановки и расписания музеев.",
+      "practicalInformation": "В билет включены проезд на автобусе или микроавтобусе, услуги гида (2,5–3 часа), прогулка по крепости (30–40 минут) и вход на крейсер. Предусмотрена остановка в сувенирном пространстве с кафе (около 25 минут). Сбор за 15 минут у центрального входа гостиницы «Октябрьская», Лиговский пр., 10; ориентир — администратор в ярко-салатовой форме. После покупки позвоните +7 (911) 848-31-25. При покупке не онлайн посетите офис «Ленинград-Тур». Порядок остановок зависит от погоды, дороги и режима музеев. 6+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.917,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-9cc54680-b0b7-4fa0-ba47-51d35e47111d",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6afbdf70e9bdaf6cba8a3f4d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf71e9bdaf6cba8a3f69",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf72e9bdaf6cba8a3f85",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf73e9bdaf6cba8a3fa1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf75e9bdaf6cba8a3fbd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf76e9bdaf6cba8a3fd9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf77e9bdaf6cba8a3ff5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf78e9bdaf6cba8a4011",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf79e9bdaf6cba8a402d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf7be9bdaf6cba8a4049",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf7ce9bdaf6cba8a4065",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf7de9bdaf6cba8a4081",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf7ee9bdaf6cba8a409d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf80e9bdaf6cba8a40b9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf81e9bdaf6cba8a40d5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf82e9bdaf6cba8a40f1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf83e9bdaf6cba8a410d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf84e9bdaf6cba8a4129",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf85e9bdaf6cba8a4145",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf86e9bdaf6cba8a4161",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf88e9bdaf6cba8a417d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf89e9bdaf6cba8a4199",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf8ae9bdaf6cba8a41b5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf8be9bdaf6cba8a41d1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf8ce9bdaf6cba8a41ed",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf8ee9bdaf6cba8a4209",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf8fe9bdaf6cba8a4225",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf90e9bdaf6cba8a4241",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf91e9bdaf6cba8a425d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf93e9bdaf6cba8a4279",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf94e9bdaf6cba8a4295",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf95e9bdaf6cba8a42b1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf96e9bdaf6cba8a42cd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf97e9bdaf6cba8a42e9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf98e9bdaf6cba8a4305",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf9ae9bdaf6cba8a4321",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf9be9bdaf6cba8a433d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf9ce9bdaf6cba8a4359",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf9de9bdaf6cba8a4375",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdf9fe9bdaf6cba8a4391",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa0e9bdaf6cba8a43ad",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa1e9bdaf6cba8a43c9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa2e9bdaf6cba8a43e5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa3e9bdaf6cba8a4401",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa4e9bdaf6cba8a441d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa5e9bdaf6cba8a4439",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa6e9bdaf6cba8a4455",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa8e9bdaf6cba8a4471",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfa9e9bdaf6cba8a448d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfaae9bdaf6cba8a44a9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdface9bdaf6cba8a44c5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfade9bdaf6cba8a44e1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfaee9bdaf6cba8a44fd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfafe9bdaf6cba8a4519",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb0e9bdaf6cba8a4535",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb1e9bdaf6cba8a4551",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb2e9bdaf6cba8a456d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb3e9bdaf6cba8a4589",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb4e9bdaf6cba8a45a5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb5e9bdaf6cba8a45c1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb7e9bdaf6cba8a45dd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb8e9bdaf6cba8a45f9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfb9e9bdaf6cba8a4615",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfbae9bdaf6cba8a4631",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfbbe9bdaf6cba8a464d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfbce9bdaf6cba8a4669",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfbde9bdaf6cba8a4685",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfbee9bdaf6cba8a46a1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc0e9bdaf6cba8a46bd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc1e9bdaf6cba8a46d9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc2e9bdaf6cba8a46f5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc3e9bdaf6cba8a4711",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc4e9bdaf6cba8a472d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc5e9bdaf6cba8a4749",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc6e9bdaf6cba8a4765",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc7e9bdaf6cba8a4781",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfc8e9bdaf6cba8a479d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfcae9bdaf6cba8a47b9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfcbe9bdaf6cba8a47d5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfcce9bdaf6cba8a47f1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfcde9bdaf6cba8a480d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfcee9bdaf6cba8a4829",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfcfe9bdaf6cba8a4845",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd0e9bdaf6cba8a4861",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd1e9bdaf6cba8a487d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd3e9bdaf6cba8a4899",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd4e9bdaf6cba8a48b5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd5e9bdaf6cba8a48d1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd6e9bdaf6cba8a48ed",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd7e9bdaf6cba8a4909",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfd9e9bdaf6cba8a4925",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfdae9bdaf6cba8a4941",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfdbe9bdaf6cba8a495d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfdce9bdaf6cba8a4979",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfdde9bdaf6cba8a4995",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfdee9bdaf6cba8a49b1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfdfe9bdaf6cba8a49cd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfe0e9bdaf6cba8a49e9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfe2e9bdaf6cba8a4a05",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfe3e9bdaf6cba8a4a21",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfe4e9bdaf6cba8a4a3d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfe5e9bdaf6cba8a4a59",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfe7e9bdaf6cba8a4a75",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfe8e9bdaf6cba8a4a91",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfeae9bdaf6cba8a4aad",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfebe9bdaf6cba8a4ac9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfece9bdaf6cba8a4ae5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfede9bdaf6cba8a4b01",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfeee9bdaf6cba8a4b1d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdfefe9bdaf6cba8a4b39",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff1e9bdaf6cba8a4b55",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff2e9bdaf6cba8a4b71",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff3e9bdaf6cba8a4b8d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff4e9bdaf6cba8a4ba9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff5e9bdaf6cba8a4bc5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff6e9bdaf6cba8a4be1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff8e9bdaf6cba8a4bfd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdff9e9bdaf6cba8a4c19",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdffae9bdaf6cba8a4c35",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdffbe9bdaf6cba8a4c51",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdffce9bdaf6cba8a4c6d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdffde9bdaf6cba8a4c89",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbdffee9bdaf6cba8a4ca5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe000e9bdaf6cba8a4cc1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe001e9bdaf6cba8a4cdd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe002e9bdaf6cba8a4cf9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe003e9bdaf6cba8a4d15",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe004e9bdaf6cba8a4d31",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe006e9bdaf6cba8a4d4d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe007e9bdaf6cba8a4d69",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe008e9bdaf6cba8a4d85",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe009e9bdaf6cba8a4da1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe00be9bdaf6cba8a4dbd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe00ce9bdaf6cba8a4dd9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe00de9bdaf6cba8a4df5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe00ee9bdaf6cba8a4e11",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe00fe9bdaf6cba8a4e2d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe010e9bdaf6cba8a4e49",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe012e9bdaf6cba8a4e65",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe013e9bdaf6cba8a4e81",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe014e9bdaf6cba8a4e9d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe015e9bdaf6cba8a4eb9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe016e9bdaf6cba8a4ed5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe018e9bdaf6cba8a4ef1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe019e9bdaf6cba8a4f0d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe01ae9bdaf6cba8a4f29",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe01be9bdaf6cba8a4f45",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe01ce9bdaf6cba8a4f61",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe01de9bdaf6cba8a4f7d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe01ee9bdaf6cba8a4f99",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe020e9bdaf6cba8a4fb5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe021e9bdaf6cba8a4fd1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe022e9bdaf6cba8a4fed",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe023e9bdaf6cba8a5009",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe024e9bdaf6cba8a5025",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe025e9bdaf6cba8a5041",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe026e9bdaf6cba8a505d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe028e9bdaf6cba8a5079",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe029e9bdaf6cba8a5095",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe02ae9bdaf6cba8a50b1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe02be9bdaf6cba8a50cd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe02ce9bdaf6cba8a50e9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe02de9bdaf6cba8a5105",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe02fe9bdaf6cba8a5121",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe030e9bdaf6cba8a513d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe031e9bdaf6cba8a5159",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe032e9bdaf6cba8a5175",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe034e9bdaf6cba8a5191",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe035e9bdaf6cba8a51ad",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe036e9bdaf6cba8a51c9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe037e9bdaf6cba8a51e5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe039e9bdaf6cba8a5201",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe03ae9bdaf6cba8a521d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe03ce9bdaf6cba8a5239",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe03de9bdaf6cba8a5255",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afbe03ee9bdaf6cba8a5271",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "c1046ced9282962798e098a4e0fb627f472374ae5c0939a48373f2b932ce6877",
+        "liveEventIds": [
+          "evt_6afbdf70e9bdaf6cba8a3f4d",
+          "evt_6afbdf71e9bdaf6cba8a3f69",
+          "evt_6afbdf72e9bdaf6cba8a3f85",
+          "evt_6afbdf73e9bdaf6cba8a3fa1",
+          "evt_6afbdf75e9bdaf6cba8a3fbd",
+          "evt_6afbdf76e9bdaf6cba8a3fd9",
+          "evt_6afbdf77e9bdaf6cba8a3ff5",
+          "evt_6afbdf78e9bdaf6cba8a4011",
+          "evt_6afbdf79e9bdaf6cba8a402d",
+          "evt_6afbdf7be9bdaf6cba8a4049",
+          "evt_6afbdf7ce9bdaf6cba8a4065",
+          "evt_6afbdf7de9bdaf6cba8a4081",
+          "evt_6afbdf7ee9bdaf6cba8a409d",
+          "evt_6afbdf80e9bdaf6cba8a40b9",
+          "evt_6afbdf81e9bdaf6cba8a40d5",
+          "evt_6afbdf82e9bdaf6cba8a40f1",
+          "evt_6afbdf83e9bdaf6cba8a410d",
+          "evt_6afbdf84e9bdaf6cba8a4129",
+          "evt_6afbdf85e9bdaf6cba8a4145",
+          "evt_6afbdf86e9bdaf6cba8a4161",
+          "evt_6afbdf88e9bdaf6cba8a417d",
+          "evt_6afbdf89e9bdaf6cba8a4199",
+          "evt_6afbdf8ae9bdaf6cba8a41b5",
+          "evt_6afbdf8be9bdaf6cba8a41d1",
+          "evt_6afbdf8ce9bdaf6cba8a41ed",
+          "evt_6afbdf8ee9bdaf6cba8a4209",
+          "evt_6afbdf8fe9bdaf6cba8a4225",
+          "evt_6afbdf90e9bdaf6cba8a4241",
+          "evt_6afbdf91e9bdaf6cba8a425d",
+          "evt_6afbdf93e9bdaf6cba8a4279",
+          "evt_6afbdf94e9bdaf6cba8a4295",
+          "evt_6afbdf95e9bdaf6cba8a42b1",
+          "evt_6afbdf96e9bdaf6cba8a42cd",
+          "evt_6afbdf97e9bdaf6cba8a42e9",
+          "evt_6afbdf98e9bdaf6cba8a4305",
+          "evt_6afbdf9ae9bdaf6cba8a4321",
+          "evt_6afbdf9be9bdaf6cba8a433d",
+          "evt_6afbdf9ce9bdaf6cba8a4359",
+          "evt_6afbdf9de9bdaf6cba8a4375",
+          "evt_6afbdf9fe9bdaf6cba8a4391",
+          "evt_6afbdfa0e9bdaf6cba8a43ad",
+          "evt_6afbdfa1e9bdaf6cba8a43c9",
+          "evt_6afbdfa2e9bdaf6cba8a43e5",
+          "evt_6afbdfa3e9bdaf6cba8a4401",
+          "evt_6afbdfa4e9bdaf6cba8a441d",
+          "evt_6afbdfa5e9bdaf6cba8a4439",
+          "evt_6afbdfa6e9bdaf6cba8a4455",
+          "evt_6afbdfa8e9bdaf6cba8a4471",
+          "evt_6afbdfa9e9bdaf6cba8a448d",
+          "evt_6afbdfaae9bdaf6cba8a44a9",
+          "evt_6afbdface9bdaf6cba8a44c5",
+          "evt_6afbdfade9bdaf6cba8a44e1",
+          "evt_6afbdfaee9bdaf6cba8a44fd",
+          "evt_6afbdfafe9bdaf6cba8a4519",
+          "evt_6afbdfb0e9bdaf6cba8a4535",
+          "evt_6afbdfb1e9bdaf6cba8a4551",
+          "evt_6afbdfb2e9bdaf6cba8a456d",
+          "evt_6afbdfb3e9bdaf6cba8a4589",
+          "evt_6afbdfb4e9bdaf6cba8a45a5",
+          "evt_6afbdfb5e9bdaf6cba8a45c1",
+          "evt_6afbdfb7e9bdaf6cba8a45dd",
+          "evt_6afbdfb8e9bdaf6cba8a45f9",
+          "evt_6afbdfb9e9bdaf6cba8a4615",
+          "evt_6afbdfbae9bdaf6cba8a4631",
+          "evt_6afbdfbbe9bdaf6cba8a464d",
+          "evt_6afbdfbce9bdaf6cba8a4669",
+          "evt_6afbdfbde9bdaf6cba8a4685",
+          "evt_6afbdfbee9bdaf6cba8a46a1",
+          "evt_6afbdfc0e9bdaf6cba8a46bd",
+          "evt_6afbdfc1e9bdaf6cba8a46d9",
+          "evt_6afbdfc2e9bdaf6cba8a46f5",
+          "evt_6afbdfc3e9bdaf6cba8a4711",
+          "evt_6afbdfc4e9bdaf6cba8a472d",
+          "evt_6afbdfc5e9bdaf6cba8a4749",
+          "evt_6afbdfc6e9bdaf6cba8a4765",
+          "evt_6afbdfc7e9bdaf6cba8a4781",
+          "evt_6afbdfc8e9bdaf6cba8a479d",
+          "evt_6afbdfcae9bdaf6cba8a47b9",
+          "evt_6afbdfcbe9bdaf6cba8a47d5",
+          "evt_6afbdfcce9bdaf6cba8a47f1",
+          "evt_6afbdfcde9bdaf6cba8a480d",
+          "evt_6afbdfcee9bdaf6cba8a4829",
+          "evt_6afbdfcfe9bdaf6cba8a4845",
+          "evt_6afbdfd0e9bdaf6cba8a4861",
+          "evt_6afbdfd1e9bdaf6cba8a487d",
+          "evt_6afbdfd3e9bdaf6cba8a4899",
+          "evt_6afbdfd4e9bdaf6cba8a48b5",
+          "evt_6afbdfd5e9bdaf6cba8a48d1",
+          "evt_6afbdfd6e9bdaf6cba8a48ed",
+          "evt_6afbdfd7e9bdaf6cba8a4909",
+          "evt_6afbdfd9e9bdaf6cba8a4925",
+          "evt_6afbdfdae9bdaf6cba8a4941",
+          "evt_6afbdfdbe9bdaf6cba8a495d",
+          "evt_6afbdfdce9bdaf6cba8a4979",
+          "evt_6afbdfdde9bdaf6cba8a4995",
+          "evt_6afbdfdee9bdaf6cba8a49b1",
+          "evt_6afbdfdfe9bdaf6cba8a49cd",
+          "evt_6afbdfe0e9bdaf6cba8a49e9",
+          "evt_6afbdfe2e9bdaf6cba8a4a05",
+          "evt_6afbdfe3e9bdaf6cba8a4a21",
+          "evt_6afbdfe4e9bdaf6cba8a4a3d",
+          "evt_6afbdfe5e9bdaf6cba8a4a59",
+          "evt_6afbdfe7e9bdaf6cba8a4a75",
+          "evt_6afbdfe8e9bdaf6cba8a4a91",
+          "evt_6afbdfeae9bdaf6cba8a4aad",
+          "evt_6afbdfebe9bdaf6cba8a4ac9",
+          "evt_6afbdfece9bdaf6cba8a4ae5",
+          "evt_6afbdfede9bdaf6cba8a4b01",
+          "evt_6afbdfeee9bdaf6cba8a4b1d",
+          "evt_6afbdfefe9bdaf6cba8a4b39",
+          "evt_6afbdff1e9bdaf6cba8a4b55",
+          "evt_6afbdff2e9bdaf6cba8a4b71",
+          "evt_6afbdff3e9bdaf6cba8a4b8d",
+          "evt_6afbdff4e9bdaf6cba8a4ba9",
+          "evt_6afbdff5e9bdaf6cba8a4bc5",
+          "evt_6afbdff6e9bdaf6cba8a4be1",
+          "evt_6afbdff8e9bdaf6cba8a4bfd",
+          "evt_6afbdff9e9bdaf6cba8a4c19",
+          "evt_6afbdffae9bdaf6cba8a4c35",
+          "evt_6afbdffbe9bdaf6cba8a4c51",
+          "evt_6afbdffce9bdaf6cba8a4c6d",
+          "evt_6afbdffde9bdaf6cba8a4c89",
+          "evt_6afbdffee9bdaf6cba8a4ca5",
+          "evt_6afbe000e9bdaf6cba8a4cc1",
+          "evt_6afbe001e9bdaf6cba8a4cdd",
+          "evt_6afbe002e9bdaf6cba8a4cf9",
+          "evt_6afbe003e9bdaf6cba8a4d15",
+          "evt_6afbe004e9bdaf6cba8a4d31",
+          "evt_6afbe006e9bdaf6cba8a4d4d",
+          "evt_6afbe007e9bdaf6cba8a4d69",
+          "evt_6afbe008e9bdaf6cba8a4d85",
+          "evt_6afbe009e9bdaf6cba8a4da1",
+          "evt_6afbe00be9bdaf6cba8a4dbd",
+          "evt_6afbe00ce9bdaf6cba8a4dd9",
+          "evt_6afbe00de9bdaf6cba8a4df5",
+          "evt_6afbe00ee9bdaf6cba8a4e11",
+          "evt_6afbe00fe9bdaf6cba8a4e2d",
+          "evt_6afbe010e9bdaf6cba8a4e49",
+          "evt_6afbe012e9bdaf6cba8a4e65",
+          "evt_6afbe013e9bdaf6cba8a4e81",
+          "evt_6afbe014e9bdaf6cba8a4e9d",
+          "evt_6afbe015e9bdaf6cba8a4eb9",
+          "evt_6afbe016e9bdaf6cba8a4ed5",
+          "evt_6afbe018e9bdaf6cba8a4ef1",
+          "evt_6afbe019e9bdaf6cba8a4f0d",
+          "evt_6afbe01ae9bdaf6cba8a4f29",
+          "evt_6afbe01be9bdaf6cba8a4f45",
+          "evt_6afbe01ce9bdaf6cba8a4f61",
+          "evt_6afbe01de9bdaf6cba8a4f7d",
+          "evt_6afbe01ee9bdaf6cba8a4f99",
+          "evt_6afbe020e9bdaf6cba8a4fb5",
+          "evt_6afbe021e9bdaf6cba8a4fd1",
+          "evt_6afbe022e9bdaf6cba8a4fed",
+          "evt_6afbe023e9bdaf6cba8a5009",
+          "evt_6afbe024e9bdaf6cba8a5025",
+          "evt_6afbe025e9bdaf6cba8a5041",
+          "evt_6afbe026e9bdaf6cba8a505d",
+          "evt_6afbe028e9bdaf6cba8a5079",
+          "evt_6afbe029e9bdaf6cba8a5095",
+          "evt_6afbe02ae9bdaf6cba8a50b1",
+          "evt_6afbe02be9bdaf6cba8a50cd",
+          "evt_6afbe02ce9bdaf6cba8a50e9",
+          "evt_6afbe02de9bdaf6cba8a5105",
+          "evt_6afbe02fe9bdaf6cba8a5121",
+          "evt_6afbe030e9bdaf6cba8a513d",
+          "evt_6afbe031e9bdaf6cba8a5159",
+          "evt_6afbe032e9bdaf6cba8a5175",
+          "evt_6afbe034e9bdaf6cba8a5191",
+          "evt_6afbe035e9bdaf6cba8a51ad",
+          "evt_6afbe036e9bdaf6cba8a51c9",
+          "evt_6afbe037e9bdaf6cba8a51e5",
+          "evt_6afbe039e9bdaf6cba8a5201",
+          "evt_6afbe03ae9bdaf6cba8a521d",
+          "evt_6afbe03ce9bdaf6cba8a5239",
+          "evt_6afbe03de9bdaf6cba8a5255",
+          "evt_6afbe03ee9bdaf6cba8a5271"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.456Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Восстановлены остановка в кафе, условия изменения маршрута, ориентир и возраст; 2,5–3 часа относятся к работе гида, а не полной поездке.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "99abc5bb-4d47-43e7-aaae-650456064369",
+      "slug": "/events/ekskursiya-3-kvartiry-za-zakrytymi-dveryami-sankt-peterburg",
+      "sourceHash": "96226be039891cdf4fc8dad16c0a56225baf76c1073bbf016a7987525243fe62",
+      "sourceEventIds": [
+        "evt_6b02e4953d62319b73aac4d3",
+        "evt_6b02e4963d62319b73aac4e5",
+        "evt_6b02e4973d62319b73aac4f7",
+        "evt_6b02e4973d62319b73aac509",
+        "evt_6b02e4983d62319b73aac51b",
+        "evt_6b02e4993d62319b73aac52d",
+        "evt_6b02e49a3d62319b73aac53f",
+        "evt_6b02e49b3d62319b73aac551",
+        "evt_6b02e49c3d62319b73aac563",
+        "evt_6b02e49c3d62319b73aac575",
+        "evt_6b02e49d3d62319b73aac587",
+        "evt_6b02e49e3d62319b73aac599",
+        "evt_6b02e49f3d62319b73aac5ab",
+        "evt_6b02e4a03d62319b73aac5bd",
+        "evt_6b02e4a13d62319b73aac5cf",
+        "evt_6b02e4a23d62319b73aac5e1",
+        "evt_6b02e4a23d62319b73aac5f3",
+        "evt_6b02e4a33d62319b73aac605",
+        "evt_6b02e4a43d62319b73aac617",
+        "evt_6b02e4a53d62319b73aac629",
+        "evt_6b02e4a63d62319b73aac63b",
+        "evt_6b02e4a73d62319b73aac64d",
+        "evt_6b02e4a73d62319b73aac65f",
+        "evt_6b02e4a83d62319b73aac671",
+        "evt_6b02e4a93d62319b73aac683",
+        "evt_6b02e4aa3d62319b73aac695",
+        "evt_6b02e4ab3d62319b73aac6a7",
+        "evt_6b02e4ac3d62319b73aac6b9",
+        "evt_6b02e4ac3d62319b73aac6cb",
+        "evt_6b02e4ad3d62319b73aac6dd",
+        "evt_6b02e4ae3d62319b73aac6ef",
+        "evt_6b02e4af3d62319b73aac701",
+        "evt_6b02e4b03d62319b73aac713",
+        "evt_6b02e4b03d62319b73aac725",
+        "evt_6b02e4b13d62319b73aac737",
+        "evt_6b02e4b23d62319b73aac749",
+        "evt_6b02e4b33d62319b73aac75b",
+        "evt_6b02e4b43d62319b73aac76d",
+        "evt_6b02e4b53d62319b73aac77f",
+        "evt_6b02e4b53d62319b73aac791",
+        "evt_6b02e4b63d62319b73aac7a3",
+        "evt_6b02e4b73d62319b73aac7b5",
+        "evt_6b02e4b83d62319b73aac7c7",
+        "evt_6b02e4b93d62319b73aac7d9",
+        "evt_6b02e4b93d62319b73aac7eb",
+        "evt_6b02e4ba3d62319b73aac7fd",
+        "evt_6b02e4bb3d62319b73aac80f",
+        "evt_6b02e4bc3d62319b73aac821",
+        "evt_6b02e4bd3d62319b73aac833",
+        "evt_6b02e4bd3d62319b73aac845",
+        "evt_6b02e4be3d62319b73aac857",
+        "evt_6b02e4bf3d62319b73aac869",
+        "evt_6b02e4c03d62319b73aac87b",
+        "evt_6b02e4c13d62319b73aac88d",
+        "evt_6b02e4c13d62319b73aac89f",
+        "evt_6b02e4c23d62319b73aac8b1",
+        "evt_6b02e4c33d62319b73aac8c3",
+        "evt_6b02e4c43d62319b73aac8d5",
+        "evt_6b02e4c53d62319b73aac8e7",
+        "evt_6b02e4c53d62319b73aac8f9",
+        "evt_6b02e4c63d62319b73aac90b",
+        "evt_6b02e4c73d62319b73aac91d",
+        "evt_6b02e4c83d62319b73aac92f",
+        "evt_6b02e4c93d62319b73aac941",
+        "evt_6b02e4c93d62319b73aac953",
+        "evt_6b02e4ca3d62319b73aac965",
+        "evt_6b02e4cb3d62319b73aac977",
+        "evt_6b02e4cc3d62319b73aac989",
+        "evt_6b02e4cd3d62319b73aac99b",
+        "evt_6b02e4ce3d62319b73aac9ad",
+        "evt_6b02e4cf3d62319b73aac9bf",
+        "evt_6b02e4cf3d62319b73aac9d1",
+        "evt_6b02e4d03d62319b73aac9e3",
+        "evt_6b02e4d13d62319b73aac9f5",
+        "evt_6b02e4d23d62319b73aaca07",
+        "evt_6b02e4d33d62319b73aaca19",
+        "evt_6b02e4d43d62319b73aaca2b",
+        "evt_6b02e4d43d62319b73aaca3d",
+        "evt_6b02e4d53d62319b73aaca4f",
+        "evt_6b02e4d63d62319b73aaca61",
+        "evt_6b02e4d73d62319b73aaca73",
+        "evt_6b02e4d83d62319b73aaca85",
+        "evt_6b02e4d93d62319b73aaca97",
+        "evt_6b02e4d93d62319b73aacaa9",
+        "evt_6b02e4da3d62319b73aacabb",
+        "evt_6b02e4db3d62319b73aacacd",
+        "evt_6b02e4dc3d62319b73aacadf",
+        "evt_6b02e4dd3d62319b73aacaf1",
+        "evt_6b02e4de3d62319b73aacb03",
+        "evt_6b02e4de3d62319b73aacb15",
+        "evt_6b02e4df3d62319b73aacb27",
+        "evt_6b02e4e03d62319b73aacb39",
+        "evt_6b02e4e13d62319b73aacb4b",
+        "evt_6b02e4e23d62319b73aacb5d",
+        "evt_6b02e4e33d62319b73aacb6f",
+        "evt_6b02e4e33d62319b73aacb81",
+        "evt_6b02e4e43d62319b73aacb93",
+        "evt_6b02e4e53d62319b73aacba5",
+        "evt_6b02e4e63d62319b73aacbb7",
+        "evt_6b02e4e73d62319b73aacbc9",
+        "evt_6b02e4e73d62319b73aacbdb",
+        "evt_6b02e4e83d62319b73aacbed",
+        "evt_6b02e4e93d62319b73aacbff",
+        "evt_6b02e4ea3d62319b73aacc11",
+        "evt_6b02e4eb3d62319b73aacc23",
+        "evt_6b02e4eb3d62319b73aacc35",
+        "evt_6b02e4ec3d62319b73aacc47",
+        "evt_6b02e4ed3d62319b73aacc59",
+        "evt_6b02e4ed3d62319b73aacc6b",
+        "evt_6b02e4ee3d62319b73aacc7d",
+        "evt_6b02e4ef3d62319b73aacc8f",
+        "evt_6b02e4f03d62319b73aacca1",
+        "evt_6b02e4f03d62319b73aaccb3",
+        "evt_6b02e4f13d62319b73aaccc5",
+        "evt_6b02e4f23d62319b73aaccd7",
+        "evt_6b02e4f33d62319b73aacce9",
+        "evt_6b02e4f33d62319b73aaccfb",
+        "evt_6b02e4f43d62319b73aacd0d",
+        "evt_6b02e4f53d62319b73aacd1f",
+        "evt_6b02e4f63d62319b73aacd31",
+        "evt_6b02e4f63d62319b73aacd43",
+        "evt_6b02e4f73d62319b73aacd55",
+        "evt_6b02e4f83d62319b73aacd67",
+        "evt_6b02e4f93d62319b73aacd79",
+        "evt_6b02e4fa3d62319b73aacd8b",
+        "evt_6b02e4fa3d62319b73aacd9d",
+        "evt_6b02e4fb3d62319b73aacdaf",
+        "evt_6b02e4fc3d62319b73aacdc1",
+        "evt_6b02e4fd3d62319b73aacdd3",
+        "evt_6b02e4fe3d62319b73aacde5",
+        "evt_6b02e4ff3d62319b73aacdf7",
+        "evt_6b02e4ff3d62319b73aace09",
+        "evt_6b02e5003d62319b73aace1b",
+        "evt_6b02e5013d62319b73aace2d",
+        "evt_6b02e5023d62319b73aace3f",
+        "evt_6b02e5033d62319b73aace51",
+        "evt_6b02e5033d62319b73aace63",
+        "evt_6b02e5043d62319b73aace75",
+        "evt_6b02e5053d62319b73aace87",
+        "evt_6b02e5063d62319b73aace99",
+        "evt_6b02e5073d62319b73aaceab",
+        "evt_6b02e5083d62319b73aacebd",
+        "evt_6b02e5093d62319b73aacecf",
+        "evt_6b02e50a3d62319b73aacee1",
+        "evt_6b02e50a3d62319b73aacef3",
+        "evt_6b02e50b3d62319b73aacf05",
+        "evt_6b02e50c3d62319b73aacf17",
+        "evt_6b02e50d3d62319b73aacf29",
+        "evt_6b02e50e3d62319b73aacf3b",
+        "evt_6b02e50f3d62319b73aacf4d",
+        "evt_6b02e5103d62319b73aacf5f",
+        "evt_6b02e5103d62319b73aacf71",
+        "evt_6b02e5113d62319b73aacf83",
+        "evt_6b02e5123d62319b73aacf95",
+        "evt_6b02e5133d62319b73aacfa7",
+        "evt_6b02e5143d62319b73aacfb9",
+        "evt_6b02e5153d62319b73aacfcb",
+        "evt_6b02e5163d62319b73aacfdd",
+        "evt_6b02e5173d62319b73aacfef",
+        "evt_6b02e5183d62319b73aad001",
+        "evt_6b02e5193d62319b73aad013",
+        "evt_6b02e51a3d62319b73aad025",
+        "evt_6b02e51a3d62319b73aad037",
+        "evt_6b02e51b3d62319b73aad049",
+        "evt_6b02e51c3d62319b73aad05b",
+        "evt_6b02e51d3d62319b73aad06d",
+        "evt_6b02e51e3d62319b73aad07f",
+        "evt_6b02e51f3d62319b73aad091",
+        "evt_6b02e51f3d62319b73aad0a3",
+        "evt_6b02e5203d62319b73aad0b5",
+        "evt_6b02e5213d62319b73aad0c7",
+        "evt_6b02e5223d62319b73aad0d9",
+        "evt_6b02e5233d62319b73aad0eb",
+        "evt_6b02e5233d62319b73aad0fd",
+        "evt_6b02e5243d62319b73aad10f",
+        "evt_6b02e5253d62319b73aad121",
+        "evt_6b02e5263d62319b73aad133",
+        "evt_6b02e5263d62319b73aad145",
+        "evt_6b02e5273d62319b73aad157",
+        "evt_6b02e5283d62319b73aad169",
+        "evt_6b02e5293d62319b73aad17b",
+        "evt_6b02e52a3d62319b73aad18d",
+        "evt_6b02e52a3d62319b73aad19f",
+        "evt_6b02e52b3d62319b73aad1b1",
+        "evt_6b02e52c3d62319b73aad1c3",
+        "evt_6b02e52d3d62319b73aad1d5",
+        "evt_6b02e52d3d62319b73aad1e7",
+        "evt_6b02e52e3d62319b73aad1f9",
+        "evt_6b02e52f3d62319b73aad20b",
+        "evt_6b02e5303d62319b73aad21d",
+        "evt_6b02e5313d62319b73aad22f",
+        "evt_6b02e5313d62319b73aad241",
+        "evt_6b02e5323d62319b73aad253",
+        "evt_6b02e5333d62319b73aad265",
+        "evt_6b02e5343d62319b73aad277",
+        "evt_6b02e5353d62319b73aad289",
+        "evt_6b02e5353d62319b73aad29b",
+        "evt_6b02e5363d62319b73aad2ad",
+        "evt_6b02e5373d62319b73aad2bf",
+        "evt_6b02e5383d62319b73aad2d1",
+        "evt_6b02e5383d62319b73aad2e3",
+        "evt_6b02e5393d62319b73aad2f5",
+        "evt_6b02e53a3d62319b73aad307",
+        "evt_6b02e53b3d62319b73aad319",
+        "evt_6b02e53c3d62319b73aad32b",
+        "evt_6b02e53d3d62319b73aad33d",
+        "evt_6b02e53d3d62319b73aad34f",
+        "evt_6b02e53e3d62319b73aad361",
+        "evt_6b02e53f3d62319b73aad373",
+        "evt_6b02e5403d62319b73aad385",
+        "evt_6b02e5413d62319b73aad397",
+        "evt_6b02e5423d62319b73aad3a9",
+        "evt_6b02e5423d62319b73aad3bb",
+        "evt_6b02e5433d62319b73aad3cd",
+        "evt_6b02e5443d62319b73aad3df",
+        "evt_6b02e5453d62319b73aad3f1",
+        "evt_6b02e5463d62319b73aad403",
+        "evt_6b02e5463d62319b73aad415",
+        "evt_6b02e5473d62319b73aad427",
+        "evt_6b02e5483d62319b73aad439",
+        "evt_6b02e5493d62319b73aad44b",
+        "evt_6b02e54a3d62319b73aad45d",
+        "evt_6b02e54b3d62319b73aad46f",
+        "evt_6b02e54c3d62319b73aad481",
+        "evt_6b02e54d3d62319b73aad493",
+        "evt_6b02e54d3d62319b73aad4a5",
+        "evt_6b02e54e3d62319b73aad4b7",
+        "evt_6b02e54f3d62319b73aad4c9",
+        "evt_6b02e5503d62319b73aad4db",
+        "evt_6b02e5513d62319b73aad4ed",
+        "evt_6b02e5513d62319b73aad4ff",
+        "evt_6b02e5523d62319b73aad511",
+        "evt_6b02e5533d62319b73aad523",
+        "evt_6b02e5543d62319b73aad535",
+        "evt_6b02e5553d62319b73aad547",
+        "evt_6b02e5553d62319b73aad559",
+        "evt_6b02e5563d62319b73aad56b",
+        "evt_6b02e5573d62319b73aad57d",
+        "evt_6b02e5583d62319b73aad58f",
+        "evt_6b02e5593d62319b73aad5a1",
+        "evt_6b02e5593d62319b73aad5b3",
+        "evt_6b02e55a3d62319b73aad5c5",
+        "evt_6b02e55b3d62319b73aad5d7",
+        "evt_6b02e55c3d62319b73aad5e9",
+        "evt_6b02e55d3d62319b73aad5fb",
+        "evt_6b02e55d3d62319b73aad60d",
+        "evt_6b02e55e3d62319b73aad61f",
+        "evt_6b02e55f3d62319b73aad631",
+        "evt_6b02e5603d62319b73aad643",
+        "evt_6b02e5603d62319b73aad655",
+        "evt_6b02e5613d62319b73aad667",
+        "evt_6b02e5623d62319b73aad679",
+        "evt_6b02e5633d62319b73aad68b",
+        "evt_6b02e5643d62319b73aad69d",
+        "evt_6b02e5643d62319b73aad6af",
+        "evt_6b02e5653d62319b73aad6c1",
+        "evt_6b02e5663d62319b73aad6d3",
+        "evt_6b02e5673d62319b73aad6e5",
+        "evt_6b02e5683d62319b73aad6f7",
+        "evt_6b02e5683d62319b73aad709",
+        "evt_6b02e5693d62319b73aad71b",
+        "evt_6b02e56a3d62319b73aad72d",
+        "evt_6b02e56b3d62319b73aad73f",
+        "evt_6b02e56b3d62319b73aad751",
+        "evt_6b02e56c3d62319b73aad763",
+        "evt_6b02e56d3d62319b73aad775",
+        "evt_6b02e56e3d62319b73aad787",
+        "evt_6b02e56f3d62319b73aad799",
+        "evt_6b02e56f3d62319b73aad7ab",
+        "evt_6b02e5703d62319b73aad7bd",
+        "evt_6b02e5713d62319b73aad7cf",
+        "evt_6b02e5723d62319b73aad7e1",
+        "evt_6b02e5733d62319b73aad7f3"
+      ],
+      "activeEditorialText": "Три исторические квартиры в центре Петербурга показывают, как менялся быт горожан. В первой, до сих пор жилой пятикомнатной коммуналке, посетители увидят одну комнату, кухню и коридор, куда ведёт чёрная лестница. Во второй квартире, связанной с Сергеем Довлатовым, экскурсия охватывает гостиную и комнаты советской художницы Татьяны Милеант и Светланы Смирновой; здесь вспоминают также Бродского и Евгения Рейна.\n\nТретий интерьер принадлежал семье архитектора и владельца дома: это уже не действующая коммуналка, но сохранившиеся вещи позволяют представить советскую повседневность. По пути гид обращает внимание на витражи, дореволюционную плитку, звонки и таблички, объясняя историю уплотнения жилых домов.",
+      "practicalInformation": "Около 2 часов, 6+. Встреча у метро «Звенигородская», на углу дома 1 по Звенигородской улице, у светофора на пересечении с Загородным проспектом. После покупки свяжитесь с организатором по +7 911 156-33-01 (MAX, WhatsApp или Telegram), чтобы он мог предупредить об изменениях.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-99abc5bb-4d47-43e7-aaae-650456064369",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b02e4953d62319b73aac4d3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4963d62319b73aac4e5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4973d62319b73aac4f7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4973d62319b73aac509",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4983d62319b73aac51b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4993d62319b73aac52d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e49a3d62319b73aac53f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e49b3d62319b73aac551",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e49c3d62319b73aac563",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e49c3d62319b73aac575",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e49d3d62319b73aac587",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e49e3d62319b73aac599",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e49f3d62319b73aac5ab",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a03d62319b73aac5bd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a13d62319b73aac5cf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a23d62319b73aac5e1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a23d62319b73aac5f3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a33d62319b73aac605",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a43d62319b73aac617",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a53d62319b73aac629",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a63d62319b73aac63b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a73d62319b73aac64d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a73d62319b73aac65f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a83d62319b73aac671",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4a93d62319b73aac683",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4aa3d62319b73aac695",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ab3d62319b73aac6a7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ac3d62319b73aac6b9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ac3d62319b73aac6cb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ad3d62319b73aac6dd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ae3d62319b73aac6ef",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4af3d62319b73aac701",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b03d62319b73aac713",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b03d62319b73aac725",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b13d62319b73aac737",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b23d62319b73aac749",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b33d62319b73aac75b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b43d62319b73aac76d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b53d62319b73aac77f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b53d62319b73aac791",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b63d62319b73aac7a3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b73d62319b73aac7b5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b83d62319b73aac7c7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b93d62319b73aac7d9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4b93d62319b73aac7eb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ba3d62319b73aac7fd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4bb3d62319b73aac80f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4bc3d62319b73aac821",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4bd3d62319b73aac833",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4bd3d62319b73aac845",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4be3d62319b73aac857",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4bf3d62319b73aac869",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c03d62319b73aac87b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c13d62319b73aac88d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c13d62319b73aac89f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c23d62319b73aac8b1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c33d62319b73aac8c3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c43d62319b73aac8d5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c53d62319b73aac8e7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c53d62319b73aac8f9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c63d62319b73aac90b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c73d62319b73aac91d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c83d62319b73aac92f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c93d62319b73aac941",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4c93d62319b73aac953",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ca3d62319b73aac965",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4cb3d62319b73aac977",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4cc3d62319b73aac989",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4cd3d62319b73aac99b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ce3d62319b73aac9ad",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4cf3d62319b73aac9bf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4cf3d62319b73aac9d1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d03d62319b73aac9e3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d13d62319b73aac9f5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d23d62319b73aaca07",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d33d62319b73aaca19",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d43d62319b73aaca2b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d43d62319b73aaca3d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d53d62319b73aaca4f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d63d62319b73aaca61",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d73d62319b73aaca73",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d83d62319b73aaca85",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d93d62319b73aaca97",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4d93d62319b73aacaa9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4da3d62319b73aacabb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4db3d62319b73aacacd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4dc3d62319b73aacadf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4dd3d62319b73aacaf1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4de3d62319b73aacb03",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4de3d62319b73aacb15",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4df3d62319b73aacb27",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e03d62319b73aacb39",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e13d62319b73aacb4b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e23d62319b73aacb5d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e33d62319b73aacb6f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e33d62319b73aacb81",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e43d62319b73aacb93",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e53d62319b73aacba5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e63d62319b73aacbb7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e73d62319b73aacbc9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e73d62319b73aacbdb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e83d62319b73aacbed",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4e93d62319b73aacbff",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ea3d62319b73aacc11",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4eb3d62319b73aacc23",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4eb3d62319b73aacc35",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ec3d62319b73aacc47",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ed3d62319b73aacc59",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ed3d62319b73aacc6b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ee3d62319b73aacc7d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ef3d62319b73aacc8f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f03d62319b73aacca1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f03d62319b73aaccb3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f13d62319b73aaccc5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f23d62319b73aaccd7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f33d62319b73aacce9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f33d62319b73aaccfb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f43d62319b73aacd0d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f53d62319b73aacd1f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f63d62319b73aacd31",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f63d62319b73aacd43",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f73d62319b73aacd55",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f83d62319b73aacd67",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4f93d62319b73aacd79",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4fa3d62319b73aacd8b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4fa3d62319b73aacd9d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4fb3d62319b73aacdaf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4fc3d62319b73aacdc1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4fd3d62319b73aacdd3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4fe3d62319b73aacde5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ff3d62319b73aacdf7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e4ff3d62319b73aace09",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5003d62319b73aace1b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5013d62319b73aace2d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5023d62319b73aace3f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5033d62319b73aace51",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5033d62319b73aace63",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5043d62319b73aace75",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5053d62319b73aace87",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5063d62319b73aace99",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5073d62319b73aaceab",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5083d62319b73aacebd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5093d62319b73aacecf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e50a3d62319b73aacee1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e50a3d62319b73aacef3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e50b3d62319b73aacf05",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e50c3d62319b73aacf17",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e50d3d62319b73aacf29",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e50e3d62319b73aacf3b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e50f3d62319b73aacf4d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5103d62319b73aacf5f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5103d62319b73aacf71",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5113d62319b73aacf83",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5123d62319b73aacf95",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5133d62319b73aacfa7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5143d62319b73aacfb9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5153d62319b73aacfcb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5163d62319b73aacfdd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5173d62319b73aacfef",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5183d62319b73aad001",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5193d62319b73aad013",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51a3d62319b73aad025",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51a3d62319b73aad037",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51b3d62319b73aad049",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51c3d62319b73aad05b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51d3d62319b73aad06d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51e3d62319b73aad07f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51f3d62319b73aad091",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e51f3d62319b73aad0a3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5203d62319b73aad0b5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5213d62319b73aad0c7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5223d62319b73aad0d9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5233d62319b73aad0eb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5233d62319b73aad0fd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5243d62319b73aad10f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5253d62319b73aad121",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5263d62319b73aad133",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5263d62319b73aad145",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5273d62319b73aad157",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5283d62319b73aad169",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5293d62319b73aad17b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52a3d62319b73aad18d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52a3d62319b73aad19f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52b3d62319b73aad1b1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52c3d62319b73aad1c3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52d3d62319b73aad1d5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52d3d62319b73aad1e7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52e3d62319b73aad1f9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e52f3d62319b73aad20b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5303d62319b73aad21d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5313d62319b73aad22f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5313d62319b73aad241",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5323d62319b73aad253",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5333d62319b73aad265",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5343d62319b73aad277",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5353d62319b73aad289",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5353d62319b73aad29b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5363d62319b73aad2ad",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5373d62319b73aad2bf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5383d62319b73aad2d1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5383d62319b73aad2e3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5393d62319b73aad2f5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e53a3d62319b73aad307",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e53b3d62319b73aad319",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e53c3d62319b73aad32b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e53d3d62319b73aad33d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e53d3d62319b73aad34f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e53e3d62319b73aad361",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e53f3d62319b73aad373",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5403d62319b73aad385",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5413d62319b73aad397",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5423d62319b73aad3a9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5423d62319b73aad3bb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5433d62319b73aad3cd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5443d62319b73aad3df",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5453d62319b73aad3f1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5463d62319b73aad403",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5463d62319b73aad415",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5473d62319b73aad427",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5483d62319b73aad439",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5493d62319b73aad44b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e54a3d62319b73aad45d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e54b3d62319b73aad46f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e54c3d62319b73aad481",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e54d3d62319b73aad493",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e54d3d62319b73aad4a5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e54e3d62319b73aad4b7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e54f3d62319b73aad4c9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5503d62319b73aad4db",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5513d62319b73aad4ed",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5513d62319b73aad4ff",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5523d62319b73aad511",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5533d62319b73aad523",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5543d62319b73aad535",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5553d62319b73aad547",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5553d62319b73aad559",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5563d62319b73aad56b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5573d62319b73aad57d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5583d62319b73aad58f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5593d62319b73aad5a1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5593d62319b73aad5b3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e55a3d62319b73aad5c5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e55b3d62319b73aad5d7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e55c3d62319b73aad5e9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e55d3d62319b73aad5fb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e55d3d62319b73aad60d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e55e3d62319b73aad61f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e55f3d62319b73aad631",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5603d62319b73aad643",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5603d62319b73aad655",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5613d62319b73aad667",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5623d62319b73aad679",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5633d62319b73aad68b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5643d62319b73aad69d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5643d62319b73aad6af",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5653d62319b73aad6c1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5663d62319b73aad6d3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5673d62319b73aad6e5",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5683d62319b73aad6f7",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5683d62319b73aad709",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5693d62319b73aad71b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56a3d62319b73aad72d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56b3d62319b73aad73f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56b3d62319b73aad751",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56c3d62319b73aad763",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56d3d62319b73aad775",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56e3d62319b73aad787",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56f3d62319b73aad799",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e56f3d62319b73aad7ab",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5703d62319b73aad7bd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5713d62319b73aad7cf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5723d62319b73aad7e1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b02e5733d62319b73aad7f3",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "96226be039891cdf4fc8dad16c0a56225baf76c1073bbf016a7987525243fe62",
+        "liveEventIds": [
+          "evt_6b02e4953d62319b73aac4d3",
+          "evt_6b02e4963d62319b73aac4e5",
+          "evt_6b02e4973d62319b73aac4f7",
+          "evt_6b02e4973d62319b73aac509",
+          "evt_6b02e4983d62319b73aac51b",
+          "evt_6b02e4993d62319b73aac52d",
+          "evt_6b02e49a3d62319b73aac53f",
+          "evt_6b02e49b3d62319b73aac551",
+          "evt_6b02e49c3d62319b73aac563",
+          "evt_6b02e49c3d62319b73aac575",
+          "evt_6b02e49d3d62319b73aac587",
+          "evt_6b02e49e3d62319b73aac599",
+          "evt_6b02e49f3d62319b73aac5ab",
+          "evt_6b02e4a03d62319b73aac5bd",
+          "evt_6b02e4a13d62319b73aac5cf",
+          "evt_6b02e4a23d62319b73aac5e1",
+          "evt_6b02e4a23d62319b73aac5f3",
+          "evt_6b02e4a33d62319b73aac605",
+          "evt_6b02e4a43d62319b73aac617",
+          "evt_6b02e4a53d62319b73aac629",
+          "evt_6b02e4a63d62319b73aac63b",
+          "evt_6b02e4a73d62319b73aac64d",
+          "evt_6b02e4a73d62319b73aac65f",
+          "evt_6b02e4a83d62319b73aac671",
+          "evt_6b02e4a93d62319b73aac683",
+          "evt_6b02e4aa3d62319b73aac695",
+          "evt_6b02e4ab3d62319b73aac6a7",
+          "evt_6b02e4ac3d62319b73aac6b9",
+          "evt_6b02e4ac3d62319b73aac6cb",
+          "evt_6b02e4ad3d62319b73aac6dd",
+          "evt_6b02e4ae3d62319b73aac6ef",
+          "evt_6b02e4af3d62319b73aac701",
+          "evt_6b02e4b03d62319b73aac713",
+          "evt_6b02e4b03d62319b73aac725",
+          "evt_6b02e4b13d62319b73aac737",
+          "evt_6b02e4b23d62319b73aac749",
+          "evt_6b02e4b33d62319b73aac75b",
+          "evt_6b02e4b43d62319b73aac76d",
+          "evt_6b02e4b53d62319b73aac77f",
+          "evt_6b02e4b53d62319b73aac791",
+          "evt_6b02e4b63d62319b73aac7a3",
+          "evt_6b02e4b73d62319b73aac7b5",
+          "evt_6b02e4b83d62319b73aac7c7",
+          "evt_6b02e4b93d62319b73aac7d9",
+          "evt_6b02e4b93d62319b73aac7eb",
+          "evt_6b02e4ba3d62319b73aac7fd",
+          "evt_6b02e4bb3d62319b73aac80f",
+          "evt_6b02e4bc3d62319b73aac821",
+          "evt_6b02e4bd3d62319b73aac833",
+          "evt_6b02e4bd3d62319b73aac845",
+          "evt_6b02e4be3d62319b73aac857",
+          "evt_6b02e4bf3d62319b73aac869",
+          "evt_6b02e4c03d62319b73aac87b",
+          "evt_6b02e4c13d62319b73aac88d",
+          "evt_6b02e4c13d62319b73aac89f",
+          "evt_6b02e4c23d62319b73aac8b1",
+          "evt_6b02e4c33d62319b73aac8c3",
+          "evt_6b02e4c43d62319b73aac8d5",
+          "evt_6b02e4c53d62319b73aac8e7",
+          "evt_6b02e4c53d62319b73aac8f9",
+          "evt_6b02e4c63d62319b73aac90b",
+          "evt_6b02e4c73d62319b73aac91d",
+          "evt_6b02e4c83d62319b73aac92f",
+          "evt_6b02e4c93d62319b73aac941",
+          "evt_6b02e4c93d62319b73aac953",
+          "evt_6b02e4ca3d62319b73aac965",
+          "evt_6b02e4cb3d62319b73aac977",
+          "evt_6b02e4cc3d62319b73aac989",
+          "evt_6b02e4cd3d62319b73aac99b",
+          "evt_6b02e4ce3d62319b73aac9ad",
+          "evt_6b02e4cf3d62319b73aac9bf",
+          "evt_6b02e4cf3d62319b73aac9d1",
+          "evt_6b02e4d03d62319b73aac9e3",
+          "evt_6b02e4d13d62319b73aac9f5",
+          "evt_6b02e4d23d62319b73aaca07",
+          "evt_6b02e4d33d62319b73aaca19",
+          "evt_6b02e4d43d62319b73aaca2b",
+          "evt_6b02e4d43d62319b73aaca3d",
+          "evt_6b02e4d53d62319b73aaca4f",
+          "evt_6b02e4d63d62319b73aaca61",
+          "evt_6b02e4d73d62319b73aaca73",
+          "evt_6b02e4d83d62319b73aaca85",
+          "evt_6b02e4d93d62319b73aaca97",
+          "evt_6b02e4d93d62319b73aacaa9",
+          "evt_6b02e4da3d62319b73aacabb",
+          "evt_6b02e4db3d62319b73aacacd",
+          "evt_6b02e4dc3d62319b73aacadf",
+          "evt_6b02e4dd3d62319b73aacaf1",
+          "evt_6b02e4de3d62319b73aacb03",
+          "evt_6b02e4de3d62319b73aacb15",
+          "evt_6b02e4df3d62319b73aacb27",
+          "evt_6b02e4e03d62319b73aacb39",
+          "evt_6b02e4e13d62319b73aacb4b",
+          "evt_6b02e4e23d62319b73aacb5d",
+          "evt_6b02e4e33d62319b73aacb6f",
+          "evt_6b02e4e33d62319b73aacb81",
+          "evt_6b02e4e43d62319b73aacb93",
+          "evt_6b02e4e53d62319b73aacba5",
+          "evt_6b02e4e63d62319b73aacbb7",
+          "evt_6b02e4e73d62319b73aacbc9",
+          "evt_6b02e4e73d62319b73aacbdb",
+          "evt_6b02e4e83d62319b73aacbed",
+          "evt_6b02e4e93d62319b73aacbff",
+          "evt_6b02e4ea3d62319b73aacc11",
+          "evt_6b02e4eb3d62319b73aacc23",
+          "evt_6b02e4eb3d62319b73aacc35",
+          "evt_6b02e4ec3d62319b73aacc47",
+          "evt_6b02e4ed3d62319b73aacc59",
+          "evt_6b02e4ed3d62319b73aacc6b",
+          "evt_6b02e4ee3d62319b73aacc7d",
+          "evt_6b02e4ef3d62319b73aacc8f",
+          "evt_6b02e4f03d62319b73aacca1",
+          "evt_6b02e4f03d62319b73aaccb3",
+          "evt_6b02e4f13d62319b73aaccc5",
+          "evt_6b02e4f23d62319b73aaccd7",
+          "evt_6b02e4f33d62319b73aacce9",
+          "evt_6b02e4f33d62319b73aaccfb",
+          "evt_6b02e4f43d62319b73aacd0d",
+          "evt_6b02e4f53d62319b73aacd1f",
+          "evt_6b02e4f63d62319b73aacd31",
+          "evt_6b02e4f63d62319b73aacd43",
+          "evt_6b02e4f73d62319b73aacd55",
+          "evt_6b02e4f83d62319b73aacd67",
+          "evt_6b02e4f93d62319b73aacd79",
+          "evt_6b02e4fa3d62319b73aacd8b",
+          "evt_6b02e4fa3d62319b73aacd9d",
+          "evt_6b02e4fb3d62319b73aacdaf",
+          "evt_6b02e4fc3d62319b73aacdc1",
+          "evt_6b02e4fd3d62319b73aacdd3",
+          "evt_6b02e4fe3d62319b73aacde5",
+          "evt_6b02e4ff3d62319b73aacdf7",
+          "evt_6b02e4ff3d62319b73aace09",
+          "evt_6b02e5003d62319b73aace1b",
+          "evt_6b02e5013d62319b73aace2d",
+          "evt_6b02e5023d62319b73aace3f",
+          "evt_6b02e5033d62319b73aace51",
+          "evt_6b02e5033d62319b73aace63",
+          "evt_6b02e5043d62319b73aace75",
+          "evt_6b02e5053d62319b73aace87",
+          "evt_6b02e5063d62319b73aace99",
+          "evt_6b02e5073d62319b73aaceab",
+          "evt_6b02e5083d62319b73aacebd",
+          "evt_6b02e5093d62319b73aacecf",
+          "evt_6b02e50a3d62319b73aacee1",
+          "evt_6b02e50a3d62319b73aacef3",
+          "evt_6b02e50b3d62319b73aacf05",
+          "evt_6b02e50c3d62319b73aacf17",
+          "evt_6b02e50d3d62319b73aacf29",
+          "evt_6b02e50e3d62319b73aacf3b",
+          "evt_6b02e50f3d62319b73aacf4d",
+          "evt_6b02e5103d62319b73aacf5f",
+          "evt_6b02e5103d62319b73aacf71",
+          "evt_6b02e5113d62319b73aacf83",
+          "evt_6b02e5123d62319b73aacf95",
+          "evt_6b02e5133d62319b73aacfa7",
+          "evt_6b02e5143d62319b73aacfb9",
+          "evt_6b02e5153d62319b73aacfcb",
+          "evt_6b02e5163d62319b73aacfdd",
+          "evt_6b02e5173d62319b73aacfef",
+          "evt_6b02e5183d62319b73aad001",
+          "evt_6b02e5193d62319b73aad013",
+          "evt_6b02e51a3d62319b73aad025",
+          "evt_6b02e51a3d62319b73aad037",
+          "evt_6b02e51b3d62319b73aad049",
+          "evt_6b02e51c3d62319b73aad05b",
+          "evt_6b02e51d3d62319b73aad06d",
+          "evt_6b02e51e3d62319b73aad07f",
+          "evt_6b02e51f3d62319b73aad091",
+          "evt_6b02e51f3d62319b73aad0a3",
+          "evt_6b02e5203d62319b73aad0b5",
+          "evt_6b02e5213d62319b73aad0c7",
+          "evt_6b02e5223d62319b73aad0d9",
+          "evt_6b02e5233d62319b73aad0eb",
+          "evt_6b02e5233d62319b73aad0fd",
+          "evt_6b02e5243d62319b73aad10f",
+          "evt_6b02e5253d62319b73aad121",
+          "evt_6b02e5263d62319b73aad133",
+          "evt_6b02e5263d62319b73aad145",
+          "evt_6b02e5273d62319b73aad157",
+          "evt_6b02e5283d62319b73aad169",
+          "evt_6b02e5293d62319b73aad17b",
+          "evt_6b02e52a3d62319b73aad18d",
+          "evt_6b02e52a3d62319b73aad19f",
+          "evt_6b02e52b3d62319b73aad1b1",
+          "evt_6b02e52c3d62319b73aad1c3",
+          "evt_6b02e52d3d62319b73aad1d5",
+          "evt_6b02e52d3d62319b73aad1e7",
+          "evt_6b02e52e3d62319b73aad1f9",
+          "evt_6b02e52f3d62319b73aad20b",
+          "evt_6b02e5303d62319b73aad21d",
+          "evt_6b02e5313d62319b73aad22f",
+          "evt_6b02e5313d62319b73aad241",
+          "evt_6b02e5323d62319b73aad253",
+          "evt_6b02e5333d62319b73aad265",
+          "evt_6b02e5343d62319b73aad277",
+          "evt_6b02e5353d62319b73aad289",
+          "evt_6b02e5353d62319b73aad29b",
+          "evt_6b02e5363d62319b73aad2ad",
+          "evt_6b02e5373d62319b73aad2bf",
+          "evt_6b02e5383d62319b73aad2d1",
+          "evt_6b02e5383d62319b73aad2e3",
+          "evt_6b02e5393d62319b73aad2f5",
+          "evt_6b02e53a3d62319b73aad307",
+          "evt_6b02e53b3d62319b73aad319",
+          "evt_6b02e53c3d62319b73aad32b",
+          "evt_6b02e53d3d62319b73aad33d",
+          "evt_6b02e53d3d62319b73aad34f",
+          "evt_6b02e53e3d62319b73aad361",
+          "evt_6b02e53f3d62319b73aad373",
+          "evt_6b02e5403d62319b73aad385",
+          "evt_6b02e5413d62319b73aad397",
+          "evt_6b02e5423d62319b73aad3a9",
+          "evt_6b02e5423d62319b73aad3bb",
+          "evt_6b02e5433d62319b73aad3cd",
+          "evt_6b02e5443d62319b73aad3df",
+          "evt_6b02e5453d62319b73aad3f1",
+          "evt_6b02e5463d62319b73aad403",
+          "evt_6b02e5463d62319b73aad415",
+          "evt_6b02e5473d62319b73aad427",
+          "evt_6b02e5483d62319b73aad439",
+          "evt_6b02e5493d62319b73aad44b",
+          "evt_6b02e54a3d62319b73aad45d",
+          "evt_6b02e54b3d62319b73aad46f",
+          "evt_6b02e54c3d62319b73aad481",
+          "evt_6b02e54d3d62319b73aad493",
+          "evt_6b02e54d3d62319b73aad4a5",
+          "evt_6b02e54e3d62319b73aad4b7",
+          "evt_6b02e54f3d62319b73aad4c9",
+          "evt_6b02e5503d62319b73aad4db",
+          "evt_6b02e5513d62319b73aad4ed",
+          "evt_6b02e5513d62319b73aad4ff",
+          "evt_6b02e5523d62319b73aad511",
+          "evt_6b02e5533d62319b73aad523",
+          "evt_6b02e5543d62319b73aad535",
+          "evt_6b02e5553d62319b73aad547",
+          "evt_6b02e5553d62319b73aad559",
+          "evt_6b02e5563d62319b73aad56b",
+          "evt_6b02e5573d62319b73aad57d",
+          "evt_6b02e5583d62319b73aad58f",
+          "evt_6b02e5593d62319b73aad5a1",
+          "evt_6b02e5593d62319b73aad5b3",
+          "evt_6b02e55a3d62319b73aad5c5",
+          "evt_6b02e55b3d62319b73aad5d7",
+          "evt_6b02e55c3d62319b73aad5e9",
+          "evt_6b02e55d3d62319b73aad5fb",
+          "evt_6b02e55d3d62319b73aad60d",
+          "evt_6b02e55e3d62319b73aad61f",
+          "evt_6b02e55f3d62319b73aad631",
+          "evt_6b02e5603d62319b73aad643",
+          "evt_6b02e5603d62319b73aad655",
+          "evt_6b02e5613d62319b73aad667",
+          "evt_6b02e5623d62319b73aad679",
+          "evt_6b02e5633d62319b73aad68b",
+          "evt_6b02e5643d62319b73aad69d",
+          "evt_6b02e5643d62319b73aad6af",
+          "evt_6b02e5653d62319b73aad6c1",
+          "evt_6b02e5663d62319b73aad6d3",
+          "evt_6b02e5673d62319b73aad6e5",
+          "evt_6b02e5683d62319b73aad6f7",
+          "evt_6b02e5683d62319b73aad709",
+          "evt_6b02e5693d62319b73aad71b",
+          "evt_6b02e56a3d62319b73aad72d",
+          "evt_6b02e56b3d62319b73aad73f",
+          "evt_6b02e56b3d62319b73aad751",
+          "evt_6b02e56c3d62319b73aad763",
+          "evt_6b02e56d3d62319b73aad775",
+          "evt_6b02e56e3d62319b73aad787",
+          "evt_6b02e56f3d62319b73aad799",
+          "evt_6b02e56f3d62319b73aad7ab",
+          "evt_6b02e5703d62319b73aad7bd",
+          "evt_6b02e5713d62319b73aad7cf",
+          "evt_6b02e5723d62319b73aad7e1",
+          "evt_6b02e5733d62319b73aad7f3"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.462Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Маршрут трёх квартир и адрес подтверждены; добавлены возраст и причина обязательной связи.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "237ee882-9972-4f30-bd8e-715e6cfe12b4",
+      "slug": "/events/peterburg-posle-zakata-arhitektura-legendy-i-vechernie-ogni-sankt-peterburg",
+      "sourceHash": "c80ee09edf7cdf248f38be42f2c5d26f97269007d217af56aa0cfb7565090bf3",
+      "sourceEventIds": [
+        "evt_6afaa2dfe7e312ea2ac3b946",
+        "evt_6afaa2dfe7e312ea2ac3b94e",
+        "evt_6afaa2e0e7e312ea2ac3b956",
+        "evt_6afaa2e0e7e312ea2ac3b95e",
+        "evt_6afaa2e1e7e312ea2ac3b966",
+        "evt_6afaa2e1e7e312ea2ac3b96e",
+        "evt_6afaa2e1e7e312ea2ac3b976",
+        "evt_6afaa2e2e7e312ea2ac3b97e",
+        "evt_6afaa2e2e7e312ea2ac3b986",
+        "evt_6afaa2e3e7e312ea2ac3b98e",
+        "evt_6afaa2e3e7e312ea2ac3b996",
+        "evt_6afaa2e3e7e312ea2ac3b99e",
+        "evt_6afaa2e4e7e312ea2ac3b9a6",
+        "evt_6afaa2e4e7e312ea2ac3b9ae",
+        "evt_6afaa2e4e7e312ea2ac3b9b6",
+        "evt_6afaa2e5e7e312ea2ac3b9be",
+        "evt_6afaa2e5e7e312ea2ac3b9c6",
+        "evt_6afaa2e6e7e312ea2ac3b9ce",
+        "evt_6afaa2e6e7e312ea2ac3b9d6",
+        "evt_6afaa2e6e7e312ea2ac3b9de",
+        "evt_6afaa2e7e7e312ea2ac3b9e6",
+        "evt_6afaa2e7e7e312ea2ac3b9ee",
+        "evt_6afaa2e7e7e312ea2ac3b9f6",
+        "evt_6afaa2e8e7e312ea2ac3b9fe",
+        "evt_6afaa2e8e7e312ea2ac3ba06",
+        "evt_6afaa2e9e7e312ea2ac3ba0e",
+        "evt_6afaa2e9e7e312ea2ac3ba16",
+        "evt_6afaa2eae7e312ea2ac3ba1e",
+        "evt_6afaa2eae7e312ea2ac3ba26",
+        "evt_6afaa2eae7e312ea2ac3ba2e",
+        "evt_6afaa2ebe7e312ea2ac3ba36",
+        "evt_6afaa2ebe7e312ea2ac3ba3e",
+        "evt_6afaa2ece7e312ea2ac3ba46",
+        "evt_6afaa2ece7e312ea2ac3ba4e",
+        "evt_6afaa2ece7e312ea2ac3ba56",
+        "evt_6afaa2ede7e312ea2ac3ba5e",
+        "evt_6afaa2ede7e312ea2ac3ba66",
+        "evt_6afaa2eee7e312ea2ac3ba6e",
+        "evt_6afaa2eee7e312ea2ac3ba76",
+        "evt_6afaa2efe7e312ea2ac3ba7e",
+        "evt_6afaa2efe7e312ea2ac3ba86",
+        "evt_6afaa2efe7e312ea2ac3ba8e",
+        "evt_6afaa2f0e7e312ea2ac3ba96",
+        "evt_6afaa2f0e7e312ea2ac3ba9e",
+        "evt_6afaa2f1e7e312ea2ac3baa6",
+        "evt_6afaa2f1e7e312ea2ac3baae",
+        "evt_6afaa2f1e7e312ea2ac3bab6",
+        "evt_6afaa2f2e7e312ea2ac3babe",
+        "evt_6afaa2f2e7e312ea2ac3bac6",
+        "evt_6afaa2f3e7e312ea2ac3bace",
+        "evt_6afaa2f3e7e312ea2ac3bad6",
+        "evt_6afaa2f4e7e312ea2ac3bade",
+        "evt_6afaa2f4e7e312ea2ac3bae6",
+        "evt_6afaa2f4e7e312ea2ac3baee",
+        "evt_6afaa2f5e7e312ea2ac3baf6",
+        "evt_6afaa2f5e7e312ea2ac3bafe",
+        "evt_6afaa2f5e7e312ea2ac3bb06",
+        "evt_6afaa2f6e7e312ea2ac3bb0e",
+        "evt_6afaa2f6e7e312ea2ac3bb16",
+        "evt_6afaa2f7e7e312ea2ac3bb1e",
+        "evt_6afaa2f7e7e312ea2ac3bb26",
+        "evt_6afaa2f7e7e312ea2ac3bb2e",
+        "evt_6afaa2f8e7e312ea2ac3bb36",
+        "evt_6afaa2f8e7e312ea2ac3bb3e",
+        "evt_6afaa2f9e7e312ea2ac3bb46",
+        "evt_6afaa2f9e7e312ea2ac3bb4e",
+        "evt_6afaa2fae7e312ea2ac3bb56",
+        "evt_6afaa2fae7e312ea2ac3bb5e",
+        "evt_6afaa2fae7e312ea2ac3bb66",
+        "evt_6afaa2fbe7e312ea2ac3bb6e",
+        "evt_6afaa2fbe7e312ea2ac3bb76",
+        "evt_6afaa2fce7e312ea2ac3bb7e",
+        "evt_6afaa2fce7e312ea2ac3bb86",
+        "evt_6afaa2fce7e312ea2ac3bb8e",
+        "evt_6afaa2fde7e312ea2ac3bb96",
+        "evt_6afaa2fde7e312ea2ac3bb9e",
+        "evt_6afaa2fee7e312ea2ac3bba6",
+        "evt_6afaa2fee7e312ea2ac3bbae",
+        "evt_6afaa2ffe7e312ea2ac3bbb6",
+        "evt_6afaa2ffe7e312ea2ac3bbbe",
+        "evt_6afaa2ffe7e312ea2ac3bbc6",
+        "evt_6afaa300e7e312ea2ac3bbce"
+      ],
+      "activeEditorialText": "Вечерний автобусный маршрут показывает четыре архитектурных символа Петербурга при подсветке. У Смольного собора гид расскажет об елизаветинском барокко и Растрелли, у Михайловского замка — о замысле резиденции Павла I и судьбе императора.\n\nНа Университетской набережной внимание уделено древнеегипетским сфинксам, привезённым в XIX веке, и панораме Невы. Исаакиевская площадь завершает знакомство с четырьмя памятниками. Программа предусматривает также остановку в арт-пространстве, где можно отдохнуть и выбрать сувениры.",
+      "practicalInformation": "Посещение внутренних помещений соборов и дворцов не предусмотрено. Сбор за 15 минут у центрального входа гостиницы «Октябрьская», Лиговский пр., 10, ориентир — администратор в ярко-салатовой форме. После покупки позвоните +7 (911) 848-31-25; при покупке не онлайн посетите офис «Ленинград-Тур». Наденьте удобную обувь и одежду по погоде. Маршрут может меняться. 6+.",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.167,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-237ee882-9972-4f30-bd8e-715e6cfe12b4",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6afaa2dfe7e312ea2ac3b946",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2dfe7e312ea2ac3b94e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e0e7e312ea2ac3b956",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e0e7e312ea2ac3b95e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e1e7e312ea2ac3b966",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e1e7e312ea2ac3b96e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e1e7e312ea2ac3b976",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e2e7e312ea2ac3b97e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e2e7e312ea2ac3b986",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e3e7e312ea2ac3b98e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e3e7e312ea2ac3b996",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e3e7e312ea2ac3b99e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e4e7e312ea2ac3b9a6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e4e7e312ea2ac3b9ae",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e4e7e312ea2ac3b9b6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e5e7e312ea2ac3b9be",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e5e7e312ea2ac3b9c6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e6e7e312ea2ac3b9ce",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e6e7e312ea2ac3b9d6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e6e7e312ea2ac3b9de",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e7e7e312ea2ac3b9e6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e7e7e312ea2ac3b9ee",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e7e7e312ea2ac3b9f6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e8e7e312ea2ac3b9fe",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e8e7e312ea2ac3ba06",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e9e7e312ea2ac3ba0e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2e9e7e312ea2ac3ba16",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2eae7e312ea2ac3ba1e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2eae7e312ea2ac3ba26",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2eae7e312ea2ac3ba2e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ebe7e312ea2ac3ba36",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ebe7e312ea2ac3ba3e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ece7e312ea2ac3ba46",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ece7e312ea2ac3ba4e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ece7e312ea2ac3ba56",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ede7e312ea2ac3ba5e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ede7e312ea2ac3ba66",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2eee7e312ea2ac3ba6e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2eee7e312ea2ac3ba76",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2efe7e312ea2ac3ba7e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2efe7e312ea2ac3ba86",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2efe7e312ea2ac3ba8e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f0e7e312ea2ac3ba96",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f0e7e312ea2ac3ba9e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f1e7e312ea2ac3baa6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f1e7e312ea2ac3baae",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f1e7e312ea2ac3bab6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f2e7e312ea2ac3babe",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f2e7e312ea2ac3bac6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f3e7e312ea2ac3bace",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f3e7e312ea2ac3bad6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f4e7e312ea2ac3bade",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f4e7e312ea2ac3bae6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f4e7e312ea2ac3baee",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f5e7e312ea2ac3baf6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f5e7e312ea2ac3bafe",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f5e7e312ea2ac3bb06",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f6e7e312ea2ac3bb0e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f6e7e312ea2ac3bb16",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f7e7e312ea2ac3bb1e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f7e7e312ea2ac3bb26",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f7e7e312ea2ac3bb2e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f8e7e312ea2ac3bb36",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f8e7e312ea2ac3bb3e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f9e7e312ea2ac3bb46",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2f9e7e312ea2ac3bb4e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fae7e312ea2ac3bb56",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fae7e312ea2ac3bb5e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fae7e312ea2ac3bb66",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fbe7e312ea2ac3bb6e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fbe7e312ea2ac3bb76",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fce7e312ea2ac3bb7e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fce7e312ea2ac3bb86",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fce7e312ea2ac3bb8e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fde7e312ea2ac3bb96",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fde7e312ea2ac3bb9e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fee7e312ea2ac3bba6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2fee7e312ea2ac3bbae",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ffe7e312ea2ac3bbb6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ffe7e312ea2ac3bbbe",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa2ffe7e312ea2ac3bbc6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afaa300e7e312ea2ac3bbce",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "c80ee09edf7cdf248f38be42f2c5d26f97269007d217af56aa0cfb7565090bf3",
+        "liveEventIds": [
+          "evt_6afaa2dfe7e312ea2ac3b946",
+          "evt_6afaa2dfe7e312ea2ac3b94e",
+          "evt_6afaa2e0e7e312ea2ac3b956",
+          "evt_6afaa2e0e7e312ea2ac3b95e",
+          "evt_6afaa2e1e7e312ea2ac3b966",
+          "evt_6afaa2e1e7e312ea2ac3b96e",
+          "evt_6afaa2e1e7e312ea2ac3b976",
+          "evt_6afaa2e2e7e312ea2ac3b97e",
+          "evt_6afaa2e2e7e312ea2ac3b986",
+          "evt_6afaa2e3e7e312ea2ac3b98e",
+          "evt_6afaa2e3e7e312ea2ac3b996",
+          "evt_6afaa2e3e7e312ea2ac3b99e",
+          "evt_6afaa2e4e7e312ea2ac3b9a6",
+          "evt_6afaa2e4e7e312ea2ac3b9ae",
+          "evt_6afaa2e4e7e312ea2ac3b9b6",
+          "evt_6afaa2e5e7e312ea2ac3b9be",
+          "evt_6afaa2e5e7e312ea2ac3b9c6",
+          "evt_6afaa2e6e7e312ea2ac3b9ce",
+          "evt_6afaa2e6e7e312ea2ac3b9d6",
+          "evt_6afaa2e6e7e312ea2ac3b9de",
+          "evt_6afaa2e7e7e312ea2ac3b9e6",
+          "evt_6afaa2e7e7e312ea2ac3b9ee",
+          "evt_6afaa2e7e7e312ea2ac3b9f6",
+          "evt_6afaa2e8e7e312ea2ac3b9fe",
+          "evt_6afaa2e8e7e312ea2ac3ba06",
+          "evt_6afaa2e9e7e312ea2ac3ba0e",
+          "evt_6afaa2e9e7e312ea2ac3ba16",
+          "evt_6afaa2eae7e312ea2ac3ba1e",
+          "evt_6afaa2eae7e312ea2ac3ba26",
+          "evt_6afaa2eae7e312ea2ac3ba2e",
+          "evt_6afaa2ebe7e312ea2ac3ba36",
+          "evt_6afaa2ebe7e312ea2ac3ba3e",
+          "evt_6afaa2ece7e312ea2ac3ba46",
+          "evt_6afaa2ece7e312ea2ac3ba4e",
+          "evt_6afaa2ece7e312ea2ac3ba56",
+          "evt_6afaa2ede7e312ea2ac3ba5e",
+          "evt_6afaa2ede7e312ea2ac3ba66",
+          "evt_6afaa2eee7e312ea2ac3ba6e",
+          "evt_6afaa2eee7e312ea2ac3ba76",
+          "evt_6afaa2efe7e312ea2ac3ba7e",
+          "evt_6afaa2efe7e312ea2ac3ba86",
+          "evt_6afaa2efe7e312ea2ac3ba8e",
+          "evt_6afaa2f0e7e312ea2ac3ba96",
+          "evt_6afaa2f0e7e312ea2ac3ba9e",
+          "evt_6afaa2f1e7e312ea2ac3baa6",
+          "evt_6afaa2f1e7e312ea2ac3baae",
+          "evt_6afaa2f1e7e312ea2ac3bab6",
+          "evt_6afaa2f2e7e312ea2ac3babe",
+          "evt_6afaa2f2e7e312ea2ac3bac6",
+          "evt_6afaa2f3e7e312ea2ac3bace",
+          "evt_6afaa2f3e7e312ea2ac3bad6",
+          "evt_6afaa2f4e7e312ea2ac3bade",
+          "evt_6afaa2f4e7e312ea2ac3bae6",
+          "evt_6afaa2f4e7e312ea2ac3baee",
+          "evt_6afaa2f5e7e312ea2ac3baf6",
+          "evt_6afaa2f5e7e312ea2ac3bafe",
+          "evt_6afaa2f5e7e312ea2ac3bb06",
+          "evt_6afaa2f6e7e312ea2ac3bb0e",
+          "evt_6afaa2f6e7e312ea2ac3bb16",
+          "evt_6afaa2f7e7e312ea2ac3bb1e",
+          "evt_6afaa2f7e7e312ea2ac3bb26",
+          "evt_6afaa2f7e7e312ea2ac3bb2e",
+          "evt_6afaa2f8e7e312ea2ac3bb36",
+          "evt_6afaa2f8e7e312ea2ac3bb3e",
+          "evt_6afaa2f9e7e312ea2ac3bb46",
+          "evt_6afaa2f9e7e312ea2ac3bb4e",
+          "evt_6afaa2fae7e312ea2ac3bb56",
+          "evt_6afaa2fae7e312ea2ac3bb5e",
+          "evt_6afaa2fae7e312ea2ac3bb66",
+          "evt_6afaa2fbe7e312ea2ac3bb6e",
+          "evt_6afaa2fbe7e312ea2ac3bb76",
+          "evt_6afaa2fce7e312ea2ac3bb7e",
+          "evt_6afaa2fce7e312ea2ac3bb86",
+          "evt_6afaa2fce7e312ea2ac3bb8e",
+          "evt_6afaa2fde7e312ea2ac3bb96",
+          "evt_6afaa2fde7e312ea2ac3bb9e",
+          "evt_6afaa2fee7e312ea2ac3bba6",
+          "evt_6afaa2fee7e312ea2ac3bbae",
+          "evt_6afaa2ffe7e312ea2ac3bbb6",
+          "evt_6afaa2ffe7e312ea2ac3bbbe",
+          "evt_6afaa2ffe7e312ea2ac3bbc6",
+          "evt_6afaa300e7e312ea2ac3bbce"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.467Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Восстановлены сбор, ориентир, рекомендации по погоде и возраст; маршрут без входа подтверждён.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "15656c40-452d-4ad3-b7e1-26ae680b5ac2",
+      "slug": "/events/master-klass-novogodnyaya-tarelka-ot-studii-keramista-12-sankt-peterburg",
+      "sourceHash": "13f9378e0bb6ff08b7f7ac8b7620db277682e9ff0345f62eb62d85083642b434",
+      "sourceEventIds": [
+        "evt_6b129b10d48106e310951e14",
+        "evt_6b129b10d48106e310951e1c",
+        "evt_6b129b11d48106e310951e24",
+        "evt_6b129b11d48106e310951e2c",
+        "evt_6b129b12d48106e310951e34",
+        "evt_6b129b12d48106e310951e3c",
+        "evt_6b129b12d48106e310951e44",
+        "evt_6b129b13d48106e310951e4c",
+        "evt_6b129b13d48106e310951e54",
+        "evt_6b129b14d48106e310951e5c",
+        "evt_6b129b14d48106e310951e64",
+        "evt_6b129b14d48106e310951e6c",
+        "evt_6b129c9dd9657b9f47db76eb",
+        "evt_6b129c9dd9657b9f47db76f3",
+        "evt_6b129c9ed9657b9f47db76fb",
+        "evt_6b129c9ed9657b9f47db7703",
+        "evt_6b129c9fd9657b9f47db770b",
+        "evt_6b129c9fd9657b9f47db7713",
+        "evt_6b129c9fd9657b9f47db771b",
+        "evt_6b129ca0d9657b9f47db7723",
+        "evt_6b129ca0d9657b9f47db772b",
+        "evt_6b129ca1d9657b9f47db7733",
+        "evt_6b129ca1d9657b9f47db773b",
+        "evt_6b129ca2d9657b9f47db7743",
+        "evt_6b129ca2d9657b9f47db774b",
+        "evt_6b129ca3d9657b9f47db7753",
+        "evt_6b129ca3d9657b9f47db775b",
+        "evt_6b129ca3d9657b9f47db7763",
+        "evt_6b129ca4d9657b9f47db776b",
+        "evt_6b129ca4d9657b9f47db7773",
+        "evt_6b129ca5d9657b9f47db777b",
+        "evt_6b129ca5d9657b9f47db7783"
+      ],
+      "activeEditorialText": "Зимняя тарелка в студии «Керамиста» начинается не с готовой заготовки, а с ручной лепки. Участники создают собственную форму и могут оформить её праздничным рисунком, выбирая сюжет на свой вкус.\n\nОпыт в керамике не обязателен: занятие рассчитано на любой уровень подготовки. Работа позволяет сделать предмет с индивидуальным оформлением вместо покупки готового декора.",
+      "practicalInformation": "12+. Расходные материалы включены. После оплаты требуется запись: +7 984 467-46-16, Telegram +7 904 335-99-96 (@artistaspb); если мест нет, можно согласовать другую дату. Вопросы: leads@artistastudio.ru.",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.074,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-15656c40-452d-4ad3-b7e1-26ae680b5ac2",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b129b10d48106e310951e14",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b10d48106e310951e1c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b11d48106e310951e24",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b11d48106e310951e2c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b12d48106e310951e34",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b12d48106e310951e3c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b12d48106e310951e44",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b13d48106e310951e4c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b13d48106e310951e54",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b14d48106e310951e5c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b14d48106e310951e64",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129b14d48106e310951e6c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129c9dd9657b9f47db76eb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129c9dd9657b9f47db76f3",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129c9ed9657b9f47db76fb",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129c9ed9657b9f47db7703",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129c9fd9657b9f47db770b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129c9fd9657b9f47db7713",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129c9fd9657b9f47db771b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca0d9657b9f47db7723",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca0d9657b9f47db772b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca1d9657b9f47db7733",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca1d9657b9f47db773b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca2d9657b9f47db7743",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca2d9657b9f47db774b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca3d9657b9f47db7753",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca3d9657b9f47db775b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca3d9657b9f47db7763",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca4d9657b9f47db776b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca4d9657b9f47db7773",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca5d9657b9f47db777b",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b129ca5d9657b9f47db7783",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "13f9378e0bb6ff08b7f7ac8b7620db277682e9ff0345f62eb62d85083642b434",
+        "liveEventIds": [
+          "evt_6b129b10d48106e310951e14",
+          "evt_6b129b10d48106e310951e1c",
+          "evt_6b129b11d48106e310951e24",
+          "evt_6b129b11d48106e310951e2c",
+          "evt_6b129b12d48106e310951e34",
+          "evt_6b129b12d48106e310951e3c",
+          "evt_6b129b12d48106e310951e44",
+          "evt_6b129b13d48106e310951e4c",
+          "evt_6b129b13d48106e310951e54",
+          "evt_6b129b14d48106e310951e5c",
+          "evt_6b129b14d48106e310951e64",
+          "evt_6b129b14d48106e310951e6c",
+          "evt_6b129c9dd9657b9f47db76eb",
+          "evt_6b129c9dd9657b9f47db76f3",
+          "evt_6b129c9ed9657b9f47db76fb",
+          "evt_6b129c9ed9657b9f47db7703",
+          "evt_6b129c9fd9657b9f47db770b",
+          "evt_6b129c9fd9657b9f47db7713",
+          "evt_6b129c9fd9657b9f47db771b",
+          "evt_6b129ca0d9657b9f47db7723",
+          "evt_6b129ca0d9657b9f47db772b",
+          "evt_6b129ca1d9657b9f47db7733",
+          "evt_6b129ca1d9657b9f47db773b",
+          "evt_6b129ca2d9657b9f47db7743",
+          "evt_6b129ca2d9657b9f47db774b",
+          "evt_6b129ca3d9657b9f47db7753",
+          "evt_6b129ca3d9657b9f47db775b",
+          "evt_6b129ca3d9657b9f47db7763",
+          "evt_6b129ca4d9657b9f47db776b",
+          "evt_6b129ca4d9657b9f47db7773",
+          "evt_6b129ca5d9657b9f47db777b",
+          "evt_6b129ca5d9657b9f47db7783"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.467Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Ручная лепка, любой уровень, расходники, запись и перенос подтверждены.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "e7043974-9d75-4bd1-bd71-7db80201e6ef",
+      "slug": "/events/komediinaya-improvizaciya-v-improv-klube-nizhniy-novgorod",
+      "sourceHash": "2a2a40c55fd3b0cfbed6e12c9891a95aeb39eeb36201b59fe2e6a433e4a99163",
+      "sourceEventIds": [
+        "evt_6ad0ae409e42bf95d9f483a9",
+        "evt_6ad0bac44075576e932d12b8",
+        "evt_6ad0bb032cbd26b53b2d12b8",
+        "evt_6ad0bb042cbd26b53b2d12c0",
+        "evt_6ad0bb052cbd26b53b2d12c8",
+        "evt_6ad0bb052cbd26b53b2d12d0",
+        "evt_6ad0bb062cbd26b53b2d12d8",
+        "evt_6ad0bb072cbd26b53b2d12e0",
+        "evt_6ad0bb072cbd26b53b2d12e8",
+        "evt_6ad0bb32110df4e0722d12b8",
+        "evt_6ad0bb32110df4e0722d12c0",
+        "evt_6ad0bb33110df4e0722d12c8",
+        "evt_6ad0bb34110df4e0722d12d0",
+        "evt_6ad0bb34110df4e0722d12d8",
+        "evt_6ad0bb35110df4e0722d12e0",
+        "evt_6b05c63792a8e661cb83719e",
+        "evt_6b05c63892a8e661cb8371a6",
+        "evt_6b05c63992a8e661cb8371ae",
+        "evt_6b05c63992a8e661cb8371b6",
+        "evt_6b05c63992a8e661cb8371be",
+        "evt_6b05c63a92a8e661cb8371c6",
+        "evt_6b05c63a92a8e661cb8371ce",
+        "evt_6b05c6eed8b5b264b3600cda",
+        "evt_6b05c6efd8b5b264b3600ce2",
+        "evt_6b05c6efd8b5b264b3600cea",
+        "evt_6b05c6f0d8b5b264b3600cf2",
+        "evt_6b05c6f0d8b5b264b3600cfa",
+        "evt_6b05c7054c5c9e778883719e",
+        "evt_6b05c7064c5c9e77888371a6",
+        "evt_6b05c7064c5c9e77888371ae",
+        "evt_6b05c7074c5c9e77888371b6",
+        "evt_6b05c7074c5c9e77888371be"
+      ],
+      "activeEditorialText": "Комедийная импровизация в Improve Club в Нижнем Новгороде строится на шутках, которые артисты сочиняют во время выступления. Вместо заранее зафиксированного текста отправной точкой становится общение с аудиторией.\n\nОрганизатор заявляет разные форматы и необычные сценические ситуации. Зрители могут не только наблюдать, как развивается импровизация, но и при желании принять участие в происходящем.",
+      "practicalInformation": "Improve Club, ул. Добролюбова, 4а. 18+.",
+      "qualityScore": 92,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.938,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-e7043974-9d75-4bd1-bd71-7db80201e6ef",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ad0ae409e42bf95d9f483a9",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bac44075576e932d12b8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb032cbd26b53b2d12b8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb042cbd26b53b2d12c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb052cbd26b53b2d12c8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb052cbd26b53b2d12d0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb062cbd26b53b2d12d8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb072cbd26b53b2d12e0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb072cbd26b53b2d12e8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb32110df4e0722d12b8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb32110df4e0722d12c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb33110df4e0722d12c8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb34110df4e0722d12d0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb34110df4e0722d12d8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb35110df4e0722d12e0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c63792a8e661cb83719e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c63892a8e661cb8371a6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c63992a8e661cb8371ae",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c63992a8e661cb8371b6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c63992a8e661cb8371be",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c63a92a8e661cb8371c6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c63a92a8e661cb8371ce",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c6eed8b5b264b3600cda",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c6efd8b5b264b3600ce2",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c6efd8b5b264b3600cea",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c6f0d8b5b264b3600cf2",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c6f0d8b5b264b3600cfa",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c7054c5c9e778883719e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c7064c5c9e77888371a6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c7064c5c9e77888371ae",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c7074c5c9e77888371b6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c7074c5c9e77888371be",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "2a2a40c55fd3b0cfbed6e12c9891a95aeb39eeb36201b59fe2e6a433e4a99163",
+        "liveEventIds": [
+          "evt_6ad0ae409e42bf95d9f483a9",
+          "evt_6ad0bac44075576e932d12b8",
+          "evt_6ad0bb032cbd26b53b2d12b8",
+          "evt_6ad0bb042cbd26b53b2d12c0",
+          "evt_6ad0bb052cbd26b53b2d12c8",
+          "evt_6ad0bb052cbd26b53b2d12d0",
+          "evt_6ad0bb062cbd26b53b2d12d8",
+          "evt_6ad0bb072cbd26b53b2d12e0",
+          "evt_6ad0bb072cbd26b53b2d12e8",
+          "evt_6ad0bb32110df4e0722d12b8",
+          "evt_6ad0bb32110df4e0722d12c0",
+          "evt_6ad0bb33110df4e0722d12c8",
+          "evt_6ad0bb34110df4e0722d12d0",
+          "evt_6ad0bb34110df4e0722d12d8",
+          "evt_6ad0bb35110df4e0722d12e0",
+          "evt_6b05c63792a8e661cb83719e",
+          "evt_6b05c63892a8e661cb8371a6",
+          "evt_6b05c63992a8e661cb8371ae",
+          "evt_6b05c63992a8e661cb8371b6",
+          "evt_6b05c63992a8e661cb8371be",
+          "evt_6b05c63a92a8e661cb8371c6",
+          "evt_6b05c63a92a8e661cb8371ce",
+          "evt_6b05c6eed8b5b264b3600cda",
+          "evt_6b05c6efd8b5b264b3600ce2",
+          "evt_6b05c6efd8b5b264b3600cea",
+          "evt_6b05c6f0d8b5b264b3600cf2",
+          "evt_6b05c6f0d8b5b264b3600cfa",
+          "evt_6b05c7054c5c9e778883719e",
+          "evt_6b05c7064c5c9e77888371a6",
+          "evt_6b05c7064c5c9e77888371ae",
+          "evt_6b05c7074c5c9e77888371b6",
+          "evt_6b05c7074c5c9e77888371be"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.468Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Формат и участие зрителей сохранены. Убрана служебная пометка о неполноте анонса.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "5329b7dd-912b-4cd1-ac86-85215b29ef92",
+      "slug": "/events/chernyi-yumor-nizhniy-novgorod",
+      "sourceHash": "fdcdb60ab5de853c697b361665d5e44493718dc1cb53c0a7c54720faeb0b7d62",
+      "sourceEventIds": [
+        "evt_6ad0ac952e77772781f483c1",
+        "evt_6ad0bb750e050234ad2d12b8",
+        "evt_6ad0bb760e050234ad2d12c0",
+        "evt_6ad0bb760e050234ad2d12c8",
+        "evt_6ad0bb770e050234ad2d12d0",
+        "evt_6ad0bb780e050234ad2d12d8",
+        "evt_6ad0bb780e050234ad2d12e0",
+        "evt_6ad0bb790e050234ad2d12e8",
+        "evt_6ad0bb7a0e050234ad2d12f0",
+        "evt_6ad0bb96d89bd7877d2d12b8",
+        "evt_6ad0bb96d89bd7877d2d12c0",
+        "evt_6ad0bb97d89bd7877d2d12c8",
+        "evt_6ad0bb97d89bd7877d2d12d0",
+        "evt_6ad0bb98d89bd7877d2d12d8",
+        "evt_6ad0bb99d89bd7877d2d12e0",
+        "evt_6ad0bb99d89bd7877d2d12e8",
+        "evt_6ad0bb9ad89bd7877d2d12f0",
+        "evt_6b05c5152631de27668371a8",
+        "evt_6b05c5162631de27668371b0",
+        "evt_6b05c5162631de27668371b8",
+        "evt_6b05c5172631de27668371c0",
+        "evt_6b05c5172631de27668371c8",
+        "evt_6b05c5182631de27668371d0",
+        "evt_6b05c5427144a6d67483719e",
+        "evt_6b05c5437144a6d6748371a6",
+        "evt_6b05c5437144a6d6748371ae",
+        "evt_6b05c5447144a6d6748371b6",
+        "evt_6b05c5447144a6d6748371be",
+        "evt_6b05c5447144a6d6748371c6",
+        "evt_6b05c5457144a6d6748371ce",
+        "evt_6b05c5457144a6d6748371d6",
+        "evt_6b05c5467144a6d6748371de",
+        "evt_6b05c7ae132e30b64683719e",
+        "evt_6b05c7ca132e30b6468371d7"
+      ],
+      "activeEditorialText": "В нижегородском Improve Club проходит комедийное шоу «Чёрный юмор». В центре программы — откровенные истории, которые комики берут из собственного опыта и рассказов зрителей.\n\nЭто вечер для взрослой аудитории: юмор строится вокруг неловких и пикантных ситуаций из жизни.",
+      "practicalInformation": "Вход строго 18+.",
+      "qualityScore": 93,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.701,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-5329b7dd-912b-4cd1-ac86-85215b29ef92",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ad0ac952e77772781f483c1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb750e050234ad2d12b8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb760e050234ad2d12c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb760e050234ad2d12c8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb770e050234ad2d12d0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb780e050234ad2d12d8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb780e050234ad2d12e0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb790e050234ad2d12e8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb7a0e050234ad2d12f0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb96d89bd7877d2d12b8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb96d89bd7877d2d12c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb97d89bd7877d2d12c8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb97d89bd7877d2d12d0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb98d89bd7877d2d12d8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb99d89bd7877d2d12e0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb99d89bd7877d2d12e8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ad0bb9ad89bd7877d2d12f0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5152631de27668371a8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5162631de27668371b0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5162631de27668371b8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5172631de27668371c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5172631de27668371c8",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5182631de27668371d0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5427144a6d67483719e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5437144a6d6748371a6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5437144a6d6748371ae",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5447144a6d6748371b6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5447144a6d6748371be",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5447144a6d6748371c6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5457144a6d6748371ce",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5457144a6d6748371d6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c5467144a6d6748371de",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c7ae132e30b64683719e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b05c7ca132e30b6468371d7",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "fdcdb60ab5de853c697b361665d5e44493718dc1cb53c0a7c54720faeb0b7d62",
+        "liveEventIds": [
+          "evt_6ad0ac952e77772781f483c1",
+          "evt_6ad0bb750e050234ad2d12b8",
+          "evt_6ad0bb760e050234ad2d12c0",
+          "evt_6ad0bb760e050234ad2d12c8",
+          "evt_6ad0bb770e050234ad2d12d0",
+          "evt_6ad0bb780e050234ad2d12d8",
+          "evt_6ad0bb780e050234ad2d12e0",
+          "evt_6ad0bb790e050234ad2d12e8",
+          "evt_6ad0bb7a0e050234ad2d12f0",
+          "evt_6ad0bb96d89bd7877d2d12b8",
+          "evt_6ad0bb96d89bd7877d2d12c0",
+          "evt_6ad0bb97d89bd7877d2d12c8",
+          "evt_6ad0bb97d89bd7877d2d12d0",
+          "evt_6ad0bb98d89bd7877d2d12d8",
+          "evt_6ad0bb99d89bd7877d2d12e0",
+          "evt_6ad0bb99d89bd7877d2d12e8",
+          "evt_6ad0bb9ad89bd7877d2d12f0",
+          "evt_6b05c5152631de27668371a8",
+          "evt_6b05c5162631de27668371b0",
+          "evt_6b05c5162631de27668371b8",
+          "evt_6b05c5172631de27668371c0",
+          "evt_6b05c5172631de27668371c8",
+          "evt_6b05c5182631de27668371d0",
+          "evt_6b05c5427144a6d67483719e",
+          "evt_6b05c5437144a6d6748371a6",
+          "evt_6b05c5437144a6d6748371ae",
+          "evt_6b05c5447144a6d6748371b6",
+          "evt_6b05c5447144a6d6748371be",
+          "evt_6b05c5447144a6d6748371c6",
+          "evt_6b05c5457144a6d6748371ce",
+          "evt_6b05c5457144a6d6748371d6",
+          "evt_6b05c5467144a6d6748371de",
+          "evt_6b05c7ae132e30b64683719e",
+          "evt_6b05c7ca132e30b6468371d7"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.468Z",
+        "sourceBatch": 16,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Источник короткий; убрана ссылка на наличие нескольких сеансов, которое должно показываться динамически.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "28f61fe3-4e6f-4f94-b237-cedc22cfd6a2",
+      "slug": "/events/tur-po-baram-chehovskaya-moskva",
+      "sourceHash": "11812a2aa740bd6a3535bf0ee763e7a80b8a5d96aaf76e0ff6cfd2979a4b8715",
+      "sourceEventIds": [
+        "evt_6b035106f091310b6ba4ac10",
+        "evt_6b035106f091310b6ba4ac18",
+        "evt_6b035107f091310b6ba4ac20",
+        "evt_6b03514f9522c00c54aac44c",
+        "evt_6b0351969522c00c54aac456",
+        "evt_6b0351969522c00c54aac45e",
+        "evt_6b0351969522c00c54aac466"
+      ],
+      "activeEditorialText": "Маршрут от Чеховской знакомит участников с московской барной жизнью в формате игры. Вместе с ведущим гости посетят четыре заведения: по пути можно выполнять задания, знакомиться с другими участниками и набирать очки.\n\nИгра сочетает элементы экскурсии и вечеринки. В стоимость входят сопровождение гида, приветственный шот в каждом баре, задания, фотографии и призы победителям.",
+      "practicalInformation": "Старт маршрута — Lobo Loko, Большая Дмитровка, 32с2. Уточнить место встречи можно по телефону 8 (926) 663-10-30. Возраст 21+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-28f61fe3-4e6f-4f94-b237-cedc22cfd6a2",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b035106f091310b6ba4ac10",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b035106f091310b6ba4ac18",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b035107f091310b6ba4ac20",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b03514f9522c00c54aac44c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0351969522c00c54aac456",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0351969522c00c54aac45e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0351969522c00c54aac466",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "11812a2aa740bd6a3535bf0ee763e7a80b8a5d96aaf76e0ff6cfd2979a4b8715",
+        "liveEventIds": [
+          "evt_6b035106f091310b6ba4ac10",
+          "evt_6b035106f091310b6ba4ac18",
+          "evt_6b035107f091310b6ba4ac20",
+          "evt_6b03514f9522c00c54aac44c",
+          "evt_6b0351969522c00c54aac456",
+          "evt_6b0351969522c00c54aac45e",
+          "evt_6b0351969522c00c54aac466"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.469Z",
+        "sourceBatch": 8,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Четыре заведения, задания, призы, фото и старт на Чеховской совпадают. Убрана неподтверждённая командность.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "8f03d71f-95f0-43f9-8809-35e4213aa3f5",
+      "slug": "/events/bystrye-svidaniya-chelyabinsk",
+      "sourceHash": "fe6a585ff1821309b87c52f368413222b2e4eb4f0b5e1cb6e77060dc5083b7e2",
+      "sourceEventIds": [
+        "evt_6b0594c4dba6b7bce583719f",
+        "evt_6b0594c6dba6b7bce583723d",
+        "evt_6b12d214246eccce24951e11",
+        "evt_6b12d216246eccce24951eaf",
+        "evt_6b12d217246eccce24951f4d"
+      ],
+      "activeEditorialText": "На шоу «Быстрые свидания» ведущие помогают главному участнику или участнице подобрать пару. За внимание героя соревнуются пять претендентов, а знакомство строится как сценическое состязание.\n\nКонкурс состоит из трёх раундов, содержание которых организаторы сохраняют в тайне до начала. Зрители наблюдают за развитием знакомства в формате развлекательного шоу.",
+      "practicalInformation": "Приходить за час до начала. Полная видеозапись запрещена; короткие сторис допустимы. Вход в состоянии опьянения запрещён. 18+. Площадка: Стендап клуб Челябинск, пр. Ленина, 66 А стр 1 (цоколь).",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-8f03d71f-95f0-43f9-8809-35e4213aa3f5",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0594c4dba6b7bce583719f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0594c6dba6b7bce583723d",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12d214246eccce24951e11",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12d216246eccce24951eaf",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b12d217246eccce24951f4d",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "fe6a585ff1821309b87c52f368413222b2e4eb4f0b5e1cb6e77060dc5083b7e2",
+        "liveEventIds": [
+          "evt_6b0594c4dba6b7bce583719f",
+          "evt_6b0594c6dba6b7bce583723d",
+          "evt_6b12d214246eccce24951e11",
+          "evt_6b12d216246eccce24951eaf",
+          "evt_6b12d217246eccce24951f4d"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.469Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Пять записей с одним описанием уже объединены. Челябинское сценическое шоу не равно московскому формату знакомств.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "0b8cafb8-317b-4501-96fb-e6036bb4103c",
+      "slug": "/events/kabare-krakatuk-sankt-peterburg",
+      "sourceHash": "50ef3e6fe46b7b1aff1b0cf15163ef41a72dd31a61e770319a7c3002cc760969",
+      "sourceEventIds": [
+        "evt_6b0a98e6c969e2198cf8e7c0",
+        "evt_6b0a98e8c969e2198cf8e87c",
+        "evt_6b0a98eac969e2198cf8e938",
+        "evt_6b0a98ecc969e2198cf8e9f4"
+      ],
+      "activeEditorialText": "Театр-кабаре «Номер 1» предлагает взрослую вариацию зимней сказки, в центре которой — волшебный орех Кракатук. По легенде он способен исполнить самое сокровенное желание, а сказочное королевство становится пространством перевоплощений и тайных мечтаний.\n\nВизуальный язык шоу строится на масках, перьях, шёлке, стразах и световых эффектах. Каждый персонаж раскрывает собственную историю в отдельном сценическом эпизоде.",
+      "practicalInformation": "Гостей ожидают за 30 минут до заявленного начала шоу; время конкретного сеанса проверяйте в билете. 18+. Площадка: Театр на Невском, Невский проспект 15, вход с наб. реки Мойки.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-0b8cafb8-317b-4501-96fb-e6036bb4103c",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0a98e6c969e2198cf8e7c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0a98e8c969e2198cf8e87c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0a98eac969e2198cf8e938",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b0a98ecc969e2198cf8e9f4",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "50ef3e6fe46b7b1aff1b0cf15163ef41a72dd31a61e770319a7c3002cc760969",
+        "liveEventIds": [
+          "evt_6b0a98e6c969e2198cf8e7c0",
+          "evt_6b0a98e8c969e2198cf8e87c",
+          "evt_6b0a98eac969e2198cf8e938",
+          "evt_6b0a98ecc969e2198cf8e9f4"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.469Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Четыре записи с одинаковым описанием уже объединены; сбор за 30 минут подтверждён.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "19b88083-df46-469e-b0dd-87138dd5c7d9",
+      "slug": "/events/solnyi-koncert-gali-serebryakovoi-sankt-peterburg",
+      "sourceHash": "5d9bf7d12e498ca4fadd03c7d8c40a743a9c67a70f8e5680b93fee6d4639ded9",
+      "sourceEventIds": [
+        "evt_6b02db2ee006950db0cddfca"
+      ],
+      "activeEditorialText": "Галя Серебрякова отметит день рождения первым большим сольным концертом в петербургском баре «Лаки и Краски». Вместо праздничного застолья комик приглашает зрителей на стендап о собственном жизненном опыте.\n\nВ выступлении прозвучат истории об отношениях, бытовых заботах, преодолении трудностей и умении относиться к себе с юмором. Это сольный вечер, а не сборный концерт нескольких артистов.",
+      "practicalInformation": "Бар «Лаки и Краски», Некрасова, 34. Возраст 18+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-19b88083-df46-469e-b0dd-87138dd5c7d9",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b02db2ee006950db0cddfca",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "5d9bf7d12e498ca4fadd03c7d8c40a743a9c67a70f8e5680b93fee6d4639ded9",
+        "liveEventIds": [
+          "evt_6b02db2ee006950db0cddfca"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.470Z",
+        "sourceBatch": 3,
+        "reviewBatch": 31,
+        "editorialNote": "Первый большой сольник, день рождения, темы и место подтверждены.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "687dbe62-1ed8-4a5e-8548-1d53df5e9d0f",
+      "slug": "/events/lekciya-koshmary-simvoly-i-prorochestva-ieronima-bosha-moskva",
+      "sourceHash": "7ed712cb99007d1c9c7f1c515ad22836c3b78b4de584e9f757fc47446ae9fd44",
+      "sourceEventIds": [
+        "evt_6ab138c7b3edd3ee62212fd1"
+      ],
+      "activeEditorialText": "Искусствовед Наталия Дядюнова, преподаватель Школы дизайна НИУ ВШЭ, посвятит лекцию художественному языку Иеронима Босха. На примерах его произведений она рассмотрит, как устроен мир фантастических персонажей, символов и загадочных сцен мастера Северного Возрождения.\n\nУчастники встречи поговорят о мифах, окружающих биографию художника, и о том, какое влияние его образы оказали на искусство XX века. Лекция состоится в большом мультимедийном зале Люмьер-Холла.",
+      "practicalInformation": "Большой мультимедийный зал Люмьер-Холла, Берсеневский переулок, 2, строение 1. Возраст 16+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-687dbe62-1ed8-4a5e-8548-1d53df5e9d0f",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ab138c7b3edd3ee62212fd1",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "7ed712cb99007d1c9c7f1c515ad22836c3b78b4de584e9f757fc47446ae9fd44",
+        "liveEventIds": [
+          "evt_6ab138c7b3edd3ee62212fd1"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.470Z",
+        "sourceBatch": 3,
+        "reviewBatch": 31,
+        "editorialNote": "Темы и лектор подтверждены. Добавляем профессиональную роль лектора из источника.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "86105214-0c66-4e87-8cef-8681fbe3fcae",
+      "slug": "/events/kiss-shou-den-rozhdeniya-pitera-krissa-v-the-right-place-sankt-peterburg",
+      "sourceHash": "6b42f7a35fbcfa9249afee7de009290e521663a4c85801c0c9851d173b5d816f",
+      "sourceEventIds": [
+        "evt_6af70a5328c446037a6a910a"
+      ],
+      "activeEditorialText": "В The Right Place состоится тематический концерт в честь дня рождения Питера Крисса, одного из музыкантов оригинального состава KISS. На сцене выступит трибьют-проект Dressed to Kiss с репертуаром американской рок-группы.\n\nМузыканты воспроизводят не только песни KISS, но и узнаваемую визуальную составляющую её концертов — сценический грим и характерную подачу. Вечер посвящён наследию коллектива, а не предполагает участия его оригинальных музыкантов. В составе проекта заявлены Александр Корбуков, Олег Кузьмин, Юрий Шевченко и Кирилл Павловский.",
+      "practicalInformation": "The Right Place, Шведский переулок, 2. Возраст 18+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-86105214-0c66-4e87-8cef-8681fbe3fcae",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6af70a5328c446037a6a910a",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "6b42f7a35fbcfa9249afee7de009290e521663a4c85801c0c9851d173b5d816f",
+        "liveEventIds": [
+          "evt_6af70a5328c446037a6a910a"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.470Z",
+        "sourceBatch": 3,
+        "reviewBatch": 31,
+        "editorialNote": "Четыре участника трибьюта, повод концерта и сценический грим подтверждены. Не обещать выступление Питера Крисса.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "e47e9085-86bd-476c-8010-d550569f60a2",
+      "slug": "/events/yubileinyi-koncert-koncert-rekonstrukciya-k-150-letiyu-kirhi-svyatogo-mihaila-sankt-peterburg",
+      "sourceHash": "27980a4d8c6637b8f3dbb8885552e4c39e90dcd2d5cd3e0c4e60d35aba2a9618",
+      "sourceEventIds": [
+        "evt_6b0d3a4e0e074c046b449ff4"
+      ],
+      "activeEditorialText": "В год 150-летия Кирхи Святого Михаила музыканты восстановят часть её концертного репертуара конца XIX — начала XX века. Пьесы Баха, Генделя, Мендельсона, Меркеля и Райнбергера отобраны из программ, звучавших здесь в 1884–1903 годах.\n\nОрганную партию исполняет Галина Ельшаева, вместе с которой выступят сопрано Татьяна Сманцер и гобоист Василий Белявин. Юбилейная программа знакомит не только с органной классикой, но и с историей публичных музыкальных вечеров самой кирхи.",
+      "practicalInformation": "Кирха Святого Михаила, Средний проспект В.О., 18. Возраст 12+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-e47e9085-86bd-476c-8010-d550569f60a2",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0d3a4e0e074c046b449ff4",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "27980a4d8c6637b8f3dbb8885552e4c39e90dcd2d5cd3e0c4e60d35aba2a9618",
+        "liveEventIds": [
+          "evt_6b0d3a4e0e074c046b449ff4"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.471Z",
+        "sourceBatch": 3,
+        "reviewBatch": 31,
+        "editorialNote": "Программы исторических концертов 1884–1903, три исполнителя и пять композиторов сверены.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "775285d8-4370-45ab-936d-c21958548269",
+      "slug": "/events/ekskursiya-v-deistvuyuschuyu-masonskuyu-lozhu-moskva",
+      "sourceHash": "699a69603ba25124137170cccdc5a1840b25402069b7a5887a5ecc219f3c0cfb",
+      "sourceEventIds": [
+        "evt_6aef341daf5966aac4c1749c",
+        "evt_6aef341daf5966aac4c174a4",
+        "evt_6aef341daf5966aac4c174ac",
+        "evt_6aef341eaf5966aac4c174b4"
+      ],
+      "activeEditorialText": "Члены Великой Ложи России проводят экскурсию в действующем масонском храме Москвы — помещении, где проходят ритуальные собрания братства. Посетители увидят угольник и циркуль, шахматный пол, камень, молоток, отвес и шпаги.\n\nОрганизатор связывает историю современной Великой Ложи России с возобновлением масонской традиции после запрета 1822 года: ложа создана 24 июня 1995 года. Участники смогут задать вопросы проводящим экскурсию членам братства.",
+      "practicalInformation": "Москва, ул. Полтавская, 18, вход с этой улицы. Пешком от «Дмитровской» или «Савёловской» — около 20 минут по информации организатора. Участие в самих ритуалах не обещано.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-775285d8-4370-45ab-936d-c21958548269",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aef341daf5966aac4c1749c",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef341daf5966aac4c174a4",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef341daf5966aac4c174ac",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef341eaf5966aac4c174b4",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "699a69603ba25124137170cccdc5a1840b25402069b7a5887a5ecc219f3c0cfb",
+        "liveEventIds": [
+          "evt_6aef341daf5966aac4c1749c",
+          "evt_6aef341daf5966aac4c174a4",
+          "evt_6aef341daf5966aac4c174ac",
+          "evt_6aef341eaf5966aac4c174b4"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.471Z",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Факты о храме и точке встречи соответствуют анонсу; восстановлены дата создания и остальные символы.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "db1d421f-264d-43e0-b971-40c05efcc4eb",
+      "slug": "/events/anna-koroleva-i-collegium-musicum-aleksandra-barklyanskogo-horosho-temperirovannyi-karnaval-moskva",
+      "sourceHash": "48a7fe7cb6e141afaf5182ed0669a7a629fefe728cfc82b5c985e2754aa8b394",
+      "sourceEventIds": [
+        "evt_6b005ce51e5156adaf6cd9d5"
+      ],
+      "activeEditorialText": "Рождественская программа Анны Королевой и камерного оркестра Collegium Musicum Александра Барклянского построена на встрече барокко с джазом и латиноамериканской музыкой. В репертуаре — произведения Баха, Вивальди, Вила-Лобоса и авторские джазовые композиции.\n\nК участникам концерта присоединится российско-кубинский квартет Amigos De José Анны Королевой и Алекса Креспо. Его выступление добавит к камерному звучанию музыкальные традиции Кубы и репертуар в духе Buena Vista Social Club.",
+      "practicalInformation": "Клуб Алексея Козлова, Маросейка, 9/2. Возраст 12+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-db1d421f-264d-43e0-b971-40c05efcc4eb",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b005ce51e5156adaf6cd9d5",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "48a7fe7cb6e141afaf5182ed0669a7a629fefe728cfc82b5c985e2754aa8b394",
+        "liveEventIds": [
+          "evt_6b005ce51e5156adaf6cd9d5"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.472Z",
+        "sourceBatch": 3,
+        "reviewBatch": 31,
+        "editorialNote": "Рождественская программа, квартет Amigos De José и репертуар подтверждены.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "19191dbc-3710-4b2a-b0f5-5354e9b7c1de",
+      "slug": "/events/ani-minasi-i-anastasiya-donna-dvoinoi-den-rozhdeniya-moskva",
+      "sourceHash": "64c291f970bdbfb36785ad83f6a48b4e086dc12194141ef06780dbd6d58f96c3",
+      "sourceEventIds": [
+        "evt_6aecf5218b655903b258c10c"
+      ],
+      "activeEditorialText": "Совместный праздничный концерт вокалистки и скрипачки Ани Минасян и гитаристки Анастасии Донны посвящён дням рождения обеих артисток. Они выступали вместе на российских сценах и в Париже, участвовали в джазовых фестивалях и создали собственные совместные композиции.\n\nВ московскую программу войдёт авторская музыка двух исполнительниц, джазовые стандарты и рождественский репертуар, включая White Christmas и «А снег идёт» и I’ve Got My Love to Keep Me Warm. Праздничная тема сочетается здесь с материалом их творческого тандема.",
+      "practicalInformation": "Площадка: Клуб Алексея Козлова, Маросейка 9/2. Возрастное ограничение: 12+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-19191dbc-3710-4b2a-b0f5-5354e9b7c1de",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aecf5218b655903b258c10c",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "64c291f970bdbfb36785ad83f6a48b4e086dc12194141ef06780dbd6d58f96c3",
+        "liveEventIds": [
+          "evt_6aecf5218b655903b258c10c"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.472Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Совместный день рождения, авторский материал и рождественские стандарты подтверждены; добавлена третья заявленная песня.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "d6a88ada-6663-42a1-9439-6c153b00c58c",
+      "slug": "/events/rozhdestvenskii-koncert-fortepiannyi-duet-konspiraty-sankt-peterburg",
+      "sourceHash": "0d058cf678389909ae72e6fcf776c8716fffb7c3c84d62b312fc271ab619a5d5",
+      "sourceEventIds": [
+        "evt_6b10882c95dd97adfe5423c9"
+      ],
+      "activeEditorialText": "Пианисты Анастасия Мазанкина и Василий Щербаков выступят в салоне «Классика без границ» как фортепианный дуэт «КонсПираты». Оба совмещают исполнительство с педагогической и просветительской работой и представляют консерватории Петербурга и Москвы.\n\nВ рождественскую программу вошли мелодии Чайковского из «Детского альбома», «Времён года» и «Щелкунчика». Их представят в переложениях для фортепианного ансамбля, в четыре руки.",
+      "practicalInformation": "В билет входят чай, кофе и сладости. Организатор разрешает принести свои угощения и напитки. Площадка: Музыкальный салон «Классика без границ», Казанская ул, 7 литера В, оф. 208. Возрастное ограничение: 12+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-d6a88ada-6663-42a1-9439-6c153b00c58c",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b10882c95dd97adfe5423c9",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "0d058cf678389909ae72e6fcf776c8716fffb7c3c84d62b312fc271ab619a5d5",
+        "liveEventIds": [
+          "evt_6b10882c95dd97adfe5423c9"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.472Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Чай, кофе, сладости и возможность принести угощения подтверждены. Программа отличается от общих рождественских концертов.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "f96d745e-2dc6-4d69-9924-ff06f4f6603c",
+      "slug": "/events/severnye-skazy-morozheny-pesni-moskva",
+      "sourceHash": "30ecead4df630aaf6121dc49652ec48f49ca7d43fa86f2bc47e5da2e9fa138de",
+      "sourceEventIds": [
+        "evt_6ae1e03035ac4b2fefd2e7f8"
+      ],
+      "activeEditorialText": "В московском культурном центре «ДОМ» прозвучат северные сказовые истории, написанные Степаном Писаховым и Александром Антоновым. Их представит актриса Татьяна Бондаренко.\n\nЛитературную часть дополнит музыкант Сергей Старостин с песнями и музыкальным исполнением. «Морожены песни» входят в проект «Северные сказы» фонда «Наследие Севера», объединяющий рассказ и музыку.",
+      "practicalInformation": "Площадка: Культурный центр ДОМ, Большой Овчинниковский переулок, дом 24, стр. 4. Возрастное ограничение: 12+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-f96d745e-2dc6-4d69-9924-ff06f4f6603c",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae1e03035ac4b2fefd2e7f8",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "30ecead4df630aaf6121dc49652ec48f49ca7d43fa86f2bc47e5da2e9fa138de",
+        "liveEventIds": [
+          "evt_6ae1e03035ac4b2fefd2e7f8"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.472Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Авторы, актриса и музыкант подтверждены; название проекта сохранено.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "07b5cdb9-0903-49f0-b312-97d5dd69afe5",
+      "slug": "/events/mila-svarovskaya-tribyut-seru-eltonu-dzhonu-moskva",
+      "sourceHash": "8a82507fdbe9a0566c70f9c3f45c5d35fefb0c95137a4b7afca04d673921b7af",
+      "sourceEventIds": [
+        "evt_6ae3929dd56f423c23698d36"
+      ],
+      "activeEditorialText": "Песни Элтона Джона прозвучат в авторском джазовом прочтении Милы Сваровской. В программу включены Rocket Man, Your Song, Sacrifice, Candle in the Wind, Believe, I’m Still Standing, Cold Heart и другие композиции британского автора.\n\nСваровская — джазовая вокалистка, педагог и создатель вокальной школы. Её сольная дискография включает записанный в Нью-Йорке альбом и симфоджазовую работу Like An Elegant Wine. В этом концерте она обращается к мелодике популярной музыки через собственную исполнительскую манеру.",
+      "practicalInformation": "Площадка: Клуб Алексея Козлова, Маросейка 9/2. Возрастное ограничение: 12+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-07b5cdb9-0903-49f0-b312-97d5dd69afe5",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae3929dd56f423c23698d36",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "8a82507fdbe9a0566c70f9c3f45c5d35fefb0c95137a4b7afca04d673921b7af",
+        "liveEventIds": [
+          "evt_6ae3929dd56f423c23698d36"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.473Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Трибьют и конкретный репертуар подтверждены. Дополнены названия песен.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "745330f3-e163-4547-bc9a-632ba0b5b72f",
+      "slug": "/events/klubnyi-den-idc-munberri-dzhem-moskva",
+      "sourceHash": "e1baf921435553aee9217bb3273ddeb37297b481407a0e79ad7fb2c98b0f7829",
+      "sourceEventIds": [
+        "evt_6b11c06d4985bdb5ee83a100"
+      ],
+      "activeEditorialText": "Интегративный джаз-бэнд «Мунберри Джем» впервые проведёт домашний новогодний концерт в собственном клубе. Он состоится в рамках еженедельных музыкальных встреч Интегративного джазового центра, где выступления проходят в камерной обстановке.\n\nЦентр сочетает концертную деятельность с социальной миссией: на площадке можно познакомиться с изделиями интегративных мастерских, а также с книгами и дисками о джазе. Праздничный вечер продолжает эту традицию.",
+      "practicalInformation": "В клубе нет алкоголя, гостей угощают чаем и кофе. При покупке заранее предусмотрены лёгкие закуски. Детям до 10 лет билет не требуется. Площадка: Интегративный джазовый центр, Лялин переулок, д. 7/2, c.1. Возрастное ограничение: 0+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-745330f3-e163-4547-bc9a-632ba0b5b72f",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b11c06d4985bdb5ee83a100",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "e1baf921435553aee9217bb3273ddeb37297b481407a0e79ad7fb2c98b0f7829",
+        "liveEventIds": [
+          "evt_6b11c06d4985bdb5ee83a100"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.473Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Первый домашний концерт именно этого ансамбля, а не обычный клубный день; условия для детей и закусок сохранены.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "9c92b3d9-05a7-40be-8891-d987f1479451",
+      "slug": "/events/aleksei-vdovin-moskva",
+      "sourceHash": "3d767a61a893f7ddfa86a5cb303a75decb468ff5feae50b30d58b5f4d8ab1e9e",
+      "sourceEventIds": [
+        "evt_6adb0f6fa3122d186db4416b"
+      ],
+      "activeEditorialText": "Алексей Вдовин выступит в «Ритм Блюз Кафе» с сольным акустическим концертом. Музыкант — лидер группы «НедРа» и ансамбля «Табор».\n\nЭта встреча посвящена его собственному исполнению в акустическом формате; конкретный репертуар в афише не назван.",
+      "practicalInformation": "Староваганьковский переулок, 19, строение 2. 18+.",
+      "qualityScore": 92,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 96.341,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-9c92b3d9-05a7-40be-8891-d987f1479451",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6adb0f6fa3122d186db4416b",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "3d767a61a893f7ddfa86a5cb303a75decb468ff5feae50b30d58b5f4d8ab1e9e",
+        "liveEventIds": [
+          "evt_6adb0f6fa3122d186db4416b"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.473Z",
+        "sourceBatch": 12,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Убран лишний комментарий о двух коллективах, сохранён сольный акустический формат.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "1912fd46-175a-4101-821c-c967df312027",
+      "slug": "/events/lekciya-vinsent-van-gog-iskusstvo-chuvstvovat-mir-sankt-peterburg",
+      "sourceHash": "97e8024eb368400727b9e9db7256afcdfeab29c7e69acd0fa0228dce9b8650dc",
+      "sourceEventIds": [
+        "evt_6b0ffe3eac75b9e0f879b74a"
+      ],
+      "activeEditorialText": "На лекции Викторины Смуровой, методиста образовательного отдела Музея искусства Санкт-Петербурга XX–XXI веков, в Библиотеке Планетария 1 творческий путь Ван Гога проследят от тёмной палитры голландского периода до насыщенного цвета картин юга Франции. Среди тем встречи — роль света и фактуры, источники влияния и становление индивидуальной манеры художника.\n\nЛектор предлагает взглянуть на Ван Гога не только через распространённый образ непризнанного гения, но и как на исследователя живописного языка. Знаковые произведения станут основой разговора о его методе и месте в истории искусства.",
+      "practicalInformation": "Площадка: Библиотека Планетария 1, Набережная Обводного канала, д. 74 лит. Б. Возрастное ограничение: 16+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-1912fd46-175a-4101-821c-c967df312027",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0ffe3eac75b9e0f879b74a",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "97e8024eb368400727b9e9db7256afcdfeab29c7e69acd0fa0228dce9b8650dc",
+        "liveEventIds": [
+          "evt_6b0ffe3eac75b9e0f879b74a"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.473Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Добавлена профессиональная принадлежность лектора; лекция отличается от художественных мастер-классов.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "b4a3df0c-1034-4e75-b205-bc572415723c",
+      "slug": "/events/dzhein-moskva",
+      "sourceHash": "45a56ef9db15c30ae3f58b5b02445428f89caddcd3d81b4fd4178c5f1a82b49a",
+      "sourceEventIds": [
+        "evt_6b0578c92884d33060d830f1"
+      ],
+      "activeEditorialText": "Музыкальная постановка «Джейн» мастерской Н. Громушкиной обращается к роману Шарлотты Бронте как к истории с детективной интригой. Молодая Джейн Эйр попадает в поместье Торнфилд, где загадочные происшествия заставляют её сомневаться в том, что она знает о его хозяине.\n\nВ спектакле романтическая линия связана с раскрытием секретов прошлого и взрослением героини. Режиссёр Н. Громушкина рассматривает классический сюжет через выбор Джейн между доверием, чувствами и правом самостоятельно распоряжаться собственной судьбой.",
+      "practicalInformation": "Площадка: Московский художественный театр комедии, 21, Ботаническая ул., Москва. Возрастное ограничение: 12+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-b4a3df0c-1034-4e75-b205-bc572415723c",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0578c92884d33060d830f1",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "45a56ef9db15c30ae3f58b5b02445428f89caddcd3d81b4fd4178c5f1a82b49a",
+        "liveEventIds": [
+          "evt_6b0578c92884d33060d830f1"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.473Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Музыкальный детектив по Бронте; не смешивать с «Джейн Доу».",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "5f7c0ae5-4dfd-4ed0-b510-0dabbf9a6b0d",
+      "slug": "/events/snezhinki-padayut-krasivo-i-bessmyslenno-moskva",
+      "sourceHash": "7a989e9d5abab1c971bc21e6b244a7e70dc138c4a66cc45b27c10e3ebe7a1152",
+      "sourceEventIds": [
+        "evt_6b0e91b2f10998cc2d192d07"
+      ],
+      "activeEditorialText": "Выход книги Настасьи Хрущёвой «50 вещей и явлений, необходимых композитору, и 10, которые ему не нужны» стал поводом для встречи литературы и камерной музыки в библиотеке Des Esseintes. В начале вечера состоятся телемост с композитором, разговор о её эстетических идеях и презентация издания.\n\nМузыкальная часть сопоставляет первую часть фортепианного трио Чайковского с сочинениями Хрущёвой, среди которых «Трио памяти невеликого художника», «Медленно и неправильно», «Пальчиковая считалка» «Танцы седой лисички», фрагменты «Книги печали и радости» и цикла «Ваал». Исполняют Варвара Косова (скрипка и голос), Дарья Луценко (виолончель) и Мона Хаба (фортепиано).",
+      "practicalInformation": "16+. Площадка: Библиотека Des Esseintes, Ленинградский проспект, 17.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-5f7c0ae5-4dfd-4ed0-b510-0dabbf9a6b0d",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0e91b2f10998cc2d192d07",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "7a989e9d5abab1c971bc21e6b244a7e70dc138c4a66cc45b27c10e3ebe7a1152",
+        "liveEventIds": [
+          "evt_6b0e91b2f10998cc2d192d07"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.473Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Книга, телемост и три исполнителя подтверждены; дополнена концертная программа.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "81c199a6-a8da-4ad2-a336-1c801fa8d5cc",
+      "slug": "/events/grassmeister-moskva",
+      "sourceHash": "2b5a732d7e3cd8ab4a9f0a25f5df5e53ddecc406c78d8c0040f00c641778852e",
+      "sourceEventIds": [
+        "evt_6aede0b9c6f431f331bcd337"
+      ],
+      "activeEditorialText": "«ГрАссМейстер» называет свою акустическую программу «деревянным рок-н-роллом». В ней встречаются блюграсс, кантри, фолк, блюз, авторская песня и инструментальные композиции коллектива.\n\nХарактерное звучание создают слайд-гитара Dobro и мандолина вместе с акустической и бас-гитарой. Основатель группы Андрей Шепелёв профессионально освоил Dobro и написал значительную часть её репертуара. В составе также Олег Ивахненко, Михаил Махович и Ирина Савина.",
+      "practicalInformation": "Kozlov Club Unplugged, ул. Мясницкая, 15; вход через Lions Head Pub. 12+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-81c199a6-a8da-4ad2-a336-1c801fa8d5cc",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aede0b9c6f431f331bcd337",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "2b5a732d7e3cd8ab4a9f0a25f5df5e53ddecc406c78d8c0040f00c641778852e",
+        "liveEventIds": [
+          "evt_6aede0b9c6f431f331bcd337"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.473Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Акустический формат, инструменты и новая сцена подтверждены; добавлен состав.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "c8b90f7b-ad40-483d-9024-6045fb4f1b67",
+      "slug": "/events/eleron-band-moskva",
+      "sourceHash": "aa035537af2fc13ee6e53cf4f6ffbe8413b82dc2ce09e4509bf73245ae886710",
+      "sourceEventIds": [
+        "evt_6b06cb62707a5ed322113ee6"
+      ],
+      "activeEditorialText": "Eleron Band под руководством Валерии Федоренко исполнит в Клубе Алексея Козлова композиции Incognito, Майкла Джексона, Snarky Puppy, Jamiroquai и других артистов. Концертная программа соединяет джазовую импровизацию, ритмику фанка и соул-вокал.\n\nВместе с Валерией Федоренко выступят Елизавета Савченко (клавишные), Роман Демарин (гитара), Дамир Халиулин (бас), Давид Магоян (ударные), Егор Карпинский (тенор-саксофон), Арина Богданова, Яна Яворек и Фёдор Редькин (бэк-вокал).",
+      "practicalInformation": "Площадка: Клуб Алексея Козлова, Маросейка 9/2. Возрастное ограничение: 12+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-c8b90f7b-ad40-483d-9024-6045fb4f1b67",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b06cb62707a5ed322113ee6",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "aa035537af2fc13ee6e53cf4f6ffbe8413b82dc2ce09e4509bf73245ae886710",
+        "liveEventIds": [
+          "evt_6b06cb62707a5ed322113ee6"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.474Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Репертуар и девять участников подтверждены; добавлены имена инструменталистов.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "de9114ba-4205-418c-b492-2102575d750c",
+      "slug": "/events/novogodnyaya-space-yoga-s-namereniem-nizhniy-novgorod",
+      "sourceHash": "74ede53dcd02c7c151de67db0026d6812e69cc6c6e3e49d0ba8ca065dc07aa84",
+      "sourceEventIds": [
+        "evt_6b0e8b861e5dbd7d55a91575"
+      ],
+      "activeEditorialText": "В Планетарии 1 в Нижнем Новгороде проведут предновогоднее занятие Space Yoga с Еленой Макаровой и Артёмом Цибизовым. Первая часть посвящена мягким асанам и наблюдению за собственными ощущениями.\n\nЗатем участники перейдут к йоге-нидре и сформулируют санкальпу — личное намерение на наступающий год. Артём будет сопровождать практику звучанием этнических инструментов, среди которых чаши, варган, ханг и флейты.",
+      "practicalInformation": "Необходимо принести собственный коврик. Площадка: Планетарий 1 в Парке Швейцария, Проспект Гагарина 35. Возрастное ограничение: 16+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-de9114ba-4205-418c-b492-2102575d750c",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0e8b861e5dbd7d55a91575",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "74ede53dcd02c7c151de67db0026d6812e69cc6c6e3e49d0ba8ca065dc07aa84",
+        "liveEventIds": [
+          "evt_6b0e8b861e5dbd7d55a91575"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.474Z",
+        "sourceBatch": 3,
+        "reviewBatch": 32,
+        "editorialNote": "Две части йоги, ведущие и обязательный собственный коврик подтверждены. Нет обещаний оздоровительного эффекта.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "e55037b0-e746-4e55-a6cc-fae21e91f7c2",
+      "slug": "/events/telliodora-andrei-maruhin-moskva",
+      "sourceHash": "19443cb8ed8c2b7d071296e999e9d9844e1c4e2ef32a7f8e7f458f0ae0be236c",
+      "sourceEventIds": [
+        "evt_6ae390584de81cb936c0b971"
+      ],
+      "activeEditorialText": "Вокалистка Telliodora (Александра Черноусова) и пианист Андрей Марухин представят популярные песни в собственных джазовых аранжировках. Камерный концерт предполагает участие публики: музыканты приглашают гостей исполнить любимые композиции вместе с ними.\n\nTelliodora работала с британским трибьют-шоу The Pink Floyd Show UK и участвовала в проекте «Песни на ТНТ». Марухин, выпускник Гнесинской академии, получил третью премию сольного джазового конкурса в Монтрё в 2017 году.",
+      "practicalInformation": "Kozlov Club Unplugged, ул. Мясницкая, 15; вход через Lions Head Pub. 12+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-e55037b0-e746-4e55-a6cc-fae21e91f7c2",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae390584de81cb936c0b971",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "19443cb8ed8c2b7d071296e999e9d9844e1c4e2ef32a7f8e7f458f0ae0be236c",
+        "liveEventIds": [
+          "evt_6ae390584de81cb936c0b971"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.474Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Совместный формат и приглашение публики к исполнению подтверждены.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "496c06cf-0e5c-41cf-835b-206aea1e0406",
+      "slug": "/events/novogodnii-vinnyi-vecher-kazan",
+      "sourceHash": "171500b78ecf1d74ec9ceea78dabc6ff77f54a6b17de873dd7c125823a52c0df",
+      "sourceEventIds": [
+        "evt_6b0c55c6560b2fbcac0ddadf"
+      ],
+      "activeEditorialText": "В казанской «Историке» новогодний вечер строится вокруг сочетания кухни и музыки. Гостям предложат четыре курса авторских блюд и три винные подачи к гастрономической программе.\n\nВ анонсе также указаны фирменные настойки и живое исполнение песен советской эстрады. Такой формат позволяет провести праздник за столом, слушая знакомые мелодии.",
+      "practicalInformation": "18+. Конкретный состав меню в описании не указан. Площадка: Историка, Театральная 1/29.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-496c06cf-0e5c-41cf-835b-206aea1e0406",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0c55c6560b2fbcac0ddadf",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "171500b78ecf1d74ec9ceea78dabc6ff77f54a6b17de873dd7c125823a52c0df",
+        "liveEventIds": [
+          "evt_6b0c55c6560b2fbcac0ddadf"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.474Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Четыре курса, три винные подачи и музыка подтверждены; возраст 18+. Меню не раскрыто.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    },
+    {
+      "eventPageId": "e4057028-e0b6-46e6-aa82-554fb0eb0a62",
+      "slug": "/events/maksim-novikov-i-aleksei-lundin-pelecis-25-kaprisov-moskva",
+      "sourceHash": "93cd8246cc209fa6c6eb20bc026b6a07ee3eaf8fc0a2a8710c29b59817ada29e",
+      "sourceEventIds": [
+        "evt_6ae8b1ed23f84193c88d6834"
+      ],
+      "activeEditorialText": "Альтист Максим Новиков и скрипач Алексей Лундин исполнят 25 каприсов Георга Пелециса — сочинение, посвящённое Новикову и выросшее из общения композитора с исполнителем. Пелецис переосмысливает традицию виртуозных инструментальных пьес, сочетая технические задачи с фольклорными и философскими интонациями.\n\nНовиков известен работой с современной музыкой и созданием международных музыкальных проектов. Лундин — артист камерного оркестра «Виртуозы Москвы», в репертуаре которого произведения современных композиторов. Вечер посвящён камерному диалогу альта и скрипки.",
+      "practicalInformation": "12+. Площадка: Галерея искусств НИКО, Большой Тишинский пер. 19,с.1.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-6-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave6-e4057028-e0b6-46e6-aa82-554fb0eb0a62",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae8b1ed23f84193c88d6834",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "93cd8246cc209fa6c6eb20bc026b6a07ee3eaf8fc0a2a8710c29b59817ada29e",
+        "liveEventIds": [
+          "evt_6ae8b1ed23f84193c88d6834"
+        ],
+        "reviewedAt": "2026-12-10T19:16:28.474Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "25 каприсов для скрипки и альта, посвящение и исполнители подтверждены; исправить неподтверждённый статус Лундина при необходимости.",
+        "identityCheck": "DOT STANDALONE_CANDIDATE; exact source Event IDs have no other EventPage link; active source text and city/venue/program compared to nearest corpus candidate; distinct programs kept separate."
+      }
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "checkedAt": "2026-12-10T19:35:00+03:00",
+  "pages": 30,
+  "http200": 30,
+  "indexFollow": 30,
+  "selfCanonical": 30,
+  "sitemapExact": 30,
+  "issues": [],
+  "results": [
+    {
+      "slug": "dosvidosh-v-sankt-peterburge-15-yanvarya-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/dosvidosh-v-sankt-peterburge-15-yanvarya-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "dzhaz-rasskaz-dovlatov-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/dzhaz-rasskaz-dovlatov-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "dzheklin-putina-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/dzheklin-putina-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "el-corazon-del-tango-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/el-corazon-del-tango-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "evanescence-shou-v-the-right-place-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/evanescence-shou-v-the-right-place-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "hot-club-de-russia-some-like-it-hot-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/hot-club-de-russia-some-like-it-hot-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "klassicheskii-dzhazovyi-dzhem-s-petrom-ivshinym-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/klassicheskii-dzhazovyi-dzhem-s-petrom-ivshinym-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "kosmicheskii-dzhaz-soul-nasledie-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/kosmicheskii-dzhaz-soul-nasledie-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "kvartet-talya-babickogo-i-elizaveta-mizhirovskaya-amazing-thing-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/kvartet-talya-babickogo-i-elizaveta-mizhirovskaya-amazing-thing-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "lekciya-snyat-lishnee-erotika-v-iskusstve-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/lekciya-snyat-lishnee-erotika-v-iskusstve-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "mechta-lyubov-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/mechta-lyubov-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "mocart-i-shopen-pri-svechah-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/mocart-i-shopen-pri-svechah-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "operetta-letuchaya-mysh-voronezh",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/operetta-letuchaya-mysh-voronezh",
+      "sitemapExact": true
+    },
+    {
+      "slug": "organnyi-koncert-italyanskie-shedevry-ot-barokko-do-nino-rota-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/organnyi-koncert-italyanskie-shedevry-ot-barokko-do-nino-rota-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "organnyi-koncert-samoe-samoe-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/organnyi-koncert-samoe-samoe-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "organnyi-koncert-sokrovischa-francii-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/organnyi-koncert-sokrovischa-francii-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "robinzon-pik-kukolnyi-spektakl-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/robinzon-pik-kukolnyi-spektakl-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "romanticheskii-vecher-pod-zvuki-fortepiano-klassika-i-dzhaz-sochi",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/romanticheskii-vecher-pod-zvuki-fortepiano-klassika-i-dzhaz-sochi",
+      "sitemapExact": true
+    },
+    {
+      "slug": "ruslan-sharif-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/ruslan-sharif-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "serebryanyi-mikrofon-mariya-mauri-i-druzya-tver",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/serebryanyi-mikrofon-mariya-mauri-i-druzya-tver",
+      "sitemapExact": true
+    },
+    {
+      "slug": "spektakl-zhiva-ya-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/spektakl-zhiva-ya-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "stand-up-komiki-byutsya-za-dengi-stavropol",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/stand-up-komiki-byutsya-za-dengi-stavropol",
+      "sitemapExact": true
+    },
+    {
+      "slug": "stand-up-shou-zapiski-v-harats-pub-stavropol",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/stand-up-shou-zapiski-v-harats-pub-stavropol",
+      "sitemapExact": true
+    },
+    {
+      "slug": "staryi-novyi-arhipov-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/staryi-novyi-arhipov-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "staryi-novyi-god-v-galeree-niko-igor-fedorov-klarnet-i-dmitrii-illarionov-gitara-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/staryi-novyi-god-v-galeree-niko-igor-fedorov-klarnet-i-dmitrii-illarionov-gitara-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "svoyak-15-yanvarya-19-00-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/svoyak-15-yanvarya-19-00-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "termen-bogatyreva-shapovalov-muzyka-sfer-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/termen-bogatyreva-shapovalov-muzyka-sfer-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "trio-riada-mammadova-dzhaz-v-den-rozhdeniya-moskva",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/trio-riada-mammadova-dzhaz-v-den-rozhdeniya-moskva",
+      "sitemapExact": true
+    },
+    {
+      "slug": "valentin-gaft-bolshoi-vecher-poezii-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/valentin-gaft-bolshoi-vecher-poezii-sankt-peterburg",
+      "sitemapExact": true
+    },
+    {
+      "slug": "zakrytie-festivalya-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvenskaya-misteriya-bah-i-mes-sankt-peterburg",
+      "httpStatus": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/zakrytie-festivalya-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvenskaya-misteriya-bah-i-mes-sankt-peterburg",
+      "sitemapExact": true
+    }
+  ]
+}

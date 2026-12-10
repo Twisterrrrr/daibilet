@@ -1,0 +1,1532 @@
+{
+  "batchId": "daibilet-790-followup-7-2026-12-10",
+  "packageId": "DAIBILET-all-rewrites-790-latest.json",
+  "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+  "claimIds": [],
+  "importable": [
+    {
+      "eventPageId": "aae1d0ac-92f7-4e8f-bdd4-bbf40a12357c",
+      "slug": "/events/klassicheskii-dzhazovyi-dzhem-s-petrom-ivshinym-moskva",
+      "sourceHash": "d741d08ff8390af2949eacb9e44dc12650fec4066d567a92b4e84f9359ed6a2a",
+      "sourceEventIds": [
+        "evt_6ae459ba56590f9617952b4e",
+        "evt_6ae459ba56590f9617952b8a",
+        "evt_6ae459bb56590f9617952bc6",
+        "evt_6ae459bb56590f9617952c02",
+        "evt_6ae459bc56590f9617952c3e",
+        "evt_6ae459bd56590f9617952c7a",
+        "evt_6ae459bd56590f9617952cb6",
+        "evt_6ae459be56590f9617952cf2",
+        "evt_6ae459be56590f9617952d2e",
+        "evt_6ae459bf56590f9617952d6a",
+        "evt_6ae459c056590f9617952da6",
+        "evt_6ae459c056590f9617952de2",
+        "evt_6ae459c156590f9617952e1e",
+        "evt_6afd8c1d91347bfec025a1c0",
+        "evt_6afd8d88ad918dd30225a1c1",
+        "evt_6afd8d89ad918dd30225a1fd",
+        "evt_6afd8d8aad918dd30225a239",
+        "evt_6afd8d8aad918dd30225a275",
+        "evt_6afd8d8bad918dd30225a2b1",
+        "evt_6afd8d8bad918dd30225a2ed",
+        "evt_6afd8d8cad918dd30225a329",
+        "evt_6afd8d8dad918dd30225a365",
+        "evt_6afd8d8dad918dd30225a3a1",
+        "evt_6afd8d8ead918dd30225a3dd",
+        "evt_6afd8d8fad918dd30225a419",
+        "evt_6afd8d8fad918dd30225a455",
+        "evt_6afd8d90ad918dd30225a491"
+      ],
+      "activeEditorialText": "Под руководством Петра Ившина на сцене Jam Club состоится классический джазовый джем продюсерской студии «Медиа Сад». Главная особенность формата — музыка, которую участники создают непосредственно во время встречи, опираясь на импровизацию.\n\nВ центре джема — импровизация и взаимодействие музыкантов: вместо заранее перечисленных пьес программа развивается непосредственно на сцене. Анонс предлагает слушателям стать частью процесса, но не уточняет, как именно публика может участвовать.",
+      "practicalInformation": "Джем Клуб / Jam Club — Сретенка, д. 11. 6+.",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.958,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY_CORRECTED",
+      "jobId": "codex790-wave7-aae1d0ac-92f7-4e8f-bdd4-bbf40a12357c",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae459ba56590f9617952b4e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459ba56590f9617952b8a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459bb56590f9617952bc6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459bb56590f9617952c02",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459bc56590f9617952c3e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459bd56590f9617952c7a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459bd56590f9617952cb6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459be56590f9617952cf2",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459be56590f9617952d2e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459bf56590f9617952d6a",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459c056590f9617952da6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459c056590f9617952de2",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6ae459c156590f9617952e1e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8c1d91347bfec025a1c0",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d88ad918dd30225a1c1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d89ad918dd30225a1fd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8aad918dd30225a239",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8aad918dd30225a275",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8bad918dd30225a2b1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8bad918dd30225a2ed",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8cad918dd30225a329",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8dad918dd30225a365",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8dad918dd30225a3a1",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8ead918dd30225a3dd",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8fad918dd30225a419",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d8fad918dd30225a455",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6afd8d90ad918dd30225a491",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "d741d08ff8390af2949eacb9e44dc12650fec4066d567a92b4e84f9359ed6a2a",
+        "liveEventIds": [
+          "evt_6ae459ba56590f9617952b4e",
+          "evt_6ae459ba56590f9617952b8a",
+          "evt_6ae459bb56590f9617952bc6",
+          "evt_6ae459bb56590f9617952c02",
+          "evt_6ae459bc56590f9617952c3e",
+          "evt_6ae459bd56590f9617952c7a",
+          "evt_6ae459bd56590f9617952cb6",
+          "evt_6ae459be56590f9617952cf2",
+          "evt_6ae459be56590f9617952d2e",
+          "evt_6ae459bf56590f9617952d6a",
+          "evt_6ae459c056590f9617952da6",
+          "evt_6ae459c056590f9617952de2",
+          "evt_6ae459c156590f9617952e1e",
+          "evt_6afd8c1d91347bfec025a1c0",
+          "evt_6afd8d88ad918dd30225a1c1",
+          "evt_6afd8d89ad918dd30225a1fd",
+          "evt_6afd8d8aad918dd30225a239",
+          "evt_6afd8d8aad918dd30225a275",
+          "evt_6afd8d8bad918dd30225a2b1",
+          "evt_6afd8d8bad918dd30225a2ed",
+          "evt_6afd8d8cad918dd30225a329",
+          "evt_6afd8d8dad918dd30225a365",
+          "evt_6afd8d8dad918dd30225a3a1",
+          "evt_6afd8d8ead918dd30225a3dd",
+          "evt_6afd8d8fad918dd30225a419",
+          "evt_6afd8d8fad918dd30225a455",
+          "evt_6afd8d90ad918dd30225a491"
+        ],
+        "liveSourceLastSessionAt": "2027-07-07T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "1fd0db1c-6ef0-4ef1-a850-56cd4df72572",
+      "slug": "/events/stand-up-shou-zapiski-v-harats-pub-stavropol",
+      "sourceHash": "229e60cf52673289db1fd0682ecf935a229fc9e29adc4f657ab9528d674d9aef",
+      "sourceEventIds": [
+        "evt_6aef4c2a51925f1297a8601f",
+        "evt_6aef4c2a51925f1297a86027",
+        "evt_6aef4c2b51925f1297a8602f",
+        "evt_6aef4c2b51925f1297a86037",
+        "evt_6aef4c2b51925f1297a8603f",
+        "evt_6aef4c2c51925f1297a86047"
+      ],
+      "activeEditorialText": "В стендап-шоу «Записки» в ставропольском Harats Pub материал для выступления готовят сами зрители. Перед началом участники могут анонимно записать историю из своей жизни, после чего комики зачитают записки и попытаются вычислить их авторов.\n\nСюжет выступления зависит от того, что принесёт публика, поэтому содержание шоу заранее не определено. За самую смешную, необычную или неожиданную историю предусмотрена награда в 5 000 рублей — при условии, что её автор согласится раскрыть себя.",
+      "practicalInformation": "Harats Pub, Ставрополь, ул. Булкина, 11. Участие в записках анонимное; для получения приза победителю необходимо раскрыть авторство. 18+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.23,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-1fd0db1c-6ef0-4ef1-a850-56cd4df72572",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aef4c2a51925f1297a8601f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4c2a51925f1297a86027",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4c2b51925f1297a8602f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4c2b51925f1297a86037",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4c2b51925f1297a8603f",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4c2c51925f1297a86047",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "229e60cf52673289db1fd0682ecf935a229fc9e29adc4f657ab9528d674d9aef",
+        "liveEventIds": [
+          "evt_6aef4c2a51925f1297a8601f",
+          "evt_6aef4c2a51925f1297a86027",
+          "evt_6aef4c2b51925f1297a8602f",
+          "evt_6aef4c2b51925f1297a86037",
+          "evt_6aef4c2b51925f1297a8603f",
+          "evt_6aef4c2c51925f1297a86047"
+        ],
+        "liveSourceLastSessionAt": "2027-05-30T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "3a0e317b-f161-43d3-bb2a-4d875e485b73",
+      "slug": "/events/stand-up-komiki-byutsya-za-dengi-stavropol",
+      "sourceHash": "fead5f2740d78af46865eb5209d3d4240aa85bd86adbcdd7ba89ae33d7c49982",
+      "sourceEventIds": [
+        "evt_6aef4f75aadb731a9ca86016",
+        "evt_6aef4f75aadb731a9ca8601e",
+        "evt_6aef4f76aadb731a9ca86026",
+        "evt_6aef4f76aadb731a9ca8602e"
+      ],
+      "activeEditorialText": "В ставропольском Harats Pub комики устроят соревнование за денежную награду. Каждый участник выходит со своими шутками и историями, стараясь вызвать более сильную реакцию публики, чем соперники.\n\nВ отличие от обычного сборного стендапа у шоу есть соревновательная цель: главный приз составляет 5000 рублей. Кто получит награду, станет известно по итогам выступлений.",
+      "practicalInformation": "Harats Pub, Ставрополь, ул. Булкина, 11. 18+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.917,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-3a0e317b-f161-43d3-bb2a-4d875e485b73",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aef4f75aadb731a9ca86016",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4f75aadb731a9ca8601e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4f76aadb731a9ca86026",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aef4f76aadb731a9ca8602e",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "fead5f2740d78af46865eb5209d3d4240aa85bd86adbcdd7ba89ae33d7c49982",
+        "liveEventIds": [
+          "evt_6aef4f75aadb731a9ca86016",
+          "evt_6aef4f75aadb731a9ca8601e",
+          "evt_6aef4f76aadb731a9ca86026",
+          "evt_6aef4f76aadb731a9ca8602e"
+        ],
+        "liveSourceLastSessionAt": "2027-04-11T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "e6ea9e12-1d72-46fe-b009-2f7bd1f962be",
+      "slug": "/events/romanticheskii-vecher-pod-zvuki-fortepiano-klassika-i-dzhaz-sochi",
+      "sourceHash": "209bc381c7bebc844909c3e625f021b64a176ebde4e38e932ae929c3ba2be061",
+      "sourceEventIds": [
+        "evt_6aee23029522b237bda8617e",
+        "evt_6aee23049522b237bda861ba",
+        "evt_6aee23059522b237bda861f6",
+        "evt_6aee230d9522b237bda86322",
+        "evt_6aee23109522b237bda8635e"
+      ],
+      "activeEditorialText": "Пианист Юрий Бедрак выступит в сочинском ресторане «Утомлённые солнцем» с программой, соединяющей академическую музыку и джаз. В одном вечере соседствуют сочинения Иоганна Себастьяна Баха, Пэта Метени и современная неоклассика.\n\nФормат музыкальной встречи в ресторане отличается от большого филармонического концерта: слушатели проведут вечер за фортепианной музыкой в камерной обстановке. Точный список произведений организатор не приводит.",
+      "practicalInformation": "Ресторан «Утомлённые солнцем», Сочи, ул. Черноморская, 13г. 0+.",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.876,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-e6ea9e12-1d72-46fe-b009-2f7bd1f962be",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aee23029522b237bda8617e",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aee23049522b237bda861ba",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aee23059522b237bda861f6",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aee230d9522b237bda86322",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6aee23109522b237bda8635e",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "209bc381c7bebc844909c3e625f021b64a176ebde4e38e932ae929c3ba2be061",
+        "liveEventIds": [
+          "evt_6aee23029522b237bda8617e",
+          "evt_6aee23049522b237bda861ba",
+          "evt_6aee23059522b237bda861f6",
+          "evt_6aee230d9522b237bda86322",
+          "evt_6aee23109522b237bda8635e"
+        ],
+        "liveSourceLastSessionAt": "2027-02-21T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "8ce4b2ee-62c0-4ca8-9b85-c167f2eb715d",
+      "slug": "/events/mocart-i-shopen-pri-svechah-sankt-peterburg",
+      "sourceHash": "71f47ccdfd39dbe1b458c23878acef381065cd14988d0a8bfea5e62c3a525ccc",
+      "sourceEventIds": [
+        "evt_6b04a1aacb599dfc55dc0d14",
+        "evt_6b04a1aecb599dfc55dc0fc4"
+      ],
+      "activeEditorialText": "В Петрикирхе проект «Амадеус» посвящает камерную программу двум композиторам — Вольфгангу Амадею Моцарту и Фридерику Шопену. Музыка будет звучать среди свечей под высокими сводами собора.\n\nРепертуар объединяет фортепиано, скрипку и женский голос; среди заявленных музыкантов — лауреаты международных конкурсов, солисты Мариинского театра и Петербургской филармонии. Подборка составлена специально для этого концерта.",
+      "practicalInformation": "Петрикирхе, Невский пр., 22–24. Один час без антракта. Маркировка 0+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.592,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-8ce4b2ee-62c0-4ca8-9b85-c167f2eb715d",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b04a1aacb599dfc55dc0d14",
+          "provider": "TICKETSCLOUD"
+        },
+        {
+          "eventId": "evt_6b04a1aecb599dfc55dc0fc4",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "71f47ccdfd39dbe1b458c23878acef381065cd14988d0a8bfea5e62c3a525ccc",
+        "liveEventIds": [
+          "evt_6b04a1aacb599dfc55dc0d14",
+          "evt_6b04a1aecb599dfc55dc0fc4"
+        ],
+        "liveSourceLastSessionAt": "2027-10-22T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "6a026137-149c-45af-91f7-1abc70397ade",
+      "slug": "/events/robinzon-pik-kukolnyi-spektakl-sankt-peterburg",
+      "sourceHash": "2dec20970d28d16ac9d9a33d8a0c949f050b42b8eb772525d8ebf8c8008eb9f5",
+      "sourceEventIds": [
+        "evt_6b01cd6c00397fc59673de8e"
+      ],
+      "activeEditorialText": "Театр кукол «Играем сказку» показывает «Робинзона Пика» — историю по мотивам произведения Виталия Бианки. Маленький мышонок, услышав от бабушки рассказ о Робинзоне Крузо, решает попробовать себя в роли путешественника и отправляется по реке на щепочке.\n\nВ сказке для дошкольников мореплавание становится началом приключения, а судьба героя раскрывается по ходу спектакля. Постановку создала Люся Ворона; в числе исполнителей также Елена Степанова, Денис Маярский и Владимир Комогорцев.",
+      "practicalInformation": "Дом Шрёдера, Петроградская наб., 32. Маркировка 0+, рекомендованный возраст — от 3 лет.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.16,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-6a026137-149c-45af-91f7-1abc70397ade",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b01cd6c00397fc59673de8e",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "2dec20970d28d16ac9d9a33d8a0c949f050b42b8eb772525d8ebf8c8008eb9f5",
+        "liveEventIds": [
+          "evt_6b01cd6c00397fc59673de8e"
+        ],
+        "liveSourceLastSessionAt": "2027-01-10T05:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "a26bd8b4-9994-4eca-9b57-b0b3893375ab",
+      "slug": "/events/termen-bogatyreva-shapovalov-muzyka-sfer-moskva",
+      "sourceHash": "134653dcdf1c06e528fd55fc50bbaf2a642292d0e62ee83f00733f73293e21e9",
+      "sourceEventIds": [
+        "evt_6b142388c3dbd63d7e01f1ba"
+      ],
+      "activeEditorialText": "Проект «Музыка сфер» Петра Термена объединяет электронное звучание с народными инструментами. Терменвокс и бесконтактные синтезаторы встречаются с варганом и хангом, создавая пространство для авторских пьес и импровизаций, которое музыкант называет неоэтникой.\n\nПётр Термен — правнук изобретателя терменвокса Льва Термена и исполнитель на этом инструменте. Его партнёры — Ирина Богатырева, исследующая традицию игры на варгане, и Алексей Шаповалов, руководитель школы ханга. В этом трио важен диалог инструментов разных эпох, а не воспроизведение одного исторического стиля.",
+      "practicalInformation": "Клуб Алексея Козлова, Маросейка, 9/2. 12+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.213,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-a26bd8b4-9994-4eca-9b57-b0b3893375ab",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b142388c3dbd63d7e01f1ba",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "134653dcdf1c06e528fd55fc50bbaf2a642292d0e62ee83f00733f73293e21e9",
+        "liveEventIds": [
+          "evt_6b142388c3dbd63d7e01f1ba"
+        ],
+        "liveSourceLastSessionAt": "2027-01-10T09:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "abd31bec-b323-4bca-9a6a-07332669a56b",
+      "slug": "/events/zakrytie-festivalya-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvenskaya-misteriya-bah-i-mes-sankt-peterburg",
+      "sourceHash": "e6b601fda90caa085357784d057dbc2ed5011cd4bfeb50efdac670842897b711",
+      "sourceEventIds": [
+        "evt_6b0dd0456c885438a57f1827"
+      ],
+      "activeEditorialText": "Финал рождественского фестиваля в церкви Святой Екатерины объединяет две музыкальные традиции — барокко Иоганна Себастьяна Баха и духовные сочинения Оливье Мессиана. Юлия Глазкова исполнит Pièce d’orgue, прелюдию и фугу BWV 550, пастораль, арию BWV 587, музыку из «Хорошо темперированного клавира» и хорал о Крещении Христа.\n\nЗаключительный блок составляют «Волхвы» и «Бог среди нас» из мессиановского цикла «Рождество Господне» 1935 года. Разница между строгой баховской полифонией и гармоническим языком Мессиана раскрывается через общую духовную тему концерта.",
+      "practicalInformation": "Лютеранская церковь Св. Екатерины, Большой проспект В.О., 1. 6+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.826,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-abd31bec-b323-4bca-9a6a-07332669a56b",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dd0456c885438a57f1827",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "e6b601fda90caa085357784d057dbc2ed5011cd4bfeb50efdac670842897b711",
+        "liveEventIds": [
+          "evt_6b0dd0456c885438a57f1827"
+        ],
+        "liveSourceLastSessionAt": "2027-01-10T10:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "613a2e10-57d0-4ad3-8b67-6bb827377ccf",
+      "slug": "/events/evanescence-shou-v-the-right-place-sankt-peterburg",
+      "sourceHash": "a10966e2c52367552bd5c00a34987bad86b368bcf1d25875e9c6b6b9a06a10bb",
+      "sourceEventIds": [
+        "evt_6b0ea13cef4972229d2cc857"
+      ],
+      "activeEditorialText": "Wild Band представит в The Right Place программу по творчеству Evanescence. Основательница проекта Наталия Чупрынина и её коллеги обращаются к альтернативному року начала 2000-х, уделяя внимание узнаваемой вокальной манере и инструментальному звучанию группы.\n\nТрибьют посвящён деталям оригинальных аранжировок: гитарному строю, ритму и характерным мелодическим ходам. Вечер рассчитан на слушателей Evanescence, но выступает петербургский кавер-проект, а не оригинальный состав.",
+      "practicalInformation": "The Right Place, Шведский переулок, 2. Количество мест ограничено. 18+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.058,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-613a2e10-57d0-4ad3-8b67-6bb827377ccf",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0ea13cef4972229d2cc857",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "a10966e2c52367552bd5c00a34987bad86b368bcf1d25875e9c6b6b9a06a10bb",
+        "liveEventIds": [
+          "evt_6b0ea13cef4972229d2cc857"
+        ],
+        "liveSourceLastSessionAt": "2027-01-10T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "b20f9e3d-fd5e-42fb-ae53-c660c29bd132",
+      "slug": "/events/dzhaz-rasskaz-dovlatov-sankt-peterburg",
+      "sourceHash": "9252366f3f48a6572a0483eec5765730e514a0ea26eda961f2b46b400abbe9a0",
+      "sourceEventIds": [
+        "evt_6ac902831bdfd20c7956ca12"
+      ],
+      "activeEditorialText": "Постановка «Джаз-рассказ. Довлатов» в Особняке Брюллова строится на встрече литературного текста и живого джаза. Музыкальные эпизоды здесь взаимодействуют с литературным текстом, а не служат обычным фоном для чтения.\n\nАвтор проекта и исполнитель Кузьма Стомаченко выступает вместе с актрисой и вокалисткой Анной Петросян. Сопровождение — Lev Piano Band с саксофоном, клавишными, ударными и контрабасом; режиссёр спектакля Александр Иванов.",
+      "practicalInformation": "Особняк Брюллова, наб. Лейтенанта Шмидта, 37. 16+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-b20f9e3d-fd5e-42fb-ae53-c660c29bd132",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ac902831bdfd20c7956ca12",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "9252366f3f48a6572a0483eec5765730e514a0ea26eda961f2b46b400abbe9a0",
+        "liveEventIds": [
+          "evt_6ac902831bdfd20c7956ca12"
+        ],
+        "liveSourceLastSessionAt": "2027-01-10T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "0a31de9c-17a0-4e0e-a4d8-b3f48a85b62b",
+      "slug": "/events/operetta-letuchaya-mysh-voronezh",
+      "sourceHash": "a957435f547bb5e9ff45deb6e4b72861542258c199583365eb8659a9d7710aa0",
+      "sourceEventIds": [
+        "evt_6ae07629cf76e1f725fe7e9a"
+      ],
+      "activeEditorialText": "Оперетта Иоганна Штрауса «Летучая мышь» на сцене Воронежского концертного зала рассказывает о супружеской хитрости и череде недоразумений. В центре интриги — маскарад у князя Орловского, на котором переодетая жена оказывается неузнанной собственным мужем.\n\nЛюбовные приключения, розыгрыши и попытки героев скрыть правду развиваются под музыку венских вальсов и полек. Комедийная интрига и танцевальные номера делают музыкальный спектакль прежде всего историей о праздничной неразберихе и семейных отношениях.",
+      "practicalInformation": "Воронежский концертный зал, Театральная ул., 17. 12+.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-0a31de9c-17a0-4e0e-a4d8-b3f48a85b62b",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae07629cf76e1f725fe7e9a",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "a957435f547bb5e9ff45deb6e4b72861542258c199583365eb8659a9d7710aa0",
+        "liveEventIds": [
+          "evt_6ae07629cf76e1f725fe7e9a"
+        ],
+        "liveSourceLastSessionAt": "2027-01-11T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "9f43de63-e580-46bb-8030-3ec3e270a560",
+      "slug": "/events/trio-riada-mammadova-dzhaz-v-den-rozhdeniya-moskva",
+      "sourceHash": "08385a1c0764281a3630a9f4f9d92088300b97acd9395ce241b061ad96e5fee7",
+      "sourceEventIds": [
+        "evt_6b11c313df08b7c1a3400bc0"
+      ],
+      "activeEditorialText": "Пианист Риад Маммадов отмечает день рождения концертом, основанным на его программе «Открытая форма». Её принцип — даже хорошо знакомая ансамблю пьеса может получить неожиданное продолжение, если музыканты решат развить тему в импровизации.\n\nМаммадов работает с классическим академическим репертуаром и джаз-мугамом, соединяя восточные интонации с современным джазовым языком. К трио присоединятся приглашённые музыканты, поэтому слушатели услышат не только подготовленный материал, но и его сценическое развитие.",
+      "practicalInformation": "Клуб Алексея Козлова, Маросейка, 9/2. 12+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.387,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-9f43de63-e580-46bb-8030-3ec3e270a560",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b11c313df08b7c1a3400bc0",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "08385a1c0764281a3630a9f4f9d92088300b97acd9395ce241b061ad96e5fee7",
+        "liveEventIds": [
+          "evt_6b11c313df08b7c1a3400bc0"
+        ],
+        "liveSourceLastSessionAt": "2027-01-11T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "f1bc7362-3271-42a5-bcc9-42a1317a938f",
+      "slug": "/events/valentin-gaft-bolshoi-vecher-poezii-sankt-peterburg",
+      "sourceHash": "7304f31d8481a2f2a187e002252c636cf086b87a923c3969d131d2f1eb9aef01",
+      "sourceEventIds": [
+        "evt_6aaf7f370368783e6cce5713"
+      ],
+      "activeEditorialText": "Стихи Валентина Гафта и его острые театральные эпиграммы станут основой литературного вечера в Музее Бенуа. Программа показывает другую сторону актёрского дарования Гафта — автора текстов, которые нередко создавались для себя и театральных встреч.\n\nЧитать произведения будет Антон Тарасов, руководитель лирико-драматического театра «НЕОЛИРА», композитор и писатель. По заявлению организатора, в подборку включены подлинные тексты Гафта, а не приписываемые ему в интернете стихи.",
+      "practicalInformation": "Музей Бенуа на Васильевском, 3-я линия В.О., 20, кв. 8. 16+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.368,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-f1bc7362-3271-42a5-bcc9-42a1317a938f",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aaf7f370368783e6cce5713",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "7304f31d8481a2f2a187e002252c636cf086b87a923c3969d131d2f1eb9aef01",
+        "liveEventIds": [
+          "evt_6aaf7f370368783e6cce5713"
+        ],
+        "liveSourceLastSessionAt": "2027-01-12T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "673f4ff7-0a0d-461e-8a17-021b9d706121",
+      "slug": "/events/ruslan-sharif-moskva",
+      "sourceHash": "8b4c4f22ec3c23bf65c6551515c2f2d18de292a79e74fa14b4c1110add906f04",
+      "sourceEventIds": [
+        "evt_6b0ef178ca39c284bc481797"
+      ],
+      "activeEditorialText": "Руслан Шариф представит в O’Connell’s Pub камерную инструментальную программу «Человек-граммофон». Она объединяет авторские произведения музыканта с его кавер-версиями известных композиций.\n\nВ центре концерта — мелодическая линия и индивидуальный исполнительский почерк Шарифа, связанный с традициями классической музыки. В анонсе заявлены авторские треки и кавер-версии, но точный список композиций не приведён.",
+      "practicalInformation": "O’Connell’s Pub, ул. Покровка, 18/18, стр. 1. 18+.",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 96.907,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY_CORRECTED",
+      "jobId": "codex790-wave7-673f4ff7-0a0d-461e-8a17-021b9d706121",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0ef178ca39c284bc481797",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "8b4c4f22ec3c23bf65c6551515c2f2d18de292a79e74fa14b4c1110add906f04",
+        "liveEventIds": [
+          "evt_6b0ef178ca39c284bc481797"
+        ],
+        "liveSourceLastSessionAt": "2027-01-12T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "1a607a2a-d07b-49c6-ad5e-d52cb924eb1a",
+      "slug": "/events/hot-club-de-russia-some-like-it-hot-moskva",
+      "sourceHash": "71f1329ce9418fd31786c78c14ec6d301ff1bf54136222d38cd50e8cf9064300",
+      "sourceEventIds": [
+        "evt_6b142f9a522645f5670c1669"
+      ],
+      "activeEditorialText": "Квартет Some Like It Hot обращается к танцевальному джазу 1920–1930-х годов. Его участники не стремятся буквально реконструировать исторические записи: они играют горячий свинг начала XX века с учётом современного музыкального опыта.\n\nНа сцене — вокалистка Мария Кочелягина, гитарист Георгий Яшагашвили, контрабасистка и ведущая Екатерина Перелыгина и барабанщик Арсений Шерфединов. Подвижный ритм и мелодии эпохи золотого свинга определяют характер этой программы.",
+      "practicalInformation": "Клуб Алексея Козлова, Маросейка, 9/2. 12+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.182,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-1a607a2a-d07b-49c6-ad5e-d52cb924eb1a",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b142f9a522645f5670c1669",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "71f1329ce9418fd31786c78c14ec6d301ff1bf54136222d38cd50e8cf9064300",
+        "liveEventIds": [
+          "evt_6b142f9a522645f5670c1669"
+        ],
+        "liveSourceLastSessionAt": "2027-01-12T14:30:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "025c7aaf-f6e1-4bf5-8f04-0087fc743b65",
+      "slug": "/events/serebryanyi-mikrofon-mariya-mauri-i-druzya-tver",
+      "sourceHash": "21106eaaabe3dc727b5c62e051c2d899db0afde8f7feac9fbd3102533ab9d4d2",
+      "sourceEventIds": [
+        "evt_6b0dca2460d3ed0c64a020c3"
+      ],
+      "activeEditorialText": "На концерте «Серебряный микрофон» ученики вокального педагога Марии Маури представят собственный выбор песен. Для части начинающих исполнителей это будет первый выход на сцену.\n\nВ отличие от сольного концерта профессионального артиста, вечер посвящён развитию начинающих вокалистов и их знакомству с публикой. Программа адресована друзьям участников, близким и слушателям, которым интересно поддержать дебютантов.",
+      "practicalInformation": "Клуб «Биг Бен», ул. Брагина, 2. 18+.",
+      "qualityScore": 94,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 98.876,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-025c7aaf-f6e1-4bf5-8f04-0087fc743b65",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dca2460d3ed0c64a020c3",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "21106eaaabe3dc727b5c62e051c2d899db0afde8f7feac9fbd3102533ab9d4d2",
+        "liveEventIds": [
+          "evt_6b0dca2460d3ed0c64a020c3"
+        ],
+        "liveSourceLastSessionAt": "2027-01-12T15:30:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "839aae68-8fd0-4b29-8e5a-0de6e8d2b72e",
+      "slug": "/events/lekciya-snyat-lishnee-erotika-v-iskusstve-sankt-peterburg",
+      "sourceHash": "f96ee38e31ea2c48b52b39f1cc3e8bd7ff92d5c9b6cb4dc44c01263f7cad45bb",
+      "sourceEventIds": [
+        "evt_6ab628685ae60cb01be8ba12"
+      ],
+      "activeEditorialText": "Искусствовед Олеся Александрова предлагает проследить, как менялся взгляд художников и фотографов на человеческое тело и эротику. От Виллендорфской Венеры лекция переходит к живописи Эгона Шиле, Модильяни, Тулуза-Лотрека и экспериментам Ива Кляйна.\n\nНа примере фотографий Петера Линдберга, Хельмута Ньютона, Терри Ричардсона и изображений Мадонны Олеся Александрова рассмотрит разные художественные подходы к телесности: от естественности до намеренной провокации. Живопись и фотография здесь становятся материалом для разговора о меняющихся представлениях о красоте.",
+      "practicalInformation": "Библиотека Планетария 1, наб. Обводного канала, 74, лит. Б. 18+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.138,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-839aae68-8fd0-4b29-8e5a-0de6e8d2b72e",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ab628685ae60cb01be8ba12",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "f96ee38e31ea2c48b52b39f1cc3e8bd7ff92d5c9b6cb4dc44c01263f7cad45bb",
+        "liveEventIds": [
+          "evt_6ab628685ae60cb01be8ba12"
+        ],
+        "liveSourceLastSessionAt": "2027-01-13T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "8db39dac-8921-4f7e-9094-3c4bed4f6f95",
+      "slug": "/events/organnyi-koncert-samoe-samoe-sankt-peterburg",
+      "sourceHash": "32b2436052a252bcd1f10669249ff2f7f8f70d8758beb968be61e889a30f0a78",
+      "sourceEventIds": [
+        "evt_6b0dd0f50358295bc3c19804"
+      ],
+      "activeEditorialText": "Ольга Котлярова представит в церкви Святой Екатерины программу знаковых произведений для органа. В программу входят токката и фуга ре минор BWV 565 и концерт ля минор BWV 593 — баховское переложение музыки Вивальди. Другую сторону инструмента покажет хоральная прелюдия Брамса Herzlich tut mich verlangen.\n\nВторая часть программы включает Прелюдию, фугу и вариацию си минор Сезара Франка и «Готическую сюиту» Леона Боэльмана. Музыка французских романтиков контрастирует с полифонией Баха и сдержанной лирикой Брамса.",
+      "practicalInformation": "Лютеранская церковь Св. Екатерины, Большой проспект В.О., 1. 6+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 96.154,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-8db39dac-8921-4f7e-9094-3c4bed4f6f95",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dd0f50358295bc3c19804",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "32b2436052a252bcd1f10669249ff2f7f8f70d8758beb968be61e889a30f0a78",
+        "liveEventIds": [
+          "evt_6b0dd0f50358295bc3c19804"
+        ],
+        "liveSourceLastSessionAt": "2027-01-13T13:30:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "f064f89d-8221-4f54-aef0-bb9819cd285d",
+      "slug": "/events/staryi-novyi-god-v-galeree-niko-igor-fedorov-klarnet-i-dmitrii-illarionov-gitara-moskva",
+      "sourceHash": "0ffa11374acb1759ea92ebffc45d439a626892d80be01a139e83e49f59fedf12",
+      "sourceEventIds": [
+        "evt_6b0ee4b8b9e952a5560fa669"
+      ],
+      "activeEditorialText": "Кларнетист Игорь Федоров и гитарист Дмитрий Илларионов представят в Галерее Нико программу «Струны и воздух». Камерный дуэт охватывает музыку Хассе, Мендельсона и Альбениса, пьесу для кларнета соло Стравинского и «Транссибирскую» Матиаса Дюплесси, написанную для Илларионова.\n\nДалее репертуар сближается с латиноамериканскими, танцевальными и народными традициями: Яманду Коста, «Фокстрот» Любови Терской, пьеса Андре Виктора Корреа, клезмерская сюита, Интермеццо Цфасмана и «Всё меньше» Шрайнера. Значительная часть программы звучит в переложениях самих исполнителей.",
+      "practicalInformation": "Галерея искусств НИКО, Большой Тишинский переулок, 19, стр. 1. 12+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.153,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-f064f89d-8221-4f54-aef0-bb9819cd285d",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0ee4b8b9e952a5560fa669",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "0ffa11374acb1759ea92ebffc45d439a626892d80be01a139e83e49f59fedf12",
+        "liveEventIds": [
+          "evt_6b0ee4b8b9e952a5560fa669"
+        ],
+        "liveSourceLastSessionAt": "2027-01-13T13:30:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "91e5484a-0f2c-4347-a9ef-58a826b88f75",
+      "slug": "/events/staryi-novyi-arhipov-sankt-peterburg",
+      "sourceHash": "c5e985cf73bb5e84f13f12afdd80fda107b942c0ff27a1937afd64d32ecc09f9",
+      "sourceEventIds": [
+        "evt_6b10612652c2efefbe951e3f"
+      ],
+      "activeEditorialText": "Илья Архипов придумал к своему дню рождения двухактное кабаре вместе с артистами Театра-кабаре «Номер 1». Вечер приурочен к Старому Новому году и задуман как встреча автора с близкими и зрителями, а не традиционный сольный творческий отчёт.\n\nВ двухактном кабаре Архипов будет рассказывать весёлые истории и петь любимые песни вместе с артистами Театра-кабаре «Номер 1». В анонсе также упоминается prosecco, но не уточняется, входит ли оно в билет.",
+      "practicalInformation": "Театр на Невском, Невский проспект, 15, вход с наб. реки Мойки. Около 2,5 часа, возможно дольше. В анонсе упоминается prosecco, но не сказано, входит ли оно в билет. 18+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.273,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY_CORRECTED",
+      "jobId": "codex790-wave7-91e5484a-0f2c-4347-a9ef-58a826b88f75",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b10612652c2efefbe951e3f",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "c5e985cf73bb5e84f13f12afdd80fda107b942c0ff27a1937afd64d32ecc09f9",
+        "liveEventIds": [
+          "evt_6b10612652c2efefbe951e3f"
+        ],
+        "liveSourceLastSessionAt": "2027-01-13T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "7a2077c6-e7b0-4f87-8ea4-279c8ed5b7ee",
+      "slug": "/events/spektakl-zhiva-ya-moskva",
+      "sourceHash": "1bc7edff7a4849735a69667e14b3952eb7f5ed7ff2213daf7a7a6b24a0e557e8",
+      "sourceEventIds": [
+        "evt_6b0461d268a8bcf828dd9489"
+      ],
+      "activeEditorialText": "Театр «UЮль» представляет «Жива Я» — музыкально-поэтическую постановку по стихотворениям Любови Гришаевой. Спектакль подготовлен совместно с музыкантами Inozemtseva Band.\n\nВ этом проекте поэзия и музыкальное сопровождение образуют единое сценическое высказывание. Конкретные тексты и музыкальные номера в анонсе не перечислены.",
+      "practicalInformation": "«Гримерка», Пушечная ул., 9/6. 16+.",
+      "qualityScore": 92,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.101,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-7a2077c6-e7b0-4f87-8ea4-279c8ed5b7ee",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0461d268a8bcf828dd9489",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "1bc7edff7a4849735a69667e14b3952eb7f5ed7ff2213daf7a7a6b24a0e557e8",
+        "liveEventIds": [
+          "evt_6b0461d268a8bcf828dd9489"
+        ],
+        "liveSourceLastSessionAt": "2027-01-14T13:30:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "ad7efa9e-bcda-45f1-bf0e-89937814e207",
+      "slug": "/events/kvartet-talya-babickogo-i-elizaveta-mizhirovskaya-amazing-thing-moskva",
+      "sourceHash": "8bfc2448a1469be637c6fcc2b9099b645f10015522549c8acd54752e559bacd8",
+      "sourceEventIds": [
+        "evt_6b1447d4e51870c8f125e00c"
+      ],
+      "activeEditorialText": "Квартет композитора Таля Бабицкого впервые представляет в Клубе Алексея Козлова совместную программу с вокалисткой Елизаветой Мижировской. В основе Amazing Thing — авторские произведения Бабицкого, соединяющие джаз и соул.\n\nВ музыкальном языке пианиста заметны фьюжн, латиноамериканские, средиземноморские и балканские мотивы. Мижировская, выпускница Ростовского колледжа искусств и участница «Ну-ка Все Вместе!», добавит к инструментальным композициям вокальную составляющую.",
+      "practicalInformation": "Клуб Алексея Козлова, Маросейка, 9/2. 12+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-ad7efa9e-bcda-45f1-bf0e-89937814e207",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b1447d4e51870c8f125e00c",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "8bfc2448a1469be637c6fcc2b9099b645f10015522549c8acd54752e559bacd8",
+        "liveEventIds": [
+          "evt_6b1447d4e51870c8f125e00c"
+        ],
+        "liveSourceLastSessionAt": "2027-01-14T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "7497929a-887a-4220-8318-0dbe498b2c57",
+      "slug": "/events/dzheklin-putina-moskva",
+      "sourceHash": "f7ab916452e0a446389cec1a47c912bc07f255f252cdad759c2a55fce7b88b23",
+      "sourceEventIds": [
+        "evt_6b0fc1791003354c9e61d42a"
+      ],
+      "activeEditorialText": "Джеклин Путина выступит с сольным стендап-концертом в клубе Stand Up Патрики. В её монологах личная биография, необычное детство, опыт афророссиянки, материнство и история запоминающейся фамилии становятся материалом для комедии.\n\nПрограмма объединяет лучшие номера за последние два года и новые шутки. Это авторский вечер одной комикессы, а не сборное стендап-шоу.",
+      "practicalInformation": "Stand Up Патрики, Садовая-Кудринская, 20. Сбор за 30 минут. Посетителей в состоянии алкогольного опьянения не допускают. Места не закреплены за билетами, возможна подсадка. Для компании рекомендуется единый заказ; при раздельных заказах заранее сообщите организатору. 18+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 95,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-7497929a-887a-4220-8318-0dbe498b2c57",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0fc1791003354c9e61d42a",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "f7ab916452e0a446389cec1a47c912bc07f255f252cdad759c2a55fce7b88b23",
+        "liveEventIds": [
+          "evt_6b0fc1791003354c9e61d42a"
+        ],
+        "liveSourceLastSessionAt": "2027-01-14T15:30:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "0d8da51e-98f3-413b-9498-ed0928027fbd",
+      "slug": "/events/dosvidosh-v-sankt-peterburge-15-yanvarya-sankt-peterburg",
+      "sourceHash": "d184358b5cf93ea950c880e2d3221bf04f16a19c9840b7b419642a63dba43fd6",
+      "sourceEventIds": [
+        "evt_6afb4b53ee4031972652f6cd"
+      ],
+      "activeEditorialText": "Дуэт «Досвидошь» приезжает в петербургскую «Ласточку» с расширенной подборкой своего материала. Музыканты вернутся к песням из альбомов «Лоботомия», «Замкнутость», «Монолит» и «Кошмар», включая давно не звучавшие композиции.\n\nОсобенность концерта — сочетание избранных работ с редкими, исчезнувшими из привычного репертуара треками. Также заявлены новые песни и черновые версии, дающие представление о дальнейшем творчестве проекта.",
+      "practicalInformation": "Клуб «Ласточка», Транспортный переулок, 10А. 16+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 100,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-0d8da51e-98f3-413b-9498-ed0928027fbd",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6afb4b53ee4031972652f6cd",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "d184358b5cf93ea950c880e2d3221bf04f16a19c9840b7b419642a63dba43fd6",
+        "liveEventIds": [
+          "evt_6afb4b53ee4031972652f6cd"
+        ],
+        "liveSourceLastSessionAt": "2027-01-15T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "27901ea2-34de-461b-8c8c-af424b518ac6",
+      "slug": "/events/organnyi-koncert-italyanskie-shedevry-ot-barokko-do-nino-rota-moskva",
+      "sourceHash": "dade70b1f36fc452fc2b27d0f993961d65829b98c1e70f8fc4990fe1e3802017",
+      "sourceEventIds": [
+        "evt_6ae8d23df586532318e2f428"
+      ],
+      "activeEditorialText": "Органист Фёдор Морозов и меццо-сопрано Татьяна Сучкова-Гавриилова представят в Галерее Ильи Глазунова итальянскую программу от барокко до киномузыки. Прозвучат Salve Regina Порпоры, органный концерт ля минор Вивальди — Баха и сочинения Нино Рота, включая What Is a Youth? и «Легенду о стеклянной горе».\n\nВ репертуаре также Ave Maris Stella, Salve Regina и Ave Maria Рота. Концерт использует цифровой орган Viscount Prestige 100 с оркестровыми сэмплами, а художественный контекст создают залы галереи.",
+      "practicalInformation": "Галерея Ильи Глазунова, Волхонка, 13. Посещение картинных залов перед концертом входит в билет. 1 час 20 минут без антракта. Возможны изменения программы. 6+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.479,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-27901ea2-34de-461b-8c8c-af424b518ac6",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae8d23df586532318e2f428",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "dade70b1f36fc452fc2b27d0f993961d65829b98c1e70f8fc4990fe1e3802017",
+        "liveEventIds": [
+          "evt_6ae8d23df586532318e2f428"
+        ],
+        "liveSourceLastSessionAt": "2027-01-15T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "98bf7306-4706-452c-9cec-c199d9bfd552",
+      "slug": "/events/svoyak-15-yanvarya-19-00-sankt-peterburg",
+      "sourceHash": "d059b1c36373eec3ed79f1c609d9ec096775dedf50a56fe862dd280555323c6f",
+      "sourceEventIds": [
+        "evt_6aff7fb2f3507dcb03f020ba"
+      ],
+      "activeEditorialText": "«Свояк» в Stage StandUp Club переносит на сцену интеллектуальный игровой формат с участием комиков. Команда «Киберфланёры» возвращается к этому проекту в живом исполнении.\n\nВечер сочетает вопросы и юмористические реакции участников. Его отличие от обычного стендап-концерта — игровая основа, а не последовательность сольных монологов.",
+      "practicalInformation": "Stage StandUp Club, красный зал, ул. Восстания, 24/27Б. 18+.",
+      "qualityScore": 93,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.5,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-98bf7306-4706-452c-9cec-c199d9bfd552",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6aff7fb2f3507dcb03f020ba",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "d059b1c36373eec3ed79f1c609d9ec096775dedf50a56fe862dd280555323c6f",
+        "liveEventIds": [
+          "evt_6aff7fb2f3507dcb03f020ba"
+        ],
+        "liveSourceLastSessionAt": "2027-01-15T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "fd16cb7c-1da8-48ce-84d4-aee4ded683c0",
+      "slug": "/events/mechta-lyubov-moskva",
+      "sourceHash": "0431d024293c422e4db17166003b920a8c5c5e73716d6f2fa179b1062c156428",
+      "sourceEventIds": [
+        "evt_6b136db432a62344dce87a81"
+      ],
+      "activeEditorialText": "Пианист и композитор Сандор Торрес представит сольную программу «Мечта. Любовь. Москва.» в Библиотеке иностранной литературы. Её основу составляют песни советского времени, которые прозвучат в его авторском фортепианном прочтении.\n\nВ сольном исполнении на рояле Сандор Торрес обращается к советской песенной традиции. Концерт рассчитан на слушателей разных поколений, которым близки эти мелодии и интересны их новые фортепианные интерпретации.",
+      "practicalInformation": "Большой концертный зал Библиотеки иностранной литературы им. М. И. Рудомино, Николоямская ул., 1. 6+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.98,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-fd16cb7c-1da8-48ce-84d4-aee4ded683c0",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b136db432a62344dce87a81",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "0431d024293c422e4db17166003b920a8c5c5e73716d6f2fa179b1062c156428",
+        "liveEventIds": [
+          "evt_6b136db432a62344dce87a81"
+        ],
+        "liveSourceLastSessionAt": "2027-01-15T13:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "c56158d4-a37d-4dea-99f1-fcf9c1d96217",
+      "slug": "/events/organnyi-koncert-sokrovischa-francii-sankt-peterburg",
+      "sourceHash": "fc9fb9252afa7751009530e2ce55835586db23bd01f6fab512da761dd591bcf3",
+      "sourceEventIds": [
+        "evt_6b0dd1a937573bf024a5c9d1"
+      ],
+      "activeEditorialText": "Органистка Галина Ельшаева представляет в лютеранской церкви Святой Екатерины путешествие по старинной европейской музыке. В центре программы «Сокровища Франции» — французская органная школа, дополненная нидерландскими псалмами и танцевальными пьесами.\n\nГимн A solis ortus Николя де Гриньи и Benedictus Франсуа Куперена знакомят слушателей с церковным барокко. Другую сторону органа раскрывают «Орлеанские колокола» Кристофа Муаро, рождественские вариации Луи Клода Дакена и концерт ре мажор Клода Бальбатра. Сопоставление духовных и светских жанров позволяет услышать разные регистровые краски инструмента.",
+      "practicalInformation": "Лютеранская церковь Св. Екатерины, Большой проспект В.О., 1. 6+.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 97.692,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-c56158d4-a37d-4dea-99f1-fcf9c1d96217",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dd1a937573bf024a5c9d1",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "fc9fb9252afa7751009530e2ce55835586db23bd01f6fab512da761dd591bcf3",
+        "liveEventIds": [
+          "evt_6b0dd1a937573bf024a5c9d1"
+        ],
+        "liveSourceLastSessionAt": "2027-01-15T13:30:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "46098890-e897-4131-a416-7f29ab410a94",
+      "slug": "/events/el-corazon-del-tango-moskva",
+      "sourceHash": "c95633baa69d565d0a138dc10932acec89e5325ca74ecfcb5ac5fa914c0c6703",
+      "sourceEventIds": [
+        "evt_6b088b765e88ee788226566b"
+      ],
+      "activeEditorialText": "Квартет El Corazón del Tango посвящает московский концерт аргентинскому танго во всём его разнообразии: от классических образцов и танго-вальсов до милонг и современной музыки. Особое место отведено сочинениям Астора Пьяццоллы.\n\nУ ансамбля характерный для жанра инструментальный состав: Юрий Седов играет на бандонеоне, Илья Делизонас — на скрипке, Ярослава Стасюк — на фортепиано, Юрий Горелов — на контрабасе. Вокальную часть представит приглашённая кубинская певица Dileidy Gonzalez.",
+      "practicalInformation": "Дом винтажной музыки, ул. Орджоникидзе, 1. 18+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.174,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-46098890-e897-4131-a416-7f29ab410a94",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b088b765e88ee788226566b",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "c95633baa69d565d0a138dc10932acec89e5325ca74ecfcb5ac5fa914c0c6703",
+        "liveEventIds": [
+          "evt_6b088b765e88ee788226566b"
+        ],
+        "liveSourceLastSessionAt": "2027-01-15T14:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    },
+    {
+      "eventPageId": "6c75fa16-0e7b-437f-bbb1-c5ff82a2a1ee",
+      "slug": "/events/kosmicheskii-dzhaz-soul-nasledie-sankt-peterburg",
+      "sourceHash": "23b56f6a8fb948091f8d9acb691df3453293c90c35ceff56e0b05d426caa574c",
+      "sourceEventIds": [
+        "evt_6afae77ade97135241fd063e"
+      ],
+      "activeEditorialText": "Очередной концерт серии «Космический джаз» посвящён наследию Этты Джеймс и Ареты Франклин. Spontaneous Jazz Band исполнит музыку двух певиц, соединяя соул с визуальным рядом на большом куполе.\n\nЗа вокальные партии отвечают Ольга Чупина и Анастасия Карпешина, которая также играет на клавишных. В составе ансамбля — Александр Козлов (тромбон), Антон Рязанов (саксофон), Владимир Козлов (контрабас) и Алексей Кожемякин (барабаны).",
+      "practicalInformation": "Планетарий 1, наб. Обводного канала, 74Ц. 6+.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 29,
+        "sourceCoverage": 24,
+        "clarityAndOriginality": 19,
+        "practicalConditions": 14,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": 99.048,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-editorial-review-790-followup-7-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-wave7-6c75fa16-0e7b-437f-bbb1-c5ff82a2a1ee",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6afae77ade97135241fd063e",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "23b56f6a8fb948091f8d9acb691df3453293c90c35ceff56e0b05d426caa574c",
+        "liveEventIds": [
+          "evt_6afae77ade97135241fd063e"
+        ],
+        "liveSourceLastSessionAt": "2027-01-15T15:00:00.000Z",
+        "editorialQA": {
+          "paragraphCount": 2,
+          "sourceHashChecked": true,
+          "sourceEventIdsChecked": true,
+          "manualReview": true,
+          "practicalInformationReviewed": true
+        }
+      }
+    }
+  ]
+}
