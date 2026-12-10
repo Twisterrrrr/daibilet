@@ -1,0 +1,328 @@
+{
+  "batchId": "daibilet-790-followup-accepted-2026-12-10",
+  "packageId": "DAIBILET-all-rewrites-790-latest.json",
+  "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+  "claimIds": [],
+  "importable": [
+    {
+      "eventPageId": "0ab65741-910b-471b-8ec8-0e3c7267068b",
+      "slug": "/events/lekciya-volshebstvo-v-detalyah-novyi-god-v-iskusstve-i-mode-moskva",
+      "sourceHash": "9784dac837fda0587486afc72268869dd4c7387756e455c8bb92e1b96ff762a7",
+      "sourceEventIds": [
+        "evt_6b12c552895e536516714688"
+      ],
+      "activeEditorialText": "На лекции Варвары Татарниковой новогодние образы рассматривают через искусство и моду. В центре внимания — превращения ёлки, Санта-Клауса и Щелкунчика в визуальные символы, которыми пользуются художники, фотографы и дизайнеры.\n\nВ числе примеров — коллекции Анны Суи, праздничная обложка Vogue работы Сальвадора Дали и рекламные кампании Gucci, Lacoste и Jacquemus. Лектор, музеолог и арт-гид, предлагает разобраться, как строится праздничная фотосъёмка и как распознавать художественные отсылки в современной визуальной культуре.",
+      "practicalInformation": "Для подтверждения участия свяжитесь с организатором: +7 (968) 960-99-99 или tickets@linda-de-la.com.",
+      "qualityScore": 96,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-0ab65741-910b-471b-8ec8-0e3c7267068b",
+      "factExtraction": {
+        "liveSourceHash": "9784dac837fda0587486afc72268869dd4c7387756e455c8bb92e1b96ff762a7",
+        "liveEventIds": [
+          "evt_6b12c552895e536516714688"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+      "slug": "/events/lekciya-russkaya-glava-semi-nobel-nizhniy-novgorod",
+      "sourceHash": "af4cc03c49c201800b6c6a12e1738569cc1b88c051fba24bd71d882deb56821b",
+      "sourceEventIds": [
+        "evt_6b0f3407722707c562ee549c"
+      ],
+      "activeEditorialText": "Лекция в музее «Двойное дно» раскрывает российский период истории семьи Нобель через её инженерные и предпринимательские проекты. Среди тем — подводные мины, технические эксперименты, нефтяное дело и даже денежные знаки, которые выпускала семья.\n\nРассказ связывает историю капитала с судьбами нескольких поколений Нобелей: их открытиями, рискованными решениями и участием в переменах Российской империи. Это тематическая лекция, а не обычный обзор коллекции музея.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+      "factExtraction": {
+        "liveSourceHash": "af4cc03c49c201800b6c6a12e1738569cc1b88c051fba24bd71d882deb56821b",
+        "liveEventIds": [
+          "evt_6b0f3407722707c562ee549c"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "1a01cd11-cf79-463e-95d6-28d51dbcd90a",
+      "slug": "/events/vystavka-mezhdu-v-penthause-klubnoi-rezidencii-cult-moskva",
+      "sourceHash": "7b687a92c526c575febf908aee782f598f9eef9bec40a07c20d088c4533a7467",
+      "sourceEventIds": [
+        "evt_6afee7d051ac0e836425a1e2",
+        "evt_6afee7d051ac0e836425a1ea",
+        "evt_6afee7d151ac0e836425a1f2",
+        "evt_6afee7d151ac0e836425a1fa",
+        "evt_6afee7d151ac0e836425a202",
+        "evt_6afee7d251ac0e836425a20a"
+      ],
+      "activeEditorialText": "Арт-медиация по выставке «МЕЖДУ» посвящена разрыву между внутренним миром человека и образом, который он показывает окружающим. Проект 159Foundation, 159F Gallery и клубной резиденции CULT исследует не раскрытие личной тайны, а устройство этой границы.\n\nСреди авторов — Никита Пирумов, Дарья Арбузова, Саша Нестёркина, Саша Лемиш, Юлия Мортиис, Вильгений Мельников, Морра Козлитина, Катя Афонина, Сергей Дорохов, Катя Никитина и Даня Пирогов. Кураторский формат позволяет рассматривать их работы в контексте общей темы проекта.",
+      "practicalInformation": "Это кураторская экскурсия, а не обычный свободный вход.",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-1a01cd11-cf79-463e-95d6-28d51dbcd90a",
+      "factExtraction": {
+        "liveSourceHash": "7b687a92c526c575febf908aee782f598f9eef9bec40a07c20d088c4533a7467",
+        "liveEventIds": [
+          "evt_6afee7d051ac0e836425a1e2",
+          "evt_6afee7d051ac0e836425a1ea",
+          "evt_6afee7d151ac0e836425a1f2",
+          "evt_6afee7d151ac0e836425a1fa",
+          "evt_6afee7d151ac0e836425a202",
+          "evt_6afee7d251ac0e836425a20a"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "96837993-c702-4a94-9687-a7d4293484a8",
+      "slug": "/events/12-12-natry-lastochka-spb-sankt-peterburg",
+      "sourceHash": "34c5a37073573ccdc949a5e4f0710520bd9571bbbe6a0344c163c2e754ff023c",
+      "sourceEventIds": [
+        "evt_6ab3cb156efd105a1241a770"
+      ],
+      "activeEditorialText": "Декабрьский сольник NATRY в петербургской «Ласточке» приурочен ко дню рождения группы. Для этого ежегодного концерта музыканты готовят особую расширенную программу, отличающуюся от обычных выступлений.\n\nПомимо знакомого репертуара, в сет войдут старые и редко исполняемые композиции. В первую очередь вечер будет интересен давним слушателям коллектива, которые хотят услышать песни, нечасто попадающие в концертные программы.",
+      "practicalInformation": "",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-96837993-c702-4a94-9687-a7d4293484a8",
+      "factExtraction": {
+        "liveSourceHash": "34c5a37073573ccdc949a5e4f0710520bd9571bbbe6a0344c163c2e754ff023c",
+        "liveEventIds": [
+          "evt_6ab3cb156efd105a1241a770"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 12,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "3dfb4ee1-645e-4efa-9461-865d647434d2",
+      "slug": "/events/tainy-vysotki-na-krasnyh-vorotah-interernaya-ekskursiya-i-obed-moskva",
+      "sourceHash": "cd4753f63c7aa2024c8b45698ce73063790be1b1a3d89e6d4bede480b9f0d3f1",
+      "sourceEventIds": [
+        "evt_6aef380726a5e6a705a86016",
+        "evt_6aef380826a5e6a705a8601e",
+        "evt_6b06a25297aea2d0fd83719e",
+        "evt_6b06a25397aea2d0fd8371a6",
+        "evt_6b06a25397aea2d0fd8371ae"
+      ],
+      "activeEditorialText": "Экскурсия посвящена сталинской высотке у Красных Ворот — зданию, которое возводили с учётом сложных грунтов и соседства строящейся станции метро. Участники осмотрят доступные интерьеры, в том числе конференц-зал, лепной декор, светильники и металлическую отделку.\n\nГид расскажет об архитекторе Алексее Душкине, исчезнувших постройках, устройстве квартир и основания высотки. Отдельная тема — городские легенды о подземных помещениях, холодильных установках и других загадках сооружения.",
+      "practicalInformation": "Билет включает обед в советском стиле в ресторане высотки. Подъём на смотровую площадку и осмотр всех этажей не предусмотрены. Место встречи — на улице у выхода № 2 станции метро «Красные ворота».",
+      "qualityScore": 96,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-3dfb4ee1-645e-4efa-9461-865d647434d2",
+      "factExtraction": {
+        "liveSourceHash": "cd4753f63c7aa2024c8b45698ce73063790be1b1a3d89e6d4bede480b9f0d3f1",
+        "liveEventIds": [
+          "evt_6aef380726a5e6a705a86016",
+          "evt_6aef380826a5e6a705a8601e",
+          "evt_6b06a25297aea2d0fd83719e",
+          "evt_6b06a25397aea2d0fd8371a6",
+          "evt_6b06a25397aea2d0fd8371ae"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 8,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "25827b47-8ad3-4d0b-88ae-d487bbee3f36",
+      "slug": "/events/lekciya-po-psihologii-nauka-schastya-pochemu-my-ne-stanovimsya-schastlivee-i-kak-ustroeno-blagopoluch-moskva",
+      "sourceHash": "4e8cc6bda9503a440f00471750942f3334fbe7bc5efdc3ad6a35f7624beca038",
+      "sourceEventIds": [
+        "evt_6b113432e597eb12b8b6e345"
+      ],
+      "activeEditorialText": "Почему долгожданная покупка или достижение не всегда меняют ощущение жизни надолго? На лекции Юлии Зеленской этот вопрос рассматривается через гедонистическую адаптацию, ожидания и привычку сравнивать себя с окружающими.\n\nКлинический психолог и психотерапевт предложит участникам обсудить личные источники благополучия и познакомиться с практиками, которые помогают поддерживать удовлетворённость жизнью. Встреча включает открытый диалог, ответы на вопросы и упражнения.",
+      "practicalInformation": "Для подтверждения участия позвоните организатору: +7 (968) 960-99-99 или напишите на tickets@linda-de-la.com.",
+      "qualityScore": 96,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-25827b47-8ad3-4d0b-88ae-d487bbee3f36",
+      "factExtraction": {
+        "liveSourceHash": "4e8cc6bda9503a440f00471750942f3334fbe7bc5efdc3ad6a35f7624beca038",
+        "liveEventIds": [
+          "evt_6b113432e597eb12b8b6e345"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 8,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "f8aeedea-05d8-42fe-a03a-1634858b4284",
+      "slug": "/events/ekskursiya-po-vystavke-konstruktory-novogo-mira-krasnoyarsk",
+      "sourceHash": "45acfc7b1ea1efb20db8dd3137479dcc0bd4fdb8b5c45b08db69ba00baa503d2",
+      "sourceEventIds": [
+        "evt_6b03bcc6165ec70b09aac543",
+        "evt_6b03bcc6165ec70b09aac536",
+        "evt_6b03bcc5165ec70b09aac529",
+        "evt_6b03bcc4165ec70b09aac51c",
+        "evt_6b03bcc4165ec70b09aac50f",
+        "evt_6b03bcc3165ec70b09aac502",
+        "evt_6b03bcc3165ec70b09aac4f5",
+        "evt_6b03bcc2165ec70b09aac4e8",
+        "evt_6b03bcc2165ec70b09aac4db",
+        "evt_6b03bcc1165ec70b09aac4ce",
+        "evt_6b03bcc1165ec70b09aac4c1",
+        "evt_6b03bcc0165ec70b09aac4b4",
+        "evt_6b03bcc0165ec70b09aac4a7",
+        "evt_6b03bcbf165ec70b09aac49a",
+        "evt_6b03bcbe165ec70b09aac48d",
+        "evt_6b03bcbe165ec70b09aac480",
+        "evt_6b03bcbd165ec70b09aac473",
+        "evt_6b03bcbd165ec70b09aac466",
+        "evt_6b03bcbc165ec70b09aac459",
+        "evt_6b03bcbb165ec70b09aac44c"
+      ],
+      "activeEditorialText": "Три зала выставки «Конструкторы нового мира» посвящены различным способам построения композиции в русском авангарде 1920–1930-х годов: кубофутуризму, супрематизму и конструктивизму. В основе экспозиции — подлинные работы 1920-х годов из московского собрания Ксении Григорян.\n\nСреди экспонатов — альбом Ивана Пуни, агитационные установки Густава Клуциса, произведения супрематистов круга Малевича и Чашника и работы Клюна на фанере.",
+      "practicalInformation": "По расписанию экскурсия длится 1 час 30 минут.",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-f8aeedea-05d8-42fe-a03a-1634858b4284",
+      "factExtraction": {
+        "liveSourceHash": "45acfc7b1ea1efb20db8dd3137479dcc0bd4fdb8b5c45b08db69ba00baa503d2",
+        "liveEventIds": [
+          "evt_6b03bcc6165ec70b09aac543",
+          "evt_6b03bcc6165ec70b09aac536",
+          "evt_6b03bcc5165ec70b09aac529",
+          "evt_6b03bcc4165ec70b09aac51c",
+          "evt_6b03bcc4165ec70b09aac50f",
+          "evt_6b03bcc3165ec70b09aac502",
+          "evt_6b03bcc3165ec70b09aac4f5",
+          "evt_6b03bcc2165ec70b09aac4e8",
+          "evt_6b03bcc2165ec70b09aac4db",
+          "evt_6b03bcc1165ec70b09aac4ce",
+          "evt_6b03bcc1165ec70b09aac4c1",
+          "evt_6b03bcc0165ec70b09aac4b4",
+          "evt_6b03bcc0165ec70b09aac4a7",
+          "evt_6b03bcbf165ec70b09aac49a",
+          "evt_6b03bcbe165ec70b09aac48d",
+          "evt_6b03bcbe165ec70b09aac480",
+          "evt_6b03bcbd165ec70b09aac473",
+          "evt_6b03bcbd165ec70b09aac466",
+          "evt_6b03bcbc165ec70b09aac459",
+          "evt_6b03bcbb165ec70b09aac44c"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "560342bf-d3be-485a-a06f-e7fea4565e86",
+      "slug": "/events/novogodnii-master-klass-po-dekorirovaniyu-svechei-sharov-sozdaem-elochnye-ukrasheniya-svoimi-rukami-perm",
+      "sourceHash": "e15ba2e25c16db4999cf977d2cdf0f5451fcbeff420fa72cf6f8730e1e2be655",
+      "sourceEventIds": [
+        "evt_6b1158589bd9c1e120951e27",
+        "evt_6b1158579bd9c1e120951e15",
+        "evt_6b1158569bd9c1e120951e03"
+      ],
+      "activeEditorialText": "В пермской мастерской «Огонёк» участники декорируют готовые свечи в форме ёлочных шаров. Можно подобрать цветовую гамму, нанести праздничные рисунки и использовать переводные изображения с зимними мотивами.\n\nВ результате получится собственный предмет новогоднего декора или подарок. Занятие рассчитано и на тех, кто впервые пробует подобную технику, поэтому предварительный опыт не нужен.",
+      "practicalInformation": "Готовую свечу можно забрать с собой.",
+      "qualityScore": 96,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-560342bf-d3be-485a-a06f-e7fea4565e86",
+      "factExtraction": {
+        "liveSourceHash": "e15ba2e25c16db4999cf977d2cdf0f5451fcbeff420fa72cf6f8730e1e2be655",
+        "liveEventIds": [
+          "evt_6b1158589bd9c1e120951e27",
+          "evt_6b1158579bd9c1e120951e15",
+          "evt_6b1158569bd9c1e120951e03"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 8,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "8b4d1fd6-e42e-4253-93d2-b5b0f63a94c7",
+      "slug": "/events/stas-starovoitov-itogi-goda-moskva",
+      "sourceHash": "3e47c4da07fa6d86ad9a1b4bf689eae7fac092562ae7ac6f5b7d05867338dac5",
+      "sourceEventIds": [
+        "evt_6ad385aa0ae1fb4a1d464e2f"
+      ],
+      "activeEditorialText": "Стас Старовойтов выступит с программой «Итоги года» в Москве. Это сольный вечер комика, знакомого зрителям по телевизионному Stand Up и другим развлекательным проектам.\n\nНазвание задаёт тему концерта, но конкретные монологи организатор заранее не раскрывает. Формат позволяет познакомиться с работой артиста непосредственно в зале, вне телевизионной версии его выступлений.",
+      "practicalInformation": "Гостей ждут за 30 минут. В состоянии опьянения вход запрещён. Входной билет не закрепляет конкретное место; возможна подсадка. Чтобы сидеть вместе, лучше купить билеты одним заказом.",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-8b4d1fd6-e42e-4253-93d2-b5b0f63a94c7",
+      "factExtraction": {
+        "liveSourceHash": "3e47c4da07fa6d86ad9a1b4bf689eae7fac092562ae7ac6f5b7d05867338dac5",
+        "liveEventIds": [
+          "evt_6ad385aa0ae1fb4a1d464e2f"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 8,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    },
+    {
+      "eventPageId": "5bdd86c1-70a0-4e3a-80cb-a38d922571ed",
+      "slug": "/events/kozyrnyi-god-2027-vstrechaem-prazdnik-po-kozyrnomu-komsomolsk-na-amure",
+      "sourceHash": "4c0f9a90c8a59b72662697cdf64c5412d450fdde40fcbe79cf66110d75e09dbe",
+      "sourceEventIds": [
+        "evt_6b10f9dfd9c9d6ebb2110af9"
+      ],
+      "activeEditorialText": "В концерт-баре «Полночь» готовят предновогоднюю вечеринку «Козырный год». В музыкальной части заявлены живой вокал Наты Рокси и танцевальная подборка DJ Stacy Spacy.\n\nОтдельный элемент программы — необычное появление Деда Мороза и Снегурочки. Организаторы обещают развлекательное шоу и танцы, рассчитанные на продолжительный праздничный вечер.",
+      "practicalInformation": "Вечеринка рассчитана на всю ночь.",
+      "qualityScore": 93,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup-2026-12-10-5bdd86c1-70a0-4e3a-80cb-a38d922571ed",
+      "factExtraction": {
+        "liveSourceHash": "4c0f9a90c8a59b72662697cdf64c5412d450fdde40fcbe79cf66110d75e09dbe",
+        "liveEventIds": [
+          "evt_6b10f9dfd9c9d6ebb2110af9"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 4,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Independent second-pass review confirms the source hash and exact Event IDs. Practical information condensed to avoid repeating structured address, age and session details; production importer performs live preflight."
+      }
+    }
+  ]
+}

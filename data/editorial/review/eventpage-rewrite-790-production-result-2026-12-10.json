@@ -1,0 +1,738 @@
+{
+  "reportId": "daibilet-790-production-rollout-2026-12-10",
+  "database": "daibilet",
+  "generatedAt": "2026-12-10T12:31:38.751Z",
+  "registryGeneratedAt": "2026-12-10T12:28:15.760Z",
+  "databaseCheckedAt": "2026-12-10T12:27:51.499Z",
+  "package": "DAIBILET-all-rewrites-790-latest.json",
+  "packageCounts": {
+    "total": 790,
+    "matchedToCurrentProduction": 790,
+    "activeRewriteMarkers": 25,
+    "publishedIndexableWithRewrite": 25,
+    "withoutRewriteMarker": 765,
+    "activeProducts": 777,
+    "activeWithoutRewrite": 752,
+    "eligibleForRewrite": 742
+  },
+  "rollout": {
+    "acceptedImportedPublished": 25,
+    "batches": [
+      5,
+      10,
+      10
+    ],
+    "importDryRunPassed": 25,
+    "importApplyPassed": 25,
+    "publishDryRunPassed": 25,
+    "publishApplyPassed": 25,
+    "blockedAtPublish": 0,
+    "sourceChangedHold": 1
+  },
+  "publicVerification": {
+    "http200": 25,
+    "robotsIndexFollow": 25,
+    "selfCanonical": 25,
+    "rewriteContentPresent": 25,
+    "sitemapIncluded": 25,
+    "indexNowQueued": 25
+  },
+  "nginxCacheRepair": {
+    "slug": "12-12-natry-lastochka-spb-sankt-peterburg",
+    "exactCacheKeyEntriesPurged": 4,
+    "freshResponseVerified": true
+  },
+  "currentProductionRegistryCounts": {
+    "eventPages": 9372,
+    "activeProducts": 4756,
+    "activeRewriteMarkers": 2356,
+    "activeRewriteDraftNoindex": 0,
+    "approved": 2345,
+    "pendingActive": 3057,
+    "inProgress": 0,
+    "needsReview": 11,
+    "blocked": 620,
+    "eligibleCandidates": 1784,
+    "excludedByEligibility": 1273,
+    "eligibilityBlockers": {
+      "CONFLICTING_EFFECTIVE_SOURCE_DESCRIPTIONS": 180,
+      "UNRESOLVED_DUPLICATE_PRODUCT": 1098,
+      "RELATED_EVENTPAGE_HAS_ACTIVE_REWRITE": 10
+    },
+    "unlinkedEventCount": 126287,
+    "activeUnlinkedEventCount": 2538
+  },
+  "pages": [
+    {
+      "eventPageId": "49c911eb-3081-42fe-920e-5e4b71c55be9",
+      "title": "Формула любви / Москва",
+      "url": "/events/formula-lyubvi-moskva",
+      "sourceEventIds": [
+        "evt_6adddb6319bca293d82d12b8",
+        "evt_6adddb6319bca293d82d12c0",
+        "evt_6adddb6419bca293d82d12c8",
+        "evt_6adddb6419bca293d82d12d0"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 3,
+      "activeOffers": 3,
+      "nextSessionAt": "2026-12-11T16:30:00.000Z",
+      "acceptedBatch": 1,
+      "editorialScore": 95,
+      "sourceHash": "bfffb035236d6074d40b255aed45018486bdf51d188eb6ab5a943015991b1fcd",
+      "rewriteSourceHash": "bfffb035236d6074d40b255aed45018486bdf51d188eb6ab5a943015991b1fcd",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "14dc4d57-ab6b-434f-9d68-804e21d8078e",
+      "title": "Мастер-класс по приготовлению чак-чака",
+      "url": "/events/master-klass-po-prigotovleniyu-chak-chaka-kazan",
+      "sourceEventIds": [
+        "evt_6ade12cf96e40f94e9fdf687",
+        "evt_6ade12cf96e40f94e9fdf697",
+        "evt_6ade12d096e40f94e9fdf69f",
+        "evt_6ade12d096e40f94e9fdf6a7",
+        "evt_6ade12d196e40f94e9fdf6af",
+        "evt_6ade12d196e40f94e9fdf6b7",
+        "evt_6b0483862a91142d1bdc0d11",
+        "evt_6b0745a6adb9b886d78371e6",
+        "evt_6b0745a7adb9b886d78371ee",
+        "evt_6b0745a7adb9b886d78371f6",
+        "evt_6b0745a8adb9b886d78371fe",
+        "evt_6b0745a8adb9b886d7837206",
+        "evt_6b0745a9adb9b886d783720e",
+        "evt_6b0745a9adb9b886d7837216",
+        "evt_6b0745aaadb9b886d783721e",
+        "evt_6b074610e5892573cb83719e"
+      ],
+      "city": [
+        "Казань"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 6,
+      "activeOffers": 6,
+      "nextSessionAt": "2026-12-12T09:00:00.000Z",
+      "acceptedBatch": 1,
+      "editorialScore": 94,
+      "sourceHash": "7e7fc28d3747dcd75f537e2ceb8ea18a67cb291e8885e8c3f7a08c89f894460a",
+      "rewriteSourceHash": "7e7fc28d3747dcd75f537e2ceb8ea18a67cb291e8885e8c3f7a08c89f894460a",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "8db6b610-3194-482c-bb1e-e6d29a73b757",
+      "title": "Новогодний мастер-класс по росписи гипсовых фигурок — праздничное творчество своими руками",
+      "url": "/events/novogodnii-master-klass-po-rospisi-gipsovyh-figurok-prazdnichnoe-tvorchestvo-svoimi-rukami-perm",
+      "sourceEventIds": [
+        "evt_6b114e7fda330605cddb76ba",
+        "evt_6b114e81da330605cddb76e0",
+        "evt_6b114e82da330605cddb7706",
+        "evt_6b114e84da330605cddb772c"
+      ],
+      "city": [
+        "Пермь"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 3,
+      "activeOffers": 21,
+      "nextSessionAt": "2026-12-12T10:00:00.000Z",
+      "acceptedBatch": 1,
+      "editorialScore": 94,
+      "sourceHash": "8d47e3374cb8a61053c797618f4793a7b3ef479d51f89a7cd12801b8a70e9a7f",
+      "rewriteSourceHash": "8d47e3374cb8a61053c797618f4793a7b3ef479d51f89a7cd12801b8a70e9a7f",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "68267792-756c-43e2-b944-c406170c9053",
+      "title": "Мастер-класс Киноглина от студии керамики Керамиста 16+",
+      "url": "/events/master-klass-kinoglina-ot-studii-keramiki-keramista-16-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b129787e3e08ea121951dff",
+        "evt_6b129787e3e08ea121951e11",
+        "evt_6b129788e3e08ea121951e23",
+        "evt_6b129789e3e08ea121951e35",
+        "evt_6b12978ae3e08ea121951e47",
+        "evt_6b12978ae3e08ea121951e59",
+        "evt_6b12978be3e08ea121951e6b",
+        "evt_6b12978ce3e08ea121951e7d",
+        "evt_6b12978de3e08ea121951e8f",
+        "evt_6b12978de3e08ea121951ea1",
+        "evt_6b12978ee3e08ea121951eb3",
+        "evt_6b12978fe3e08ea121951ec5",
+        "evt_6b129790e3e08ea121951ed7",
+        "evt_6b129791e3e08ea121951ee9"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 11,
+      "activeOffers": 20,
+      "nextSessionAt": "2026-12-11T16:00:00.000Z",
+      "acceptedBatch": 1,
+      "editorialScore": 95,
+      "sourceHash": "5d024d0a62756a09fc3f40a408a9f57a0a3f886bb7e5988cb484e57d0c530f37",
+      "rewriteSourceHash": "5d024d0a62756a09fc3f40a408a9f57a0a3f886bb7e5988cb484e57d0c530f37",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "735ba48c-00bc-4ded-8d74-df87262d6b75",
+      "title": "Экскурсия в Выборг по Королевской дороге",
+      "url": "/events/ekskursiya-v-vyborg-po-korolevskoi-doroge-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b09254c15bb7af9fe7c4be4",
+        "evt_6b09254e15bb7af9fe7c4c18",
+        "evt_6b09255015bb7af9fe7c4c3f",
+        "evt_6b09255215bb7af9fe7c4c73",
+        "evt_6b09255415bb7af9fe7c4c9a",
+        "evt_6b09255615bb7af9fe7c4cce",
+        "evt_6b09255815bb7af9fe7c4cf5",
+        "evt_6b09255b15bb7af9fe7c4d29",
+        "evt_6b09255d15bb7af9fe7c4d50",
+        "evt_6b09255d15bb7af9fe7c4d5d",
+        "evt_6b09255e15bb7af9fe7c4d6a",
+        "evt_6b09255e15bb7af9fe7c4d77",
+        "evt_6b09256015bb7af9fe7c4d91",
+        "evt_6b09256115bb7af9fe7c4dab",
+        "evt_6b09256315bb7af9fe7c4ddf",
+        "evt_6b09256515bb7af9fe7c4e06",
+        "evt_6b09256715bb7af9fe7c4e3a",
+        "evt_6b09256915bb7af9fe7c4e61",
+        "evt_6b09256b15bb7af9fe7c4e95",
+        "evt_6b09256d15bb7af9fe7c4ebc",
+        "evt_6b09256f15bb7af9fe7c4ef0",
+        "evt_6b09257115bb7af9fe7c4f17",
+        "evt_6b09257415bb7af9fe7c4f4b",
+        "evt_6b09257515bb7af9fe7c4f72",
+        "evt_6b09257815bb7af9fe7c4fa6",
+        "evt_6b09257a15bb7af9fe7c4fda",
+        "evt_6b09257c15bb7af9fe7c5001",
+        "evt_6b09257e15bb7af9fe7c5028"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 26,
+      "activeOffers": 52,
+      "nextSessionAt": "2026-12-12T04:45:00.000Z",
+      "acceptedBatch": 1,
+      "editorialScore": 92,
+      "sourceHash": "e12ec5d9eee8941bdb9365939c02ae9f6f24eea85a79d2f7127cbe6efc264e1d",
+      "rewriteSourceHash": "e12ec5d9eee8941bdb9365939c02ae9f6f24eea85a79d2f7127cbe6efc264e1d",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "0ab65741-910b-471b-8ec8-0e3c7267068b",
+      "title": "Лекция «Волшебство в деталях: Новый год в искусстве и моде»",
+      "url": "/events/lekciya-volshebstvo-v-detalyah-novyi-god-v-iskusstve-i-mode-moskva",
+      "sourceEventIds": [
+        "evt_6b12c552895e536516714688"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-12T14:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 96,
+      "sourceHash": "9784dac837fda0587486afc72268869dd4c7387756e455c8bb92e1b96ff762a7",
+      "rewriteSourceHash": "9784dac837fda0587486afc72268869dd4c7387756e455c8bb92e1b96ff762a7",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+      "title": "Лекция \"Русская глава семьи Нобель\"",
+      "url": "/events/lekciya-russkaya-glava-semi-nobel-nizhniy-novgorod",
+      "sourceEventIds": [
+        "evt_6b0f3407722707c562ee549c"
+      ],
+      "city": [
+        "Нижний Новгород"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-12T14:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 95,
+      "sourceHash": "af4cc03c49c201800b6c6a12e1738569cc1b88c051fba24bd71d882deb56821b",
+      "rewriteSourceHash": "af4cc03c49c201800b6c6a12e1738569cc1b88c051fba24bd71d882deb56821b",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "1a01cd11-cf79-463e-95d6-28d51dbcd90a",
+      "title": "Выставка «МЕЖДУ» в пентхаусе клубной резиденции Cult",
+      "url": "/events/vystavka-mezhdu-v-penthause-klubnoi-rezidencii-cult-moskva",
+      "sourceEventIds": [
+        "evt_6afee7d051ac0e836425a1e2",
+        "evt_6afee7d051ac0e836425a1ea",
+        "evt_6afee7d151ac0e836425a1f2",
+        "evt_6afee7d151ac0e836425a1fa",
+        "evt_6afee7d151ac0e836425a202",
+        "evt_6afee7d251ac0e836425a20a"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-12T15:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 94,
+      "sourceHash": "7b687a92c526c575febf908aee782f598f9eef9bec40a07c20d088c4533a7467",
+      "rewriteSourceHash": "7b687a92c526c575febf908aee782f598f9eef9bec40a07c20d088c4533a7467",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "96837993-c702-4a94-9687-a7d4293484a8",
+      "title": "12.12 - Natry - Ласточка (СПб)",
+      "url": "/events/12-12-natry-lastochka-spb-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ab3cb156efd105a1241a770"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 4,
+      "nextSessionAt": "2026-12-12T17:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 94,
+      "sourceHash": "34c5a37073573ccdc949a5e4f0710520bd9571bbbe6a0344c163c2e754ff023c",
+      "rewriteSourceHash": "34c5a37073573ccdc949a5e4f0710520bd9571bbbe6a0344c163c2e754ff023c",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "3dfb4ee1-645e-4efa-9461-865d647434d2",
+      "title": "Тайны высотки на Красных воротах. Интерьерная экскурсия и обед",
+      "url": "/events/tainy-vysotki-na-krasnyh-vorotah-interernaya-ekskursiya-i-obed-moskva",
+      "sourceEventIds": [
+        "evt_6aef380726a5e6a705a86016",
+        "evt_6aef380826a5e6a705a8601e",
+        "evt_6b06a25297aea2d0fd83719e",
+        "evt_6b06a25397aea2d0fd8371a6",
+        "evt_6b06a25397aea2d0fd8371ae"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 2,
+      "activeOffers": 2,
+      "nextSessionAt": "2026-12-13T10:30:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 96,
+      "sourceHash": "cd4753f63c7aa2024c8b45698ce73063790be1b1a3d89e6d4bede480b9f0d3f1",
+      "rewriteSourceHash": "cd4753f63c7aa2024c8b45698ce73063790be1b1a3d89e6d4bede480b9f0d3f1",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "25827b47-8ad3-4d0b-88ae-d487bbee3f36",
+      "title": "Лекция по психологии «Наука счастья: почему мы не становимся счастливее и как устроено благополучие»",
+      "url": "/events/lekciya-po-psihologii-nauka-schastya-pochemu-my-ne-stanovimsya-schastlivee-i-kak-ustroeno-blagopoluch-moskva",
+      "sourceEventIds": [
+        "evt_6b113432e597eb12b8b6e345"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-13T12:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 96,
+      "sourceHash": "4e8cc6bda9503a440f00471750942f3334fbe7bc5efdc3ad6a35f7624beca038",
+      "rewriteSourceHash": "4e8cc6bda9503a440f00471750942f3334fbe7bc5efdc3ad6a35f7624beca038",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "f8aeedea-05d8-42fe-a03a-1634858b4284",
+      "title": "Экскурсия по выставке «Конструкторы нового мира»",
+      "url": "/events/ekskursiya-po-vystavke-konstruktory-novogo-mira-krasnoyarsk",
+      "sourceEventIds": [
+        "evt_6b03bcbb165ec70b09aac44c",
+        "evt_6b03bcbc165ec70b09aac459",
+        "evt_6b03bcbd165ec70b09aac466",
+        "evt_6b03bcbd165ec70b09aac473",
+        "evt_6b03bcbe165ec70b09aac480",
+        "evt_6b03bcbe165ec70b09aac48d",
+        "evt_6b03bcbf165ec70b09aac49a",
+        "evt_6b03bcc0165ec70b09aac4a7",
+        "evt_6b03bcc0165ec70b09aac4b4",
+        "evt_6b03bcc1165ec70b09aac4c1",
+        "evt_6b03bcc1165ec70b09aac4ce",
+        "evt_6b03bcc2165ec70b09aac4db",
+        "evt_6b03bcc2165ec70b09aac4e8",
+        "evt_6b03bcc3165ec70b09aac4f5",
+        "evt_6b03bcc3165ec70b09aac502",
+        "evt_6b03bcc4165ec70b09aac50f",
+        "evt_6b03bcc4165ec70b09aac51c",
+        "evt_6b03bcc5165ec70b09aac529",
+        "evt_6b03bcc6165ec70b09aac536",
+        "evt_6b03bcc6165ec70b09aac543"
+      ],
+      "city": [
+        "Красноярск"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 14,
+      "activeOffers": 28,
+      "nextSessionAt": "2026-12-15T08:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 94,
+      "sourceHash": "45acfc7b1ea1efb20db8dd3137479dcc0bd4fdb8b5c45b08db69ba00baa503d2",
+      "rewriteSourceHash": "45acfc7b1ea1efb20db8dd3137479dcc0bd4fdb8b5c45b08db69ba00baa503d2",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "560342bf-d3be-485a-a06f-e7fea4565e86",
+      "title": "Новогодний мастер-класс по декорированию свечей-шаров — создаём ёлочные украшения своими руками",
+      "url": "/events/novogodnii-master-klass-po-dekorirovaniyu-svechei-sharov-sozdaem-elochnye-ukrasheniya-svoimi-rukami-perm",
+      "sourceEventIds": [
+        "evt_6b1158569bd9c1e120951e03",
+        "evt_6b1158579bd9c1e120951e15",
+        "evt_6b1158589bd9c1e120951e27"
+      ],
+      "city": [
+        "Пермь"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 3,
+      "activeOffers": 9,
+      "nextSessionAt": "2026-12-20T09:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 96,
+      "sourceHash": "e15ba2e25c16db4999cf977d2cdf0f5451fcbeff420fa72cf6f8730e1e2be655",
+      "rewriteSourceHash": "e15ba2e25c16db4999cf977d2cdf0f5451fcbeff420fa72cf6f8730e1e2be655",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "8b4d1fd6-e42e-4253-93d2-b5b0f63a94c7",
+      "title": "Стас Старовойтов. Итоги года",
+      "url": "/events/stas-starovoitov-itogi-goda-moskva",
+      "sourceEventIds": [
+        "evt_6ad385aa0ae1fb4a1d464e2f"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-21T17:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 94,
+      "sourceHash": "3e47c4da07fa6d86ad9a1b4bf689eae7fac092562ae7ac6f5b7d05867338dac5",
+      "rewriteSourceHash": "3e47c4da07fa6d86ad9a1b4bf689eae7fac092562ae7ac6f5b7d05867338dac5",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "5bdd86c1-70a0-4e3a-80cb-a38d922571ed",
+      "title": "КОЗЫРНЫЙ ГОД 2027 - ВСТРЕЧАЕМ ПРАЗДНИК ПО-КОЗЫРНОМУ!",
+      "url": "/events/kozyrnyi-god-2027-vstrechaem-prazdnik-po-kozyrnomu-komsomolsk-na-amure",
+      "sourceEventIds": [
+        "evt_6b10f9dfd9c9d6ebb2110af9"
+      ],
+      "city": [
+        "Комсомольск-на-Амуре"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-25T11:00:00.000Z",
+      "acceptedBatch": 2,
+      "editorialScore": 93,
+      "sourceHash": "4c0f9a90c8a59b72662697cdf64c5412d450fdde40fcbe79cf66110d75e09dbe",
+      "rewriteSourceHash": "4c0f9a90c8a59b72662697cdf64c5412d450fdde40fcbe79cf66110d75e09dbe",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "383e7d11-4ea0-45e2-aa4a-18f77f5992ab",
+      "title": "AMM Tribute",
+      "url": "/events/amm-tribute-moskva",
+      "sourceEventIds": [
+        "evt_6b0e90d8f5a1b6841f105516"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-13T15:00:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 96,
+      "sourceHash": "861e581a360c65d48faada50e01f6e564dd5eb39643a0e7a57262cee4e8e25fe",
+      "rewriteSourceHash": "861e581a360c65d48faada50e01f6e564dd5eb39643a0e7a57262cee4e8e25fe",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "b6a7729b-888e-45b4-8590-18de4d4d417a",
+      "title": "Стендап концерт \"Девичник\"",
+      "url": "/events/stendap-koncert-devichnik-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b02d8b3947c3c4d28aac4a8",
+        "evt_6b02d8b4947c3c4d28aac4b0",
+        "evt_6b02d8b4947c3c4d28aac4b8",
+        "evt_6b02d8b4947c3c4d28aac4c0",
+        "evt_6b02d8b5947c3c4d28aac4c8",
+        "evt_6b02d8b5947c3c4d28aac4d0"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 5,
+      "activeOffers": 5,
+      "nextSessionAt": "2026-12-16T17:00:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 94,
+      "sourceHash": "9056a70626cc63984d2d2d862a375354b2462f3dfbb47981296b9ccb87b25e9b",
+      "rewriteSourceHash": "9056a70626cc63984d2d2d862a375354b2462f3dfbb47981296b9ccb87b25e9b",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "d3793c03-a0a2-4fb6-884f-65d802e96ee0",
+      "title": "ТЯНУЧЕЕ ИНДИ: The Stockings + Хризалиды",
+      "url": "/events/tyanuchee-indi-the-stockings-hrizalidy-surgut",
+      "sourceEventIds": [
+        "evt_6b082933de44eac2fbe7d499"
+      ],
+      "city": [
+        "Сургут"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-18T14:30:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 94,
+      "sourceHash": "e5ee89d4dcfd33823c320d570f60376ef301028f2615fd383d44865d46b7b9fd",
+      "rewriteSourceHash": "e5ee89d4dcfd33823c320d570f60376ef301028f2615fd383d44865d46b7b9fd",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "622d16d4-db98-4b35-9d55-4457273d711b",
+      "title": "Гала-концерт \"Шедевры мирового балета\"",
+      "url": "/events/gala-koncert-shedevry-mirovogo-baleta-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6a96a039b722812b6027e937"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 23,
+      "nextSessionAt": "2026-12-19T15:00:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 94,
+      "sourceHash": "a98397080551feeda621b98724a814ae22e916b9691a1edf22ed5f08c30ff75c",
+      "rewriteSourceHash": "a98397080551feeda621b98724a814ae22e916b9691a1edf22ed5f08c30ff75c",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "f67bd528-caca-40e3-8823-ecc5d5fda304",
+      "title": "Школа женщин",
+      "url": "/events/shkola-zhenschin-krasnodar",
+      "sourceEventIds": [
+        "evt_6af2fc18040899475a9e4aed"
+      ],
+      "city": [
+        "Краснодар"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-20T16:00:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 94,
+      "sourceHash": "4302b90c902668a0e1905eeec7efc8b9611be9bacab0c894c412dad0d62a1d27",
+      "rewriteSourceHash": "4302b90c902668a0e1905eeec7efc8b9611be9bacab0c894c412dad0d62a1d27",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "80503a41-6d9f-47c3-a80f-6819973157ab",
+      "title": "Гассан Джабер | Стендап-концерт / 20 декабря / 21:30",
+      "url": "/events/gassan-dzhaber-stendap-koncert-20-dekabrya-21-30-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6afc8fd54fef77ceb5c36c95"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 2,
+      "nextSessionAt": "2026-12-20T18:30:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 93,
+      "sourceHash": "8563141ee8d9f7ae45a4663565ca398b876b02efbb9095678967bb76d273a6d3",
+      "rewriteSourceHash": "8563141ee8d9f7ae45a4663565ca398b876b02efbb9095678967bb76d273a6d3",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "2dba151e-57de-4b77-9995-9ab2a6387386",
+      "title": "Стендап для своих",
+      "url": "/events/stendap-dlya-svoih-moskva",
+      "sourceEventIds": [
+        "evt_6b07ece96da6cea1a3df1b0f"
+      ],
+      "city": [
+        "Москва"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 4,
+      "nextSessionAt": "2026-12-26T13:00:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 95,
+      "sourceHash": "204384bc3a5278966025297574aba9890f0bfa7b43c2a52dd944d813a03222db",
+      "rewriteSourceHash": "204384bc3a5278966025297574aba9890f0bfa7b43c2a52dd944d813a03222db",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "ac4c1e1a-896d-4152-ae76-95441c7dce42",
+      "title": "UNLOCKFEST",
+      "url": "/events/unlockfest-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6abbc11e336d13d07761ce0e"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 5,
+      "nextSessionAt": "2026-12-26T13:00:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 95,
+      "sourceHash": "6d1bc569e4f459baf2c3387b58a515c3bee9a48dd140a59fc0372d623bdbeb22",
+      "rewriteSourceHash": "6d1bc569e4f459baf2c3387b58a515c3bee9a48dd140a59fc0372d623bdbeb22",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "839f78d0-5a8e-4ba0-8682-a257a61dbf28",
+      "title": "Большая Битва Комиков",
+      "url": "/events/bolshaya-bitva-komikov-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6afebd19f9fd38643e0f6a6d"
+      ],
+      "city": [
+        "Екатеринбург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 4,
+      "nextSessionAt": "2026-12-26T16:00:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 96,
+      "sourceHash": "79430b2dbc7357e7903d929e9370e37519a236609140dd0a66e0ec80aafa7722",
+      "rewriteSourceHash": "79430b2dbc7357e7903d929e9370e37519a236609140dd0a66e0ec80aafa7722",
+      "imported": true,
+      "published": true
+    },
+    {
+      "eventPageId": "854c40eb-dd27-4638-8a1e-56764ed8fd15",
+      "title": "26.12 Naska w/ Pechora, Корсунь",
+      "url": "/events/26-12-naska-w-pechora-korsun-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af4d49b7cdcfecce7841068"
+      ],
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "hasActiveRewriteMarker": true,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "nextSessionAt": "2026-12-26T16:30:00.000Z",
+      "acceptedBatch": 3,
+      "editorialScore": 94,
+      "sourceHash": "63cc2d2da272c8b7c7947f7be64e370c0c7125ded3f8ffe3aa9d48ed409d14fe",
+      "rewriteSourceHash": "63cc2d2da272c8b7c7947f7be64e370c0c7125ded3f8ffe3aa9d48ed409d14fe",
+      "imported": true,
+      "published": true
+    }
+  ]
+}

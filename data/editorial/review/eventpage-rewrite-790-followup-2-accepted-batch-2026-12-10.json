@@ -1,0 +1,278 @@
+{
+  "batchId": "daibilet-790-followup-2-accepted-2026-12-10",
+  "packageId": "DAIBILET-all-rewrites-790-latest.json",
+  "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+  "claimIds": [],
+  "importable": [
+    {
+      "eventPageId": "383e7d11-4ea0-45e2-aa4a-18f77f5992ab",
+      "slug": "/events/amm-tribute-moskva",
+      "sourceHash": "861e581a360c65d48faada50e01f6e564dd5eb39643a0e7a57262cee4e8e25fe",
+      "sourceEventIds": [
+        "evt_6b0e90d8f5a1b6841f105516"
+      ],
+      "activeEditorialText": "AMM Tribute посвящён британскому ансамблю, повлиявшему на развитие свободной импровизации. Алексей Сысоев, Юрий Темников и Роман Селивёрстов обращаются к его инструментальной модели — фортепиано, перкуссии и электронике — не ради буквального воспроизведения звучания.\n\nМузыканты исследуют тембровые, структурные и интонационные принципы AMM в собственной импровизационной практике. Перед выступлением состоится короткая лекция о британской экспериментальной сцене шестидесятых годов и значении этой традиции сегодня.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-383e7d11-4ea0-45e2-aa4a-18f77f5992ab",
+      "factExtraction": {
+        "liveSourceHash": "861e581a360c65d48faada50e01f6e564dd5eb39643a0e7a57262cee4e8e25fe",
+        "liveEventIds": [
+          "evt_6b0e90d8f5a1b6841f105516"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 8,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "b6a7729b-888e-45b4-8590-18de4d4d417a",
+      "slug": "/events/stendap-koncert-devichnik-sankt-peterburg",
+      "sourceHash": "9056a70626cc63984d2d2d862a375354b2462f3dfbb47981296b9ccb87b25e9b",
+      "sourceEventIds": [
+        "evt_6b02d8b5947c3c4d28aac4d0",
+        "evt_6b02d8b5947c3c4d28aac4c8",
+        "evt_6b02d8b4947c3c4d28aac4c0",
+        "evt_6b02d8b4947c3c4d28aac4b8",
+        "evt_6b02d8b4947c3c4d28aac4b0",
+        "evt_6b02d8b3947c3c4d28aac4a8"
+      ],
+      "activeEditorialText": "«Стендап Девичник» — сборный комедийный вечер объединения «Андеграунд Камеди» с женским взглядом на повседневность, отношения и собственные ошибки. Ведущая программы — Галя Серебрякова, чья манера строится на самоиронии и общении с аудиторией.\n\nКонцерт проходит в отдельном зале бара «Лаки и Краски». Формат предполагает выступления комиков, которые рассказывают о знакомых житейских ситуациях с собственной точки зрения, без заявленного фиксированного набора тем.",
+      "practicalInformation": "",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-b6a7729b-888e-45b4-8590-18de4d4d417a",
+      "factExtraction": {
+        "liveSourceHash": "9056a70626cc63984d2d2d862a375354b2462f3dfbb47981296b9ccb87b25e9b",
+        "liveEventIds": [
+          "evt_6b02d8b5947c3c4d28aac4d0",
+          "evt_6b02d8b5947c3c4d28aac4c8",
+          "evt_6b02d8b4947c3c4d28aac4c0",
+          "evt_6b02d8b4947c3c4d28aac4b8",
+          "evt_6b02d8b4947c3c4d28aac4b0",
+          "evt_6b02d8b3947c3c4d28aac4a8"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 7,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "d3793c03-a0a2-4fb6-884f-65d802e96ee0",
+      "slug": "/events/tyanuchee-indi-the-stockings-hrizalidy-surgut",
+      "sourceHash": "e5ee89d4dcfd33823c320d570f60376ef301028f2615fd383d44865d46b7b9fd",
+      "sourceEventIds": [
+        "evt_6b082933de44eac2fbe7d499"
+      ],
+      "activeEditorialText": "Концерт «Тянучее инди» в сургутском «Компромате» объединяет The Stockings и «Хризалиды». В музыке вечера заявлены гитарный инди-рок, меланхоличные интонации, реверберация и гаражное звучание.\n\n«Хризалиды» — коллектив музыкантов из разных групп с Аней Федуловой на вокале; их песни соединяют инди с элементами других жанров. The Stockings представляют сургутскую независимую сцену и добавят программе более нервное роковое звучание.",
+      "practicalInformation": "Двери откроются в 19:00, начало концерта — в 19:30.",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-d3793c03-a0a2-4fb6-884f-65d802e96ee0",
+      "factExtraction": {
+        "liveSourceHash": "e5ee89d4dcfd33823c320d570f60376ef301028f2615fd383d44865d46b7b9fd",
+        "liveEventIds": [
+          "evt_6b082933de44eac2fbe7d499"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 1,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "622d16d4-db98-4b35-9d55-4457273d711b",
+      "slug": "/events/gala-koncert-shedevry-mirovogo-baleta-sankt-peterburg",
+      "sourceHash": "a98397080551feeda621b98724a814ae22e916b9691a1edf22ed5f08c30ff75c",
+      "sourceEventIds": [
+        "evt_6a96a039b722812b6027e937"
+      ],
+      "activeEditorialText": "Театр русского балета имени Анны Павловой представляет в концертном зале «Санкт-Петербург» праздничную подборку классической хореографии. На сцену выйдут петербургские солисты балета.\n\nВместо одной сюжетной постановки зрителям покажут отдельные номера из известных во всём мире спектаклей. Формат гала позволяет познакомиться с разными произведениями за один вечер.",
+      "practicalInformation": "",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-622d16d4-db98-4b35-9d55-4457273d711b",
+      "factExtraction": {
+        "liveSourceHash": "a98397080551feeda621b98724a814ae22e916b9691a1edf22ed5f08c30ff75c",
+        "liveEventIds": [
+          "evt_6a96a039b722812b6027e937"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 12,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "f67bd528-caca-40e3-8823-ecc5d5fda304",
+      "slug": "/events/shkola-zhenschin-krasnodar",
+      "sourceHash": "4302b90c902668a0e1905eeec7efc8b9611be9bacab0c894c412dad0d62a1d27",
+      "sourceEventIds": [
+        "evt_6af2fc18040899475a9e4aed"
+      ],
+      "activeEditorialText": "Актрисы краснодарского Театра ТМИН представят «Школу женщин» — спектакль о том, какими мужчины видят женщин. На сцене появятся разные женские характеры, позволяющие зрителям взглянуть на себя со стороны.\n\nОрганизатор описывает постановку как комедийный вечер, построенный на ярких образах и наблюдениях за отношениями.",
+      "practicalInformation": "",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-f67bd528-caca-40e3-8823-ecc5d5fda304",
+      "factExtraction": {
+        "liveSourceHash": "4302b90c902668a0e1905eeec7efc8b9611be9bacab0c894c412dad0d62a1d27",
+        "liveEventIds": [
+          "evt_6af2fc18040899475a9e4aed"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 9,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "80503a41-6d9f-47c3-a80f-6819973157ab",
+      "slug": "/events/gassan-dzhaber-stendap-koncert-20-dekabrya-21-30-sankt-peterburg",
+      "sourceHash": "8563141ee8d9f7ae45a4663565ca398b876b02efbb9095678967bb76d273a6d3",
+      "sourceEventIds": [
+        "evt_6afc8fd54fef77ceb5c36c95"
+      ],
+      "activeEditorialText": "Гассан Джабер выступит с сольным стендапом в чёрном зале Stage StandUp Club. Комик дошёл до финала телевизионного проекта «Comedy Баттл» на ТНТ.\n\nВ отличие от сборных вечеров клуба, афиша этого концерта посвящена одному артисту. Темы шуток и название отдельной программы в анонсе не указаны.",
+      "practicalInformation": "По условиям организатора, покупка билета и посещение означают согласие на фото- и видеосъёмку организатором и третьими лицами, а также на использование изображения в аудиовизуальных, информационных, отчётных и рекламных материалах заведения в интернете и соцсетях (ст. 152.1 ГК РФ).",
+      "qualityScore": 93,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-80503a41-6d9f-47c3-a80f-6819973157ab",
+      "factExtraction": {
+        "liveSourceHash": "8563141ee8d9f7ae45a4663565ca398b876b02efbb9095678967bb76d273a6d3",
+        "liveEventIds": [
+          "evt_6afc8fd54fef77ceb5c36c95"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 9,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "2dba151e-57de-4b77-9995-9ab2a6387386",
+      "slug": "/events/stendap-dlya-svoih-moskva",
+      "sourceHash": "204384bc3a5278966025297574aba9890f0bfa7b43c2a52dd944d813a03222db",
+      "sourceEventIds": [
+        "evt_6b07ece96da6cea1a3df1b0f"
+      ],
+      "activeEditorialText": "«Стендап для своих» отходит от привычного бытового юмора в сторону абсурда, неожиданных наблюдений и экспериментов с комедийной формой. На московской сцене выступят трое комиков из телевизионных и интернет-проектов.\n\nВедущий объединит выступления в один концерт с импровизацией и общением со зрителями. В программе также заявлен розыгрыш напитков; вечер рассчитан примерно на полтора-два часа.",
+      "practicalInformation": "Длительность — около 1,5–2 часов. В программе также заявлен розыгрыш бесплатных напитков.",
+      "qualityScore": 95,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-2dba151e-57de-4b77-9995-9ab2a6387386",
+      "factExtraction": {
+        "liveSourceHash": "204384bc3a5278966025297574aba9890f0bfa7b43c2a52dd944d813a03222db",
+        "liveEventIds": [
+          "evt_6b07ece96da6cea1a3df1b0f"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 5,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "ac4c1e1a-896d-4152-ae76-95441c7dce42",
+      "slug": "/events/unlockfest-sankt-peterburg",
+      "sourceHash": "6d1bc569e4f459baf2c3387b58a515c3bee9a48dd140a59fc0372d623bdbeb22",
+      "sourceEventIds": [
+        "evt_6abbc11e336d13d07761ce0e"
+      ],
+      "activeEditorialText": "Шестой всероссийский фестиваль UNLOCKFEST пройдёт в петербургском Action Club под названием NEW YEAR UNLOCKED 26/27. Независимые артисты представят хип-хоп, рэп, рок, поп-рок и поп-музыку.\n\nФестиваль сочетает живые выступления с конкурсной программой, которую оценивает профессиональное жюри. Организаторы также заявили специальных гостей и награждение лучших артистов сезона.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-ac4c1e1a-896d-4152-ae76-95441c7dce42",
+      "factExtraction": {
+        "liveSourceHash": "6d1bc569e4f459baf2c3387b58a515c3bee9a48dd140a59fc0372d623bdbeb22",
+        "liveEventIds": [
+          "evt_6abbc11e336d13d07761ce0e"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 11,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "839f78d0-5a8e-4ba0-8682-a257a61dbf28",
+      "slug": "/events/bolshaya-bitva-komikov-ekaterinburg",
+      "sourceHash": "79430b2dbc7357e7903d929e9370e37519a236609140dd0a66e0ec80aafa7722",
+      "sourceEventIds": [
+        "evt_6afebd19f9fd38643e0f6a6d"
+      ],
+      "activeEditorialText": "На финальной «Большой битве комиков» в Екатеринбурге встретятся финалисты стендап-турниров уходящего года. Они поборются за денежный приз, представив свой лучший материал.\n\nРешение о победителе принадлежит публике, поэтому зрители не только слушают выступления, но и влияют на результат соревнования.",
+      "practicalInformation": "Двери открываются за 30 минут. После начала шоу бар прекращает работу; рассадка строго по купленным местам.",
+      "qualityScore": 96,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-839f78d0-5a8e-4ba0-8682-a257a61dbf28",
+      "factExtraction": {
+        "liveSourceHash": "79430b2dbc7357e7903d929e9370e37519a236609140dd0a66e0ec80aafa7722",
+        "liveEventIds": [
+          "evt_6afebd19f9fd38643e0f6a6d"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 5,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    },
+    {
+      "eventPageId": "854c40eb-dd27-4638-8a1e-56764ed8fd15",
+      "slug": "/events/26-12-naska-w-pechora-korsun-sankt-peterburg",
+      "sourceHash": "63cc2d2da272c8b7c7947f7be64e370c0c7125ded3f8ffe3aa9d48ed409d14fe",
+      "sourceEventIds": [
+        "evt_6af4d49b7cdcfecce7841068"
+      ],
+      "activeEditorialText": "Группа Naska представит в петербургском клубе «Цоколь» полноформатный альбом Epochs II. Новый материал станет центральной частью концерта.\n\nК презентации присоединятся Pechora и «Корсунь». Вечер объединит постметал и чёрный хардкор, поэтому программа ориентирована на слушателей тяжёлой музыки.",
+      "practicalInformation": "",
+      "qualityScore": 94,
+      "uniquenessScore": null,
+      "model": "independent-human-style editorial review",
+      "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-followup2-2026-12-10-854c40eb-dd27-4638-8a1e-56764ed8fd15",
+      "factExtraction": {
+        "liveSourceHash": "63cc2d2da272c8b7c7947f7be64e370c0c7125ded3f8ffe3aa9d48ed409d14fe",
+        "liveEventIds": [
+          "evt_6af4d49b7cdcfecce7841068"
+        ],
+        "reviewedAt": "2026-12-10",
+        "sourceBatch": 5,
+        "reviewBatch": "consolidated-538 (batches 19–29 + first 10)",
+        "editorialNote": "Second-pass editorial review confirmed source facts and exact source IDs. Practical information was shortened to retain extra conditions without repeating structured place, age, or event time; live importer preflight is required."
+      }
+    }
+  ]
+}

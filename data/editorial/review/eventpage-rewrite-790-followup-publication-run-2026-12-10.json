@@ -1,0 +1,388 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-10T12:11:32.331Z",
+  "mode": "apply",
+  "selectedEventPageIds": [
+    "0ab65741-910b-471b-8ec8-0e3c7267068b",
+    "e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+    "1a01cd11-cf79-463e-95d6-28d51dbcd90a",
+    "96837993-c702-4a94-9687-a7d4293484a8",
+    "3dfb4ee1-645e-4efa-9461-865d647434d2",
+    "25827b47-8ad3-4d0b-88ae-d487bbee3f36",
+    "f8aeedea-05d8-42fe-a03a-1634858b4284",
+    "560342bf-d3be-485a-a06f-e7fea4565e86",
+    "8b4d1fd6-e42e-4253-93d2-b5b0f63a94c7",
+    "5bdd86c1-70a0-4e3a-80cb-a38d922571ed"
+  ],
+  "total": 10,
+  "ready": 10,
+  "blocked": 0,
+  "blockers": {},
+  "pages": [
+    {
+      "eventPageId": "96837993-c702-4a94-9687-a7d4293484a8",
+      "slug": "12-12-natry-lastochka-spb-sankt-peterburg",
+      "url": "/events/12-12-natry-lastochka-spb-sankt-peterburg",
+      "title": "12.12 - Natry - Ласточка (СПб)",
+      "sourceEventIds": [
+        "evt_6ab3cb156efd105a1241a770"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 94,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "34c5a37073573ccdc949a5e4f0710520bd9571bbbe6a0344c163c2e754ff023c",
+      "markerSourceHash": "34c5a37073573ccdc949a5e4f0710520bd9571bbbe6a0344c163c2e754ff023c",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "f8aeedea-05d8-42fe-a03a-1634858b4284",
+      "slug": "ekskursiya-po-vystavke-konstruktory-novogo-mira-krasnoyarsk",
+      "url": "/events/ekskursiya-po-vystavke-konstruktory-novogo-mira-krasnoyarsk",
+      "title": "Экскурсия по выставке «Конструкторы нового мира»",
+      "sourceEventIds": [
+        "evt_6b03bcc6165ec70b09aac543",
+        "evt_6b03bcc6165ec70b09aac536",
+        "evt_6b03bcc5165ec70b09aac529",
+        "evt_6b03bcc4165ec70b09aac51c",
+        "evt_6b03bcc4165ec70b09aac50f",
+        "evt_6b03bcc3165ec70b09aac502",
+        "evt_6b03bcc3165ec70b09aac4f5",
+        "evt_6b03bcc2165ec70b09aac4e8",
+        "evt_6b03bcc2165ec70b09aac4db",
+        "evt_6b03bcc1165ec70b09aac4ce",
+        "evt_6b03bcc1165ec70b09aac4c1",
+        "evt_6b03bcc0165ec70b09aac4b4",
+        "evt_6b03bcc0165ec70b09aac4a7",
+        "evt_6b03bcbf165ec70b09aac49a",
+        "evt_6b03bcbe165ec70b09aac48d",
+        "evt_6b03bcbe165ec70b09aac480",
+        "evt_6b03bcbd165ec70b09aac473",
+        "evt_6b03bcbd165ec70b09aac466",
+        "evt_6b03bcbc165ec70b09aac459",
+        "evt_6b03bcbb165ec70b09aac44c"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 94,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "45acfc7b1ea1efb20db8dd3137479dcc0bd4fdb8b5c45b08db69ba00baa503d2",
+      "markerSourceHash": "45acfc7b1ea1efb20db8dd3137479dcc0bd4fdb8b5c45b08db69ba00baa503d2",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "5bdd86c1-70a0-4e3a-80cb-a38d922571ed",
+      "slug": "kozyrnyi-god-2027-vstrechaem-prazdnik-po-kozyrnomu-komsomolsk-na-amure",
+      "url": "/events/kozyrnyi-god-2027-vstrechaem-prazdnik-po-kozyrnomu-komsomolsk-na-amure",
+      "title": "КОЗЫРНЫЙ ГОД 2027 - ВСТРЕЧАЕМ ПРАЗДНИК ПО-КОЗЫРНОМУ!",
+      "sourceEventIds": [
+        "evt_6b10f9dfd9c9d6ebb2110af9"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 93,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "4c0f9a90c8a59b72662697cdf64c5412d450fdde40fcbe79cf66110d75e09dbe",
+      "markerSourceHash": "4c0f9a90c8a59b72662697cdf64c5412d450fdde40fcbe79cf66110d75e09dbe",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "25827b47-8ad3-4d0b-88ae-d487bbee3f36",
+      "slug": "lekciya-po-psihologii-nauka-schastya-pochemu-my-ne-stanovimsya-schastlivee-i-kak-ustroeno-blagopoluch-moskva",
+      "url": "/events/lekciya-po-psihologii-nauka-schastya-pochemu-my-ne-stanovimsya-schastlivee-i-kak-ustroeno-blagopoluch-moskva",
+      "title": "Лекция по психологии «Наука счастья: почему мы не становимся счастливее и как устроено благополучие»",
+      "sourceEventIds": [
+        "evt_6b113432e597eb12b8b6e345"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "4e8cc6bda9503a440f00471750942f3334fbe7bc5efdc3ad6a35f7624beca038",
+      "markerSourceHash": "4e8cc6bda9503a440f00471750942f3334fbe7bc5efdc3ad6a35f7624beca038",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+      "slug": "lekciya-russkaya-glava-semi-nobel-nizhniy-novgorod",
+      "url": "/events/lekciya-russkaya-glava-semi-nobel-nizhniy-novgorod",
+      "title": "Лекция \"Русская глава семьи Нобель\"",
+      "sourceEventIds": [
+        "evt_6b0f3407722707c562ee549c"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "af4cc03c49c201800b6c6a12e1738569cc1b88c051fba24bd71d882deb56821b",
+      "markerSourceHash": "af4cc03c49c201800b6c6a12e1738569cc1b88c051fba24bd71d882deb56821b",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "0ab65741-910b-471b-8ec8-0e3c7267068b",
+      "slug": "lekciya-volshebstvo-v-detalyah-novyi-god-v-iskusstve-i-mode-moskva",
+      "url": "/events/lekciya-volshebstvo-v-detalyah-novyi-god-v-iskusstve-i-mode-moskva",
+      "title": "Лекция «Волшебство в деталях: Новый год в искусстве и моде»",
+      "sourceEventIds": [
+        "evt_6b12c552895e536516714688"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "9784dac837fda0587486afc72268869dd4c7387756e455c8bb92e1b96ff762a7",
+      "markerSourceHash": "9784dac837fda0587486afc72268869dd4c7387756e455c8bb92e1b96ff762a7",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "560342bf-d3be-485a-a06f-e7fea4565e86",
+      "slug": "novogodnii-master-klass-po-dekorirovaniyu-svechei-sharov-sozdaem-elochnye-ukrasheniya-svoimi-rukami-perm",
+      "url": "/events/novogodnii-master-klass-po-dekorirovaniyu-svechei-sharov-sozdaem-elochnye-ukrasheniya-svoimi-rukami-perm",
+      "title": "Новогодний мастер-класс по декорированию свечей-шаров — создаём ёлочные украшения своими руками",
+      "sourceEventIds": [
+        "evt_6b1158589bd9c1e120951e27",
+        "evt_6b1158579bd9c1e120951e15",
+        "evt_6b1158569bd9c1e120951e03"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "e15ba2e25c16db4999cf977d2cdf0f5451fcbeff420fa72cf6f8730e1e2be655",
+      "markerSourceHash": "e15ba2e25c16db4999cf977d2cdf0f5451fcbeff420fa72cf6f8730e1e2be655",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "8b4d1fd6-e42e-4253-93d2-b5b0f63a94c7",
+      "slug": "stas-starovoitov-itogi-goda-moskva",
+      "url": "/events/stas-starovoitov-itogi-goda-moskva",
+      "title": "Стас Старовойтов. Итоги года",
+      "sourceEventIds": [
+        "evt_6ad385aa0ae1fb4a1d464e2f"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 94,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "3e47c4da07fa6d86ad9a1b4bf689eae7fac092562ae7ac6f5b7d05867338dac5",
+      "markerSourceHash": "3e47c4da07fa6d86ad9a1b4bf689eae7fac092562ae7ac6f5b7d05867338dac5",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "3dfb4ee1-645e-4efa-9461-865d647434d2",
+      "slug": "tainy-vysotki-na-krasnyh-vorotah-interernaya-ekskursiya-i-obed-moskva",
+      "url": "/events/tainy-vysotki-na-krasnyh-vorotah-interernaya-ekskursiya-i-obed-moskva",
+      "title": "Тайны высотки на Красных воротах. Интерьерная экскурсия и обед",
+      "sourceEventIds": [
+        "evt_6aef380726a5e6a705a86016",
+        "evt_6aef380826a5e6a705a8601e",
+        "evt_6b06a25297aea2d0fd83719e",
+        "evt_6b06a25397aea2d0fd8371a6",
+        "evt_6b06a25397aea2d0fd8371ae"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "cd4753f63c7aa2024c8b45698ce73063790be1b1a3d89e6d4bede480b9f0d3f1",
+      "markerSourceHash": "cd4753f63c7aa2024c8b45698ce73063790be1b1a3d89e6d4bede480b9f0d3f1",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "1a01cd11-cf79-463e-95d6-28d51dbcd90a",
+      "slug": "vystavka-mezhdu-v-penthause-klubnoi-rezidencii-cult-moskva",
+      "url": "/events/vystavka-mezhdu-v-penthause-klubnoi-rezidencii-cult-moskva",
+      "title": "Выставка «МЕЖДУ» в пентхаусе клубной резиденции Cult",
+      "sourceEventIds": [
+        "evt_6afee7d051ac0e836425a1e2",
+        "evt_6afee7d051ac0e836425a1ea",
+        "evt_6afee7d151ac0e836425a1f2",
+        "evt_6afee7d151ac0e836425a1fa",
+        "evt_6afee7d151ac0e836425a202",
+        "evt_6afee7d251ac0e836425a20a"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 94,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "7b687a92c526c575febf908aee782f598f9eef9bec40a07c20d088c4533a7467",
+      "markerSourceHash": "7b687a92c526c575febf908aee782f598f9eef9bec40a07c20d088c4533a7467",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    }
+  ],
+  "applied": [
+    {
+      "eventPageId": "96837993-c702-4a94-9687-a7d4293484a8",
+      "slug": "12-12-natry-lastochka-spb-sankt-peterburg",
+      "url": "/events/12-12-natry-lastochka-spb-sankt-peterburg",
+      "canonicalPath": "/events/12-12-natry-lastochka-spb-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ab3cb156efd105a1241a770"
+      ]
+    },
+    {
+      "eventPageId": "0ab65741-910b-471b-8ec8-0e3c7267068b",
+      "slug": "lekciya-volshebstvo-v-detalyah-novyi-god-v-iskusstve-i-mode-moskva",
+      "url": "/events/lekciya-volshebstvo-v-detalyah-novyi-god-v-iskusstve-i-mode-moskva",
+      "canonicalPath": "/events/lekciya-volshebstvo-v-detalyah-novyi-god-v-iskusstve-i-mode-moskva",
+      "sourceEventIds": [
+        "evt_6b12c552895e536516714688"
+      ]
+    },
+    {
+      "eventPageId": "560342bf-d3be-485a-a06f-e7fea4565e86",
+      "slug": "novogodnii-master-klass-po-dekorirovaniyu-svechei-sharov-sozdaem-elochnye-ukrasheniya-svoimi-rukami-perm",
+      "url": "/events/novogodnii-master-klass-po-dekorirovaniyu-svechei-sharov-sozdaem-elochnye-ukrasheniya-svoimi-rukami-perm",
+      "canonicalPath": "/events/novogodnii-master-klass-po-dekorirovaniyu-svechei-sharov-sozdaem-elochnye-ukrasheniya-svoimi-rukami-perm",
+      "sourceEventIds": [
+        "evt_6b1158589bd9c1e120951e27",
+        "evt_6b1158579bd9c1e120951e15",
+        "evt_6b1158569bd9c1e120951e03"
+      ]
+    },
+    {
+      "eventPageId": "25827b47-8ad3-4d0b-88ae-d487bbee3f36",
+      "slug": "lekciya-po-psihologii-nauka-schastya-pochemu-my-ne-stanovimsya-schastlivee-i-kak-ustroeno-blagopoluch-moskva",
+      "url": "/events/lekciya-po-psihologii-nauka-schastya-pochemu-my-ne-stanovimsya-schastlivee-i-kak-ustroeno-blagopoluch-moskva",
+      "canonicalPath": "/events/lekciya-po-psihologii-nauka-schastya-pochemu-my-ne-stanovimsya-schastlivee-i-kak-ustroeno-blagopoluch-moskva",
+      "sourceEventIds": [
+        "evt_6b113432e597eb12b8b6e345"
+      ]
+    },
+    {
+      "eventPageId": "3dfb4ee1-645e-4efa-9461-865d647434d2",
+      "slug": "tainy-vysotki-na-krasnyh-vorotah-interernaya-ekskursiya-i-obed-moskva",
+      "url": "/events/tainy-vysotki-na-krasnyh-vorotah-interernaya-ekskursiya-i-obed-moskva",
+      "canonicalPath": "/events/tainy-vysotki-na-krasnyh-vorotah-interernaya-ekskursiya-i-obed-moskva",
+      "sourceEventIds": [
+        "evt_6aef380726a5e6a705a86016",
+        "evt_6aef380826a5e6a705a8601e",
+        "evt_6b06a25297aea2d0fd83719e",
+        "evt_6b06a25397aea2d0fd8371a6",
+        "evt_6b06a25397aea2d0fd8371ae"
+      ]
+    },
+    {
+      "eventPageId": "f8aeedea-05d8-42fe-a03a-1634858b4284",
+      "slug": "ekskursiya-po-vystavke-konstruktory-novogo-mira-krasnoyarsk",
+      "url": "/events/ekskursiya-po-vystavke-konstruktory-novogo-mira-krasnoyarsk",
+      "canonicalPath": "/events/ekskursiya-po-vystavke-konstruktory-novogo-mira-krasnoyarsk",
+      "sourceEventIds": [
+        "evt_6b03bcc6165ec70b09aac543",
+        "evt_6b03bcc6165ec70b09aac536",
+        "evt_6b03bcc5165ec70b09aac529",
+        "evt_6b03bcc4165ec70b09aac51c",
+        "evt_6b03bcc4165ec70b09aac50f",
+        "evt_6b03bcc3165ec70b09aac502",
+        "evt_6b03bcc3165ec70b09aac4f5",
+        "evt_6b03bcc2165ec70b09aac4e8",
+        "evt_6b03bcc2165ec70b09aac4db",
+        "evt_6b03bcc1165ec70b09aac4ce",
+        "evt_6b03bcc1165ec70b09aac4c1",
+        "evt_6b03bcc0165ec70b09aac4b4",
+        "evt_6b03bcc0165ec70b09aac4a7",
+        "evt_6b03bcbf165ec70b09aac49a",
+        "evt_6b03bcbe165ec70b09aac48d",
+        "evt_6b03bcbe165ec70b09aac480",
+        "evt_6b03bcbd165ec70b09aac473",
+        "evt_6b03bcbd165ec70b09aac466",
+        "evt_6b03bcbc165ec70b09aac459",
+        "evt_6b03bcbb165ec70b09aac44c"
+      ]
+    },
+    {
+      "eventPageId": "8b4d1fd6-e42e-4253-93d2-b5b0f63a94c7",
+      "slug": "stas-starovoitov-itogi-goda-moskva",
+      "url": "/events/stas-starovoitov-itogi-goda-moskva",
+      "canonicalPath": "/events/stas-starovoitov-itogi-goda-moskva",
+      "sourceEventIds": [
+        "evt_6ad385aa0ae1fb4a1d464e2f"
+      ]
+    },
+    {
+      "eventPageId": "5bdd86c1-70a0-4e3a-80cb-a38d922571ed",
+      "slug": "kozyrnyi-god-2027-vstrechaem-prazdnik-po-kozyrnomu-komsomolsk-na-amure",
+      "url": "/events/kozyrnyi-god-2027-vstrechaem-prazdnik-po-kozyrnomu-komsomolsk-na-amure",
+      "canonicalPath": "/events/kozyrnyi-god-2027-vstrechaem-prazdnik-po-kozyrnomu-komsomolsk-na-amure",
+      "sourceEventIds": [
+        "evt_6b10f9dfd9c9d6ebb2110af9"
+      ]
+    },
+    {
+      "eventPageId": "e406d8f0-f903-4413-a1c2-89d8772f2bd3",
+      "slug": "lekciya-russkaya-glava-semi-nobel-nizhniy-novgorod",
+      "url": "/events/lekciya-russkaya-glava-semi-nobel-nizhniy-novgorod",
+      "canonicalPath": "/events/lekciya-russkaya-glava-semi-nobel-nizhniy-novgorod",
+      "sourceEventIds": [
+        "evt_6b0f3407722707c562ee549c"
+      ]
+    },
+    {
+      "eventPageId": "1a01cd11-cf79-463e-95d6-28d51dbcd90a",
+      "slug": "vystavka-mezhdu-v-penthause-klubnoi-rezidencii-cult-moskva",
+      "url": "/events/vystavka-mezhdu-v-penthause-klubnoi-rezidencii-cult-moskva",
+      "canonicalPath": "/events/vystavka-mezhdu-v-penthause-klubnoi-rezidencii-cult-moskva",
+      "sourceEventIds": [
+        "evt_6afee7d051ac0e836425a1e2",
+        "evt_6afee7d051ac0e836425a1ea",
+        "evt_6afee7d151ac0e836425a1f2",
+        "evt_6afee7d151ac0e836425a1fa",
+        "evt_6afee7d151ac0e836425a202",
+        "evt_6afee7d251ac0e836425a20a"
+      ]
+    }
+  ],
+  "failures": [],
+  "appliedCount": 10,
+  "publishedAt": "2026-12-10T12:11:32.591Z"
+}

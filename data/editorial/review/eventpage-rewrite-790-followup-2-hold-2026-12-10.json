@@ -1,0 +1,14 @@
+{
+  "eventPageId": "c0d550b1-3d50-45a7-8d1e-1db93265fc01",
+  "title": "Новогодняя шоу-программа «Битва диванов» (18+)",
+  "slug": "novogodnyaya-shou-programma-bitva-divanov-18-pushkin",
+  "city": [
+    "Пушкин"
+  ],
+  "decision": "HOLD",
+  "reason": "Production preflight found effective source hash differs from the reviewed package; text/source must be rechecked before import.",
+  "reviewedSourceHash": "45140ac0e4b3a7e7e20a413e977beb63e78e47fc7133fd0086aef24c95ed6d5d",
+  "reviewedSourceEventIds": [
+    "evt_6b0aa1a817fc286bd3f5380d"
+  ]
+}
