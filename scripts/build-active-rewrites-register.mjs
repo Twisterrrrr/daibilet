@@ -418,7 +418,10 @@ function getProductQueries() {
         FROM "EventPageEvent" link JOIN "EventPage" owner ON owner.id = link."eventPageId"
         JOIN "Event" event ON event.id = link."eventId"
         LEFT JOIN "EventOverride" override ON override."eventId" = event.id
-        WHERE owner.content #>> '{activeEditorialText,status}' = 'ACTIVE_EDITORIAL_REWRITE'
+        WHERE (
+            owner.content #>> '{activeEditorialText,status}' = 'ACTIVE_EDITORIAL_REWRITE'
+            OR owner.content->'lastEditorialReview' IS NOT NULL
+          )
           AND NULLIF(BTRIM(COALESCE(NULLIF(BTRIM(override.description), ''), event.description)), '') IS NOT NULL
         GROUP BY link."eventPageId", COALESCE(NULLIF(BTRIM(override.description), ''), event.description)
       ), active_sources AS (
