@@ -1,0 +1,315 @@
+{
+  "database": "daibilet",
+  "publishedAt": "2026-12-10T19:42:43.44Z",
+  "mode": "apply",
+  "selectedEventPageIds": [
+    "1d5b6f8c-159f-4197-be53-f200c4d24fa8",
+    "da2819b8-47af-4448-a89a-1a8f5cd4f5f5",
+    "615cb1e8-ab66-49a5-a14c-8a5b4309469b",
+    "ac3fd85d-cb22-4fe1-a849-3d31a20a3c21",
+    "1b9961e9-2afc-4d6d-ba3e-34f85d975eb9",
+    "517080ed-8c00-453a-a115-e07dabee834f",
+    "18aecfd3-5575-4012-8cb9-6ef115e7d006",
+    "8e2d1bee-3ba6-4055-9452-e3d6a42c31ba",
+    "b4140596-22fb-4d74-8b8e-1dbc7855f02f",
+    "5e7ad710-0271-40a2-b9f3-d8d9487310e1",
+    "bf32edc2-20f5-4324-82d2-70c3f5f34e05",
+    "d9356323-6d50-4dcd-bc21-c18d49c72c28",
+    "912ede59-d171-467d-bcef-73496f7c0f26",
+    "4011cbe9-8fac-4e64-aff2-89cfe4e9f1e1",
+    "e6044cad-ae2b-4c04-bf49-9fc69777cf69",
+    "b18d0e25-9c00-4fd2-bd11-193b734dc5fd",
+    "b14cfe1e-3e29-4cec-a2ed-2dae096976b7",
+    "6a04652a-9fd6-47dc-b1c1-efdd7ebd9209",
+    "2a3a4e1c-b1ea-467f-ad90-e21ceb7a26fe",
+    "cbf1a7a3-b34c-4235-81ba-1e7dc23e9099",
+    "9d93ffed-c437-4bc0-a75b-5b79ca23db13",
+    "ec42bb53-fbcb-481e-a593-69a6b92f0663",
+    "5b6f44b6-dffe-4fe1-903b-ddcd39d98b43",
+    "6b1b4e0a-cd13-4675-aaf8-7622c264fa9b",
+    "54073b29-4f64-4e28-8f47-b5c50927908c",
+    "a2d0bc53-26d5-4ef5-a3e9-1b9bb1f48fc8",
+    "f3df5a37-04aa-4cae-b073-fab2791224bd",
+    "0d323f86-180a-4c20-87ab-940e651a6da8",
+    "a56aef59-58e9-40d3-a5c8-6bb9ea748e8a",
+    "40eae7f4-2bd8-4b33-80d5-72aa44790bac"
+  ],
+  "total": 30,
+  "ready": 30,
+  "blocked": 0,
+  "appliedCount": 30,
+  "failedCount": 0,
+  "applied": [
+    {
+      "eventPageId": "8e2d1bee-3ba6-4055-9452-e3d6a42c31ba",
+      "slug": "16-01-minaret-w-pale-hands-sankt-peterburg",
+      "url": "/events/16-01-minaret-w-pale-hands-sankt-peterburg",
+      "canonicalPath": "/events/16-01-minaret-w-pale-hands-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6abd3404bca4a074ce820fa7"
+      ]
+    },
+    {
+      "eventPageId": "b4140596-22fb-4d74-8b8e-1dbc7855f02f",
+      "slug": "16-yanvarya-vo-vsemirnyi-den-the-beatles-gruppa-the-beatboys-moskva",
+      "url": "/events/16-yanvarya-vo-vsemirnyi-den-the-beatles-gruppa-the-beatboys-moskva",
+      "canonicalPath": "/events/16-yanvarya-vo-vsemirnyi-den-the-beatles-gruppa-the-beatboys-moskva",
+      "sourceEventIds": [
+        "evt_6b07ee897a25e3fbbb51973d"
+      ]
+    },
+    {
+      "eventPageId": "6b1b4e0a-cd13-4675-aaf8-7622c264fa9b",
+      "slug": "22-01-sallvo-serdce-spb-sankt-peterburg",
+      "url": "/events/22-01-sallvo-serdce-spb-sankt-peterburg",
+      "canonicalPath": "/events/22-01-sallvo-serdce-spb-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ab1c514b230dc7401d55294"
+      ]
+    },
+    {
+      "eventPageId": "18aecfd3-5575-4012-8cb9-6ef115e7d006",
+      "slug": "bolshoi-koncert-bitlovskoi-pesni-i-plyaski-moskva",
+      "url": "/events/bolshoi-koncert-bitlovskoi-pesni-i-plyaski-moskva",
+      "canonicalPath": "/events/bolshoi-koncert-bitlovskoi-pesni-i-plyaski-moskva",
+      "sourceEventIds": [
+        "evt_6ae316377d70c09005aa21cb"
+      ]
+    },
+    {
+      "eventPageId": "cbf1a7a3-b34c-4235-81ba-1e7dc23e9099",
+      "slug": "chermen-kachmazov-stendap-koncert-22-yanvarya-19-00-sankt-peterburg",
+      "url": "/events/chermen-kachmazov-stendap-koncert-22-yanvarya-19-00-sankt-peterburg",
+      "canonicalPath": "/events/chermen-kachmazov-stendap-koncert-22-yanvarya-19-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af46cd776c7d71d182506b3"
+      ]
+    },
+    {
+      "eventPageId": "5e7ad710-0271-40a2-b9f3-d8d9487310e1",
+      "slug": "detskii-muzykalnyi-spektakl-novyi-god-v-domike-ezhika-i-medvezhonka-sankt-peterburg",
+      "url": "/events/detskii-muzykalnyi-spektakl-novyi-god-v-domike-ezhika-i-medvezhonka-sankt-peterburg",
+      "canonicalPath": "/events/detskii-muzykalnyi-spektakl-novyi-god-v-domike-ezhika-i-medvezhonka-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b12669555a84f5e3ae85231"
+      ]
+    },
+    {
+      "eventPageId": "4011cbe9-8fac-4e64-aff2-89cfe4e9f1e1",
+      "slug": "egor-svirskii-moskva",
+      "url": "/events/egor-svirskii-moskva",
+      "canonicalPath": "/events/egor-svirskii-moskva",
+      "sourceEventIds": [
+        "evt_6b0b0f17f2fb469f803ef088"
+      ]
+    },
+    {
+      "eventPageId": "b18d0e25-9c00-4fd2-bd11-193b734dc5fd",
+      "slug": "gr-flashback-richi-blekmor-ot-deep-purple-do-rainbow-novosibirsk",
+      "url": "/events/gr-flashback-richi-blekmor-ot-deep-purple-do-rainbow-novosibirsk",
+      "canonicalPath": "/events/gr-flashback-richi-blekmor-ot-deep-purple-do-rainbow-novosibirsk",
+      "sourceEventIds": [
+        "evt_6b044e66ac90c770fd467c6d"
+      ]
+    },
+    {
+      "eventPageId": "d9356323-6d50-4dcd-bc21-c18d49c72c28",
+      "slug": "jazz-burlesque-dzhaz-burlesk-shou-koncert-v-muzykalnom-klube-magnus-locus-moskva",
+      "url": "/events/jazz-burlesque-dzhaz-burlesk-shou-koncert-v-muzykalnom-klube-magnus-locus-moskva",
+      "canonicalPath": "/events/jazz-burlesque-dzhaz-burlesk-shou-koncert-v-muzykalnom-klube-magnus-locus-moskva",
+      "sourceEventIds": [
+        "evt_6ab12e2d72c829017b9dbbb8"
+      ]
+    },
+    {
+      "eventPageId": "5b6f44b6-dffe-4fe1-903b-ddcd39d98b43",
+      "slug": "jonathan-davis-birthday-moskva",
+      "url": "/events/jonathan-davis-birthday-moskva",
+      "canonicalPath": "/events/jonathan-davis-birthday-moskva",
+      "sourceEventIds": [
+        "evt_6aeae4a85ddfcac762bf709e"
+      ]
+    },
+    {
+      "eventPageId": "517080ed-8c00-453a-a115-e07dabee834f",
+      "slug": "lekciya-bezumie-kak-vosprinimalis-psihicheskie-rasstroistva-v-istorii-iskusstva-moskva",
+      "url": "/events/lekciya-bezumie-kak-vosprinimalis-psihicheskie-rasstroistva-v-istorii-iskusstva-moskva",
+      "canonicalPath": "/events/lekciya-bezumie-kak-vosprinimalis-psihicheskie-rasstroistva-v-istorii-iskusstva-moskva",
+      "sourceEventIds": [
+        "evt_6abe340dba344d8ca830d965"
+      ]
+    },
+    {
+      "eventPageId": "da2819b8-47af-4448-a89a-1a8f5cd4f5f5",
+      "slug": "koncert-dlya-samyh-malenkih-moroznye-uzory-sankt-peterburg",
+      "url": "/events/koncert-dlya-samyh-malenkih-moroznye-uzory-sankt-peterburg",
+      "canonicalPath": "/events/koncert-dlya-samyh-malenkih-moroznye-uzory-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b083d790a4f03a05adf3243"
+      ]
+    },
+    {
+      "eventPageId": "a56aef59-58e9-40d3-a5c8-6bb9ea748e8a",
+      "slug": "lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "url": "/events/lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "canonicalPath": "/events/lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "sourceEventIds": [
+        "evt_6abcd09f4db4bbec11fade29"
+      ]
+    },
+    {
+      "eventPageId": "bf32edc2-20f5-4324-82d2-70c3f5f34e05",
+      "slug": "lekciya-frida-kalo-i-diego-rivera-moskva",
+      "url": "/events/lekciya-frida-kalo-i-diego-rivera-moskva",
+      "canonicalPath": "/events/lekciya-frida-kalo-i-diego-rivera-moskva",
+      "sourceEventIds": [
+        "evt_6ad6fc780bf32df67d03cd07"
+      ]
+    },
+    {
+      "eventPageId": "a2d0bc53-26d5-4ef5-a3e9-1b9bb1f48fc8",
+      "slug": "lekciya-istoriya-eroticheskogo-iskusstva-v-dvuh-chastyah-sankt-peterburg",
+      "url": "/events/lekciya-istoriya-eroticheskogo-iskusstva-v-dvuh-chastyah-sankt-peterburg",
+      "canonicalPath": "/events/lekciya-istoriya-eroticheskogo-iskusstva-v-dvuh-chastyah-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0d451841ade595584c582c"
+      ]
+    },
+    {
+      "eventPageId": "615cb1e8-ab66-49a5-a14c-8a5b4309469b",
+      "slug": "lekciya-s-chaepitiem-russkaya-usadba-iskusstvo-krasivoi-zhizni-sankt-peterburg",
+      "url": "/events/lekciya-s-chaepitiem-russkaya-usadba-iskusstvo-krasivoi-zhizni-sankt-peterburg",
+      "canonicalPath": "/events/lekciya-s-chaepitiem-russkaya-usadba-iskusstvo-krasivoi-zhizni-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0ff12c68ae8811de2e664b"
+      ]
+    },
+    {
+      "eventPageId": "f3df5a37-04aa-4cae-b073-fab2791224bd",
+      "slug": "marina-cvetaeva-bolshoi-vecher-poezii-sankt-peterburg",
+      "url": "/events/marina-cvetaeva-bolshoi-vecher-poezii-sankt-peterburg",
+      "canonicalPath": "/events/marina-cvetaeva-bolshoi-vecher-poezii-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b02b01087184d0b16593717"
+      ]
+    },
+    {
+      "eventPageId": "912ede59-d171-467d-bcef-73496f7c0f26",
+      "slug": "mezhdu-klassikoi-i-dzhazom-sankt-peterburg",
+      "url": "/events/mezhdu-klassikoi-i-dzhazom-sankt-peterburg",
+      "canonicalPath": "/events/mezhdu-klassikoi-i-dzhazom-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0edf4454c48152ecaf6bc0"
+      ]
+    },
+    {
+      "eventPageId": "ec42bb53-fbcb-481e-a593-69a6b92f0663",
+      "slug": "nesluchainyi-poputchik-sankt-peterburg",
+      "url": "/events/nesluchainyi-poputchik-sankt-peterburg",
+      "canonicalPath": "/events/nesluchainyi-poputchik-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ae871de36053542e57ace76"
+      ]
+    },
+    {
+      "eventPageId": "2a3a4e1c-b1ea-467f-ad90-e21ceb7a26fe",
+      "slug": "motylec-i-izbrannye-s-programmoi-veselye-pesni-dlya-umnyh-moskva",
+      "url": "/events/motylec-i-izbrannye-s-programmoi-veselye-pesni-dlya-umnyh-moskva",
+      "canonicalPath": "/events/motylec-i-izbrannye-s-programmoi-veselye-pesni-dlya-umnyh-moskva",
+      "sourceEventIds": [
+        "evt_6ad3bc5d0408b743c52c9d75"
+      ]
+    },
+    {
+      "eventPageId": "e6044cad-ae2b-4c04-bf49-9fc69777cf69",
+      "slug": "organnyi-koncert-bah-klavirnoe-uprazhnenie-iii-sankt-peterburg",
+      "url": "/events/organnyi-koncert-bah-klavirnoe-uprazhnenie-iii-sankt-peterburg",
+      "canonicalPath": "/events/organnyi-koncert-bah-klavirnoe-uprazhnenie-iii-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dd285119e6e826ea1d75e"
+      ]
+    },
+    {
+      "eventPageId": "6a04652a-9fd6-47dc-b1c1-efdd7ebd9209",
+      "slug": "o-bella-italia-shedevry-italyanskih-oper-moskva",
+      "url": "/events/o-bella-italia-shedevry-italyanskih-oper-moskva",
+      "canonicalPath": "/events/o-bella-italia-shedevry-italyanskih-oper-moskva",
+      "sourceEventIds": [
+        "evt_6ae19d77ec34a1c8a1466eef"
+      ]
+    },
+    {
+      "eventPageId": "9d93ffed-c437-4bc0-a75b-5b79ca23db13",
+      "slug": "organnyi-koncert-zimnyaya-pesn-sankt-peterburg",
+      "url": "/events/organnyi-koncert-zimnyaya-pesn-sankt-peterburg",
+      "canonicalPath": "/events/organnyi-koncert-zimnyaya-pesn-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dd32237573bf024a5c9e8"
+      ]
+    },
+    {
+      "eventPageId": "ac3fd85d-cb22-4fe1-a849-3d31a20a3c21",
+      "slug": "pulse-of-art-puls-iskusstva-yaroslavl",
+      "url": "/events/pulse-of-art-puls-iskusstva-yaroslavl",
+      "canonicalPath": "/events/pulse-of-art-puls-iskusstva-yaroslavl",
+      "sourceEventIds": [
+        "evt_6b0f379dc8aa2f786092dec6"
+      ]
+    },
+    {
+      "eventPageId": "54073b29-4f64-4e28-8f47-b5c50927908c",
+      "slug": "rok-gruppa-kaiman-kaiman-moskva",
+      "url": "/events/rok-gruppa-kaiman-kaiman-moskva",
+      "canonicalPath": "/events/rok-gruppa-kaiman-kaiman-moskva",
+      "sourceEventIds": [
+        "evt_6afdfb19eace95d4bbea9895"
+      ]
+    },
+    {
+      "eventPageId": "0d323f86-180a-4c20-87ab-940e651a6da8",
+      "slug": "screaming-darkness-fest-moskva",
+      "url": "/events/screaming-darkness-fest-moskva",
+      "canonicalPath": "/events/screaming-darkness-fest-moskva",
+      "sourceEventIds": [
+        "evt_6b0c94da59bf45a9495395a2"
+      ]
+    },
+    {
+      "eventPageId": "1d5b6f8c-159f-4197-be53-f200c4d24fa8",
+      "slug": "tribyut-rok-n-roll-batl-bravo-vs-sekret-ot-dans-ramblers-tver",
+      "url": "/events/tribyut-rok-n-roll-batl-bravo-vs-sekret-ot-dans-ramblers-tver",
+      "canonicalPath": "/events/tribyut-rok-n-roll-batl-bravo-vs-sekret-ot-dans-ramblers-tver",
+      "sourceEventIds": [
+        "evt_6af58acc498bb7d991e9258c"
+      ]
+    },
+    {
+      "eventPageId": "1b9961e9-2afc-4d6d-ba3e-34f85d975eb9",
+      "slug": "tvorcheskii-vecher-teplenkii-petrov-tver",
+      "url": "/events/tvorcheskii-vecher-teplenkii-petrov-tver",
+      "canonicalPath": "/events/tvorcheskii-vecher-teplenkii-petrov-tver",
+      "sourceEventIds": [
+        "evt_6b088bbb6f1f94451cfc79ba"
+      ]
+    },
+    {
+      "eventPageId": "b14cfe1e-3e29-4cec-a2ed-2dae096976b7",
+      "slug": "vas-vyzyvaet-taimyr-ekaterinburg",
+      "url": "/events/vas-vyzyvaet-taimyr-ekaterinburg",
+      "canonicalPath": "/events/vas-vyzyvaet-taimyr-ekaterinburg",
+      "sourceEventIds": [
+        "evt_6b00241e856b20cafe19b0db"
+      ]
+    },
+    {
+      "eventPageId": "40eae7f4-2bd8-4b33-80d5-72aa44790bac",
+      "slug": "utomlennaya-venera-moskva",
+      "url": "/events/utomlennaya-venera-moskva",
+      "canonicalPath": "/events/utomlennaya-venera-moskva",
+      "sourceEventIds": [
+        "evt_6acfb59067fa9aff1364d557"
+      ]
+    }
+  ],
+  "failures": []
+}

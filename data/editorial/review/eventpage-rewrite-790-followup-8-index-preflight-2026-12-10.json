@@ -1,0 +1,674 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-10T19:42:29.597Z",
+  "mode": "dry-run",
+  "selectedEventPageIds": [
+    "1d5b6f8c-159f-4197-be53-f200c4d24fa8",
+    "da2819b8-47af-4448-a89a-1a8f5cd4f5f5",
+    "615cb1e8-ab66-49a5-a14c-8a5b4309469b",
+    "ac3fd85d-cb22-4fe1-a849-3d31a20a3c21",
+    "1b9961e9-2afc-4d6d-ba3e-34f85d975eb9",
+    "517080ed-8c00-453a-a115-e07dabee834f",
+    "18aecfd3-5575-4012-8cb9-6ef115e7d006",
+    "8e2d1bee-3ba6-4055-9452-e3d6a42c31ba",
+    "b4140596-22fb-4d74-8b8e-1dbc7855f02f",
+    "5e7ad710-0271-40a2-b9f3-d8d9487310e1",
+    "bf32edc2-20f5-4324-82d2-70c3f5f34e05",
+    "d9356323-6d50-4dcd-bc21-c18d49c72c28",
+    "912ede59-d171-467d-bcef-73496f7c0f26",
+    "4011cbe9-8fac-4e64-aff2-89cfe4e9f1e1",
+    "e6044cad-ae2b-4c04-bf49-9fc69777cf69",
+    "b18d0e25-9c00-4fd2-bd11-193b734dc5fd",
+    "b14cfe1e-3e29-4cec-a2ed-2dae096976b7",
+    "6a04652a-9fd6-47dc-b1c1-efdd7ebd9209",
+    "2a3a4e1c-b1ea-467f-ad90-e21ceb7a26fe",
+    "cbf1a7a3-b34c-4235-81ba-1e7dc23e9099",
+    "9d93ffed-c437-4bc0-a75b-5b79ca23db13",
+    "ec42bb53-fbcb-481e-a593-69a6b92f0663",
+    "5b6f44b6-dffe-4fe1-903b-ddcd39d98b43",
+    "6b1b4e0a-cd13-4675-aaf8-7622c264fa9b",
+    "54073b29-4f64-4e28-8f47-b5c50927908c",
+    "a2d0bc53-26d5-4ef5-a3e9-1b9bb1f48fc8",
+    "f3df5a37-04aa-4cae-b073-fab2791224bd",
+    "0d323f86-180a-4c20-87ab-940e651a6da8",
+    "a56aef59-58e9-40d3-a5c8-6bb9ea748e8a",
+    "40eae7f4-2bd8-4b33-80d5-72aa44790bac"
+  ],
+  "total": 30,
+  "ready": 30,
+  "blocked": 0,
+  "blockers": {},
+  "pages": [
+    {
+      "eventPageId": "8e2d1bee-3ba6-4055-9452-e3d6a42c31ba",
+      "slug": "16-01-minaret-w-pale-hands-sankt-peterburg",
+      "url": "/events/16-01-minaret-w-pale-hands-sankt-peterburg",
+      "title": "16.01 Minaret w/ Pale Hands",
+      "sourceEventIds": [
+        "evt_6abd3404bca4a074ce820fa7"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "e084392f57b72366057f99975a405f29ee0b621dcb8294ceccc2a82772b8db84",
+      "markerSourceHash": "e084392f57b72366057f99975a405f29ee0b621dcb8294ceccc2a82772b8db84",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "b4140596-22fb-4d74-8b8e-1dbc7855f02f",
+      "slug": "16-yanvarya-vo-vsemirnyi-den-the-beatles-gruppa-the-beatboys-moskva",
+      "url": "/events/16-yanvarya-vo-vsemirnyi-den-the-beatles-gruppa-the-beatboys-moskva",
+      "title": "16 Января - во Всемирный день The Beatles (группа The BeatBoys)",
+      "sourceEventIds": [
+        "evt_6b07ee897a25e3fbbb51973d"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 94,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "d91afd4219137321ad2f3ca571da7bf3e4a7f64a33dd1821a1f797fcca8bef29",
+      "markerSourceHash": "d91afd4219137321ad2f3ca571da7bf3e4a7f64a33dd1821a1f797fcca8bef29",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "6b1b4e0a-cd13-4675-aaf8-7622c264fa9b",
+      "slug": "22-01-sallvo-serdce-spb-sankt-peterburg",
+      "url": "/events/22-01-sallvo-serdce-spb-sankt-peterburg",
+      "title": "22.01 - Sallvo - Сердце (СПб)",
+      "sourceEventIds": [
+        "evt_6ab1c514b230dc7401d55294"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "1272b79a16d6e18c3299391ef54f49a06e745d2788f781d03691d8d210871584",
+      "markerSourceHash": "1272b79a16d6e18c3299391ef54f49a06e745d2788f781d03691d8d210871584",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "18aecfd3-5575-4012-8cb9-6ef115e7d006",
+      "slug": "bolshoi-koncert-bitlovskoi-pesni-i-plyaski-moskva",
+      "url": "/events/bolshoi-koncert-bitlovskoi-pesni-i-plyaski-moskva",
+      "title": "Большой концерт Битловской песни и пляски",
+      "sourceEventIds": [
+        "evt_6ae316377d70c09005aa21cb"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "27c7276400ae1e1b03d94ed8d49da0105f57fd5860b0566c9dcfbbd8438f5754",
+      "markerSourceHash": "27c7276400ae1e1b03d94ed8d49da0105f57fd5860b0566c9dcfbbd8438f5754",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "cbf1a7a3-b34c-4235-81ba-1e7dc23e9099",
+      "slug": "chermen-kachmazov-stendap-koncert-22-yanvarya-19-00-sankt-peterburg",
+      "url": "/events/chermen-kachmazov-stendap-koncert-22-yanvarya-19-00-sankt-peterburg",
+      "title": "Чермен Качмазов | Стендап-концерт / 22 января / 19:00",
+      "sourceEventIds": [
+        "evt_6af46cd776c7d71d182506b3"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "792bead36411aa20eae723cf0aa24b04eab91e0f8eabd8cdcd5341a776d172f4",
+      "markerSourceHash": "792bead36411aa20eae723cf0aa24b04eab91e0f8eabd8cdcd5341a776d172f4",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "5e7ad710-0271-40a2-b9f3-d8d9487310e1",
+      "slug": "detskii-muzykalnyi-spektakl-novyi-god-v-domike-ezhika-i-medvezhonka-sankt-peterburg",
+      "url": "/events/detskii-muzykalnyi-spektakl-novyi-god-v-domike-ezhika-i-medvezhonka-sankt-peterburg",
+      "title": "Детский музыкальный спектакль. «Новый год в домике Ёжика и Медвежонка»",
+      "sourceEventIds": [
+        "evt_6b12669555a84f5e3ae85231"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 93,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "5f4aeef8a459a6875d4fb8943006f94d085c05ca7eb4ff9d7252b0009bc85727",
+      "markerSourceHash": "5f4aeef8a459a6875d4fb8943006f94d085c05ca7eb4ff9d7252b0009bc85727",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "4011cbe9-8fac-4e64-aff2-89cfe4e9f1e1",
+      "slug": "egor-svirskii-moskva",
+      "url": "/events/egor-svirskii-moskva",
+      "title": "Егор Свирский",
+      "sourceEventIds": [
+        "evt_6b0b0f17f2fb469f803ef088"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "4809cd98a2291563a3137794836c82619266d68855d96d9044cf594113eca9e1",
+      "markerSourceHash": "4809cd98a2291563a3137794836c82619266d68855d96d9044cf594113eca9e1",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "b18d0e25-9c00-4fd2-bd11-193b734dc5fd",
+      "slug": "gr-flashback-richi-blekmor-ot-deep-purple-do-rainbow-novosibirsk",
+      "url": "/events/gr-flashback-richi-blekmor-ot-deep-purple-do-rainbow-novosibirsk",
+      "title": "Гр. Flashback. «РИЧИ БЛЭКМОР: ОТ DEEP PURPLE ДО RAINBOW»",
+      "sourceEventIds": [
+        "evt_6b044e66ac90c770fd467c6d"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "327ff4b2a38ae7983a24d43b7a850e0bb03d1d3d433a99273d2bf89a251cca5b",
+      "markerSourceHash": "327ff4b2a38ae7983a24d43b7a850e0bb03d1d3d433a99273d2bf89a251cca5b",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "d9356323-6d50-4dcd-bc21-c18d49c72c28",
+      "slug": "jazz-burlesque-dzhaz-burlesk-shou-koncert-v-muzykalnom-klube-magnus-locus-moskva",
+      "url": "/events/jazz-burlesque-dzhaz-burlesk-shou-koncert-v-muzykalnom-klube-magnus-locus-moskva",
+      "title": "Jazz Burlesque - Джаз Бурлеск - шоу-концерт в музыкальном клубе Magnus Locus",
+      "sourceEventIds": [
+        "evt_6ab12e2d72c829017b9dbbb8"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "fd312cbfa4d55dba5162f45ad02163cad8fcec909d26bdd3f8254e1ad4595628",
+      "markerSourceHash": "fd312cbfa4d55dba5162f45ad02163cad8fcec909d26bdd3f8254e1ad4595628",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "5b6f44b6-dffe-4fe1-903b-ddcd39d98b43",
+      "slug": "jonathan-davis-birthday-moskva",
+      "url": "/events/jonathan-davis-birthday-moskva",
+      "title": "Jonathan Davis Birthday!",
+      "sourceEventIds": [
+        "evt_6aeae4a85ddfcac762bf709e"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "33f1eb3d6032e0ad9f7a89be2e9ea5ca302a5921f5bb393a4a1905fb0dd20089",
+      "markerSourceHash": "33f1eb3d6032e0ad9f7a89be2e9ea5ca302a5921f5bb393a4a1905fb0dd20089",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "da2819b8-47af-4448-a89a-1a8f5cd4f5f5",
+      "slug": "koncert-dlya-samyh-malenkih-moroznye-uzory-sankt-peterburg",
+      "url": "/events/koncert-dlya-samyh-malenkih-moroznye-uzory-sankt-peterburg",
+      "title": "Концерт для самых маленьких. «Морозные узоры»",
+      "sourceEventIds": [
+        "evt_6b083d790a4f03a05adf3243"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "a2c93b0480a046d50831f488c97215f9d6c03b45124cf5f1ee2fcb6f4d62b187",
+      "markerSourceHash": "a2c93b0480a046d50831f488c97215f9d6c03b45124cf5f1ee2fcb6f4d62b187",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "517080ed-8c00-453a-a115-e07dabee834f",
+      "slug": "lekciya-bezumie-kak-vosprinimalis-psihicheskie-rasstroistva-v-istorii-iskusstva-moskva",
+      "url": "/events/lekciya-bezumie-kak-vosprinimalis-psihicheskie-rasstroistva-v-istorii-iskusstva-moskva",
+      "title": "Лекция «Безумие: как воспринимались психические расстройства в истории искусства»",
+      "sourceEventIds": [
+        "evt_6abe340dba344d8ca830d965"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "5447b3904cd2101f1d59095a259aab2d9b5227478fba19a258eadf17d24710ae",
+      "markerSourceHash": "5447b3904cd2101f1d59095a259aab2d9b5227478fba19a258eadf17d24710ae",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "a56aef59-58e9-40d3-a5c8-6bb9ea748e8a",
+      "slug": "lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "url": "/events/lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "title": "Лекция «Энди Уорхол: поп-арт, бессмертие и томатный суп»",
+      "sourceEventIds": [
+        "evt_6abcd09f4db4bbec11fade29"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "f9e5c74473eddcc13c9fdca728735d8766068649fa24b723616223c5584a3966",
+      "markerSourceHash": "f9e5c74473eddcc13c9fdca728735d8766068649fa24b723616223c5584a3966",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "bf32edc2-20f5-4324-82d2-70c3f5f34e05",
+      "slug": "lekciya-frida-kalo-i-diego-rivera-moskva",
+      "url": "/events/lekciya-frida-kalo-i-diego-rivera-moskva",
+      "title": "Лекция «Фрида Кало и Диего Ривера»",
+      "sourceEventIds": [
+        "evt_6ad6fc780bf32df67d03cd07"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "4ad24ecc1e6da12477da0e47632f7eb7c8e83208e0fee40ce7b8a0f2792b2cff",
+      "markerSourceHash": "4ad24ecc1e6da12477da0e47632f7eb7c8e83208e0fee40ce7b8a0f2792b2cff",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "a2d0bc53-26d5-4ef5-a3e9-1b9bb1f48fc8",
+      "slug": "lekciya-istoriya-eroticheskogo-iskusstva-v-dvuh-chastyah-sankt-peterburg",
+      "url": "/events/lekciya-istoriya-eroticheskogo-iskusstva-v-dvuh-chastyah-sankt-peterburg",
+      "title": "Лекция. «История эротического искусства в двух частях»",
+      "sourceEventIds": [
+        "evt_6b0d451841ade595584c582c"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 93,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "7a9621b1adf3c15cd186946d59502349a42cf11ffd4ec78f07b65003c994e619",
+      "markerSourceHash": "7a9621b1adf3c15cd186946d59502349a42cf11ffd4ec78f07b65003c994e619",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "615cb1e8-ab66-49a5-a14c-8a5b4309469b",
+      "slug": "lekciya-s-chaepitiem-russkaya-usadba-iskusstvo-krasivoi-zhizni-sankt-peterburg",
+      "url": "/events/lekciya-s-chaepitiem-russkaya-usadba-iskusstvo-krasivoi-zhizni-sankt-peterburg",
+      "title": "Лекция с чаепитием. «Русская усадьба. Искусство красивой жизни»",
+      "sourceEventIds": [
+        "evt_6b0ff12c68ae8811de2e664b"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 94,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "77845dcf8aa0f46b4caf0082bfaa15d8e0cd8982fe400443b3ca54c18afc784c",
+      "markerSourceHash": "77845dcf8aa0f46b4caf0082bfaa15d8e0cd8982fe400443b3ca54c18afc784c",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "f3df5a37-04aa-4cae-b073-fab2791224bd",
+      "slug": "marina-cvetaeva-bolshoi-vecher-poezii-sankt-peterburg",
+      "url": "/events/marina-cvetaeva-bolshoi-vecher-poezii-sankt-peterburg",
+      "title": "Марина Цветаева. Большой вечер поэзии",
+      "sourceEventIds": [
+        "evt_6b02b01087184d0b16593717"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "111a5baf8ae4e97fc07ffe2f83e82a736c132ba15d1f429d7c55a8e18270cf84",
+      "markerSourceHash": "111a5baf8ae4e97fc07ffe2f83e82a736c132ba15d1f429d7c55a8e18270cf84",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "912ede59-d171-467d-bcef-73496f7c0f26",
+      "slug": "mezhdu-klassikoi-i-dzhazom-sankt-peterburg",
+      "url": "/events/mezhdu-klassikoi-i-dzhazom-sankt-peterburg",
+      "title": "Между классикой и джазом",
+      "sourceEventIds": [
+        "evt_6b0edf4454c48152ecaf6bc0"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "ac86c44593ef42a727d4fdf070f043fa66be1ecf73c91d160b5c3b1587768496",
+      "markerSourceHash": "ac86c44593ef42a727d4fdf070f043fa66be1ecf73c91d160b5c3b1587768496",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "2a3a4e1c-b1ea-467f-ad90-e21ceb7a26fe",
+      "slug": "motylec-i-izbrannye-s-programmoi-veselye-pesni-dlya-umnyh-moskva",
+      "url": "/events/motylec-i-izbrannye-s-programmoi-veselye-pesni-dlya-umnyh-moskva",
+      "title": "Мотылец и Избранные с программой \"Весёлые песни для умных\"!",
+      "sourceEventIds": [
+        "evt_6ad3bc5d0408b743c52c9d75"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "f386b5e7b24de51d1e2778f3095a8bbdcd1a5356b7a24945a838fd24bbde249e",
+      "markerSourceHash": "f386b5e7b24de51d1e2778f3095a8bbdcd1a5356b7a24945a838fd24bbde249e",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "ec42bb53-fbcb-481e-a593-69a6b92f0663",
+      "slug": "nesluchainyi-poputchik-sankt-peterburg",
+      "url": "/events/nesluchainyi-poputchik-sankt-peterburg",
+      "title": "Неслучайный попутчик",
+      "sourceEventIds": [
+        "evt_6ae871de36053542e57ace76"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "dfaab713ad55524202fcc702f8acfd0706899c1e5fc02beb646448f7e4f94011",
+      "markerSourceHash": "dfaab713ad55524202fcc702f8acfd0706899c1e5fc02beb646448f7e4f94011",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "6a04652a-9fd6-47dc-b1c1-efdd7ebd9209",
+      "slug": "o-bella-italia-shedevry-italyanskih-oper-moskva",
+      "url": "/events/o-bella-italia-shedevry-italyanskih-oper-moskva",
+      "title": "\"O bella Italia!\". Шедевры итальянских опер",
+      "sourceEventIds": [
+        "evt_6ae19d77ec34a1c8a1466eef"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "3e1a06242b3815bc830280e1e5f2e0feb138b61ff529a97d21e19ad6f4b13974",
+      "markerSourceHash": "3e1a06242b3815bc830280e1e5f2e0feb138b61ff529a97d21e19ad6f4b13974",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "e6044cad-ae2b-4c04-bf49-9fc69777cf69",
+      "slug": "organnyi-koncert-bah-klavirnoe-uprazhnenie-iii-sankt-peterburg",
+      "url": "/events/organnyi-koncert-bah-klavirnoe-uprazhnenie-iii-sankt-peterburg",
+      "title": "Органный концерт «Бах. Клавирное упражнение III»",
+      "sourceEventIds": [
+        "evt_6b0dd285119e6e826ea1d75e"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "904f12bf4c9cd84ca2ba7a860dcc894f397f3621cb980cec76aad9c12ed41d01",
+      "markerSourceHash": "904f12bf4c9cd84ca2ba7a860dcc894f397f3621cb980cec76aad9c12ed41d01",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "9d93ffed-c437-4bc0-a75b-5b79ca23db13",
+      "slug": "organnyi-koncert-zimnyaya-pesn-sankt-peterburg",
+      "url": "/events/organnyi-koncert-zimnyaya-pesn-sankt-peterburg",
+      "title": "Органный концерт «Зимняя песнь»",
+      "sourceEventIds": [
+        "evt_6b0dd32237573bf024a5c9e8"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "1b495c7f94a63fc9331b399d2a456995db9c08b8f0231734a030c188134eb9f8",
+      "markerSourceHash": "1b495c7f94a63fc9331b399d2a456995db9c08b8f0231734a030c188134eb9f8",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "ac3fd85d-cb22-4fe1-a849-3d31a20a3c21",
+      "slug": "pulse-of-art-puls-iskusstva-yaroslavl",
+      "url": "/events/pulse-of-art-puls-iskusstva-yaroslavl",
+      "title": "Pulse of art- Пульс искусства",
+      "sourceEventIds": [
+        "evt_6b0f379dc8aa2f786092dec6"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "3ef13d5d7b9c803bcef449a49af93c6f3868de07c71566c67e36b90ffd3e02b9",
+      "markerSourceHash": "3ef13d5d7b9c803bcef449a49af93c6f3868de07c71566c67e36b90ffd3e02b9",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "54073b29-4f64-4e28-8f47-b5c50927908c",
+      "slug": "rok-gruppa-kaiman-kaiman-moskva",
+      "url": "/events/rok-gruppa-kaiman-kaiman-moskva",
+      "title": "Рок-группа Kaiman (Кайман)",
+      "sourceEventIds": [
+        "evt_6afdfb19eace95d4bbea9895"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 94,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "6b1d650de799c4243538940f2fbfaf23af0ca87c8766eb454c99c5b6019c5516",
+      "markerSourceHash": "6b1d650de799c4243538940f2fbfaf23af0ca87c8766eb454c99c5b6019c5516",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "0d323f86-180a-4c20-87ab-940e651a6da8",
+      "slug": "screaming-darkness-fest-moskva",
+      "url": "/events/screaming-darkness-fest-moskva",
+      "title": "Screaming Darkness Fest",
+      "sourceEventIds": [
+        "evt_6b0c94da59bf45a9495395a2"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "f5e596d7aa2c5d71db3f45eea8c876ee621f592b2904d40df75baa969fa992e1",
+      "markerSourceHash": "f5e596d7aa2c5d71db3f45eea8c876ee621f592b2904d40df75baa969fa992e1",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "1d5b6f8c-159f-4197-be53-f200c4d24fa8",
+      "slug": "tribyut-rok-n-roll-batl-bravo-vs-sekret-ot-dans-ramblers-tver",
+      "url": "/events/tribyut-rok-n-roll-batl-bravo-vs-sekret-ot-dans-ramblers-tver",
+      "title": "ТРИБЬЮТ-РОК-Н-РОЛЛ-БАТЛ \"БРАВО vs СЕКРЕТ\" от Dans Ramblers",
+      "sourceEventIds": [
+        "evt_6af58acc498bb7d991e9258c"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "5cbaef8f338b205b20589c4b8165c8c5c559266c740895b7a8beb9092ccb6993",
+      "markerSourceHash": "5cbaef8f338b205b20589c4b8165c8c5c559266c740895b7a8beb9092ccb6993",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "1b9961e9-2afc-4d6d-ba3e-34f85d975eb9",
+      "slug": "tvorcheskii-vecher-teplenkii-petrov-tver",
+      "url": "/events/tvorcheskii-vecher-teplenkii-petrov-tver",
+      "title": "Творческий вечер ТЕПЛЕНЬКИЙ / ПЕТРОВ",
+      "sourceEventIds": [
+        "evt_6b088bbb6f1f94451cfc79ba"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "45a02792922a8b700c9e7ce0eba46cb694b60ac83af042b767e2a712fdca21de",
+      "markerSourceHash": "45a02792922a8b700c9e7ce0eba46cb694b60ac83af042b767e2a712fdca21de",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "40eae7f4-2bd8-4b33-80d5-72aa44790bac",
+      "slug": "utomlennaya-venera-moskva",
+      "url": "/events/utomlennaya-venera-moskva",
+      "title": "Утомлённая Венера",
+      "sourceEventIds": [
+        "evt_6acfb59067fa9aff1364d557"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "6546d66f1839410bdc1bee9f0c768e6756c6b5b74de39d8844f0b6dc084805e6",
+      "markerSourceHash": "6546d66f1839410bdc1bee9f0c768e6756c6b5b74de39d8844f0b6dc084805e6",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "b14cfe1e-3e29-4cec-a2ed-2dae096976b7",
+      "slug": "vas-vyzyvaet-taimyr-ekaterinburg",
+      "url": "/events/vas-vyzyvaet-taimyr-ekaterinburg",
+      "title": "Вас вызывает Таймыр!",
+      "sourceEventIds": [
+        "evt_6b00241e856b20cafe19b0db"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "194e2447440a3fb2519fe78f9a091f96fe1b303d31977297c86dff362ee2ad1c",
+      "markerSourceHash": "194e2447440a3fb2519fe78f9a091f96fe1b303d31977297c86dff362ee2ad1c",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    }
+  ],
+  "applied": []
+}

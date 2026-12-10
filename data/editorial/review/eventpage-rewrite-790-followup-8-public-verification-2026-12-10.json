@@ -1,0 +1,222 @@
+{
+  "checkedAt": "2026-12-10T19:52:22.965379+00:00",
+  "pages": 30,
+  "http200": 30,
+  "indexFollow": 30,
+  "selfCanonical": 30,
+  "sitemapExact": 30,
+  "issueCount": 0,
+  "issues": [],
+  "results": [
+    {
+      "slug": "tribyut-rok-n-roll-batl-bravo-vs-sekret-ot-dans-ramblers-tver",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/tribyut-rok-n-roll-batl-bravo-vs-sekret-ot-dans-ramblers-tver",
+      "sitemap": true
+    },
+    {
+      "slug": "koncert-dlya-samyh-malenkih-moroznye-uzory-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/koncert-dlya-samyh-malenkih-moroznye-uzory-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "lekciya-s-chaepitiem-russkaya-usadba-iskusstvo-krasivoi-zhizni-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/lekciya-s-chaepitiem-russkaya-usadba-iskusstvo-krasivoi-zhizni-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "pulse-of-art-puls-iskusstva-yaroslavl",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/pulse-of-art-puls-iskusstva-yaroslavl",
+      "sitemap": true
+    },
+    {
+      "slug": "tvorcheskii-vecher-teplenkii-petrov-tver",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/tvorcheskii-vecher-teplenkii-petrov-tver",
+      "sitemap": true
+    },
+    {
+      "slug": "lekciya-bezumie-kak-vosprinimalis-psihicheskie-rasstroistva-v-istorii-iskusstva-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/lekciya-bezumie-kak-vosprinimalis-psihicheskie-rasstroistva-v-istorii-iskusstva-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "bolshoi-koncert-bitlovskoi-pesni-i-plyaski-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/bolshoi-koncert-bitlovskoi-pesni-i-plyaski-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "16-01-minaret-w-pale-hands-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/16-01-minaret-w-pale-hands-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "16-yanvarya-vo-vsemirnyi-den-the-beatles-gruppa-the-beatboys-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/16-yanvarya-vo-vsemirnyi-den-the-beatles-gruppa-the-beatboys-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "detskii-muzykalnyi-spektakl-novyi-god-v-domike-ezhika-i-medvezhonka-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/detskii-muzykalnyi-spektakl-novyi-god-v-domike-ezhika-i-medvezhonka-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "lekciya-frida-kalo-i-diego-rivera-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/lekciya-frida-kalo-i-diego-rivera-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "jazz-burlesque-dzhaz-burlesk-shou-koncert-v-muzykalnom-klube-magnus-locus-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/jazz-burlesque-dzhaz-burlesk-shou-koncert-v-muzykalnom-klube-magnus-locus-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "mezhdu-klassikoi-i-dzhazom-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/mezhdu-klassikoi-i-dzhazom-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "egor-svirskii-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/egor-svirskii-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "organnyi-koncert-bah-klavirnoe-uprazhnenie-iii-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/organnyi-koncert-bah-klavirnoe-uprazhnenie-iii-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "gr-flashback-richi-blekmor-ot-deep-purple-do-rainbow-novosibirsk",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/gr-flashback-richi-blekmor-ot-deep-purple-do-rainbow-novosibirsk",
+      "sitemap": true
+    },
+    {
+      "slug": "vas-vyzyvaet-taimyr-ekaterinburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/vas-vyzyvaet-taimyr-ekaterinburg",
+      "sitemap": true
+    },
+    {
+      "slug": "o-bella-italia-shedevry-italyanskih-oper-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/o-bella-italia-shedevry-italyanskih-oper-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "motylec-i-izbrannye-s-programmoi-veselye-pesni-dlya-umnyh-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/motylec-i-izbrannye-s-programmoi-veselye-pesni-dlya-umnyh-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "chermen-kachmazov-stendap-koncert-22-yanvarya-19-00-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/chermen-kachmazov-stendap-koncert-22-yanvarya-19-00-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "organnyi-koncert-zimnyaya-pesn-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/organnyi-koncert-zimnyaya-pesn-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "nesluchainyi-poputchik-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/nesluchainyi-poputchik-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "jonathan-davis-birthday-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/jonathan-davis-birthday-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "22-01-sallvo-serdce-spb-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/22-01-sallvo-serdce-spb-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "rok-gruppa-kaiman-kaiman-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/rok-gruppa-kaiman-kaiman-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "lekciya-istoriya-eroticheskogo-iskusstva-v-dvuh-chastyah-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/lekciya-istoriya-eroticheskogo-iskusstva-v-dvuh-chastyah-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "marina-cvetaeva-bolshoi-vecher-poezii-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/marina-cvetaeva-bolshoi-vecher-poezii-sankt-peterburg",
+      "sitemap": true
+    },
+    {
+      "slug": "screaming-darkness-fest-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/screaming-darkness-fest-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/lekciya-endi-uorhol-pop-art-bessmertie-i-tomatnyi-sup-moskva",
+      "sitemap": true
+    },
+    {
+      "slug": "utomlennaya-venera-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/utomlennaya-venera-moskva",
+      "sitemap": true
+    }
+  ]
+}

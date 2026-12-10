@@ -1,0 +1,83 @@
+{
+  "batchId": "daibilet-790-followup-8-2026-12-10",
+  "sourcePackage": "DAIBILET-all-rewrites-790-latest.json",
+  "database": "daibilet",
+  "mode": "apply",
+  "dryRun": {
+    "checked": 30,
+    "ready": 30,
+    "blocked": 0,
+    "written": 0,
+    "checkedAt": "2026-12-10T19:42:29.597Z"
+  },
+  "apply": {
+    "checked": 30,
+    "written": 30,
+    "idempotent": 0,
+    "activeRevisionCreated": 30,
+    "transactional": true,
+    "recordedAt": "2026-12-10T19:42:21Z"
+  },
+  "productionPostflight": {
+    "pages": 30,
+    "activeMarker": 30,
+    "sourceEventIdsMatch": 30,
+    "activeTextAndPracticalInfoMatch": 30,
+    "archivedOriginals": 30,
+    "importRevisionRows": 30,
+    "indexable": 30,
+    "published": 30,
+    "routeKindUnchanged": "CANDIDATE",
+    "activeOffers": 147,
+    "activeSessions": 30,
+    "archiveRevisionRows": 30
+  },
+  "publication": {
+    "ready": 30,
+    "blocked": 0,
+    "appliedCount": 30,
+    "failedCount": 0,
+    "publishedAt": "2026-12-10T19:42:43.44Z"
+  },
+  "publicVerification": {
+    "checkedAt": "2026-12-10T19:52:22.965379+00:00",
+    "pages": 30,
+    "http200": 30,
+    "indexFollow": 30,
+    "selfCanonical": 30,
+    "sitemapExact": 30,
+    "issueCount": 0
+  },
+  "eventPageIds": [
+    "1d5b6f8c-159f-4197-be53-f200c4d24fa8",
+    "da2819b8-47af-4448-a89a-1a8f5cd4f5f5",
+    "615cb1e8-ab66-49a5-a14c-8a5b4309469b",
+    "ac3fd85d-cb22-4fe1-a849-3d31a20a3c21",
+    "1b9961e9-2afc-4d6d-ba3e-34f85d975eb9",
+    "517080ed-8c00-453a-a115-e07dabee834f",
+    "18aecfd3-5575-4012-8cb9-6ef115e7d006",
+    "8e2d1bee-3ba6-4055-9452-e3d6a42c31ba",
+    "b4140596-22fb-4d74-8b8e-1dbc7855f02f",
+    "5e7ad710-0271-40a2-b9f3-d8d9487310e1",
+    "bf32edc2-20f5-4324-82d2-70c3f5f34e05",
+    "d9356323-6d50-4dcd-bc21-c18d49c72c28",
+    "912ede59-d171-467d-bcef-73496f7c0f26",
+    "4011cbe9-8fac-4e64-aff2-89cfe4e9f1e1",
+    "e6044cad-ae2b-4c04-bf49-9fc69777cf69",
+    "b18d0e25-9c00-4fd2-bd11-193b734dc5fd",
+    "b14cfe1e-3e29-4cec-a2ed-2dae096976b7",
+    "6a04652a-9fd6-47dc-b1c1-efdd7ebd9209",
+    "2a3a4e1c-b1ea-467f-ad90-e21ceb7a26fe",
+    "cbf1a7a3-b34c-4235-81ba-1e7dc23e9099",
+    "9d93ffed-c437-4bc0-a75b-5b79ca23db13",
+    "ec42bb53-fbcb-481e-a593-69a6b92f0663",
+    "5b6f44b6-dffe-4fe1-903b-ddcd39d98b43",
+    "6b1b4e0a-cd13-4675-aaf8-7622c264fa9b",
+    "54073b29-4f64-4e28-8f47-b5c50927908c",
+    "a2d0bc53-26d5-4ef5-a3e9-1b9bb1f48fc8",
+    "f3df5a37-04aa-4cae-b073-fab2791224bd",
+    "0d323f86-180a-4c20-87ab-940e651a6da8",
+    "a56aef59-58e9-40d3-a5c8-6bb9ea748e8a",
+    "40eae7f4-2bd8-4b33-80d5-72aa44790bac"
+  ]
+}
