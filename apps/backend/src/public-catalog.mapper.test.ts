@@ -280,7 +280,8 @@ test('dated TicketsCloud without schedule does not get fake open-date labels', (
   assert.notEqual(result.dateLabel, 'Открытая дата');
   assert.notEqual(result.timeLabel, 'В виджете');
 });
-test('preserves a slot UTC instant and formats it in Vladivostok local time', () => {
+test('preserves a slot UTC instant and formats it in Vladivostok local time', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-10T11:00:00.000Z') });
   const startsAt = '2026-12-10T12:00:00.000Z';
   const row = catalogRow({
     city: 'Владивосток',
