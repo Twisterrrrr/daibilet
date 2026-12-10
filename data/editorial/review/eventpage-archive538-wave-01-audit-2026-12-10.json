@@ -1,0 +1,477 @@
+{
+  "batchId": "3d13786c-dde1-4750-a38e-336da3702324",
+  "archive": "DAIBILET-preflight-review-2026-12-10.zip + DAIBILET-editorial-review-2026-12-08.zip",
+  "checkedAt": "2026-12-10T16:34:38.542Z",
+  "importMode": "APPLY",
+  "imported": 20,
+  "published": 20,
+  "indexable": 20,
+  "publicChecksPassed": 20,
+  "errors": 0,
+  "rows": [
+    {
+      "eventPageId": "b83e4d54-493b-4e09-8b2c-34e44e1ec5a6",
+      "title": "КАБАРЕ «МАТРЁШКА»",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/kabare-matreshka-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0a95d4a0150f7c14f8e7bd",
+        "evt_6b0a95d6a0150f7c14f8e879",
+        "evt_6b117854ac0305cf95951e06"
+      ],
+      "sourceHash": "cf3e3c6daff98bd79339a682fa1c2977f3235a678b73d2146e2a6b4a64676d7b",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 3,
+      "activeOffers": 27,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/kabare-matreshka-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "0728681e-2736-4f0e-bb22-28ab3dfa37e3",
+      "title": "Ваня Ильин | Стендап-концерт / 25 декабря / 19:00",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/vanya-ilin-stendap-koncert-25-dekabrya-19-00-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af4690bbd7203a90b6aad0b"
+      ],
+      "sourceHash": "4bde67e77ddf72450d5dc730dfdf87dad27625b0d79a45c897b8ede052241424",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 2,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/vanya-ilin-stendap-koncert-25-dekabrya-19-00-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "f7d99fcd-9a75-4fb2-915d-c74e9a4f1d66",
+      "title": "Стендап года",
+      "city": [
+        "Рязань"
+      ],
+      "url": "/events/stendap-goda-ryazan",
+      "sourceEventIds": [
+        "evt_6b1493814634f336f383364c"
+      ],
+      "sourceHash": "30c1626e7f0e88697c4ce0deb224674ca3b6142903f68fd36b3e2c297c6e0462",
+      "qualityScore": 91,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 2,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/stendap-goda-ryazan",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "410fd708-0405-4efd-93a6-80ddd29a94ed",
+      "title": "Концерт ТТ",
+      "city": [
+        "Комсомольск-на-Амуре"
+      ],
+      "url": "/events/koncert-tt-komsomolsk-na-amure",
+      "sourceEventIds": [
+        "evt_6b0e840ab022661a53851ea0"
+      ],
+      "sourceHash": "86026e775a5b95c5931c0b2a1f8726d2dcc235118f5d9353065bba74c1f40bbc",
+      "qualityScore": 91,
+      "uniquenessScore": 85,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/koncert-tt-komsomolsk-na-amure",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "7056d512-0821-4077-8a25-b11d8ca2ea28",
+      "title": "НФР \"Новогоднее безумие\" 2026",
+      "city": [
+        "Москва"
+      ],
+      "url": "/events/nfr-novogodnee-bezumie-2026-moskva",
+      "sourceEventIds": [
+        "evt_6af31e740ed7bbbd78245643"
+      ],
+      "sourceHash": "aa40e55bc82322966cc29266d21c22d862f0aae41c209a36361707087c5f1246",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 7,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/nfr-novogodnee-bezumie-2026-moskva",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "45373daa-8979-4c3d-81d0-d97794f6963b",
+      "title": "Новогодний эчпочмак с Дедом Морозом",
+      "city": [
+        "Казань"
+      ],
+      "url": "/events/novogodnii-echpochmak-s-dedom-morozom-kazan",
+      "sourceEventIds": [
+        "evt_6b0858f46bd9ce4f677c4bbf",
+        "evt_6b0858f46bd9ce4f677c4bc7",
+        "evt_6b1521238966d04da6db76c6"
+      ],
+      "sourceHash": "1978c1de144e3dc9c1629e3af6d14f7a4df4ae130b81c359c3fe008097dba5b7",
+      "qualityScore": 94,
+      "uniquenessScore": 98,
+      "paragraphs": 2,
+      "activeSlots": 3,
+      "activeOffers": 3,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/novogodnii-echpochmak-s-dedom-morozom-kazan",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "c94911fe-dcad-4a32-9deb-9ee734a6c75a",
+      "title": "ARCHI предновогодний концерт х 26 декабря х Клуб Santa Barbara Club г. Санкт-Петербург",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/archi-prednovogodnii-koncert-h-26-dekabrya-h-klub-santa-barbara-club-g-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0ea06eac4d593a9bf74915"
+      ],
+      "sourceHash": "447ea3a72a42657b13d932563c4a03106ad51af5248f307101d0aa2d4d772951",
+      "qualityScore": 93,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 5,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/archi-prednovogodnii-koncert-h-26-dekabrya-h-klub-santa-barbara-club-g-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "afd044ce-e49f-4e0a-bb1f-aec0422c3cbd",
+      "title": "Фрёкен Жюли",
+      "city": [
+        "Москва"
+      ],
+      "url": "/events/freken-zhyuli-moskva",
+      "sourceEventIds": [
+        "evt_6ac7ad25701dba30ab8c9a3c"
+      ],
+      "sourceHash": "8d12de148a8d64646510dcd40d5e7d141963fe1c2f58a8b233b93d9e5dc1bf81",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/freken-zhyuli-moskva",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "87296957-b61b-4375-b35b-9a4428a13e8e",
+      "title": "Blues Band Сергея Пахомова",
+      "city": [
+        "Королёв"
+      ],
+      "url": "/events/blues-band-sergeya-pahomova-korolev",
+      "sourceEventIds": [
+        "evt_6aedf604e9d897796f319336"
+      ],
+      "sourceHash": "95bdc517eb2d47149d301594c46c689437899f4b979a6ad7f1a042f24ec21268",
+      "qualityScore": 94,
+      "uniquenessScore": 99,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 37,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/blues-band-sergeya-pahomova-korolev",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "0138cfd4-efff-4821-b44e-ba1ac5713e9b",
+      "title": "ЕКАТЕРИНА ГОТЛИБ И КВАРТЕТ МАКСА ДОРБЕКО: «JAZZY CHRISTMAS!»",
+      "city": [
+        "Москва"
+      ],
+      "url": "/events/ekaterina-gotlib-i-kvartet-maksa-dorbeko-jazzy-christmas-moskva",
+      "sourceEventIds": [
+        "evt_6aedf59ae9d897796f3191c4"
+      ],
+      "sourceHash": "effe30bd76eb129dbbb5132ff3261011896d71530751ba659aee8263cf7b3a29",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 42,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/ekaterina-gotlib-i-kvartet-maksa-dorbeko-jazzy-christmas-moskva",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "130f4fde-31a9-40d3-bc10-b1f752ae14c4",
+      "title": "Солнце Свободы",
+      "city": [
+        "Москва"
+      ],
+      "url": "/events/solnce-svobody-moskva",
+      "sourceEventIds": [
+        "evt_6a987af3aee1cd51e6966cbf"
+      ],
+      "sourceHash": "b5dd038ba43701ae8156169b2bc3188c33147dae08c5b185ce832ad557fdff89",
+      "qualityScore": 94,
+      "uniquenessScore": 98,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 3,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/solnce-svobody-moskva",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "847a664a-de0c-44c1-a7f6-f564675fa216",
+      "title": "MERRY CHRISTMAS, SATCHMO!",
+      "city": [
+        "Москва"
+      ],
+      "url": "/events/merry-christmas-satchmo-moskva",
+      "sourceEventIds": [
+        "evt_6b1421a2c08fa67e865d2fdb"
+      ],
+      "sourceHash": "27262ddf72117abc19f63b3e6589506439c464ff42d29cd4bc3b1501faaf6eaf",
+      "qualityScore": 94,
+      "uniquenessScore": 99,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 9,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/merry-christmas-satchmo-moskva",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "494f1195-2f57-46bd-84f4-8fad047d8a37",
+      "title": "Сольный концерт Андрея Перелыгина \"Балбес\"",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/solnyi-koncert-andreya-perelygina-balbes-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b02de3a5793238f1eecca0e"
+      ],
+      "sourceHash": "a7f105800609bc5001a0edc427e03619dbaa7079b15b4fb14cb9f256db066025",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/solnyi-koncert-andreya-perelygina-balbes-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "28b7ea7e-3d11-49ce-b6b8-353aa03342cd",
+      "title": "Space|Набережные Челны",
+      "city": [
+        "Набережные Челны"
+      ],
+      "url": "/events/space-naberezhnye-chelny",
+      "sourceEventIds": [
+        "evt_6b0846c3c15db412c5052d3a"
+      ],
+      "sourceHash": "7d41fcfcd36619490dd21f8428215fc848b58001658e5616df6c1356dd650c64",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 2,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/space-naberezhnye-chelny",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "b4029c85-1331-456e-905f-0bf30dcb92f6",
+      "title": "Операция Новый Год",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/operaciya-novyi-god-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b12c2a4cbcded832c2e3f5e"
+      ],
+      "sourceHash": "4fe5b6b0b900c894af1b298cd052d54048c77e379be6d8d2b76fbee83e19f9e3",
+      "qualityScore": 94,
+      "uniquenessScore": 98,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 2,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/operaciya-novyi-god-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "a08586a5-1960-42a3-8871-8a46ce1d5f53",
+      "title": "Богемный арт-бранч: «Новый год вокруг света: как встречают праздник в разных странах?»",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/bogemnyi-art-branch-novyi-god-vokrug-sveta-kak-vstrechayut-prazdnik-v-raznyh-stranah-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b08711a9a707766bc6e4466"
+      ],
+      "sourceHash": "319bfda8b0cb4fa69a3c126b45afbebdf60ebf9c590f7bbe631ec26c29d9e53e",
+      "qualityScore": 94,
+      "uniquenessScore": 99,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 4,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/bogemnyi-art-branch-novyi-god-vokrug-sveta-kak-vstrechayut-prazdnik-v-raznyh-stranah-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "67139c54-ca24-4b9f-9853-fe278cc9335d",
+      "title": "\"В ОЖИДАНИИ ВОЛШЕБСТВА\"",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/v-ozhidanii-volshebstva-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ae206a4278ed245da90748c"
+      ],
+      "sourceHash": "e75b3b73ba411f5b204f9960e8ca4b5541fabb6fe307af5a14db58d9ea33016a",
+      "qualityScore": 94,
+      "uniquenessScore": 99,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 3,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/v-ozhidanii-volshebstva-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "f4fe709d-5cf3-4e6e-897a-26c19a6fe3e1",
+      "title": "«МЕЛОДИИ НОВОГОДНЕЙ НОЧИ. От Петербурга до венских залов»",
+      "city": [
+        "Москва"
+      ],
+      "url": "/events/melodii-novogodnei-nochi-ot-peterburga-do-venskih-zalov-moskva",
+      "sourceEventIds": [
+        "evt_6b089799b5f7bbf50aa3b705"
+      ],
+      "sourceHash": "03a9dd06d2ae0f089c8d161c7ca116041727a245929baeecfaadb11c14305655",
+      "qualityScore": 94,
+      "uniquenessScore": 99,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 5,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/melodii-novogodnei-nochi-ot-peterburga-do-venskih-zalov-moskva",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "3e61015f-5aba-4316-9adf-287cda9710d0",
+      "title": "Новогодний ВИНИЛ 2027 ХИТЫ ХХ ВЕКА — Квартет Анны Штейн — концерт с фуршетом с экскурсией и патефон-шоу в Музее ностальгии на Невском",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/novogodnii-vinil-2027-hity-hh-veka-kvartet-anny-shtein-koncert-s-furshetom-s-ekskursiei-i-patefon-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0ec01166010d5f04cc0e87"
+      ],
+      "sourceHash": "7e4ea5568d4d2a3254ae910397cad769e87506a14013e4ba697d8bd828014daa",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 1,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/novogodnii-vinil-2027-hity-hh-veka-kvartet-anny-shtein-koncert-s-furshetom-s-ekskursiei-i-patefon-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    },
+    {
+      "eventPageId": "6d098f7c-d22b-491e-abaf-eede065c14c4",
+      "title": "Фестиваль «От Рождества до Рождества». Органный концерт «Светлый луч Рождества»",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "url": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-svetlyi-luch-rozhdestva-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dc80b3bb30171c2fd41b9"
+      ],
+      "sourceHash": "8ca089bfe8ed8a37c8228f3d15f682939a6818cd11261f4959c958225e04b70e",
+      "qualityScore": 94,
+      "uniquenessScore": 100,
+      "paragraphs": 2,
+      "activeSlots": 1,
+      "activeOffers": 3,
+      "pageStatus": "READY",
+      "isIndexable": true,
+      "canonicalPath": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-svetlyi-luch-rozhdestva-sankt-peterburg",
+      "publicHttp": 200,
+      "publicTextPresent": true,
+      "sitemapIncluded": true
+    }
+  ]
+}
