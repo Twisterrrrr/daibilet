@@ -1,0 +1,398 @@
+{
+  "batchId": "daibilet-790-followup-3-2026-12-10",
+  "packageId": "DAIBILET-all-rewrites-790-latest.json",
+  "rulesVersion": "eventpage-editorial-independent-review-2026-12-10",
+  "claimIds": [],
+  "importable": [
+    {
+      "eventPageId": "c93422d1-f202-422d-8628-705e85fb662b",
+      "slug": "/events/stanislav-drobyshevskii-sungir-ot-mogily-do-vsemirnoi-slavy-moskva",
+      "sourceHash": "a76312a5c7933c8cb691517aaf2d2aa60dc8612e270cdf11d60bcac8e2cbc7c5",
+      "sourceEventIds": [
+        "evt_6a2be18ee1d71312df8a25ef"
+      ],
+      "activeEditorialText": "Антрополог Станислав Дробышевский на примере Сунгиря расскажет, как археологи и антропологи восстанавливают жизнь людей около 30 тысяч лет назад. Вопрос лекции — на каких свидетельствах основаны знания о занятиях, питании, одежде, болезнях и обрядах древних людей.\n\nСлушатели познакомятся с научными методами, которые помогают исследователям интерпретировать находки и проверять гипотезы о прошлом. Лектор — кандидат биологических наук, доцент кафедры антропологии МГУ и научный редактор портала «Антропогенез.ру».",
+      "practicalInformation": "Контакт организатора: +7 915 248-97-37.",
+      "qualityScore": 97,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-c93422d1-f202-422d-8628-705e85fb662b",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6a2be18ee1d71312df8a25ef",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "a76312a5c7933c8cb691517aaf2d2aa60dc8612e270cdf11d60bcac8e2cbc7c5",
+        "liveEventIds": [
+          "evt_6a2be18ee1d71312df8a25ef"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 2,
+        "reviewBatch": 30,
+        "editorialNote": "Тема Сунгиря, возраст находок и биографические сведения сверил с актуальным описанием. Исправил телефон организатора на указанный в исходнике +7 915 248-97-37; не дублирую цену, время, адрес и возраст из структуры."
+      }
+    },
+    {
+      "eventPageId": "8424e69d-04e7-46d7-8b29-c3dc8ad8d825",
+      "slug": "/events/gorodok-hudozhnikov-na-maslovke-s-posescheniem-masterskih-moskva",
+      "sourceHash": "4effe953f77a7aec1a79df53443b182875e4dd9887156bd469460e5a4ce4a110",
+      "sourceEventIds": [
+        "evt_6ae32b78d40610659a08afc6"
+      ],
+      "activeEditorialText": "Экскурсия по городку художников на Верхней Масловке рассказывает об архитектурном эксперименте 1920-х годов: жилые дома и мастерские создавали для художников и скульпторов. С этим местом связаны Игорь Грабарь, Александр Матвеев, Александр Тышлер и Владимир Татлин. По данным анонса, сегодня здесь работает более 400 мастерских.\n\nГруппу проведёт художник и местная жительница Людмила Варламова. Участники пройдут по коридорам Дома художника, заглянут в некоторые действующие мастерские и смогут поговорить с их хозяевами; доступ во все мастерские не обещается.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-8424e69d-04e7-46d7-8b29-c3dc8ad8d825",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6ae32b78d40610659a08afc6",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "4effe953f77a7aec1a79df53443b182875e4dd9887156bd469460e5a4ce4a110",
+        "liveEventIds": [
+          "evt_6ae32b78d40610659a08afc6"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 1,
+        "reviewBatch": 30,
+        "editorialNote": "История комплекса, число мастерских, проводник и формат посещения подтверждены исходником. Сохранил оговорку, что посещаются лишь некоторые мастерские."
+      }
+    },
+    {
+      "eventPageId": "b2fd6460-099e-46ef-b7a4-213e799cdbbc",
+      "slug": "/events/sobaki-specialnogo-naznacheniya-vstrecha-s-kinologom-aeroporta-i-ego-sobakoi-moskva",
+      "sourceHash": "4feb2f2d2375fb81d4f46c3989da4e649ba39455daa6bbc88e109443cabb0a7e",
+      "sourceEventIds": [
+        "evt_6b0ee923997ce76cddcc99e0"
+      ],
+      "activeEditorialText": "На встрече с кинологом аэропорта Внуково участники узнают, как устроен кинологический расчёт, как проходят тренировки и рабочий день служебной собаки, чем работа кинолога отличается от обычной дрессировки и как ухаживать за собакой. Специалист также расскажет о подготовке и работе кинологической группы аэропорта.\n\nВ практической части запланирована демонстрация команд послушания. По возможности собака попробует найти спрятанную вещь; желающие смогут поучаствовать в фотосессии с четвероногим сотрудником. Поиск и фотосъёмка описаны организатором как возможные, а не гарантированные части встречи.",
+      "practicalInformation": "Организатор — «Дворянские усадьбы», телефон +7 926 556-66-87. Фотосессия с собакой — по желанию; поиск спрятанной вещи возможен, но не гарантирован.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-b2fd6460-099e-46ef-b7a4-213e799cdbbc",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0ee923997ce76cddcc99e0",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "4feb2f2d2375fb81d4f46c3989da4e649ba39455daa6bbc88e109443cabb0a7e",
+        "liveEventIds": [
+          "evt_6b0ee923997ce76cddcc99e0"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 1,
+        "reviewBatch": 30,
+        "editorialNote": "Сверил темы беседы, демонстрацию и оговорку о возможном поиске. Не добавляю обещание присутствия конкретных собак или пород."
+      }
+    },
+    {
+      "eventPageId": "cbb27d91-7a86-43a8-a8d8-c83771ad2a19",
+      "slug": "/events/istoricheskii-organ-v-maltiiskoi-kapelle-organ-violonchel-sankt-peterburg",
+      "sourceHash": "87851081bc3c18161e38591ba60d48dedd2f028ed3255656a51d135ce0b6d050",
+      "sourceEventIds": [
+        "evt_6af32eba5081b42b027e7eca"
+      ],
+      "activeEditorialText": "В Мальтийской капелле Воронцовского дворца прозвучит камерная программа для органа и виолончели: произведения Баха, Вивальди, Форе и Сен-Санса. Органную партию исполнит Александр Новосёлов, виолончельную — Дмитрий Сатушев; оба музыканта отмечены в анонсе как лауреаты международных конкурсов.\n\nВ капелле установлен исторический орган фирмы Walcker, построенный в 1909 году специально для этого зала. Перед концертом или после него можно выбрать отдельный тариф с экскурсией по Воронцовскому дворцу, истории Мальтийского ордена, Пажеского корпуса и часовни Максимилиана Лейхтенбергского.",
+      "practicalInformation": "Экскурсия доступна только по тарифу «Концерт с экскурсией»; количество таких мест ограничено.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-cbb27d91-7a86-43a8-a8d8-c83771ad2a19",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6af32eba5081b42b027e7eca",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "87851081bc3c18161e38591ba60d48dedd2f028ed3255656a51d135ce0b6d050",
+        "liveEventIds": [
+          "evt_6af32eba5081b42b027e7eca"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 1,
+        "reviewBatch": 30,
+        "editorialNote": "Репертуар, исполнители, год и производитель органа сверены с описанием. Уточнил, что экскурсия приобретается отдельным тарифом и количество мест ограничено."
+      }
+    },
+    {
+      "eventPageId": "cce37a90-9bec-4bea-8fe7-057cb9adca2e",
+      "slug": "/events/prednovogodnii-gastrouzhin-s-zhivoi-muzykoi-ot-ili-durkina-syktyvkar",
+      "sourceHash": "7605e3327c2b9b8d9b94606a33c112976dfd0093cb180884b9daf46284c520ca",
+      "sourceEventIds": [
+        "evt_6b0f8b0f39e54537efdceb4d"
+      ],
+      "activeEditorialText": "В баре «Барбадос» состоится заключительный гастроужин 2026 года. В меню вечера — три блюда из специального новогоднего предложения; отдельные позиции шеф обещает раскрыть позднее.\n\nЗа живую музыку отвечает Илья Дуркин. Формат объединяет ужин за столом и выступление музыканта; состав блюд организатор оставляет сюрпризом.",
+      "practicalInformation": "Организатор просит заранее забронировать стол.",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-cce37a90-9bec-4bea-8fe7-057cb9adca2e",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0f8b0f39e54537efdceb4d",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "7605e3327c2b9b8d9b94606a33c112976dfd0093cb180884b9daf46284c520ca",
+        "liveEventIds": [
+          "evt_6b0f8b0f39e54537efdceb4d"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 1,
+        "reviewBatch": 30,
+        "editorialNote": "Три блюда, специальное меню, выступление Ильи Дуркина и просьбу забронировать стол сверил с текущим исходником. Удалил рекламное давление и неподтверждённое утверждение о половине занятых мест."
+      }
+    },
+    {
+      "eventPageId": "9af08e93-ff03-41ec-be8e-1312d091b5b5",
+      "slug": "/events/tma-bloody-scissors-liquefaction-phobia-surgut",
+      "sourceHash": "1b4946f0e4c78e0e771ebade7d781820889fa241d4cc808c7aaa24f413158312",
+      "sourceEventIds": [
+        "evt_6b016a61c7f85724b9d1fb77"
+      ],
+      "activeEditorialText": "На фестивале «ТЬМА» в сургутском «Компромате» выступят Bloody Scissors, Liquefaction и Phobia. Liquefaction заявлена с быстрыми риффами и техничным металлом, Bloody Scissors — с резкими гитарными партиями и экспрессивной подачей.\n\nPhobia добавит в программу альтернативный метал с низким строем, тяжёлым грувом и надрывным вокалом. Анонс собирает три группы тяжёлой сцены в один концерт; рекламные описания жанров здесь сведены к проверяемым музыкальным характеристикам.",
+      "practicalInformation": "Двери открываются в 18:30.",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-9af08e93-ff03-41ec-be8e-1312d091b5b5",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b016a61c7f85724b9d1fb77",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "1b4946f0e4c78e0e771ebade7d781820889fa241d4cc808c7aaa24f413158312",
+        "liveEventIds": [
+          "evt_6b016a61c7f85724b9d1fb77"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 2,
+        "reviewBatch": 30,
+        "editorialNote": "Все три группы, их жанровые характеристики, площадка и время открытия дверей сверил с исходником. Удалил неподтверждённые метафоры и цену; время начала и адрес уже есть в данных сеанса/площадки."
+      }
+    },
+    {
+      "eventPageId": "fd1e4798-760c-481e-8c69-987358a0bbd4",
+      "slug": "/events/sasha-kalistratov-ryazan",
+      "sourceHash": "21b023f0662fd4610e78a40b2e12b836b4780a470e9f22e9646e2b833db22214",
+      "sourceEventIds": [
+        "evt_6b1492d2e0a9d51d157b698d"
+      ],
+      "activeEditorialText": "Рязанский и касимовский комик Саша Калистратов представит сольную программу «Грязнулькин». В анонсе его стиль описан как разговорный стендап с историями из повседневной жизни — от поездок на транспорте до бытовых ситуаций.\n\nПеред сольным выступлением заявлены два разогревающих номера: рэпер из Касимова и баянист из Мурома. Их имена в анонсе не указаны.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-fd1e4798-760c-481e-8c69-987358a0bbd4",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b1492d2e0a9d51d157b698d",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "21b023f0662fd4610e78a40b2e12b836b4780a470e9f22e9646e2b833db22214",
+        "liveEventIds": [
+          "evt_6b1492d2e0a9d51d157b698d"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 1,
+        "reviewBatch": 30,
+        "editorialNote": "Название сольной программы, разговорный формат и оба разогревающих исполнителя подтверждены. Не выдумываю имена; возраст, время, площадка и адрес указаны структурно."
+      }
+    },
+    {
+      "eventPageId": "61105849-9726-4e76-90c8-ca4a3d248a94",
+      "slug": "/events/joe-cocker-s-soul-moskva",
+      "sourceHash": "876cd3af915918fbe33553bf3c7a1e236fdbf1adf6e81afa998a9e502852e120",
+      "sourceEventIds": [
+        "evt_6b06c924777b83c911d1b50d"
+      ],
+      "activeEditorialText": "Joe Cocker’s Soul — трибьют-программа, посвящённая музыке Джо Кокера. В Клубе Алексея Козлова прозвучат «You Can Leave Your Hat On», «Unchain My Heart», «Up Where We Belong», «Feelin’ Alright» и другие песни из его репертуара.\n\nВокальную партию исполнит московский блюзмен Сергей Пахомов. Его поддержит состав из восьми музыкантов джазовой сцены; вместе они обращаются к рок-н-ролльной и ритм-н-блюзовой стороне творчества Кокера.",
+      "practicalInformation": "",
+      "qualityScore": 95,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-61105849-9726-4e76-90c8-ca4a3d248a94",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b06c924777b83c911d1b50d",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "876cd3af915918fbe33553bf3c7a1e236fdbf1adf6e81afa998a9e502852e120",
+        "liveEventIds": [
+          "evt_6b06c924777b83c911d1b50d"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 1,
+        "reviewBatch": 30,
+        "editorialNote": "Трибьют-формат, четыре названные композиции, вокалист и размер состава подтверждены. Убрал неподтверждённые обещания о «воссоздании» оригинального звучания и эмоциональные клише."
+      }
+    },
+    {
+      "eventPageId": "38ac8d34-53bd-43c6-af03-4200865c6ab6",
+      "slug": "/events/festival-ot-rozhdestva-do-rozhdestva-organnyi-koncert-rozhdestvenskie-horaly-sankt-peterburg",
+      "sourceHash": "c80707849d743f69bb01d0d8d690778c521ccd4a12c43873995760726caf6eb4",
+      "sourceEventIds": [
+        "evt_6b0dc6fa4105a4e52589cca9"
+      ],
+      "activeEditorialText": "Фестиваль «От Рождества до Рождества» в лютеранской церкви Святой Екатерины открывает концерт рождественских хоралов. В программе соединены церковные песнопения и их музыкальные обработки разных эпох — от Иоганна Себастьяна Баха и Эдварда Грига до Хуго Дистлера и Арво Пярта.\n\nЗа органом — Екатерина Поризко. Прозвучат хоральные прелюдии Баха, Vom Himmel hoch в обработке Грига и органной импровизации, Es ist ein Ros entsprungen в версии Дистлера и современной сюите, а также Stille Nacht и Ich steh an deiner Krippe hier. Программа завершается Хоральной сюитой Флора Петерса.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-38ac8d34-53bd-43c6-af03-4200865c6ab6",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6b0dc6fa4105a4e52589cca9",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "c80707849d743f69bb01d0d8d690778c521ccd4a12c43873995760726caf6eb4",
+        "liveEventIds": [
+          "evt_6b0dc6fa4105a4e52589cca9"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Сверил заявленные сочинения и исполнительницу с актуальным описанием. Сохранил разные версии двух хоралов и добавил пропущенные Stille Nacht, Ich steh an deiner Krippe hier и сюиту Петерса; не переношу рекламные оценки акустики."
+      }
+    },
+    {
+      "eventPageId": "2c76cd0f-f8d9-492d-a5d4-fad17b917025",
+      "slug": "/events/volshebnaya-korzina-interaktivnyi-spektakl-sankt-peterburg",
+      "sourceHash": "5868235ff2a35a793f634480bd803972202bbb37809e9aa3bae48e97487e2106",
+      "sourceEventIds": [
+        "evt_6afd76d2be6da2caef61aa39"
+      ],
+      "activeEditorialText": "Кнопка придумывает волшебную корзину, исполняющую желания. Когда завистник портит изобретение, её подруга Пушинка начинает расследование: девочкам нужно распутать загадки, найти вредителя и не дать волшебству исчезнуть.\n\nЗрители интерактивного спектакля смогут вместе с героинями искать ответы и помогать им в приключении. История строится вокруг дружбы, находчивости и совместной работы.",
+      "practicalInformation": "",
+      "qualityScore": 96,
+      "qualityScoreBreakdown": {
+        "factualAccuracy": 30,
+        "sourceCoverage": 25,
+        "clarityAndOriginality": 20,
+        "practicalConditions": 15,
+        "structureAndNoRepetition": 10
+      },
+      "uniquenessScore": null,
+      "model": "independent-editorial-review",
+      "promptVersion": "codex-independent-review-2026-12-10",
+      "reviewDecision": "EDITORIAL_READY",
+      "jobId": "codex790-next10-2c76cd0f-f8d9-492d-a5d4-fad17b917025",
+      "sourceReferences": [
+        {
+          "eventId": "evt_6afd76d2be6da2caef61aa39",
+          "provider": "TICKETSCLOUD"
+        }
+      ],
+      "factExtraction": {
+        "liveSourceHash": "5868235ff2a35a793f634480bd803972202bbb37809e9aa3bae48e97487e2106",
+        "liveEventIds": [
+          "evt_6afd76d2be6da2caef61aa39"
+        ],
+        "reviewedAt": "2026-12-10T12:44:23.566Z",
+        "sourceBatch": 4,
+        "reviewBatch": 32,
+        "editorialNote": "Сюжет об изобретении Кнопки, расследовании Пушинки и интерактивности сверил с текущим описанием. Убрал повтор вопроса-загадки; возраст и место указаны в структуре страницы."
+      }
+    }
+  ]
+}
