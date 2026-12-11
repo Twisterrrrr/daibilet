@@ -1,0 +1,31 @@
+name: Trusted Repository Hygiene
+
+on:
+  workflow_run:
+    workflows: [Repository Hygiene Ingress]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  trusted-hygiene-evaluator:
+    name: Evaluate trusted repository policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      # The workflow_run context is on default. Never check out its head_sha,
+      # consume artifacts/cache, or otherwise execute anything from the PR.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Inspect hosted PR paths and post exact-head status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/repository-hygiene.mjs --github

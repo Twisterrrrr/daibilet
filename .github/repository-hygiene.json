@@ -1,0 +1,116 @@
+{
+  "repository": "Twisterrrrr/daibilet",
+  "rootFiles": [
+    ".cursorignore",
+    ".cursorrules",
+    ".env.example",
+    ".gitattributes",
+    ".gitignore",
+    ".node-version",
+    ".nvmrc",
+    "AGENTS.md",
+    "LICENSE",
+    "blog_authors.html",
+    "docker-compose.yml",
+    "package-lock.json",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "roots": {
+    ".cursor": [
+      ".mdc"
+    ],
+    ".github": [
+      ".yml",
+      ".yaml",
+      ".json",
+      ".md"
+    ],
+    "apps": [
+      "*"
+    ],
+    "packages": [
+      "*"
+    ],
+    "content": [
+      ".md",
+      ".mdx",
+      ".json",
+      ".csv",
+      ".webp",
+      ".avif",
+      ".png",
+      ".jpg",
+      ".svg"
+    ],
+    "data": [
+      ".json",
+      ".csv",
+      ".tsv",
+      ".md",
+      ".mjs",
+      ".js",
+      ".ts",
+      ".svg",
+      ".webp",
+      ".avif",
+      ".png",
+      ".jpg"
+    ],
+    "docs": [
+      ".md",
+      ".mdx",
+      ".rst",
+      ".adoc",
+      ".json",
+      ".csv",
+      ".tsv",
+      ".psv",
+      ".svg"
+    ],
+    "scripts": [
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".ts",
+      ".mts",
+      ".py",
+      ".sh",
+      ".ps1",
+      ".cmd",
+      ".sql",
+      ".json",
+      ".txt"
+    ],
+    "deploy": [
+      "*"
+    ],
+    "infra": [
+      "*"
+    ],
+    "vendor": [
+      ".proto",
+      ".md"
+    ]
+  },
+  "registryExceptions": [
+    "docs/Tasktracker.md",
+    "docs/roadmap-2026-10.md",
+    "docs/seo/roadmap-2026-09-29.md"
+  ],
+  "fileExceptions": [
+    ".github/CODEOWNERS",
+    "scripts/pre-commit"
+  ],
+  "templateExceptions": [
+    ".env.example",
+    "deploy/env/prod.env.example",
+    "deploy/env/staging.env.example"
+  ],
+  "delegatedHumanReviewerIds": [],
+  "baseStatusContexts": {
+    "feat/next-monorepo": "repository-hygiene",
+    "hygiene-pilot/v21-base": "repository-hygiene-pilot"
+  }
+}

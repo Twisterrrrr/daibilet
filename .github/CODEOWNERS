@@ -1,0 +1,20 @@
+# Control surfaces: require this review in the GitHub ruleset, not just this file.
+/.github/ @Twisterrrrr
+**/AGENTS.md @Twisterrrrr
+**/CODEOWNERS @Twisterrrrr
+**/.gitignore @Twisterrrrr
+**/.gitattributes @Twisterrrrr
+**/.gitmodules @Twisterrrrr
+**/.cursorrules @Twisterrrrr
+**/.cursorignore @Twisterrrrr
+**/.cursor/rules/** @Twisterrrrr
+**/.repository-hygiene* @Twisterrrrr
+/scripts/repository-hygiene* @Twisterrrrr
+/scripts/pre-commit* @Twisterrrrr
+/AGENTS.md @Twisterrrrr
+/.gitignore @Twisterrrrr
+/.gitattributes @Twisterrrrr
+/.gitmodules @Twisterrrrr
+/.cursorrules @Twisterrrrr
+/.cursorignore @Twisterrrrr
+/.cursor/rules/ @Twisterrrrr
