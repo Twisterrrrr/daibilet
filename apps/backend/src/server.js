@@ -1,3 +1,4 @@
+import { parseLandingScheduleDay } from './public-landing-page-sessions.ts';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { createHash, timingSafeEqual } from 'node:crypto';
@@ -618,6 +619,13 @@ export async function handleRequest(request, response) {
     if (publicLandingMatch) {
       const landingSlug = decodeURIComponent(publicLandingMatch[1]);
       const cityFilter = String(url.searchParams.get('city') || '').trim().toLowerCase();
+      if (url.searchParams.has('on')) {
+        const day = parseLandingScheduleDay(url.searchParams.get('on'));
+        if (!day) return sendPublicJson(response, { error: 'invalid_landing_schedule_day' }, 400, { 'cache-control': 'no-store' });
+        const payload = await buildPublicLandingPageWithFallback(db, landingSlug, cityFilter, day);
+        return sendPublicJson(response, payload ? { ...payload, scheduleDay: day } : { error: 'landing_not_found' },
+          payload ? 200 : 404, { 'cache-control': 'no-store' });
+      }
       const cacheKey = cityFilter && cityFilter !== 'all' ? `landing:${landingSlug}:${cityFilter}` : `landing:${landingSlug}`;
       sendPublicJson(
         response,
@@ -1496,12 +1504,12 @@ function scheduleStaleOrderArchive() {
   console.log('Stale cancelled-order archive enabled: every 6h, threshold 30d');
 }
 
-async function buildPublicLandingPageWithFallback(db, landingSlug, cityFilter = '') {
+async function buildPublicLandingPageWithFallback(db, landingSlug, cityFilter = '', scheduleDay = null) {
   const city = String(cityFilter || '').trim().toLowerCase();
   const cityArg = city && city !== 'all' ? city : '';
-  const managed = await buildPublicLandingPageManaged(db, landingSlug, cityArg);
+  const managed = await buildPublicLandingPageManaged(db, landingSlug, cityArg, scheduleDay);
   if (managed) return managed;
-  return buildPublicLandingPage(db, landingSlug, cityArg);
+  return buildPublicLandingPage(db, landingSlug, cityArg, scheduleDay);
 }
 
 export async function warmPublicCaches(reason) {

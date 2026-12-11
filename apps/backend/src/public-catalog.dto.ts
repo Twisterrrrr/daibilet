@@ -453,6 +453,7 @@ export function clearPublicCatalogDtoCache(): void {
 export async function filterPublicCatalogSessionsByDateRange(
   sessions: PublicSessionDto[],
   range: { from?: string | null; to?: string | null },
+  matchSlot?: (session: PublicSessionDto, slot: CatalogDateRangeSlot) => boolean,
 ): Promise<PublicSessionDto[]> {
   if (!range.from && !range.to) return sessions;
   const candidateIds = new Set(sessions.map((session) => session.id));
@@ -470,9 +471,12 @@ export async function filterPublicCatalogSessionsByDateRange(
     range,
     async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to),
   );
-  return completeSessions
-    .filter((session) => slotsByGroup.has(session.id))
-    .map((session) => withDateRangePreviewSlots(session, slotsByGroup.get(session.id) || []));
+  // When a landing already matched editorial rules, preserve its candidate metadata.
+  return (matchSlot ? sessions : completeSessions).flatMap((session) => {
+    const slots = slotsByGroup.get(session.id) || [];
+    const eligible = matchSlot ? slots.filter((slot) => matchSlot(session, slot)) : slots;
+    return eligible.length ? [withDateRangePreviewSlots(session, eligible)] : [];
+  });
 }
 
 async function resolveCatalogSelection(query: PublicCatalogQuery) {
