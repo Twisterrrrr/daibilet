@@ -62,8 +62,12 @@ async function main() {
     providerLinks: 0,
     eventPagesCreated: 0,
     eventPagesExisting: 0,
+    eventPagesAttached: 0,
     eventPagesSkipped: 0,
+    eventPagesReviewRequired: 0,
+    eventPageInventory: null,
     eventPageSchemaAvailable: null,
+    sourceDiff: null,
   };
   const importedExternalIds = new Set();
   const importedEventIds = [];
@@ -101,6 +105,35 @@ async function main() {
       await client.query('delete from "EventSession" where "eventId" = any($1)', [existingEventIds]);
       await client.query('delete from "EventOffer" where "eventId" = any($1) and "sourceCode" = $2', [existingEventIds, "TEPLOHOD"]);
     }
+
+    const incomingHashes = events.map((event) => ({
+      externalId: String(event.id),
+      payloadHash: sha256(JSON.stringify(event)),
+    }));
+    const priorPayloadResult = await client.query(`
+      SELECT "externalId", "payloadHash"
+      FROM "RawImportRecord"
+      WHERE "sourceId" = $1 AND "entityType" = 'event'
+        AND "externalId" = ANY($2::text[])
+    `, [TEPL0HOD_SOURCE_ID, incomingHashes.map((item) => item.externalId)]);
+    const priorPayloadHashes = new Map(priorPayloadResult.rows.map((row) => [String(row.externalId), String(row.payloadHash)]));
+    const addedExternalIds = [];
+    const changedExternalIds = [];
+    let unchangedPayloadCount = 0;
+    for (const item of incomingHashes) {
+      const previous = priorPayloadHashes.get(item.externalId);
+      if (previous == null) addedExternalIds.push(item.externalId);
+      else if (previous !== item.payloadHash) changedExternalIds.push(item.externalId);
+      else unchangedPayloadCount += 1;
+    }
+    stats.sourceDiff = {
+      incomingCount: incomingHashes.length,
+      addedCount: addedExternalIds.length,
+      changedCount: changedExternalIds.length,
+      unchangedCount: unchangedPayloadCount,
+      addedExternalIds,
+      changedExternalIds,
+    };
 
     for (const sourceEvent of events) {
       const externalId = String(sourceEvent.id);
@@ -288,7 +321,11 @@ async function main() {
     stats.eventPageSchemaAvailable = eventPageStats.available;
     stats.eventPagesCreated = eventPageStats.created;
     stats.eventPagesExisting = eventPageStats.existing;
+    stats.eventPagesAttached = eventPageStats.attached;
     stats.eventPagesSkipped = eventPageStats.skipped;
+    stats.eventPagesReviewRequired = eventPageStats.reviewRequired;
+    stats.eventPageInventory = eventPageStats.inventory;
+    stats.eventPageInventory.sourceDiff = stats.sourceDiff;
 
     const providerLinkStats = await syncProviderLinksForSource(client, TEPL0HOD_SOURCE_ID);
     stats.providerLinks = providerLinkStats.total;

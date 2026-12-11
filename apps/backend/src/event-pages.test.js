@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendAdminEventPageEventsBatch, eventPageCandidateSlug, getAdminEventPage, readPublishedEventPageForEvent, readPublicEventPageRouteBySlug, reconcileActiveRewriteIndexability, resolvePublicEventPageEventIds } from './event-pages.js';
+import { appendAdminEventPageEventsBatch, classifyReviewedMergeCandidates, eventPageCandidateSlug, getAdminEventPage, readPublishedEventPageForEvent, readPublicEventPageRouteBySlug, reconcileActiveRewriteIndexability, resolvePublicEventPageEventIds } from './event-pages.js';
 
 function reconciliationDb(pages) {
   const history = [];
@@ -106,6 +106,30 @@ test('EventPage candidate slug drops a matching provider identity token', () => 
   );
   assert.equal(eventPageCandidateSlug('artist-show-12345', 'evt_tep_12345'), 'artist-show');
   assert.equal(eventPageCandidateSlug('artist-show-12345', 'evt_tep_67890'), 'artist-show-12345');
+});
+
+test('sync reconciliation attaches only an unambiguous reviewed provider product group', () => {
+  const candidate = {
+    id: 'new-slot', sourceIds: ['tc'], cityId: 'spb', venueId: 'museum',
+    title: 'Музей Гарри Поттера', mergeGroupKey: null,
+  };
+  const anchor = {
+    sourceId: 'tc', cityId: 'spb', venueId: 'museum', title: 'Музей Гарри Поттера',
+    mergeGroupKey: 'harry-potter-spb', eventPageId: 'page-hp', slug: 'muzei-garri-pottera-sankt-peterburg',
+  };
+  assert.deepEqual(classifyReviewedMergeCandidates([candidate], [anchor]), [{
+    eventId: 'new-slot', status: 'ATTACH_REVIEWED_GROUP', eventPageId: 'page-hp',
+    slug: 'muzei-garri-pottera-sankt-peterburg', mergeGroupKey: 'harry-potter-spb',
+  }]);
+
+  const collisions = [
+    { ...anchor, eventPageId: 'second-page', slug: 'another-page' },
+  ];
+  assert.equal(classifyReviewedMergeCandidates([candidate], [anchor, ...collisions])[0].status, 'REVIEW_REQUIRED');
+  assert.equal(classifyReviewedMergeCandidates([{ ...candidate, cityId: 'moscow' }], [anchor])[0].status, 'NO_MATCH');
+  assert.equal(classifyReviewedMergeCandidates([{ ...candidate, venueId: 'another-venue' }], [anchor])[0].status, 'NO_MATCH');
+  assert.equal(classifyReviewedMergeCandidates([{ ...candidate, sourceIds: ['other-provider'] }], [anchor])[0].status, 'NO_MATCH');
+  assert.equal(classifyReviewedMergeCandidates([{ ...candidate, mergeGroupKey: 'conflicting-key' }], [anchor])[0].status, 'REVIEW_REQUIRED');
 });
 
 test('public stable route returns identity and keeps draft page non-indexable', async () => {

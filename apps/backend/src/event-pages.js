@@ -222,6 +222,61 @@ function normalizeEventProductTitle(value) {
     .trim();
 }
 
+/**
+ * Resolve an imported Event to a previously reviewed merge group. Provider IDs
+ * identify source rows, not products, so the match also requires the same
+ * provider, city, venue and normalized product title, plus exactly one linked
+ * EventPage carrying an explicit mergeGroupKey.
+ */
+export function classifyReviewedMergeCandidates(candidates, anchors) {
+  const anchorsByIdentity = new Map();
+  for (const anchor of anchors || []) {
+    const key = JSON.stringify([
+      String(anchor.sourceId || ''),
+      String(anchor.cityId || ''),
+      String(anchor.venueId || ''),
+      normalizeEventProductTitle(anchor.title),
+    ]);
+    if (!String(anchor.sourceId || '') || !String(anchor.cityId || '') || !String(anchor.venueId || '') || !normalizeEventProductTitle(anchor.title)) continue;
+    const matches = anchorsByIdentity.get(key) || new Map();
+    const targetKey = JSON.stringify([String(anchor.eventPageId || ''), String(anchor.mergeGroupKey || '')]);
+    matches.set(targetKey, {
+      eventPageId: String(anchor.eventPageId || ''),
+      slug: String(anchor.slug || ''),
+      mergeGroupKey: String(anchor.mergeGroupKey || ''),
+    });
+    anchorsByIdentity.set(key, matches);
+  }
+
+  const decisions = [];
+  for (const candidate of candidates || []) {
+    const sourceIds = [...new Set((candidate.sourceIds || [candidate.sourceId]).map((value) => String(value || '')).filter(Boolean))];
+    const matchesByTarget = new Map();
+    for (const sourceId of sourceIds) {
+      const candidateKey = JSON.stringify([
+        sourceId,
+        String(candidate.cityId || ''),
+        String(candidate.venueId || ''),
+        normalizeEventProductTitle(candidate.title),
+      ]);
+      for (const match of anchorsByIdentity.get(candidateKey)?.values() || []) {
+        matchesByTarget.set(JSON.stringify([match.eventPageId, match.mergeGroupKey]), match);
+      }
+    }
+    const matches = [...matchesByTarget.values()];
+    const existingMergeGroupKey = String(candidate.mergeGroupKey || '');
+    const eligible = matches.filter((match) => !existingMergeGroupKey || match.mergeGroupKey === existingMergeGroupKey);
+    if (eligible.length === 1) {
+      decisions.push({ eventId: String(candidate.id), status: 'ATTACH_REVIEWED_GROUP', ...eligible[0] });
+    } else if (matches.length > 0) {
+      decisions.push({ eventId: String(candidate.id), status: 'REVIEW_REQUIRED', reason: 'AMBIGUOUS_REVIEWED_GROUP' });
+    } else {
+      decisions.push({ eventId: String(candidate.id), status: 'NO_MATCH' });
+    }
+  }
+  return decisions;
+}
+
 function normalizeSlug(value) {
   const slug = requiredText(value, 'slug', 180).toLowerCase();
   if (!/^[a-z0-9а-яё]+(?:-[a-z0-9а-яё]+)*$/i.test(slug)) throw new Error('slug has invalid format');
@@ -1397,6 +1452,9 @@ export async function ensureDraftEventPageForEvent(client, eventId, { skipEventA
     GROUP BY source_link."sourceId", trim(source_link."metaExternalId")
     LIMIT 2
   `, [eventId]);
+  if (explicitGroup.rows.length > 1) {
+    return { created: false, reviewRequired: true, reason: 'AMBIGUOUS_PROVIDER_PRODUCT_GROUP' };
+  }
   if (explicitGroup.rows.length === 1 && event.primaryCityId) {
     const { sourceId, metaExternalId } = explicitGroup.rows[0];
     // Exact key comparison keeps the sourceId/metaExternalId index usable.
@@ -1412,6 +1470,9 @@ export async function ensureDraftEventPageForEvent(client, eventId, { skipEventA
       ORDER BY page.id
       LIMIT 2
     `, [sourceId, metaExternalId, event.primaryCityId, eventId]);
+    if (matchingPages.rows.length > 1) {
+      return { created: false, reviewRequired: true, reason: 'PROVIDER_GROUP_HAS_MULTIPLE_EVENTPAGES' };
+    }
     if (matchingPages.rows.length === 1) {
       const pageId = matchingPages.rows[0].id;
       const adapter = { transaction: (callback) => callback({ query: (sql, params) => client.query(sql, params) }) };
@@ -2032,6 +2093,122 @@ export async function appendAdminEventPageEventsBatch(db, id, payload, actorId =
       alreadyLinkedEventIds,
     };
   });
+}
+
+/**
+ * Reconcile saleable imported Events against existing explicitly reviewed
+ * merge groups before creating draft shells. This is intentionally narrower
+ * than fuzzy deduplication: provider, city, venue, normalized title and a
+ * unique existing page/group must all agree.
+ */
+export async function reconcileImportedEventsWithReviewedGroups(client, eventIds) {
+  const ids = [...new Set((eventIds || []).map((value) => String(value || '').trim()).filter(Boolean))];
+  const result = { attachedCount: 0, reviewRequiredEventIds: [], groups: [] };
+  if (!ids.length) return result;
+
+  const candidatesResult = await client.query(`
+    SELECT event.id, event."primaryCityId" AS "cityId", event."venueId" AS "venueId",
+      COALESCE(NULLIF(event_override.title, ''), event.title) AS title,
+      event_override."mergeGroupKey" AS "mergeGroupKey",
+      array_agg(DISTINCT source_link."sourceId") FILTER (WHERE source_link."sourceId" IS NOT NULL) AS "sourceIds"
+    FROM "Event" event
+    LEFT JOIN "EventOverride" event_override ON event_override."eventId" = event.id
+    JOIN "EventSourceLink" source_link ON source_link."eventId" = event.id
+    JOIN "Source" source ON source.id = source_link."sourceId"
+    WHERE event.id = ANY($1::text[])
+      AND upper(event.status::text) <> 'HIDDEN'
+      AND NOT EXISTS (SELECT 1 FROM "EventPageEvent" direct_link WHERE direct_link."eventId" = event.id)
+      AND EXISTS (
+        SELECT 1 FROM "EventOffer" offer
+        WHERE offer."eventId" = event.id AND offer.active IS NOT FALSE
+      )
+      AND (
+        (upper(event.kind::text) = 'OPEN_DATE' AND (event."openDateValidTo" IS NULL OR event."openDateValidTo" >= now()) AND EXISTS (
+          SELECT 1 FROM "EventOffer" offer WHERE offer."eventId" = event.id AND offer.active IS NOT FALSE
+        ))
+        OR EXISTS (
+          SELECT 1 FROM "EventSession" session
+          WHERE session."eventId" = event.id AND session."isActive" IS NOT FALSE
+            AND session."cancelledAt" IS NULL
+            AND lower(coalesce(session."sourceStatus", '')) NOT IN
+              ('widget_blocked', 'paused', 'suspended', 'stopped', 'cancelled', 'canceled', 'draft', 'hidden', 'stand_by', 'closed', 'sales_closed', 'sale_closed', 'not_for_sale')
+            AND (
+              (session."startsAt" IS NOT NULL AND session."startsAt" >= now() - interval '15 minutes')
+              OR (session."startsAt" IS NOT NULL AND session."endsAt" IS NOT NULL
+                AND session."startsAt" < now() AND session."endsAt" >= now()
+                AND session."endsAt" - session."startsAt" < interval '36 hours')
+              OR lower(coalesce(session."sourceStatus", '')) IN ('open_date', 'widget')
+            )
+        )
+      )
+    GROUP BY event.id, event."primaryCityId", event."venueId", event.title, event_override.title, event_override."mergeGroupKey"
+  `, [ids]);
+  const candidates = candidatesResult.rows;
+  if (!candidates.length) return result;
+
+  const anchorsResult = await client.query(`
+    WITH candidates AS (
+      SELECT DISTINCT event."primaryCityId" AS "cityId", event."venueId" AS "venueId", source_link."sourceId"
+      FROM "Event" event
+      JOIN "EventSourceLink" source_link ON source_link."eventId" = event.id
+      WHERE event.id = ANY($1::text[])
+    )
+    SELECT DISTINCT anchor_link."eventId" AS "anchorEventId", anchor."primaryCityId" AS "cityId",
+      anchor."venueId" AS "venueId", anchor_source."sourceId",
+      COALESCE(NULLIF(anchor_override.title, ''), anchor.title) AS title,
+      anchor_override."mergeGroupKey" AS "mergeGroupKey",
+      page.id AS "eventPageId", page.slug
+    FROM candidates candidate
+    JOIN "Event" anchor ON anchor."primaryCityId" = candidate."cityId" AND anchor."venueId" = candidate."venueId"
+    JOIN "EventOverride" anchor_override ON anchor_override."eventId" = anchor.id
+      AND NULLIF(trim(anchor_override."mergeGroupKey"), '') IS NOT NULL
+    JOIN "EventSourceLink" anchor_source ON anchor_source."eventId" = anchor.id AND anchor_source."sourceId" = candidate."sourceId"
+    JOIN "EventPageEvent" anchor_link ON anchor_link."eventId" = anchor.id
+    JOIN "EventPage" page ON page.id = anchor_link."eventPageId"
+    WHERE candidate."cityId" IS NOT NULL AND candidate."venueId" IS NOT NULL
+  `, [ids]);
+  const anchors = anchorsResult.rows;
+  const decisions = classifyReviewedMergeCandidates(candidates, anchors);
+  result.reviewRequiredEventIds = decisions.filter((decision) => decision.status === 'REVIEW_REQUIRED').map((decision) => decision.eventId);
+
+  const byPage = new Map();
+  for (const decision of decisions) {
+    if (decision.status !== 'ATTACH_REVIEWED_GROUP') continue;
+    const group = byPage.get(decision.eventPageId) || { slug: decision.slug, mergeGroupKey: decision.mergeGroupKey, eventIds: [] };
+    group.eventIds.push(decision.eventId);
+    byPage.set(decision.eventPageId, group);
+  }
+
+  for (const [eventPageId, group] of byPage) {
+    const uniqueEventIds = [...new Set(group.eventIds)];
+    const overrideResult = await client.query(`
+      WITH incoming AS (
+        SELECT * FROM unnest($1::text[], $2::text[], $3::text[]) AS rows("eventId", "mergeGroupKey", id)
+      )
+      INSERT INTO "EventOverride" (id, "eventId", "mergeGroupKey", "updatedAt")
+      SELECT incoming.id, incoming."eventId", incoming."mergeGroupKey", now()
+      FROM incoming
+      ON CONFLICT ("eventId") DO UPDATE SET
+        "mergeGroupKey" = EXCLUDED."mergeGroupKey", "updatedAt" = now()
+      WHERE "EventOverride"."mergeGroupKey" IS NULL
+        OR "EventOverride"."mergeGroupKey" = EXCLUDED."mergeGroupKey"
+      RETURNING "eventId"
+    `, [uniqueEventIds, uniqueEventIds.map(() => group.mergeGroupKey), uniqueEventIds.map(() => randomUUID())]);
+    if (overrideResult.rows.length !== uniqueEventIds.length) {
+      throw new Error(`Reviewed merge-group ownership conflict while reconciling EventPage ${eventPageId}`);
+    }
+
+    const adapter = { transaction: (callback) => callback({ query: (sql, params) => client.query(sql, params) }) };
+    const page = await appendAdminEventPageEventsBatch(adapter, eventPageId, {
+      eventIds: uniqueEventIds,
+      changeNote: `Автопривязка после синка по подтверждённой mergeGroupKey ${group.mergeGroupKey}: совпали поставщик, город, площадка и нормализованное название`,
+    }, null, { allowPublished: true });
+    if (!page) throw new Error(`Reviewed merge-group EventPage not found: ${eventPageId}`);
+    result.attachedCount += page.addedCount;
+    result.groups.push({ eventPageId, slug: group.slug, mergeGroupKey: group.mergeGroupKey, addedCount: page.addedCount });
+  }
+
+  return result;
 }
 
 async function detachEventFromPage(query, page, eventId, destinationPageId, actorId = null) {

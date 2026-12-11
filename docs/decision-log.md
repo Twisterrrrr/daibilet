@@ -604,3 +604,28 @@ deletions cannot erase the audit trail. Admin EventPage reads expose the history
 `20261204120000_eventpage_seo_status_history`; migration and test results are
 recorded in the dated implementation report. Production remains unchanged until
 the migration and backend release are explicitly deployed.
+
+## 2026-12-11 — Post-sync EventPage identity reconciliation
+
+**Decision:** After provider imports, reconcile active Events without an
+EventPage against existing explicitly reviewed `mergeGroupKey` families before
+provisioning draft shells. Automatic attachment requires the same provider,
+city, venue, normalized product title, and exactly one matching EventPage/group.
+Existing merge-key conflicts and multiple page targets stay in the review
+inventory; they are not silently attached or provisioned as new pages. Exact
+Ticketscloud `metaExternalId` reconciliation remains in place. Sync run stats
+record checked, attached, newly provisioned, unavailable, and review-required
+counts plus the complete diff IDs, attachment targets and unresolved Event IDs.
+
+**Why:** Provider event IDs and meta IDs identify source records or batches, not
+necessarily products. A catalog refresh can add new dated/package records for a
+product already represented by an EventPage. Reusing a manually reviewed merge
+group is safer than either creating one page per imported record or merging on
+title alone.
+
+**Status:** Implemented locally in the TC/TEP post-sync provisioning path. The
+sync diff stores full added/changed provider IDs; EventPage inventory stores
+full created, skipped and ambiguous Event IDs plus attachment targets. No
+schema migration and no production writes. Needs targeted backend tests and a
+staging sync before release; previously imported unlinked rows require a
+one-time reconciliation after deploy.

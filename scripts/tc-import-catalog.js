@@ -143,6 +143,7 @@ async function importCatalogEvents(catalog, options = {}) {
     cities: 0,
     offersWithWidgetUrl: 0,
     eventsWithoutWidgetUrl: 0,
+    sourceDiff: null,
     missingFromCatalog: 0,
     missingDeactivatedEvents: 0,
     missingDeactivatedSessions: 0,
@@ -152,7 +153,10 @@ async function importCatalogEvents(catalog, options = {}) {
     snapshotMissingLinks: 0,
     eventPagesCreated: 0,
     eventPagesExisting: 0,
+    eventPagesAttached: 0,
     eventPagesSkipped: 0,
+    eventPagesReviewRequired: 0,
+    eventPageInventory: null,
     eventPageSchemaAvailable: null,
     providerMetadataRows: 0,
   };
@@ -187,6 +191,34 @@ async function importCatalogEvents(catalog, options = {}) {
     stats.eventsBefore = beforeResult.rows[0]?.count ?? 0;
 
     const importedEventIds = [];
+    const incomingHashes = catalog.map((event) => ({
+      externalId: String(event.externalId),
+      payloadHash: sha256(JSON.stringify(event.raw || event)),
+    }));
+    const priorPayloadResult = await client.query(`
+      SELECT "externalId", "payloadHash"
+      FROM "RawImportRecord"
+      WHERE "sourceId" = $1 AND "entityType" = 'event'
+        AND "externalId" = ANY($2::text[])
+    `, [TICKETSCLOUD_SOURCE_ID, incomingHashes.map((item) => item.externalId)]);
+    const priorPayloadHashes = new Map(priorPayloadResult.rows.map((row) => [String(row.externalId), String(row.payloadHash)]));
+    const addedExternalIds = [];
+    const changedExternalIds = [];
+    let unchangedPayloadCount = 0;
+    for (const item of incomingHashes) {
+      const previous = priorPayloadHashes.get(item.externalId);
+      if (previous == null) addedExternalIds.push(item.externalId);
+      else if (previous !== item.payloadHash) changedExternalIds.push(item.externalId);
+      else unchangedPayloadCount += 1;
+    }
+    stats.sourceDiff = {
+      incomingCount: incomingHashes.length,
+      addedCount: addedExternalIds.length,
+      changedCount: changedExternalIds.length,
+      unchangedCount: unchangedPayloadCount,
+      addedExternalIds,
+      changedExternalIds,
+    };
     const cityIdCache = new Map();
     for (const event of catalog) {
       importedExternalIds.add(String(event.externalId));
@@ -246,7 +278,11 @@ async function importCatalogEvents(catalog, options = {}) {
     stats.eventPageSchemaAvailable = eventPageStats.available;
     stats.eventPagesCreated = eventPageStats.created;
     stats.eventPagesExisting = eventPageStats.existing;
+    stats.eventPagesAttached = eventPageStats.attached;
     stats.eventPagesSkipped = eventPageStats.skipped;
+    stats.eventPagesReviewRequired = eventPageStats.reviewRequired;
+    stats.eventPageInventory = eventPageStats.inventory;
+    stats.eventPageInventory.sourceDiff = stats.sourceDiff;
 
     const providerLinkStats = await syncProviderLinksForSource(
       client,
