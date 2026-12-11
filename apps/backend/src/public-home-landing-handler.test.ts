@@ -6,6 +6,7 @@ import type { RouteContext } from './routing.js';
 
 function makeContext(method: string, pathname: string, query = '') {
   const body: string[] = [];
+  const statusCodes: number[] = [];
   const headers: Array<Record<string, string>> = [];
   const context = {
     method,
@@ -13,11 +14,11 @@ function makeContext(method: string, pathname: string, query = '') {
     route: `${method} ${pathname}`,
     searchParams: new URLSearchParams(query),
     response: {
-      writeHead: (_status: number, value: Record<string, string>) => headers.push(value),
+      writeHead: (status: number, value: Record<string, string>) => { statusCodes.push(status); headers.push(value); },
       end: (value: string) => body.push(value),
     },
   } as unknown as RouteContext;
-  return { context, body, headers };
+  return { context, body, headers, statusCodes };
 }
 
 test('home refresh invalidates public caches and preserves the public JSON contract', async () => {
@@ -64,4 +65,31 @@ test('handler leaves unrelated methods and routes to the next owner', async () =
   });
   assert.equal(await handler(makeContext('POST', '/api/public/home').context), false);
   assert.equal(await handler(makeContext('GET', '/api/public/home/other').context), false);
+});
+
+test('landing calendar routes valid dates uncached and rejects invalid dates before building', async () => {
+  const calls: unknown[][] = [];
+  const handler = createPublicHomeLandingRouteHandler({
+    buildHome: async () => null,
+    buildHomePreview: async () => null,
+    buildLandingsCatalog: async () => null,
+    invalidateCaches: () => undefined,
+    buildLanding: async (...args) => {
+      calls.push(args);
+      return args[0] === 'missing' ? null : { sessions: [] };
+    },
+  });
+  for (const [slug, query, status] of [
+    ['concerts', 'city=Kazan&on=2028-02-29', 200],
+    ['concerts', 'on=2027-02-29', 400],
+    ['concerts', 'on=2028-02-29&on=2028-03-01', 400],
+    ['missing', 'on=2028-02-29', 404],
+  ] as const) {
+    const { context, body, headers, statusCodes } = makeContext('GET', '/api/public/landings/' + slug, query);
+    assert.equal(await handler(context), true);
+    assert.equal(statusCodes[0], status);
+    assert.equal(headers[0]?.['cache-control'], 'no-store');
+    if (status === 200) assert.deepEqual(JSON.parse(body[0]!), { sessions: [], scheduleDay: '2028-02-29' });
+  }
+  assert.deepEqual(calls, [['concerts', false, 'kazan', '2028-02-29'], ['missing', false, '', '2028-02-29']]);
 });

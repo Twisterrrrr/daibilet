@@ -3,19 +3,33 @@ import test from 'node:test';
 import * as React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { LandingPurchaseButton } from '@/components/landing/LandingPurchaseButton.client';
+import { LandingDatedScheduleContext, LandingPurchaseButton } from '@/components/landing/LandingPurchaseButton.client';
 import type { PublicSessionDto } from '@daibilet/contracts/public';
 
 (globalThis as typeof globalThis & { React: typeof React }).React = React;
 
-function renderPurchaseButton(session: Record<string, unknown>) {
+function renderPurchaseButton(session: Record<string, unknown>, dated = false) {
   return renderToStaticMarkup(
-    React.createElement(LandingPurchaseButton, {
-      session: session as unknown as PublicSessionDto,
-      label: 'Купить билет',
-    }),
+    React.createElement(LandingDatedScheduleContext.Provider, { value: dated },
+      React.createElement(LandingPurchaseButton, {
+        session: session as unknown as PublicSessionDto,
+        label: 'Купить билет',
+      }),
+    ),
   );
 }
+
+test('dated slot from a sibling Event links to the PDP instead of buying for representative', () => {
+  const html = renderPurchaseButton({
+    id: 'evt_0123456789abcdef01234567',
+    eventPageSlug: 'river-cruise',
+    purchaseProvider: 'TICKETSCLOUD',
+    purchaseUrl: 'https://ticketscloud.com/v1/widgets/common?token=jwt&event=0123456789abcdef01234567',
+    upcomingSlots: [{ eventId: 'different-source-event', startsAt: '2027-01-06T11:00:00Z' }],
+  }, true);
+  assert.match(html, /href="\/events\/river-cruise"/);
+  assert.doesNotMatch(html, /data-tc-event|ticketscloud\.com/);
+});
 
 test('collection TC CTA uses Ticketscloud and never emits a Daibilet checkout link', () => {
   const html = renderPurchaseButton({

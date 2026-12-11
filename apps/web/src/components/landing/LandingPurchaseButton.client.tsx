@@ -10,6 +10,10 @@ import { trackSelectTickets } from '@/lib/catalog-analytics';
 import { extractTcEventIdFromSession, isSessionPurchaseBlocked } from '@/lib/event-purchase';
 import { isSafeExternalPurchaseUrl, isTicketscloudProvider, isTeplohodProvider } from '@/lib/external-provider-purchase';
 import type { PublicSessionDto } from '@daibilet/contracts/public';
+import { createContext, useContext } from 'react';
+import { eventHref } from '@/lib/routes';
+
+export const LandingDatedScheduleContext = createContext(false);
 
 const DEFAULT_BUTTON_CLASS =
   'relative z-[2] inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 active:scale-[0.98]';
@@ -36,6 +40,7 @@ export function LandingPurchaseButton({
   className = DEFAULT_BUTTON_CLASS,
   showArrow = false,
 }: LandingPurchaseButtonProps) {
+  const dated = useContext(LandingDatedScheduleContext);
   const purchaseUrl = resolvePurchaseUrl(session);
   const resolvedLabel = showArrow && typeof label === 'string' ? `${label} →` : label;
   const resolvedClassName =
@@ -50,6 +55,12 @@ export function LandingPurchaseButton({
         {disabled ? 'Распродано' : 'Продажи остановлены'}
       </button>
     );
+  }
+
+  const selectedEventId = session.upcomingSlots?.[0]?.eventId;
+  if (dated && selectedEventId && selectedEventId !== session.id) {
+    // Catalog purchase URLs belong to the representative, not to its sibling source event.
+    return <a href={eventHref(session)} className={resolvedClassName}>Расписание и билеты</a>;
   }
 
   const teplohod = getTeplohodWidgetIdsFromSession(session);
