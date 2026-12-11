@@ -256,3 +256,17 @@ test('winter tops exclude both water landings including old DB pins and fallback
   assert.deepEqual(pickPodborkiTrending(rows, river.slug, 5, summer), [bridges]);
   assert.deepEqual(rows.map((r) => r.slug), ['river-cruises','bridges-night','family-kids']);
 });
+
+test('winter top orders New Year, concerts and family ahead of older flags', () => {
+  const now = new Date('2026-12-11T12:00:00+03:00');
+  const rows = [
+    {slug:'standup', title:'Standup', events:200, layoutVariant:'HERO_TRENDING'},
+    {slug:'family-kids', title:'Families', events:1},
+    {slug:'concerts-genre', title:'Concerts', events:3},
+    {slug:'new-year', title:'Holiday', events:2},
+  ];
+  assert.equal(pickPodborkiFeatured(rows, now)?.slug, 'new-year');
+  assert.deepEqual(pickPodborkiTrending(rows, 'new-year', 3, now).map((item) => item.slug),
+    ['concerts-genre', 'family-kids', 'standup']);
+  assert.equal(pickPodborkiFeatured(rows.map((item) => item.slug === 'new-year' ? {...item,events:0} : item), now)?.slug, 'concerts-genre');
+});

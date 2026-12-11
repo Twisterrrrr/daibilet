@@ -26,6 +26,8 @@ export const PODBORKI_TRENDING_SLUGS = [
 ] as const;
 
 /** Never auto-promote as podborki hero when a season pin is available. */
+const WINTER_TOP_SLUGS = ['new-year', 'concerts-genre', 'family-kids'] as const;
+
 const PODBORKI_HERO_DEMOTE_SLUGS = new Set(['moscow-museums']);
 
 export type PodborkiHeroItem = {
@@ -45,13 +47,18 @@ function isSeasonFeaturedPin(slug: string, now = new Date()): boolean {
 function isEligibleForTop(item: PodborkiHeroItem, now: Date): boolean {
   return item.events > 0 && !isLandingOffSeason(item.slug, now);
 }
+function pickWinterPriorities<T extends PodborkiHeroItem>(items: T[], now: Date): T[] {
+  if (isLandingOffSeason('new-year', now)) return [];
+  return WINTER_TOP_SLUGS.flatMap((slug) => {
+    const item = items.find((entry) => entry.slug === slug && isEligibleForTop(entry, now));
+    return item ? [item] : [];
+  });
+}
+
 export function pickPodborkiFeatured(items: PodborkiHeroItem[], now = new Date()): PodborkiHeroItem | null {
   if (!items.length) return null;
-  // New Year is the lead card on every surface fed by this selector, but never for an empty city.
-  const newYear = items.find((item) =>
-    item.slug === 'new-year' && item.events > 0 && isSeasonFeaturedPin(item.slug, now),
-  );
-  if (newYear) return newYear;
+  const winterPriority = pickWinterPriorities(items, now)[0];
+  if (winterPriority) return winterPriority;
   const eligible = items.filter((item) => item.slug !== 'new-year' && isEligibleForTop(item, now));
   const seasonPin = eligible.find((item) => isSeasonFeaturedPin(item.slug, now));
   if (seasonPin) return seasonPin;
@@ -81,11 +88,12 @@ export function pickPodborkiTrending(
     item.slug !== featuredSlug &&
     isEligibleForTop(item, now),
   );
-  const flagged = rest.filter((item) => item.layoutVariant === PODBORKI_HERO_TRENDING);
-  if (flagged.length) return flagged.slice(0, limit);
-  const bySlug = rest.filter((item) => (PODBORKI_TRENDING_SLUGS as readonly string[]).includes(item.slug));
-  if (bySlug.length) {
-    return [...bySlug]
+  const priorities = pickWinterPriorities(rest, now);
+  const seen = new Set(priorities.map((item) => item.slug));
+  const remaining = rest.filter((item) => !seen.has(item.slug));
+  const flagged = remaining.filter((item) => item.layoutVariant === PODBORKI_HERO_TRENDING);
+  const bySlug = remaining.filter((item) => (PODBORKI_TRENDING_SLUGS as readonly string[]).includes(item.slug));
+  const ordered = [...bySlug]
       .sort((a, b) => {
         const aPin = isSeasonFeaturedPin(a.slug, now) ? 0 : 1;
         const bPin = isSeasonFeaturedPin(b.slug, now) ? 0 : 1;
@@ -95,10 +103,8 @@ export function pickPodborkiTrending(
         if (aPriority !== bPriority) return aPriority - bPriority;
         return b.events - a.events;
       })
-      .slice(0, limit);
-  }
-  return [...rest]
+  const fallback = flagged.length ? flagged : ordered.length ? ordered : [...remaining]
     .filter((item) => !PODBORKI_HERO_DEMOTE_SLUGS.has(item.slug))
-    .sort((a, b) => b.events - a.events)
-    .slice(0, limit);
+    .sort((a, b) => b.events - a.events);
+  return [...priorities, ...fallback].slice(0, limit);
 }
