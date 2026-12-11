@@ -1342,7 +1342,7 @@ ode scripts/compress-card-images.mjs events на MSK локальные sidecar 
 ### Решения
 - `POST /api/admin/events/:id/rewrite-description` → OpenAI + «шестиугольник» SYSTEM_PROMPT → `{ text }` only.
 - Админка: Было/Стало + «Сгенерировать рерайт»; запись только через существующий «Сохранить контент» → `EventOverride.description`.
-- Doc: [event-description-ai-rewrite.md](./event-description-ai-rewrite.md). Env: `OPENAI_API_KEY` (+ optional `OPENAI_REWRITE_MODEL`).
+- Doc: [справочник рерайтов](./event-rewrite-seo-plan.md). Env: `OPENAI_API_KEY` (+ optional `OPENAI_REWRITE_MODEL`).
 
 ### Проблемы
 - Без ключа на backend кнопка вернёт 503/`missing_openai_key` — нужен секрет `OPENAI_API_KEY` на хосте API перед live smoke (код/UI выкатываем отдельно от секрета).
