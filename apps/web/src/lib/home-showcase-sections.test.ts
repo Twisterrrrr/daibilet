@@ -318,3 +318,26 @@ test('collapseCatalogComboFamilies: one card per venue for Комбо N', () => 
   const collapsed = collapseCatalogComboFamilies(items);
   assert.equal(collapsed.map((item) => item.id).join(','), 'c1,boat,c-other');
 });
+
+test('editors pick: keeps only actual upcoming dates through the inclusive 30-day boundary', () => {
+  const now = Date.parse('2026-12-11T19:00:00Z');
+  const day = 86_400_000;
+  const at = (offset: number) => new Date(now + offset).toISOString();
+  const row = (id: string, startsAt: string, upcomingSlots: { startsAt: string }[] = [], pinned = false) =>
+    session({ id, slug: 'event-' + id, title: 'Editorial event ' + id,
+      venueSlug: 'venue-' + id, imageUrl: 'https://cdn.example/unique-editorial-' + id + '-cover.jpg',
+      startsAt, upcomingSlots, ...(pinned ? { manualLandingStatus: 'PINNED' } : {}) });
+  const candidates = [
+    row('too-far-pinned', at(30 * day + 1), [], true),
+    row('past-pinned', at(-1), [], true),
+    row('bad-date', 'not-a-date'),
+    row('exact-end', at(30 * day)),
+    row('exact-start', at(0)),
+    row('upcoming-slot', at(-day), [{ startsAt: at(20 * day) }]),
+  ];
+  assert.deepEqual(
+    buildEditorsPickEvents(candidates, 8, createHomePickState(), now).map((s) => s.id).sort(),
+    ['exact-end', 'exact-start', 'upcoming-slot'],
+  );
+  assert.deepEqual(buildEditorsPickEvents(candidates.slice(0, 3), 8, createHomePickState(), now), []);
+});

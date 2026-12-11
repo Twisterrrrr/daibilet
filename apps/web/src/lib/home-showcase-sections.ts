@@ -280,13 +280,12 @@ function takeCategoryDiverse(
   return result;
 }
 
-function isWithinNextDays(event: PublicSession, days: number): boolean {
+function isWithinNextDays(event: PublicSession, days: number, now = Date.now(), pastGraceMs = 60_000): boolean {
   const isos = [event.startsAt, ...(event.upcomingSlots || []).map((slot) => slot.startsAt)].filter(Boolean) as string[];
-  const now = Date.now();
   const horizon = now + days * 24 * 60 * 60 * 1000;
   return isos.some((iso) => {
     const time = parseSessionStartsAt(iso).getTime();
-    return Number.isFinite(time) && time >= now - 60_000 && time <= horizon;
+    return Number.isFinite(time) && time >= now - pastGraceMs && time <= horizon;
   });
 }
 
@@ -294,13 +293,15 @@ export function buildEditorsPickEvents(
   sessions: PublicSession[],
   limit = HOME_SHOWCASE_LIMIT,
   state = createHomePickState(),
+  now = Date.now(),
 ): PublicSession[] {
-  // Pin first (taboo / standup / image-dupes skipped), then category-diverse fill.
-  const pinned = [...sessions.filter(isFeaturedEvent)].sort((a, b) => popularScore(b) - popularScore(a));
+  // Apply the same strict 30-day window before both pinned picks and fallback.
+  const upcoming = sessions.filter((event) => isWithinNextDays(event, 30, now, 0));
+  const pinned = upcoming.filter(isFeaturedEvent).sort((a, b) => popularScore(b) - popularScore(a));
   const picked = takeUnique(pinned, limit, state);
   if (picked.length >= limit) return picked;
 
-  const rest = [...sessions].sort((a, b) => popularScore(b) - popularScore(a));
+  const rest = upcoming.sort((a, b) => popularScore(b) - popularScore(a));
   return picked.concat(takeCategoryDiverse(rest, limit - picked.length, state));
 }
 
