@@ -145,37 +145,37 @@ export async function fetchVenueDistinctEventCounts(
   const ids = [...new Set((venueIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
   if (!ids.length) return counts;
 
-  const titleExpr = sqlNormalizedEventTitle(`coalesce(nullif(trim(o.title), ''), e.title)`);
+  const titleExpr = sqlNormalizedEventTitle('raw_title');
   for (const batch of chunkIds(ids)) {
     const placeholders = batch.map((_, i) => `$${i + 1}`).join(', ');
     const distinctRows = await prisma.$queryRawUnsafe<Array<{ venueId: string; events: number }>>(
       `
-        select
-          e."venueId" as "venueId",
-          count(distinct coalesce(
-            nullif(trim(o."mergeGroupKey"), ''),
-            nullif(${titleExpr}, ''),
-            e.id
-          ))::int as events,
-          -- Future-only variant. Same grouping key, but only events that still
-          -- have an upcoming session. The all-time count above is kept on purpose:
-          -- several consumers sort and count by it. Indexability
-          -- (sitemap-data.ts + VenuePages.tsx) must use the future one, because a
-          -- venue whose only event happened months ago must not stay indexable.
-          count(distinct coalesce(
-            nullif(trim(o."mergeGroupKey"), ''),
-            nullif(${titleExpr}, ''),
-            e.id
-          )) filter (where exists (
-            select 1 from "EventSession" s
-            where s."eventId" = e.id
-              and s."startsAt" >= now() - interval '15 minutes'
-          ))::int as "futureSessionCount"
-        from "Event" e
-        left join "EventOverride" o on o."eventId" = e.id
-        where e."venueId" in (${placeholders})
-          and e.status not in ('HIDDEN', 'DRAFT')
-        group by e."venueId"
+        WITH scoped AS MATERIALIZED (
+          SELECT e."venueId", e.id,
+            NULLIF(TRIM(o."mergeGroupKey"), '') AS merge_key,
+            COALESCE(NULLIF(TRIM(o.title), ''), e.title) AS raw_title
+          FROM "Event" e
+          LEFT JOIN "EventOverride" o ON o."eventId" = e.id
+          WHERE e."venueId" IN (${placeholders}) AND e.status NOT IN ('HIDDEN', 'DRAFT')
+        ), future_events AS MATERIALIZED (
+          SELECT DISTINCT f."eventId"
+          FROM "EventSession" f JOIN scoped x ON x.id=f."eventId"
+          WHERE f."startsAt" >= now() - interval '15 minutes'
+        ), keys AS MATERIALIZED (
+          SELECT DISTINCT raw_title FROM scoped WHERE merge_key IS NULL
+        ), normalized AS MATERIALIZED (
+          SELECT raw_title, NULLIF(${titleExpr}, '') AS normalized_title FROM keys
+        ), logical_products AS (
+          SELECT s."venueId", COALESCE(s.merge_key,n.normalized_title,s.id) AS logical_key,
+            BOOL_OR(f."eventId" IS NOT NULL) AS future
+          FROM scoped s
+          LEFT JOIN normalized n ON s.merge_key IS NULL AND n.raw_title=s.raw_title
+          LEFT JOIN future_events f ON f."eventId"=s.id
+          GROUP BY 1, 2
+        )
+        SELECT "venueId", COUNT(*)::int AS events,
+          COUNT(*) FILTER(WHERE future)::int AS "futureSessionCount"
+        FROM logical_products GROUP BY "venueId"
       `,
       ...batch,
     );
