@@ -3,6 +3,7 @@
 
 import importlib.util
 from pathlib import Path
+import re
 
 
 spec = importlib.util.spec_from_file_location(
@@ -37,11 +38,26 @@ server {
 text = patch.patch_text(SAMPLE)
 assert text.count(patch.MAPS_BEGIN) == 1
 assert text.count(patch.LOCATION_BEGIN) == 1
-assert "~^/events\\? 1;" in text
+assert r"~^/events\?(?!_rsc=[^&]*$) 1;" in text
 assert 'map "$status|$upstream_http_x_daibilet_robots"' in text
 assert "proxy_hide_header X-Daibilet-Robots;" in text
 assert "add_header X-Robots-Tag $daibilet_public_x_robots_tag always;" in text
 assert "proxy_cache_bypass $http_authorization $daibilet_events_query_request;" in text
+assert "proxy_no_cache $http_authorization $daibilet_events_query_request;" in text
+assert "proxy_ignore_headers Vary" not in text
+assert "proxy_hide_header Vary" not in text
+assert "proxy_cache_key" not in text, "keep request_uri (including _rsc) in nginx's default cache key"
+query_bypass = re.compile(r"^/events\?(?!_rsc=[^&]*$)")
+cases = {
+    "/events": False,
+    "/events?_rsc=flight-token": False,
+    "/events?date=today": True,
+    "/events?_rsc=flight-token&date=today": True,
+    "/events?date=today&_rsc=flight-token": True,
+    "/events?utm_source=mail": True,
+}
+for uri, expected in cases.items():
+    assert bool(query_bypass.search(uri)) is expected, f"unexpected query bypass for {uri}"
 assert text.index(patch.LOCATION_BEGIN) > text.index("server_name daibilet.ru *.daibilet.ru;")
 assert text.index(patch.LOCATION_BEGIN) > text.index("server_name admin.daibilet.ru;")
 assert patch.patch_text(text) == text, "second patch must be idempotent"
