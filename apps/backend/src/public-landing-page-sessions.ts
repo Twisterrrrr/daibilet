@@ -105,6 +105,12 @@ function resolvePromoCitySlug(cityFilter?: string | null): string | null {
   return null;
 }
 
+export function parseLandingScheduleDay(value: string | null): string | null {
+  if (!value || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return null;
+  const day = new Date(value + "T00:00:00Z");
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value ? value : null;
+}
+
 export type LandingSessionCityFields = {
   city?: string | null;
   destination?: string | null;
