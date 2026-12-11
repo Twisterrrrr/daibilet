@@ -15,6 +15,7 @@ import { slimDestinationsForLayout } from '@/lib/ssr-lean-payloads';
 import { matchDestination } from '@/lib/selected-city';
 import { withSoftTimeout } from '@/lib/soft-timeout';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
+import type { SsrApiTrace } from '@/server/public-api-client';
 
 /** Global chrome must not block first byte on cold destinations rebuild. */
 const LAYOUT_DESTINATIONS_TIMEOUT_MS = 900;
@@ -30,6 +31,8 @@ export async function SiteLayout({
   initialCity = null,
   chromeVariant = 'default',
   hideHeader = false,
+  apiTrace,
+  initialDestinations,
 }: {
   children: React.ReactNode;
   footerVariant?: 'default' | 'compact';
@@ -42,23 +45,29 @@ export async function SiteLayout({
    * become HTTP 500 (DYNAMIC_SERVER_USAGE) on /events/[slug], /cities/*, venues.
    */
   initialCity?: string | null;
+  /** Optional correlation for data reads made while rendering a resilient SSR route. */
+  apiTrace?: SsrApiTrace;
+  /** Reuse destination data already resolved by City SSR instead of fetching it again for the chrome. */
+  initialDestinations?: PublicDestinationDto[];
 }) {
-  let destinations: PublicDestinationDto[] = [];
-  try {
-    // Next Data Cache (not raw buildPublicDestinationsDto): SiteLayout is inlined
-    // into every page RSC, so soft nav used to rebuild destinations on cold workers.
-    // Hard timeout: empty header/footer cities beat hung TTFB on every HTML page.
-    const payload = await withSoftTimeout(
-      getCachedDestinations(),
-      LAYOUT_DESTINATIONS_TIMEOUT_MS,
-      EMPTY_DESTINATIONS,
-      'site-layout-destinations',
-    );
-    // Drop per-city category facet trees before they enter every page RSC flight
-    // (SelectedCityProvider + header + footer). hubTags stay for chips/cards.
-    destinations = slimDestinationsForLayout(payload?.destinations ?? []);
-  } catch {
-    // SSR/build without DB — footer city links stay empty until runtime with DB.
+  let destinations = slimDestinationsForLayout(initialDestinations ?? []);
+  if (!initialDestinations) {
+    try {
+      // Next Data Cache (not raw buildPublicDestinationsDto): SiteLayout is inlined
+      // into every page RSC, so soft nav used to rebuild destinations on cold workers.
+      // Hard timeout: empty header/footer cities beat hung TTFB on every HTML page.
+      const payload = await withSoftTimeout(
+        getCachedDestinations(apiTrace),
+        LAYOUT_DESTINATIONS_TIMEOUT_MS,
+        EMPTY_DESTINATIONS,
+        'site-layout-destinations',
+      );
+      // Drop per-city category facet trees before they enter every page RSC flight
+      // (SelectedCityProvider + header + footer). hubTags stay for chips/cards.
+      destinations = slimDestinationsForLayout(payload?.destinations ?? []);
+    } catch {
+      // SSR/build without DB — footer city links stay empty until runtime with DB.
+    }
   }
 
   const resolvedInitialCity = matchDestination(destinations, initialCity)?.name || null;

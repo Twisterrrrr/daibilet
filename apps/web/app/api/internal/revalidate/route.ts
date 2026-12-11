@@ -3,7 +3,11 @@ import { NextResponse } from 'next/server';
 
 import { notifyIndexNowForPaths } from '@/lib/indexnow';
 import { isAuthorizedInternalRequest, isSafeRevalidatePath } from '@/lib/internal-route-auth';
-import { EVENT_PAGE_CACHE_TAG, HOME_PAGE_CACHE_TAG, eventPageCacheTag } from '@/server/cache-config';
+import {
+  CITY_PAGE_CACHE_TAG, DESTINATIONS_CACHE_TAG, EVENT_PAGE_CACHE_TAG, HOME_PAGE_CACHE_TAG,
+  PUBLIC_SURFACES_CACHE_TAG, VENUE_PAGE_CACHE_TAG, eventPageCacheTag,
+} from '@/server/cache-config';
+import { cityReadFlight, destinationsReadFlight, venueReadFlight, venuesCatalogReadFlight } from '@/server/public-read-flight';
 import {
   clearPublicArticlesDtoCache,
   clearPublicCityDtoCache,
@@ -86,6 +90,13 @@ export async function POST(request: Request) {
     tags.add(HOME_PAGE_CACHE_TAG);
     paths.add('/');
   }
+
+  // Detach responses started before revalidation in this process. Preserve Next's
+  // existing cross-worker/tag invalidation and stale-while-revalidate semantics.
+  if (paths.size || tags.has(DESTINATIONS_CACHE_TAG) || tags.has(PUBLIC_SURFACES_CACHE_TAG)) destinationsReadFlight.invalidate();
+  if (paths.size || tags.has(CITY_PAGE_CACHE_TAG)) cityReadFlight.invalidate();
+  if (paths.size || tags.has(VENUE_PAGE_CACHE_TAG)) venueReadFlight.invalidate();
+  if (paths.size || tags.has(PUBLIC_SURFACES_CACHE_TAG)) venuesCatalogReadFlight.invalidate();
 
   for (const tag of tags) {
     revalidateTag(tag, 'max');

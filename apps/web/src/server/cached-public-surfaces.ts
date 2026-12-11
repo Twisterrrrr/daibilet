@@ -1,11 +1,11 @@
 import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 
 import '@/lib/env';
 import { prisma } from '@/lib/db';
 import { isLandingInSelection } from '@/lib/landing-features';
 import { orderLandingCatalogItems } from '@/lib/landing-catalog-order';
 import type {
-  PublicDestinationDto,
   PublicLandingDto,
   PublicVenuesDto,
 } from '@daibilet/contracts/public';
@@ -17,7 +17,17 @@ import {
   DESTINATIONS_CACHE_TAG,
   PUBLIC_SURFACES_CACHE_TAG,
 } from '@/server/cache-config';
-import { fetchPublicApiJson, resolvePublicApiBaseForPath } from '@/server/public-api-client';
+import {
+  createSsrApiTrace,
+  fetchPublicApiJson,
+  resolvePublicApiBaseForPath,
+  type SsrApiTrace,
+} from '@/server/public-api-client';
+
+import { destinationsReadFlight, venuesCatalogReadFlight } from '@/server/public-read-flight';
+import { parsePublicDestinations, parsePublicVenues } from '@/server/public-read-validation';
+
+export type { PublicDestinationsPayload } from '@/server/public-read-validation';
 
 /** Hot catalog DTOs for /podborki, /venues, /locations - short TTL, no Redis yet. */
 export { DESTINATIONS_CACHE_TAG, PUBLIC_SURFACES_CACHE_TAG };
@@ -31,11 +41,6 @@ export type PodborkiMetaPayload = {
   layoutBySlug: Record<string, string | null>;
   categoryBySlug: Record<string, string | null>;
   categories: PodborkiCategoryMeta[];
-};
-
-export type PublicDestinationsPayload = {
-  generatedAt?: string;
-  destinations: PublicDestinationDto[];
 };
 
 export type PublicLandingsCatalogPayload = {
@@ -115,19 +120,25 @@ export async function getCachedLandingsCatalog(city = 'all') {
  * On-demand bust: tag `destinations` via `POST /api/internal/revalidate`
  * `{ "tags": ["destinations", "public-surfaces"] }` (admin city update / catalog warm).
  */
-export async function getCachedDestinations() {
+const getCachedDestinationsForRender = cache(async (ssrTrace?: SsrApiTrace) => {
   const apiBase = resolvePublicApiBaseForPath('/api/public/destinations');
   return unstable_cache(
-    () =>
-      fetchPublicApiJson<PublicDestinationsPayload>('/api/public/destinations', {
-        timeoutMs: 3_000,
-      }),
-    ['public-destinations-v4-http', apiBase],
+    // Only the validated DTO is persisted by Next; raw HTTP is never cached.
+    () => destinationsReadFlight.run(apiBase, () => fetchPublicApiJson('/api/public/destinations', {
+      timeoutMs: 3_000,
+      ssrTrace: ssrTrace ?? createSsrApiTrace('destinations'),
+      parse: parsePublicDestinations,
+    })),
+    ['public-destinations-v6-validated', apiBase],
     {
       revalidate: 86_400,
       tags: [PUBLIC_SURFACES_CACHE_TAG, DESTINATIONS_CACHE_TAG],
     },
   )();
+});
+
+export function getCachedDestinations(ssrTrace?: SsrApiTrace) {
+  return getCachedDestinationsForRender(ssrTrace);
 }
 
 export async function getCachedVenuesCatalog(
@@ -147,6 +158,8 @@ export async function getCachedVenuesCatalog(
     counts?: boolean;
     /** Retry one transient timeout for server-rendered catalog pages. */
     retries?: number;
+    /** SSR route trace. API query parameters and response bodies are never logged. */
+    ssrTrace?: SsrApiTrace;
   } = {},
 ) {
   const limit = options.limit ?? 24;
@@ -161,8 +174,10 @@ export async function getCachedVenuesCatalog(
   const q = options.q?.trim() || '';
   const shell = options.counts === false;
   // Cache key: city+kind+page(+scale/logistics[+sort/q]) + shell/full.
+  const apiBase = resolvePublicApiBaseForPath('/api/public/venues');
   const cacheKeyParts = [
-    'public-venues-catalog-v8-page',
+    'public-venues-catalog-v9-validated',
+    apiBase,
     family,
     String(limit),
     city || 'all',
@@ -176,7 +191,7 @@ export async function getCachedVenuesCatalog(
     shell ? 'shell' : 'full',
   ];
   const cached = unstable_cache(
-    () => {
+    () => venuesCatalogReadFlight.run(JSON.stringify(cacheKeyParts), () => {
       const searchParams: Record<string, string | number> = { limit };
       if (family === 'institution' || family === 'location') searchParams.family = family;
       if (city) searchParams.city = city;
@@ -192,10 +207,12 @@ export async function getCachedVenuesCatalog(
       return fetchPublicApiJson<PublicVenuesDto>('/api/public/venues', {
         searchParams,
         timeoutMs: shell ? 3_000 : 5_000,
+        parse: parsePublicVenues,
         retries: options.retries,
         retryDelayMs: 150,
+        ssrTrace: options.ssrTrace,
       });
-    },
+    }),
     cacheKeyParts,
     surfaceCacheOptions,
   );

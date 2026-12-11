@@ -37,6 +37,7 @@ src/lib/selected-city-alias.test.ts
 src/lib/sitemap-lastmod.test.ts
 src/lib/venue-page-sessions.test.ts
 src/lib/venue-cta.test.ts
+src/lib/ssr-resilience.test.ts
 src/lib/venue-editorial-content.test.ts
 src/lib/venue-kind-mapping.test.ts
 src/lib/canon-invariants.test.ts
@@ -56,6 +57,10 @@ src/lib/new-year-preview-relevance.test.ts
 src/lib/city-hub-registry.test.ts
 # Finance buyer DTO must preserve the separate issued ticket number.
 src/server/finance-checkout-client.test.ts
+src/server/places-city-resolver.test.ts
+src/server/public-api-client.test.ts
+src/server/public-read-flight.test.ts
+src/server/public-read-validation.test.ts
 # Support chat helpers: text sanitizing, visitor key guard, Telegram notification text.
 src/lib/chat.test.ts
 # Event copy must not store nearest-session dates (purchase block owns schedule).

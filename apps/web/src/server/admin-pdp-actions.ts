@@ -5,6 +5,8 @@ import { adminApiFetch } from '@/server/admin-api-fetch';
 import type { AdminPdpDocument } from '@/server/admin-pdp-data';
 import { EVENT_PAGE_CACHE_TAG, VENUE_PAGE_CACHE_TAG, eventPageCacheTag } from '@/server/cache-config';
 
+import { venueReadFlight } from '@/server/public-read-flight';
+
 export async function saveAdminPdpAction(entity: 'venues' | 'events', entityId: string, entitySlug: string, document: AdminPdpDocument) {
   if (entity !== 'venues' && entity !== 'events') throw new Error('Неподдерживаемый тип PDP.');
   const id = String(entityId || '').trim();
@@ -19,6 +21,7 @@ export async function saveAdminPdpAction(entity: 'venues' | 'events', entityId: 
     throw new Error(`PDP не сохранён (HTTP ${response.status})${detail ? `: ${detail.slice(0, 240)}` : ''}`);
   }
   if (entity === 'venues') {
+    venueReadFlight.invalidate();
     revalidatePath(`/venues/${encodeURIComponent(entitySlug)}`);
     revalidatePath(`/places/${encodeURIComponent(entitySlug)}`);
     revalidateTag(VENUE_PAGE_CACHE_TAG, { expire: 0 });

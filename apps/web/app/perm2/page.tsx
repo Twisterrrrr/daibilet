@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Perm2Page() {
-  const loaded = await loadCityDto('perm');
+  const loaded = await loadCityDto('perm', { optionalDuringBuild: true });
   const guide = resolveCityInfo('perm');
   const articles = mergeBlogCards(
     (await getCachedCityHubArticles('perm').catch(() => null))?.articles || null,

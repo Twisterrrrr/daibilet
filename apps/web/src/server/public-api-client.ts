@@ -1,10 +1,21 @@
 import '@/lib/env';
+import { randomUUID } from 'node:crypto';
+import { InvalidPublicReadError } from './public-read-validation';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.DAIBILET_PUBLIC_API_TIMEOUT_MS || 3_000);
 
 export type PublicApiSearchParams =
   | URLSearchParams
   | Record<string, string | number | boolean | string[] | null | undefined>;
+
+export type SsrApiTrace = {
+  requestId: string;
+  route: 'places-city' | 'venue-detail' | 'destinations';
+};
+
+export function createSsrApiTrace(route: SsrApiTrace['route']): SsrApiTrace {
+  return { requestId: randomUUID(), route };
+}
 
 export function resolvePublicApiBase(env: NodeJS.ProcessEnv = process.env): string {
   const fromEnv =
@@ -128,9 +139,13 @@ export async function fetchPublicApiJson<T>(
     searchParams?: PublicApiSearchParams | null;
     timeoutMs?: number;
     notFoundAsNull?: boolean;
+    /** A strict typed read uses only an actual HTTP 404 for null/miss. */
+    parse?: (payload: unknown) => T;
     /** Build-only retries (default 3 in production build, 0 at runtime). */
     retries?: number;
     retryDelayMs?: number;
+    /** Request-scoped SSR diagnostics. Logs omit query strings and response bodies. */
+    ssrTrace?: SsrApiTrace;
     /**
      * When set, use `next.revalidate` instead of `cache: 'no-store'`.
      * Required for fetches inside `unstable_cache` on ISR pages: a bare no-store
@@ -151,27 +166,45 @@ export async function fetchPublicApiJson<T>(
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    const startedAt = performance.now();
+    let httpStatus: number | null = null;
     try {
       if (attempt > 0) {
-        console.warn(`[public-api] retry ${attempt}/${retries} ${apiPath}`);
+        const pathOnly = apiPath.split('?')[0];
+        const endpoint = apiPath.startsWith('/') ? pathOnly : `/${pathOnly}`;
+        console.warn(`[public-api] retry ${attempt}/${retries} ${endpoint}`);
       }
       const response = await fetch(url, {
         headers: {
           Accept: 'application/json',
           'User-Agent': 'daibilet-web-ssr',
+          ...(options.ssrTrace && (revalidateSeconds === null || revalidateSeconds === 0)
+            ? { 'X-Request-ID': options.ssrTrace.requestId } : {}),
         },
         ...(revalidateSeconds != null
           ? { next: { revalidate: revalidateSeconds } }
           : { cache: 'no-store' as const }),
         signal: AbortSignal.timeout(timeoutMs),
       });
+      httpStatus = response.status;
 
-      if (options.notFoundAsNull && response.status === 404) return null as T;
+      if (options.notFoundAsNull && response.status === 404) {
+        logSsrApiAttempt(options.ssrTrace, apiPath, attempt, retries, startedAt, httpStatus, 'not_found');
+        return null as T;
+      }
       if (!response.ok) {
         throw new Error(`Public API ${apiPath} failed: HTTP ${response.status}`);
       }
 
-      const payload = (await response.json()) as T;
+      let raw: unknown;
+      try {
+        raw = await response.json();
+      } catch (error) {
+        if (options.parse && error instanceof SyntaxError) throw new InvalidPublicReadError('malformed_payload');
+        throw error;
+      }
+      const payload = options.parse ? options.parse(raw) : raw as T;
+      logSsrApiAttempt(options.ssrTrace, apiPath, attempt, retries, startedAt, httpStatus, 'ok');
       // Legacy handlers sometimes replied 200 + JSON null for misses.
       if (options.notFoundAsNull && (payload == null || payload === undefined)) {
         return null as T;
@@ -179,7 +212,19 @@ export async function fetchPublicApiJson<T>(
       return payload;
     } catch (error) {
       lastError = error;
-      if (isTimeoutError(error) && attempt < retries) {
+      const retryScheduled = isTimeoutError(error) && attempt < retries;
+      logSsrApiAttempt(
+        options.ssrTrace,
+        apiPath,
+        attempt,
+        retries,
+        startedAt,
+        httpStatus,
+        error instanceof InvalidPublicReadError ? error.reason :
+          isTimeoutError(error) ? 'timeout' : httpStatus != null ? 'http_error' : 'network_error',
+        retryScheduled,
+      );
+      if (retryScheduled) {
         await sleep(retryDelayMs * 2 ** attempt);
         continue;
       }
@@ -189,10 +234,39 @@ export async function fetchPublicApiJson<T>(
   }
 
   // Match top-event-slugs: do not abort the whole Next build when API is down in CI.
-  if (isProductionBuildPhase() && isUnavailableError(lastError) && options.notFoundAsNull) {
+  if (isProductionBuildPhase() && isUnavailableError(lastError) && options.notFoundAsNull && !options.parse) {
     console.warn(`[public-api] unavailable during SSG, soft-null ${apiPath}:`, lastError);
     return null as T;
   }
 
   throw lastError;
+}
+
+function logSsrApiAttempt(
+  trace: SsrApiTrace | undefined,
+  apiPath: string,
+  attempt: number,
+  retries: number,
+  startedAt: number,
+  httpStatus: number | null,
+  outcome: 'ok' | 'not_found' | 'timeout' | 'http_error' | 'network_error' | 'malformed_payload' | 'unexpected_empty_payload',
+  retryScheduled = false,
+): void {
+  if (!trace) return;
+  const event = {
+    event: 'ssr_public_api',
+    requestId: trace.requestId,
+    route: trace.route,
+    endpoint: apiPath.startsWith('/') ? apiPath.split('?')[0] : `/${apiPath.split('?')[0]}`,
+    attempt: attempt + 1,
+    maxAttempts: retries + 1,
+    durationMs: Math.max(0, Math.round(performance.now() - startedAt)),
+    httpStatus,
+    outcome,
+    retryScheduled,
+    cacheOutcome: 'next_data_loader_invoked',
+  };
+  const line = JSON.stringify(event);
+  if (outcome === 'ok' || outcome === 'not_found') console.info(line);
+  else console.warn(line);
 }

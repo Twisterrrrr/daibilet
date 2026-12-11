@@ -26,6 +26,8 @@ import { getCachedPublicVenueDto } from '@/server/cached-venue-data';
 import { fetchVenueAdmissionProducts } from '@/server/finance-projection-client';
 import type { FinanceAdmissionListResult } from '@/lib/finance-projection';
 import { withSoftTimeout } from '@/lib/soft-timeout';
+import { createSsrApiTrace, type SsrApiTrace } from '@/server/public-api-client';
+import { SsrDataUnavailableError } from '@/server/places-city-resolver';
 import { buildVenuePageJsonLd } from '@/lib/structured-data';
 import { resolveVenueSeoTitle } from '@/lib/venue-seo';
 import { resolveVenueHeroImage } from '@/lib/city-place-images';
@@ -56,7 +58,7 @@ const EMPTY_FEED = mapVenueCatalogFeedPage({
 });
 
 type VenueDtoLoad =
-  | { kind: 'ok'; payload: PublicVenuePageDto }
+  | { kind: 'ok'; payload: PublicVenuePageDto; ssrTrace: SsrApiTrace }
   | { kind: 'miss' };
 
 /**
@@ -66,11 +68,24 @@ type VenueDtoLoad =
  * Transient failures propagate to ISR: retain the last successful HTML instead of caching a noindex placeholder.
  */
 const loadVenueDto = cache(async (slug: string): Promise<VenueDtoLoad> => {
+  const ssrTrace = createSsrApiTrace('venue-detail');
   const key = resolvePlaceSlugAlias(String(slug || '').trim());
   if (!key) return { kind: 'miss' };
 
-  const cached = await getCachedPublicVenueDto(key);
-  if (cached?.venue) return { kind: 'ok', payload: cached };
+  let cached: PublicVenuePageDto | null;
+  try {
+    cached = await getCachedPublicVenueDto(key, ssrTrace);
+  } catch (error) {
+    console.warn(JSON.stringify({
+      event: 'ssr_data_unavailable',
+      requestId: ssrTrace.requestId,
+      route: ssrTrace.route,
+      dependency: 'venue_detail',
+      errorType: error instanceof Error ? error.name : 'unknown',
+    }));
+    throw new SsrDataUnavailableError('venue-detail', ssrTrace.requestId);
+  }
+  if (cached?.venue) return { kind: 'ok', payload: cached, ssrTrace };
   return { kind: 'miss' };
 });
 
@@ -225,6 +240,7 @@ export async function VenueDetailPage({
   // no-store fetch + notFound() on ISR → static-to-dynamic HTTP 500.
   const loaded = await loadVenueDto(decodedSlug);
   if (loaded.kind === 'miss') safeNotFound();
+  const ssrTrace = loaded.ssrTrace;
 
   let payload = loaded.payload;
   const family = resolveVenueRouteFamily(payload.venue);
@@ -271,7 +287,7 @@ export async function VenueDetailPage({
   return (
     <>
       <JsonLdScripts blocks={jsonLdBlocks} idPrefix="venue-jsonld" />
-      <SiteLayout>
+      <SiteLayout apiTrace={ssrTrace}>
         <VenuePageView
           key={decodedSlug}
           slug={decodedSlug}
