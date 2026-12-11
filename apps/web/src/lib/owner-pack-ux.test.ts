@@ -4,7 +4,7 @@ import test from 'node:test';
 import { decodeBlogFeedCursor, encodeBlogFeedCursor, paginateBlogFeedByCursor } from './blog-cursor.ts';
 import { filterBlogFeedByCity, rankBlogFeedByCity, resolveBlogRankCitySlug } from './blog-feed-rank.ts';
 import { groupPodborkiByCategory } from './podborki-categories.ts';
-import { pickPodborkiFeatured, pickPodborkiTrending } from './podborki-hero.ts';
+import { pickPodborkiFeatured, pickPodborkiRankedList, pickPodborkiTrending } from './podborki-hero.ts';
 import { podborkiBentoSpan } from './podborki-bento.ts';
 import { filterPodborkiByMood, landingMatchesMood } from './podborki-moods.ts';
 
@@ -269,4 +269,19 @@ test('winter top orders New Year, concerts and family ahead of older flags', () 
   assert.deepEqual(pickPodborkiTrending(rows, 'new-year', 3, now).map((item) => item.slug),
     ['concerts-genre', 'family-kids', 'standup']);
   assert.equal(pickPodborkiFeatured(rows.map((item) => item.slug === 'new-year' ? {...item,events:0} : item), now)?.slug, 'concerts-genre');
+});
+
+test('numbered collection ranking starts with the New Year hero, then concerts and families', () => {
+  const now = new Date('2026-12-11T19:00:00Z');
+  const rows = [
+    {slug:'concerts-genre',title:'Concerts',events:200},
+    {slug:'new-year',title:'New Year',events:41},
+    {slug:'family-kids',title:'Family',events:40},
+    {slug:'river-cruises',title:'Cruises',events:19},
+  ];
+  const ranking = (items: typeof rows, date: Date) => pickPodborkiRankedList(items, pickPodborkiFeatured(items, date), 3, date).map(x => x.slug);
+  assert.deepEqual(ranking(rows, now), ['new-year', 'concerts-genre', 'family-kids']);
+  assert(!ranking(rows.map(x => x.slug === 'new-year' ? {...x,events:0} : x), now).includes('new-year'));
+  assert(!ranking(rows, new Date('2027-06-01T12:00:00Z')).includes('new-year'));
+  assert.deepEqual(pickPodborkiRankedList(rows,pickPodborkiFeatured(rows, now),1,now).map(x=>x.slug),['new-year']);
 });

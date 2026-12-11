@@ -108,3 +108,15 @@ export function pickPodborkiTrending(
     .sort((a, b) => b.events - a.events);
   return [...priorities, ...fallback].slice(0, limit);
 }
+
+/** The holiday is both the hero and the first numbered slot. Other heroes stay unique. */
+export function pickPodborkiRankedList(
+  items: PodborkiHeroItem[],
+  featured: PodborkiHeroItem | null,
+  limit = 5,
+  now = new Date(),
+): PodborkiHeroItem[] {
+  if (limit <= 0) return [];
+  if (featured?.slug !== 'new-year') return pickPodborkiTrending(items, featured?.slug, limit, now);
+  return [featured, ...pickPodborkiTrending(items, featured.slug, limit - 1, now)];
+}

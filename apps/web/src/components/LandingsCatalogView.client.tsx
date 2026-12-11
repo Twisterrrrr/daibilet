@@ -33,7 +33,7 @@ import {
   type PodborkiCategorySlug,
 } from '@/lib/podborki-categories';
 import { parsePodborkiCityHubPath } from '@/lib/podborki-city-seo';
-import { pickPodborkiFeatured, pickPodborkiTrending } from '@/lib/podborki-hero';
+import { pickPodborkiFeatured, pickPodborkiRankedList } from '@/lib/podborki-hero';
 import {
   filterPodborkiByTag,
   landingMatchesTag,
@@ -290,7 +290,7 @@ export function LandingsCatalogView({
       ) : [])
     : cityItems;
   const featured = pickPodborkiFeatured(heroItems);
-  const trending = pickPodborkiTrending(heroItems, featured?.slug, TRENDING_LIMIT);
+  const trending = pickPodborkiRankedList(heroItems, featured, TRENDING_LIMIT);
   const featuredImage = featured ? resolveLandingCardImage(featured.slug, citySelected ? citySlug : null) : null;
   const featuredHref = featured
     ? landingCategoryHref(featured.slug, citySelected ? citySlug : undefined)
