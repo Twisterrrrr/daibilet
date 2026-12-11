@@ -152,8 +152,10 @@ export function selectLandingPageSessions<T extends LandingSessionCityFields>(
   matchedSessions: T[],
   cityFilter: string | null | undefined = '',
   limit: number = LANDING_PAGE_SESSION_LIMIT,
+  refine: (scoped: T[]) => T[] = (scoped) => scoped,
 ): { matchedSessions: T[]; pageSessions: T[]; matchCount: number } {
-  const scoped = scopePublicCatalogSessions(matchedSessions, cityFilter);
+  // Restrict the candidate pool before classification or schedule projection.
+  const scoped = refine(scopePublicCatalogSessions(matchedSessions, cityFilter));
   const pageLimit = Math.max(0, Number(limit) || LANDING_PAGE_SESSION_LIMIT);
   return {
     matchedSessions: scoped,

@@ -4817,8 +4817,10 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '') {
 
   const catalogSessions = await publicCatalogSessions(db);
   const { matchedSessions, pageSessions, matchCount } = selectLandingPageSessions(
-    filterSessionsForLandingRule(catalogSessions.filter((session) => !isPublicCatalogExcludedMuseumAdmission(session)), rule),
+    catalogSessions,
     cityFilter,
+    undefined,
+    (scoped) => filterSessionsForLandingRule(scoped.filter((session) => !isPublicCatalogExcludedMuseumAdmission(session)), rule),
   );
   // Lean SSR: city-scoped first, then card budget - avoid national top-N starving city URLs.
   const sessions = pageSessions.map((session) => toPublicCatalogListItem(session));
@@ -4906,20 +4908,22 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   const pinnedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'PINNED').map((row) => row.eventId));
   const excludedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'EXCLUDED').map((row) => row.eventId));
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
-  const ruleMatchedSessions = catalogSessions
-    .filter((session) => {
-      // Global catalog exclusions win over PINNED, including stale cache reads.
-      if (isPublicCatalogExcludedMuseumAdmission(session)) return false;
-      const ids = sessionGroupIds(session);
-      if (ids.some((id) => excludedIds.has(id))) return false;
-      if (ids.some((id) => pinnedIds.has(id))) return true;
-      return matchesLandingRule(session, rule) && sessionMatchesLandingSchedule(session, rule);
-    })
-    .map((session) => {
-      const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
-      return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
-    });
-  const { matchedSessions, pageSessions, matchCount } = selectLandingPageSessions(ruleMatchedSessions, cityFilter);
+  const { matchedSessions, pageSessions, matchCount } = selectLandingPageSessions(
+    catalogSessions,
+    cityFilter,
+    undefined,
+    (scoped) => scoped.filter((session) => {
+        // Global catalog exclusions win over PINNED, including stale cache reads.
+        if (isPublicCatalogExcludedMuseumAdmission(session)) return false;
+        const ids = sessionGroupIds(session);
+        if (ids.some((id) => excludedIds.has(id))) return false;
+        if (ids.some((id) => pinnedIds.has(id))) return true;
+        return matchesLandingRule(session, rule) && sessionMatchesLandingSchedule(session, rule);
+      }).map((session) => {
+        const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
+        return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
+    }),
+  );
   const sessions = pageSessions.map((session) => {
       const base = {
         ...session,

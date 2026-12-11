@@ -43,6 +43,31 @@ test('selectLandingPageSessions: city-scope before cap keeps non-top national ro
   assert.ok(cityScoped.pageSessions.every((row) => row.citySlug === 'samara'));
 });
 
+test('selectLandingPageSessions: runs landing rules only for the city and before pagination', () => {
+  const rows = [
+    ...Array.from({ length: 70 }, (_, i) => session({ id: 'other-' + i, citySlug: 'kazan' })),
+    ...Array.from({ length: 60 }, (_, i) => session({ id: 'local-' + i, citySlug: 'moskva' })),
+  ];
+  const seen: string[] = [];
+  const refine = (scoped: typeof rows) => scoped.filter((row) => {
+    seen.push(row.id);
+    return !row.id.endsWith('-1');
+  });
+  const city = selectLandingPageSessions(rows, 'moscow', 48, refine);
+  assert.equal(seen.length, 60);
+  assert.ok(seen.every((id) => id.startsWith('local-')));
+  assert.equal(city.matchCount, 59);
+  assert.equal(city.pageSessions.length, 48);
+  assert.equal(city.pageSessions[1]?.id, 'local-2');
+  const all = selectLandingPageSessions(rows, '', 48, (scoped) => scoped.filter((row) => !row.id.endsWith('-1')));
+  assert.equal(all.matchCount, 128);
+  const unknown = selectLandingPageSessions(rows, 'unlisted-city', 48, (scoped) => {
+    assert.equal(scoped.length, 0);
+    return scoped;
+  });
+  assert.equal(unknown.matchCount, 0);
+});
+
 test('selectLandingPageSessions: uncapped matchCount when city has more than grid limit', () => {
   const matched = Array.from({ length: 60 }, (_, i) =>
     session({ id: `samara-${i}`, title: `Concert ${i}`, city: 'Самара', citySlug: 'samara' }),
