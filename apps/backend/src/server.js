@@ -6,7 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createDb } from './db.js';
+import { createDb, getLegacyPoolMetrics } from './db.js';
+import { getPrismaPoolMetrics } from '@daibilet/db';
 import {
   addAdminEventPageRoute,
   appendAdminEventPageEventsBatch,
@@ -1211,7 +1212,12 @@ export function startServer(options = {}) {
     ? configuredDiagnosticsInterval
     : 60;
   if (isRuntimeDiagnosticsEnabled()) {
-    startRuntimeDiagnostics({ server, getCacheSizes: getDtoCacheSizes, intervalMs: diagnosticsIntervalSec * 1000 });
+    startRuntimeDiagnostics({
+      server,
+      getCacheSizes: getDtoCacheSizes,
+      getPoolMetrics: () => ({ legacy: getLegacyPoolMetrics(), prisma: getPrismaPoolMetrics() }),
+      intervalMs: diagnosticsIntervalSec * 1000,
+    });
   }
   const listen = () => server.listen(serverPort, host, () => {
     console.log(`Daibilet backend listening on http://${host}:${serverPort}`);

@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { performance } from 'node:perf_hooks';
 import type { PublicSessionDto } from './types/public.js';
 import { resolveProjectRoot } from './project-root.js';
 
@@ -76,7 +77,14 @@ export async function loadPublicCatalogDiskCacheAsync(): Promise<PublicCatalogDi
 export type PublicCatalogDiskStatLoad =
   | { status: 'missing' }
   | { status: 'unchanged'; mtimeMs: number }
-  | { status: 'loaded'; mtimeMs: number; snapshot: PublicCatalogDiskSnapshot };
+  | { status: 'loaded'; mtimeMs: number; snapshot: PublicCatalogDiskSnapshot; timings?: CatalogSnapshotLoadTimings };
+
+type CatalogSnapshotLoadTimings = {
+  startedAtUtc: string;
+  before: { rss: number; heapUsed: number };
+  readMs: number;
+  parseMs: number;
+};
 
 /**
  * Stat-gated async disk read for API Soft-SWR promote.
@@ -85,6 +93,7 @@ export type PublicCatalogDiskStatLoad =
  */
 export async function loadPublicCatalogDiskCacheWithStat(
   knownMtimeMs?: number | null,
+  measure = false,
 ): Promise<PublicCatalogDiskStatLoad> {
   const filePath = resolvePublicCatalogDiskCachePath();
   try {
@@ -97,10 +106,21 @@ export async function loadPublicCatalogDiskCacheWithStat(
     ) {
       return { status: 'unchanged', mtimeMs };
     }
+    const start = measure ? { startedAtUtc: new Date().toISOString(), before: process.memoryUsage(), tick: performance.now() } : null;
     const raw = await fsp.readFile(filePath, 'utf8');
+    const readEnd = start ? performance.now() : 0;
     const snapshot = parsePublicCatalogDiskSnapshot(raw);
     if (!snapshot) return { status: 'missing' };
-    return { status: 'loaded', mtimeMs, snapshot };
+    if (!start) return { status: 'loaded', mtimeMs, snapshot };
+    return {
+      status: 'loaded', mtimeMs, snapshot,
+      timings: {
+        startedAtUtc: start.startedAtUtc,
+        before: { rss: start.before.rss, heapUsed: start.before.heapUsed },
+        readMs: readEnd - start.tick,
+        parseMs: performance.now() - readEnd,
+      },
+    };
   } catch (error) {
     const code = error && typeof error === 'object' && 'code' in error ? String((error as { code?: string }).code) : '';
     if (code === 'ENOENT') return { status: 'missing' };
