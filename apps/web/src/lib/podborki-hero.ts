@@ -11,7 +11,7 @@ export const PODBORKI_HERO_TRENDING = 'HERO_TRENDING' as const;
  * Season / city pins beat DB HERO_FEATURED and national defaults.
  * Moscow City Day must win over river-cruises / museums when present and in season.
  */
-export const PODBORKI_SEASON_FEATURED_SLUGS = ['moscow-city-day'] as const;
+export const PODBORKI_SEASON_FEATURED_SLUGS = ['new-year', 'moscow-city-day'] as const;
 
 /** Seed / fallback featured slugs (synced with migration 20260724020000). */
 export const PODBORKI_FEATURED_SLUGS = ['river-cruises', 'bridges-night'] as const;
@@ -42,22 +42,31 @@ function isSeasonFeaturedPin(slug: string, now = new Date()): boolean {
   return !isLandingOffSeason(slug, now);
 }
 
+function isEligibleForTop(item: PodborkiHeroItem, now: Date): boolean {
+  return item.events > 0 && !isLandingOffSeason(item.slug, now);
+}
 export function pickPodborkiFeatured(items: PodborkiHeroItem[], now = new Date()): PodborkiHeroItem | null {
   if (!items.length) return null;
-  const seasonPin = items.find((item) => isSeasonFeaturedPin(item.slug, now));
+  // New Year is the lead card on every surface fed by this selector, but never for an empty city.
+  const newYear = items.find((item) =>
+    item.slug === 'new-year' && item.events > 0 && isSeasonFeaturedPin(item.slug, now),
+  );
+  if (newYear) return newYear;
+  const eligible = items.filter((item) => item.slug !== 'new-year' && isEligibleForTop(item, now));
+  const seasonPin = eligible.find((item) => isSeasonFeaturedPin(item.slug, now));
   if (seasonPin) return seasonPin;
-  const flagged = items.find(
+  const flagged = eligible.find(
     (item) =>
       item.layoutVariant === PODBORKI_HERO_FEATURED && !PODBORKI_HERO_DEMOTE_SLUGS.has(item.slug),
   );
   if (flagged) return flagged;
-  const bySlug = items.find((item) => (PODBORKI_FEATURED_SLUGS as readonly string[]).includes(item.slug));
+  const bySlug = eligible.find((item) => (PODBORKI_FEATURED_SLUGS as readonly string[]).includes(item.slug));
   if (bySlug) return bySlug;
   return (
-    [...items]
+    [...eligible]
       .filter((item) => !PODBORKI_HERO_DEMOTE_SLUGS.has(item.slug))
       .sort((a, b) => b.events - a.events)[0] ??
-    [...items].sort((a, b) => b.events - a.events)[0] ??
+    [...eligible].sort((a, b) => b.events - a.events)[0] ??
     null
   );
 }
@@ -68,7 +77,10 @@ export function pickPodborkiTrending(
   limit = 5,
   now = new Date(),
 ): PodborkiHeroItem[] {
-  const rest = items.filter((item) => item.slug !== featuredSlug);
+  const rest = items.filter((item) =>
+    item.slug !== featuredSlug &&
+    isEligibleForTop(item, now),
+  );
   const flagged = rest.filter((item) => item.layoutVariant === PODBORKI_HERO_TRENDING);
   if (flagged.length) return flagged.slice(0, limit);
   const bySlug = rest.filter((item) => (PODBORKI_TRENDING_SLUGS as readonly string[]).includes(item.slug));

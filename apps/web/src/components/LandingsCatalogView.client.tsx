@@ -153,6 +153,7 @@ export function LandingsCatalogView({
 
   const [cityScopedItems, setCityScopedItems] = useState<PodborkiCatalogItem[] | null>(null);
   const [cityCatalogLoading, setCityCatalogLoading] = useState(false);
+  const [holidayConfirmedCity, setHolidayConfirmedCity] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<PodborkiCategorySlug | null>(null);
   const [activeTag, setActiveTag] = useState<PodborkiTagId | null>(null);
 
@@ -165,6 +166,7 @@ export function LandingsCatalogView({
 
     const controller = new AbortController();
     setCityCatalogLoading(true);
+    setHolidayConfirmedCity(null);
     const params = new URLSearchParams({ city: apiCityParam });
 
     fetch(`/api/public/landings-catalog?${params}`, { signal: controller.signal })
@@ -197,6 +199,8 @@ export function LandingsCatalogView({
               categorySlug: meta?.categorySlug ?? null,
             };
           });
+          if (controller.signal.aborted) return;
+          if (mapped.some((item) => item.slug === 'new-year' && item.events > 0)) setHolidayConfirmedCity(citySlug);
           setCityScopedItems(
             orderLandingCatalogItems(mergePodborkiCityCatalogItems(initialItems, mapped, citySlug)),
           );
@@ -284,8 +288,11 @@ export function LandingsCatalogView({
 
   // Hero roles always come from the full city catalog so «В тренде» stays 3-5
   // even when a narrow tab (e.g. Сезонное) is selected. Grid still follows tab+tag.
-  const featured = pickPodborkiFeatured(cityItems);
-  const trending = pickPodborkiTrending(cityItems, featured?.slug, TRENDING_LIMIT);
+  const heroItems = citySelected && holidayConfirmedCity !== citySlug
+    ? cityItems.filter((item) => item.slug !== 'new-year')
+    : cityItems;
+  const featured = pickPodborkiFeatured(heroItems);
+  const trending = pickPodborkiTrending(heroItems, featured?.slug, TRENDING_LIMIT);
   const featuredImage = featured ? resolveLandingCardImage(featured.slug, citySelected ? citySlug : null) : null;
   const featuredHref = featured
     ? landingCategoryHref(featured.slug, citySelected ? citySlug : undefined)

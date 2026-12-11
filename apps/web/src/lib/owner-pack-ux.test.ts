@@ -172,7 +172,7 @@ test('seasonal-first category must not starve hero: full city pool still yields 
   assert.equal(sections[0]?.slug, 'seasonal');
   // Bug repro: filtering hero to seasonal alone left 1 trend + empty grid.
   const seasonalOnly = cityItems.filter((item) => item.categorySlug === 'seasonal');
-  assert.equal(pickPodborkiTrending(seasonalOnly, 'moscow-city-day', 5).length, 1);
+  assert.equal(pickPodborkiTrending(seasonalOnly, 'moscow-city-day', 5, new Date('2026-12-10T12:00:00+03:00')).length, 1);
   // Fix: hero from full city catalog.
   // Pinned in-season date: the seasonal pin only fires in August/September, so the
   // default `now` made this fail from 2026-10-01 onward.
@@ -198,7 +198,7 @@ test('pickPodborkiFeatured skips moscow-city-day off season', () => {
     { slug: 'moscow-city-day', title: 'День города в Москве', events: 11 },
   ];
   const midWinter = new Date('2026-02-10T12:00:00+03:00');
-  assert.equal(pickPodborkiFeatured(items, midWinter)?.slug, 'river-cruises');
+  assert.equal(pickPodborkiFeatured(items, midWinter)?.slug, 'moscow-museums');
   const midAugust = new Date('2026-08-14T12:00:00+03:00');
   assert.equal(pickPodborkiFeatured(items, midAugust)?.slug, 'moscow-city-day');
 });
@@ -219,4 +219,40 @@ test('filterPodborkiByMood: null mood returns all', () => {
   assert.equal(filterPodborkiByMood(items, null).length, 2);
   assert.equal(filterPodborkiByMood(items, 'kids').map((i) => i.slug).join(','), 'family-kids');
   assert.equal(filterPodborkiByMood(items, 'friends').map((i) => i.slug).join(','), 'standup');
+});
+
+test('New Year leads national and city hero despite older featured roles', () => {
+  const now = new Date('2026-12-07T09:00:00+03:00');
+  for (const slug of ['bridges-night', 'concerts-genre', 'river-cruises']) {
+    const previous = { slug, title: slug, events: 120, layoutVariant: 'HERO_FEATURED' };
+    const holiday = { slug: 'new-year', title: 'New Year', events: 1 };
+    assert.equal(pickPodborkiFeatured([previous, holiday], now)?.slug, 'new-year');
+    assert.equal(pickPodborkiFeatured([previous, {...holiday, events: 0}], now)?.slug, slug === 'concerts-genre' ? slug : undefined);
+    assert.equal(pickPodborkiFeatured([previous], now)?.slug, slug === 'concerts-genre' ? slug : undefined);
+    assert.ok(!pickPodborkiTrending([previous, holiday], 'new-year', 5, now).some((x) => x.slug === 'new-year'));
+  }
+});
+
+test('New Year hero respects Moscow calendar boundaries and rejects empty inventory', () => {
+  const x = [{ slug:'new-year', title:'New Year', events:2, layoutVariant:'HERO_FEATURED' }];
+  assert.equal(pickPodborkiFeatured(x, new Date('2026-11-14T20:59:59Z')), null);
+  assert.equal(pickPodborkiFeatured(x, new Date('2026-11-14T21:00:00Z'))?.slug, 'new-year');
+  assert.equal(pickPodborkiFeatured(x, new Date('2027-01-15T20:59:59Z'))?.slug, 'new-year');
+  assert.equal(pickPodborkiFeatured(x, new Date('2027-01-15T21:00:00Z')), null);
+  assert.equal(pickPodborkiFeatured([{...x[0], events:0}], new Date('2026-12-07T09:00:00+03:00')), null);
+});
+
+test('winter tops exclude both water landings including old DB pins and fallback', () => {
+  const winter = new Date('2026-12-11T12:00:00+03:00');
+  const summer = new Date('2026-07-11T12:00:00+03:00');
+  const river = { slug: 'river-cruises', title: 'River', events: 50, layoutVariant: 'HERO_FEATURED' };
+  const bridges = { slug: 'bridges-night', title: 'Bridges', events: 40, layoutVariant: 'HERO_TRENDING' };
+  const fallback = { slug: 'family-kids', title: 'Family', events: 5 };
+  const rows = [river, bridges, fallback];
+  assert.equal(pickPodborkiFeatured(rows, winter)?.slug, 'family-kids');
+  assert.deepEqual(pickPodborkiTrending(rows, null, 5, winter), [fallback]);
+  assert.equal(pickPodborkiFeatured([river, bridges], winter), null);
+  assert.equal(pickPodborkiFeatured(rows, summer)?.slug, 'river-cruises');
+  assert.deepEqual(pickPodborkiTrending(rows, river.slug, 5, summer), [bridges]);
+  assert.deepEqual(rows.map((r) => r.slug), ['river-cruises','bridges-night','family-kids']);
 });
