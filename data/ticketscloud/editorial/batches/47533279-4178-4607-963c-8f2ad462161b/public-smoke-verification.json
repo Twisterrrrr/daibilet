@@ -1,0 +1,655 @@
+{
+  "checkedAt": "2026-12-11T09:21:33.587Z",
+  "summary": {
+    "sitemapStatus": 200,
+    "sitemapUrlCount": 4246,
+    "pages": 64,
+    "http200": 64,
+    "indexFollow": 64,
+    "selfCanonical": 64,
+    "sitemapIncluded": 64,
+    "issues": 0
+  },
+  "pages": [
+    {
+      "eventPageId": "3de5c494-830d-4034-b09d-78ae7a4d5514",
+      "slug": "lyubov-shepilova-moskva",
+      "url": "https://daibilet.ru/events/lyubov-shepilova-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lyubov-shepilova-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "37c3d675-1629-4b41-bdda-4cef9c2be4a3",
+      "slug": "portret-doriana-greya-moskva",
+      "url": "https://daibilet.ru/events/portret-doriana-greya-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/portret-doriana-greya-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "38c8e06a-bd1f-4de8-8e90-528c6838dd71",
+      "slug": "mirovye-rok-hity-na-violonchelyah-kolchugino",
+      "url": "https://daibilet.ru/events/mirovye-rok-hity-na-violonchelyah-kolchugino",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/mirovye-rok-hity-na-violonchelyah-kolchugino",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "5dfe74ed-0667-443d-9736-34637cd04fe8",
+      "slug": "ubiicy-forma-kaliningrad",
+      "url": "https://daibilet.ru/events/ubiicy-forma-kaliningrad",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/ubiicy-forma-kaliningrad",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "286db543-5e01-4358-883f-3d032923bf0d",
+      "slug": "master-klass-po-zhivopisi-vlyublennye-rene-magritta-moskva",
+      "url": "https://daibilet.ru/events/master-klass-po-zhivopisi-vlyublennye-rene-magritta-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/master-klass-po-zhivopisi-vlyublennye-rene-magritta-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "d1b613b8-f0c1-40ad-894b-2db70dca3259",
+      "slug": "lekciya-devid-hokni-zhizn-v-yarkih-tonah-moskva",
+      "url": "https://daibilet.ru/events/lekciya-devid-hokni-zhizn-v-yarkih-tonah-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lekciya-devid-hokni-zhizn-v-yarkih-tonah-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "74052a59-0c0e-4188-823f-525edda7d2d5",
+      "slug": "koncert-klassika-v-kosmose-shtraus-mocart-chaikovskii-vivaldi-moskva",
+      "url": "https://daibilet.ru/events/koncert-klassika-v-kosmose-shtraus-mocart-chaikovskii-vivaldi-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/koncert-klassika-v-kosmose-shtraus-mocart-chaikovskii-vivaldi-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "4f6ab6a3-d173-44f2-bac1-0f83d6d3e724",
+      "slug": "ne-on-sankt-peterburg",
+      "url": "https://daibilet.ru/events/ne-on-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/ne-on-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "4ed8bd0d-90df-4c0b-a716-b245711e9ef1",
+      "slug": "lekciya-lyubov-na-holste-velikie-hudozhniki-i-ih-muzy-moskva",
+      "url": "https://daibilet.ru/events/lekciya-lyubov-na-holste-velikie-hudozhniki-i-ih-muzy-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lekciya-lyubov-na-holste-velikie-hudozhniki-i-ih-muzy-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "212d3fd8-d7bc-4065-b384-3d54001ca3ce",
+      "slug": "lekciya-roi-lihtenshtein-komiks-kak-bolshoe-iskusstvo-moskva",
+      "url": "https://daibilet.ru/events/lekciya-roi-lihtenshtein-komiks-kak-bolshoe-iskusstvo-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lekciya-roi-lihtenshtein-komiks-kak-bolshoe-iskusstvo-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "50ebb081-1d3b-4b9c-8542-f5bfecd0936f",
+      "slug": "dzhein-dou-moskva",
+      "url": "https://daibilet.ru/events/dzhein-dou-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/dzhein-dou-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "cc634d33-a5d7-4950-996d-c1fa06589409",
+      "slug": "tvoi-drug-gonte-moskva",
+      "url": "https://daibilet.ru/events/tvoi-drug-gonte-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/tvoi-drug-gonte-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "757627ed-3936-4432-a2f9-c90fee85901d",
+      "slug": "lev-gumilev-preodolenie-haosa-bolshoi-vecher-poezii-sankt-peterburg",
+      "url": "https://daibilet.ru/events/lev-gumilev-preodolenie-haosa-bolshoi-vecher-poezii-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lev-gumilev-preodolenie-haosa-bolshoi-vecher-poezii-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "08c71456-ea33-4aa4-ad03-e63894123cf3",
+      "slug": "galary-band-moskva",
+      "url": "https://daibilet.ru/events/galary-band-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/galary-band-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "38e8f324-839d-4cbc-ad55-5da17fb60909",
+      "slug": "nextime-astrahan",
+      "url": "https://daibilet.ru/events/nextime-astrahan",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/nextime-astrahan",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "e5bdcaf0-5868-4ca8-822b-ab57289c3ad6",
+      "slug": "troll-gnet-el-v-ryazani-6-02-ploschadka-ryazan",
+      "url": "https://daibilet.ru/events/troll-gnet-el-v-ryazani-6-02-ploschadka-ryazan",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/troll-gnet-el-v-ryazani-6-02-ploschadka-ryazan",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "c2cf2403-0249-42e2-912f-a22a4fb10cd5",
+      "slug": "folk-dr-fest-korni-ozer-yaruga-kapsaid-rabor-moskva",
+      "url": "https://daibilet.ru/events/folk-dr-fest-korni-ozer-yaruga-kapsaid-rabor-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/folk-dr-fest-korni-ozer-yaruga-kapsaid-rabor-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "58b58eca-e08f-492c-8377-d6d6ee3113ed",
+      "slug": "06-02-folk-dr-fest-korni-ozer-yaruga-rabor-argemonia-sankt-peterburg",
+      "url": "https://daibilet.ru/events/06-02-folk-dr-fest-korni-ozer-yaruga-rabor-argemonia-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/06-02-folk-dr-fest-korni-ozer-yaruga-rabor-argemonia-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "caef7c05-cfc1-4919-9bd6-ea3e31785d2d",
+      "slug": "albert-kuvezin-i-yat-ha-moskva",
+      "url": "https://daibilet.ru/events/albert-kuvezin-i-yat-ha-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/albert-kuvezin-i-yat-ha-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "530813a1-d814-480d-be68-223f31de5954",
+      "slug": "a-shpigel-i-gruppa-piter-bend-jagger-lounge-sankt-peterburg",
+      "url": "https://daibilet.ru/events/a-shpigel-i-gruppa-piter-bend-jagger-lounge-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/a-shpigel-i-gruppa-piter-bend-jagger-lounge-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "edd2f307-9433-45be-bd99-e82816f367d1",
+      "slug": "novogodnii-opohmel-surgut",
+      "url": "https://daibilet.ru/events/novogodnii-opohmel-surgut",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/novogodnii-opohmel-surgut",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "1e89541d-64d6-43dc-8924-45f9b430e4e3",
+      "slug": "koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "url": "https://daibilet.ru/events/koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "d9e742e1-f0ab-4b14-8972-3c0653a2b0c6",
+      "slug": "polkovnik-sankt-peterburg",
+      "url": "https://daibilet.ru/events/polkovnik-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/polkovnik-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "4338f4f9-7061-472d-9e45-a692709b7d88",
+      "slug": "muzykalnaya-komediya-dlya-vsei-semi-v-poiskah-zolushki-3-sankt-peterburg",
+      "url": "https://daibilet.ru/events/muzykalnaya-komediya-dlya-vsei-semi-v-poiskah-zolushki-3-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/muzykalnaya-komediya-dlya-vsei-semi-v-poiskah-zolushki-3-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "607ab2e7-d733-4806-bf1a-8a203b8a4316",
+      "slug": "him-tribute-show-sankt-peterburg",
+      "url": "https://daibilet.ru/events/him-tribute-show-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/him-tribute-show-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "df52023e-8ee8-4f21-8f18-5400691b905f",
+      "slug": "30-01-antreib-gvozdoder-lazy-riot-sankt-peterburg",
+      "url": "https://daibilet.ru/events/30-01-antreib-gvozdoder-lazy-riot-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/30-01-antreib-gvozdoder-lazy-riot-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "0a95f40e-b64b-43a5-a2fb-799bca7a6e0c",
+      "slug": "leningradskaya-simfoniya-sankt-peterburg",
+      "url": "https://daibilet.ru/events/leningradskaya-simfoniya-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/leningradskaya-simfoniya-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "79ff83b0-73f0-4bdd-9818-22b9479c472b",
+      "slug": "skazi-v-moskve-moskva",
+      "url": "https://daibilet.ru/events/skazi-v-moskve-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/skazi-v-moskve-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "b74c7655-2e19-42c4-99ee-37935fa8ee2d",
+      "slug": "irina-surina-mezozoi-nikita-dorofeev-nata-kolesnichenko-festival-v-ramoni-ramon",
+      "url": "https://daibilet.ru/events/irina-surina-mezozoi-nikita-dorofeev-nata-kolesnichenko-festival-v-ramoni-ramon",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/irina-surina-mezozoi-nikita-dorofeev-nata-kolesnichenko-festival-v-ramoni-ramon",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "a6074d3a-380f-4e77-97de-12756fb01e1e",
+      "slug": "aleksandr-blok-bolshoi-vecher-poezii-sankt-peterburg",
+      "url": "https://daibilet.ru/events/aleksandr-blok-bolshoi-vecher-poezii-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/aleksandr-blok-bolshoi-vecher-poezii-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "f84dfb22-398b-4cf5-b833-7777dd974701",
+      "slug": "salony-s-istoriei-nuvellist-no1-koncert-i-ekskursiya-blistatelnyi-peterburg-vecherinka-s-furshet-sankt-peterburg",
+      "url": "https://daibilet.ru/events/salony-s-istoriei-nuvellist-no1-koncert-i-ekskursiya-blistatelnyi-peterburg-vecherinka-s-furshet-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/salony-s-istoriei-nuvellist-no1-koncert-i-ekskursiya-blistatelnyi-peterburg-vecherinka-s-furshet-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "cbbddcf8-3b8b-41ac-b736-453ea4fa17c6",
+      "slug": "chernyi-obelisk-40-let-ryazan-ploschadka-12-02-ryazan",
+      "url": "https://daibilet.ru/events/chernyi-obelisk-40-let-ryazan-ploschadka-12-02-ryazan",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/chernyi-obelisk-40-let-ryazan-ploschadka-12-02-ryazan",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "4c9430e5-beff-4542-9e14-d5c201361c9a",
+      "slug": "hity-mirovogo-roka-kamernyi-orkestr-klassika-plyus-vologda",
+      "url": "https://daibilet.ru/events/hity-mirovogo-roka-kamernyi-orkestr-klassika-plyus-vologda",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/hity-mirovogo-roka-kamernyi-orkestr-klassika-plyus-vologda",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "7add1e7a-e6d4-4c27-88d8-73f67eb8f001",
+      "slug": "dzhaz-kino-i-vechnaya-klassika-vecher-mirovyh-hitov-ot-besame-mucho-do-show-must-go-moskva",
+      "url": "https://daibilet.ru/events/dzhaz-kino-i-vechnaya-klassika-vecher-mirovyh-hitov-ot-besame-mucho-do-show-must-go-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/dzhaz-kino-i-vechnaya-klassika-vecher-mirovyh-hitov-ot-besame-mucho-do-show-must-go-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "ddbfa183-7fcb-4fa9-aedf-e0ada2ea1dbc",
+      "slug": "istoricheskii-organ-v-maltiiskoi-kapelle-organ-v-chetyre-ruki-novyi-god-po-russki-sankt-peterburg",
+      "url": "https://daibilet.ru/events/istoricheskii-organ-v-maltiiskoi-kapelle-organ-v-chetyre-ruki-novyi-god-po-russki-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/istoricheskii-organ-v-maltiiskoi-kapelle-organ-v-chetyre-ruki-novyi-god-po-russki-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "fc709896-8d0c-49b1-b917-16274115ea01",
+      "slug": "lekciya-leonardo-da-vinchi-put-geniya-moskva",
+      "url": "https://daibilet.ru/events/lekciya-leonardo-da-vinchi-put-geniya-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lekciya-leonardo-da-vinchi-put-geniya-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "0aab03cc-e7fb-4658-a0d2-b4a299172437",
+      "slug": "mama-ne-uznaet-moskva",
+      "url": "https://daibilet.ru/events/mama-ne-uznaet-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/mama-ne-uznaet-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "6d6885a7-3bdb-4c63-a7b5-be599ba855e3",
+      "slug": "lekciya-istoriya-prostitucii-v-rossiiskoi-imperii-ot-bordelei-do-poloten-hudozhnikov-tver",
+      "url": "https://daibilet.ru/events/lekciya-istoriya-prostitucii-v-rossiiskoi-imperii-ot-bordelei-do-poloten-hudozhnikov-tver",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lekciya-istoriya-prostitucii-v-rossiiskoi-imperii-ot-bordelei-do-poloten-hudozhnikov-tver",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "c502566a-6fee-4a7f-bd0f-82002edf1592",
+      "slug": "lekciya-s-chaepitiem-iskusstvo-kollekcionirovat-iskusstvo-sobranie-lyudvigov-v-mramornom-dvorce-sankt-peterburg",
+      "url": "https://daibilet.ru/events/lekciya-s-chaepitiem-iskusstvo-kollekcionirovat-iskusstvo-sobranie-lyudvigov-v-mramornom-dvorce-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lekciya-s-chaepitiem-iskusstvo-kollekcionirovat-iskusstvo-sobranie-lyudvigov-v-mramornom-dvorce-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "50fb87ef-4396-4a37-98b0-acce149ccc82",
+      "slug": "master-klass-po-zhivopisi-gustav-klimt-pocelui-kartina-s-zolotoi-potalyu-moskva",
+      "url": "https://daibilet.ru/events/master-klass-po-zhivopisi-gustav-klimt-pocelui-kartina-s-zolotoi-potalyu-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/master-klass-po-zhivopisi-gustav-klimt-pocelui-kartina-s-zolotoi-potalyu-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "aaedda5b-e19e-44a1-b28d-947255563933",
+      "slug": "zhenskii-stendap-tnt-katya-kotofeeva-i-polina-gazal-sarov",
+      "url": "https://daibilet.ru/events/zhenskii-stendap-tnt-katya-kotofeeva-i-polina-gazal-sarov",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/zhenskii-stendap-tnt-katya-kotofeeva-i-polina-gazal-sarov",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "60d14094-adef-4e93-b393-6ee2b1baf971",
+      "slug": "love-gothic-death-tver",
+      "url": "https://daibilet.ru/events/love-gothic-death-tver",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/love-gothic-death-tver",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "e815fd9c-cd41-4b7b-8cc5-ba06991a1081",
+      "slug": "love-tango-trio-royal-skripka-violonchel-astor-pyaccolla-v-den-vlyublennyh-koncert-vecherinka-s-sankt-peterburg",
+      "url": "https://daibilet.ru/events/love-tango-trio-royal-skripka-violonchel-astor-pyaccolla-v-den-vlyublennyh-koncert-vecherinka-s-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/love-tango-trio-royal-skripka-violonchel-astor-pyaccolla-v-den-vlyublennyh-koncert-vecherinka-s-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "897074a2-7960-4d3d-b3fe-2495b5d91c6a",
+      "slug": "myzloto-na-vsyu-gromkost-voronezh",
+      "url": "https://daibilet.ru/events/myzloto-na-vsyu-gromkost-voronezh",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/myzloto-na-vsyu-gromkost-voronezh",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "4e48e69f-ba7a-4148-be5d-332e6e4e28b6",
+      "slug": "sultan-laguchev-novosibirsk",
+      "url": "https://daibilet.ru/events/sultan-laguchev-novosibirsk",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/sultan-laguchev-novosibirsk",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "1dcc5a5c-f0f2-47c5-90a8-405eb8c919c2",
+      "slug": "koncerat-akula-vse-hity-naberezhnye-chelny",
+      "url": "https://daibilet.ru/events/koncerat-akula-vse-hity-naberezhnye-chelny",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/koncerat-akula-vse-hity-naberezhnye-chelny",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "56cd77bd-1ebb-4951-9a12-df090254c57d",
+      "slug": "bolezni-molodosti-sankt-peterburg",
+      "url": "https://daibilet.ru/events/bolezni-molodosti-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/bolezni-molodosti-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "04dce3aa-e262-47c4-b942-d4aa388eb036",
+      "slug": "sextape-tribute-to-deftones-moskva",
+      "url": "https://daibilet.ru/events/sextape-tribute-to-deftones-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/sextape-tribute-to-deftones-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "3f53aad7-a9c5-4600-8475-ca7ea521f506",
+      "slug": "rossomahaar-svarga-i-hren-festival-tropoyu-predkov-moskva",
+      "url": "https://daibilet.ru/events/rossomahaar-svarga-i-hren-festival-tropoyu-predkov-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/rossomahaar-svarga-i-hren-festival-tropoyu-predkov-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "6ed4ff27-5f8e-4202-a747-8c754fde791f",
+      "slug": "organnyi-koncert-bah-i-list-iskusstvo-utesheniya-sankt-peterburg",
+      "url": "https://daibilet.ru/events/organnyi-koncert-bah-i-list-iskusstvo-utesheniya-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/organnyi-koncert-bah-i-list-iskusstvo-utesheniya-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "d6c745e9-c224-4dc9-b678-5a2fe26b63e5",
+      "slug": "noname-fest-moskva",
+      "url": "https://daibilet.ru/events/noname-fest-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/noname-fest-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "fb55e412-fcdf-49af-9236-4e962084b5cb",
+      "slug": "vladimir-surdin-lekciya-pogruzhenie-pod-kupolom-moskovskogo-planetariya-zhizn-zvezd-moskva",
+      "url": "https://daibilet.ru/events/vladimir-surdin-lekciya-pogruzhenie-pod-kupolom-moskovskogo-planetariya-zhizn-zvezd-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/vladimir-surdin-lekciya-pogruzhenie-pod-kupolom-moskovskogo-planetariya-zhizn-zvezd-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "7e0d48d2-e303-4378-a085-993fa0f60591",
+      "slug": "igor-sluckii-sankt-peterburg",
+      "url": "https://daibilet.ru/events/igor-sluckii-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/igor-sluckii-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "09c9effe-4b06-4592-9685-0fef63da88f8",
+      "slug": "gala-koncert-solistov-baleta-baletnaya-rapsodiya-s-obzornoi-ekskursiei-po-dvorcu-nachalo-ekskursii-sankt-peterburg",
+      "url": "https://daibilet.ru/events/gala-koncert-solistov-baleta-baletnaya-rapsodiya-s-obzornoi-ekskursiei-po-dvorcu-nachalo-ekskursii-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/gala-koncert-solistov-baleta-baletnaya-rapsodiya-s-obzornoi-ekskursiei-po-dvorcu-nachalo-ekskursii-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "34aa3999-d753-4750-8b90-1058dc122618",
+      "slug": "zaklyatie-sankt-peterburg",
+      "url": "https://daibilet.ru/events/zaklyatie-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/zaklyatie-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "0c7938ad-c9de-485b-a66c-2c05df17e698",
+      "slug": "dark-dzhaz-sankt-peterburg",
+      "url": "https://daibilet.ru/events/dark-dzhaz-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/dark-dzhaz-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "38f6bbc6-317e-446a-868c-2e5a9a7f24c1",
+      "slug": "konstantin-kinst-moskva",
+      "url": "https://daibilet.ru/events/konstantin-kinst-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/konstantin-kinst-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "7d8371e8-07c3-40b4-944a-39fed13298f6",
+      "slug": "afroklassika-moskva",
+      "url": "https://daibilet.ru/events/afroklassika-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/afroklassika-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "1be4c973-4108-465d-9d9b-62123bdcebdd",
+      "slug": "interaktivnyi-spektakl-v-poiskah-dinozavra-moskva",
+      "url": "https://daibilet.ru/events/interaktivnyi-spektakl-v-poiskah-dinozavra-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/interaktivnyi-spektakl-v-poiskah-dinozavra-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "471ce27c-5c9d-434f-a01a-0badeffd11f6",
+      "slug": "taezhnye-istorii-moskva",
+      "url": "https://daibilet.ru/events/taezhnye-istorii-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/taezhnye-istorii-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "8eda6888-6ad1-44eb-bd3d-67f30a60b168",
+      "slug": "bah-i-vivaldi-organnyi-koncert-pri-svechah-sankt-peterburg",
+      "url": "https://daibilet.ru/events/bah-i-vivaldi-organnyi-koncert-pri-svechah-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/bah-i-vivaldi-organnyi-koncert-pri-svechah-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "96a522db-8d62-49ca-add3-858b0a9b157f",
+      "slug": "jolly-goblin-fest-2027-obninsk",
+      "url": "https://daibilet.ru/events/jolly-goblin-fest-2027-obninsk",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/jolly-goblin-fest-2027-obninsk",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "5c385ea3-237d-437d-9ba0-6b5e4df2b62c",
+      "slug": "russkii-gamlet-sankt-peterburg-3",
+      "url": "https://daibilet.ru/events/russkii-gamlet-sankt-peterburg-3",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/russkii-gamlet-sankt-peterburg-3",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "c443324e-7a57-4f65-bfc8-6d82e98ce770",
+      "slug": "maskerad-sankt-peterburg-2",
+      "url": "https://daibilet.ru/events/maskerad-sankt-peterburg-2",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/maskerad-sankt-peterburg-2",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    }
+  ]
+}

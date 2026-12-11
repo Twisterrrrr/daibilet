@@ -1,0 +1,58 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-11T09:18:27.143Z",
+  "mode": "dry-run",
+  "selectedEventPageIds": [
+    "08c71456-ea33-4aa4-ad03-e63894123cf3",
+    "1e89541d-64d6-43dc-8924-45f9b430e4e3"
+  ],
+  "total": 2,
+  "ready": 2,
+  "blocked": 0,
+  "blockers": {},
+  "pages": [
+    {
+      "eventPageId": "08c71456-ea33-4aa4-ad03-e63894123cf3",
+      "slug": "galary-band-moskva",
+      "url": "/events/galary-band-moskva",
+      "title": "Galary Band",
+      "sourceEventIds": [
+        "evt_6b0b2558158bd235b34a380b"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "742e4b174172d049f2aab52ea18fa0d77895a9aa6bfd3bc5701bf9a77151a8aa",
+      "markerSourceHash": "742e4b174172d049f2aab52ea18fa0d77895a9aa6bfd3bc5701bf9a77151a8aa",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "1e89541d-64d6-43dc-8924-45f9b430e4e3",
+      "slug": "koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "url": "/events/koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "title": "Концерт для самых маленьких. «Кто живет в музыке?»",
+      "sourceEventIds": [
+        "evt_6b0fc4d5770a163f8eed7cc2"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "8f388df08ab42d62b8e5df4d95720cc060ecc740d78a56afebf6a9c34b796933",
+      "markerSourceHash": "8f388df08ab42d62b8e5df4d95720cc060ecc740d78a56afebf6a9c34b796933",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    }
+  ],
+  "applied": []
+}

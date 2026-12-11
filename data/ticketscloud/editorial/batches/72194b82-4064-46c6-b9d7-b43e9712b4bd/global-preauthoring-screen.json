@@ -1,0 +1,592 @@
+{
+  "generatedAt": "2026-12-11T09:25:32.042Z",
+  "checkedTasks": 100,
+  "activePagesCompared": 4809,
+  "matches": [
+    {
+      "eventPageId": "e2354f08-17df-434b-a7ff-37d065846600",
+      "title": "Стендап Вечер",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "matches": [
+        {
+          "id": "299e474f-6dc3-48bd-beb0-f88b1788e9f8",
+          "title": "Стендап Вечер",
+          "slug": "stendap-vecher-krasnodar-8",
+          "tourGroupId": null
+        },
+        {
+          "id": "48cb6a4b-234a-4fb7-bae6-0006acc17bf7",
+          "title": "Стендап вечер",
+          "slug": "stendap-vecher-novosibirsk-2",
+          "tourGroupId": null
+        },
+        {
+          "id": "56f248b0-8bad-402a-92b0-a08c47dbfd02",
+          "title": "Стендап Вечер. Manya bar.",
+          "slug": "otkrytyi-mikrofon-manya-bar-novokuzneck",
+          "tourGroupId": null
+        },
+        {
+          "id": "607923f5-d58a-48a2-98ea-9ab73485e223",
+          "title": "Стендап Вечер",
+          "slug": "stendap-vecher-krasnodar-10",
+          "tourGroupId": null
+        },
+        {
+          "id": "75c934b9-16a7-42ef-b79a-50b1d06ed4ad",
+          "title": "Стендап вечер",
+          "slug": "stendap-vecher-novosibirsk",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "e4628584-d795-4667-a39e-701525c1147e",
+      "title": "Комедия,,Любовнички 2,,",
+      "city": [
+        "Гатчина"
+      ],
+      "matches": [
+        {
+          "id": "3afb1468-864a-4ab0-ae0e-822278bd5d8e",
+          "title": "Комедия \"Любовнички 2\"",
+          "slug": "komediya-lyubovnichki-2-vsevolozhsk",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "c476ce1f-60a3-46fc-a875-5e4fce20bbf0",
+      "title": "«Фортепианное рандеву» Владимир Рыбаков - концерт за столиками с фуршетом",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "matches": [
+        {
+          "id": "b8be3c4d-ce98-4f20-9322-fca7385083df",
+          "title": "«Фортепианное рандеву» Владимир Рыбаков - новогодний концерт за столиками с фуршетом",
+          "slug": "fortepiannoe-randevu-vladimir-rybakov-koncert-za-stolikami-s-furshetom-sankt-peterburg",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "aa0e82f4-da4c-4bf6-b0bd-6000f658be0a",
+      "title": "Стендап концерт Московских комиков в Арзамасе",
+      "city": [
+        "Арзамас"
+      ],
+      "matches": [
+        {
+          "id": "83a1afd1-6a05-4321-ba93-d0196b149ac9",
+          "title": "Стендап концерт московских комиков",
+          "slug": "stendap-koncert-moskovskih-komikov-cheboksary-2",
+          "tourGroupId": null
+        },
+        {
+          "id": "965741f8-c816-4c07-bce9-00747488ea3b",
+          "title": "Стендап концерт московских комиков в Муроме",
+          "slug": "stendap-koncert-moskovskih-komikov-v-murome-murom-2",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "dc8e866a-c77c-4459-af34-d4f2784564c0",
+      "title": "Черный Кофе",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "3d9d81b2-a19a-4eb6-8ad2-e2ba6a29a8e2",
+          "title": "Черный Кофе",
+          "slug": "chernyi-kofe-moskva-2",
+          "tourGroupId": null
+        },
+        {
+          "id": "b6a89cb9-a196-4681-8f61-398ca496212d",
+          "title": "Черный Кофе",
+          "slug": "chernyi-kofe-podolsk",
+          "tourGroupId": null
+        },
+        {
+          "id": "faef2d98-ada8-4b28-afc1-736d5b4c1750",
+          "title": "Черный Кофе",
+          "slug": "chernyi-kofe-sankt-peterburg",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "56a4a4ba-ade2-4280-96c8-f65353232026",
+      "title": "STAND UP | 5 КОМИКОВ В ВАЙБЕ",
+      "city": [
+        "Ставрополь"
+      ],
+      "matches": [
+        {
+          "id": "0f0a0703-25db-4240-b2a7-5307fada2309",
+          "title": "STAND UP| 5 КОМИКОВ В ВАЙБЕ",
+          "slug": "stand-up-5-komikov-v-vaibe-stavropol-2",
+          "tourGroupId": null
+        },
+        {
+          "id": "1ef27e40-77ad-47d1-96f5-1e1a80178b58",
+          "title": "STAND UP| 5 КОМИКОВ В ВАЙБЕ",
+          "slug": "stand-up-5-komikov-v-vaibe-stavropol",
+          "tourGroupId": null
+        },
+        {
+          "id": "696c789e-1373-4052-a50c-6d61ec6d15ad",
+          "title": "STAND UP| 5 КОМИКОВ В ВАЙБЕ",
+          "slug": "stand-up-5-komikov-v-vaibe-stavropol-3",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "bfaecf14-b56d-44a6-ad2f-5b71c7eb1b36",
+      "title": "Квиз «Гарри Поттер» / 9 января / 16:00",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "matches": [
+        {
+          "id": "61716cdd-1398-4ddc-aa90-b8a95ae0b248",
+          "title": "Квиз «Гарри Поттер» / 7 января / 16:00",
+          "slug": "kviz-garri-potter-7-yanvarya-16-00-sankt-peterburg",
+          "tourGroupId": null
+        },
+        {
+          "id": "7870e3ee-f376-45df-8f07-1aac45e056f1",
+          "title": "Квиз «Гарри Поттер» / 4 января / 16:00",
+          "slug": "kviz-garri-potter-4-yanvarya-16-00-sankt-peterburg",
+          "tourGroupId": null
+        },
+        {
+          "id": "913308c8-d586-4a88-8b4a-b7cee70151d6",
+          "title": "Квиз «Гарри Поттер» / 2 января / 16:00",
+          "slug": "kviz-garri-potter-2-yanvarya-16-00-sankt-peterburg",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "d2b54989-2d74-43c6-9b75-9235a269b19a",
+      "title": "ГОРОД 312",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "d561d3eb-11b4-4759-a17a-1a2b956b48ce",
+          "title": "Город 312",
+          "slug": "gorod-312-moskva-2",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "056a68f8-5f7e-4d1d-8956-27640aeb6ae3",
+      "title": "\"Бахыт - Компот\"",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "3be3a5c6-f338-4aaa-b5a8-4182bc0ac201",
+          "title": "БАХЫТ-КОМПОТ",
+          "slug": "bahyt-kompot-moskva-3",
+          "tourGroupId": null
+        },
+        {
+          "id": "6d14cc37-bf56-4dbd-8dcd-77a983f66bd6",
+          "title": "БАХЫТ-КОМПОТ",
+          "slug": "bahyt-kompot-moskva",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "321e23cd-5bfc-4342-97a5-245bce166baf",
+      "title": "Музыкальная комедия \"Монологи Богини\" в сопровождении символического оркестра",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "matches": [
+        {
+          "id": "447335fe-5341-4c34-8888-aa43ab9cec7a",
+          "title": "\"Монологи Богини\", комедия в сопровождении символического оркестра",
+          "slug": "monologi-bogini-komediya-v-soprovozhdenii-simvolicheskogo-orkestra-sankt-peterburg",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "8485486f-d0d7-45d8-b624-86ca66fb64c4",
+      "title": "Дима Илюхин",
+      "city": [
+        "Челябинск"
+      ],
+      "matches": [
+        {
+          "id": "ba5f56e1-65dc-4b27-90ae-146bfd1fd0a7",
+          "title": "Дима Илюхин",
+          "slug": "dima-ilyuhin-volgograd",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "9f2b2b1d-839c-4e02-861f-a10fd54a6208",
+      "title": "Аватар. Музыкальное шоу в Планетарии",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "7b026dba-9813-4ee5-98cb-a8fb3208948f",
+          "title": "Аватар. Музыкальное шоу в Планетарии",
+          "slug": "avatar-muzykalnoe-shou-v-planetarii-sankt-peterburg-3",
+          "tourGroupId": null
+        },
+        {
+          "id": "b871f195-94fb-4e77-9541-6a3de021f4f5",
+          "title": "Аватар. Музыкальное шоу в Планетарии",
+          "slug": "avatar-muzykalnoe-shou-v-planetarii-sankt-peterburg-2",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "3736bc1a-b429-4806-9070-62dc47456045",
+      "title": "Корова. ПРЕМЬЕРА!!",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "matches": [
+        {
+          "id": "47213dc6-76eb-48c3-b6ad-e6dc5ca38a1c",
+          "title": "Корова.ПРЕМЬЕРА!!",
+          "slug": "korova-premera-sankt-peterburg-2",
+          "tourGroupId": null
+        },
+        {
+          "id": "68401097-45dc-4c15-b55b-7654144f626b",
+          "title": "Корова.ПРЕМЬЕРА!!",
+          "slug": "korova-premera-sankt-peterburg-3",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "cbe7ff37-45c9-483e-9f6b-74da56b0c891",
+      "title": "Новогодние саундтреки при свечах с АСО-оркестром. Шоу которое подарит вам чудо!",
+      "city": [
+        "Краснодар"
+      ],
+      "matches": [
+        {
+          "id": "0bde1f18-7c6f-4604-8ce6-6e708d676a3e",
+          "title": "Новогодние саундтреки при свечах с АСО-оркестром. Шоу которое подарит вам чудо!",
+          "slug": "novogodnie-saundtreki-pri-svechah-s-aso-orkestrom-shou-kotoroe-podarit-vam-chudo-ufa-4",
+          "tourGroupId": null
+        },
+        {
+          "id": "4162ceeb-f457-47da-8fe3-946617b8213e",
+          "title": "Новогодние саундтреки при свечах с АСО-оркестром. Шоу которое подарит вам чудо",
+          "slug": "novogodnie-saundtreki-pri-svechah-s-aso-orkestrom-shou-kotoroe-podarit-vam-chudo-krasnodar",
+          "tourGroupId": "4b648ae7-72aa-427f-b660-e5f38581699a"
+        },
+        {
+          "id": "54a396bf-93f3-4a49-96b5-726a396771e2",
+          "title": "Новогодние саундтреки при свечах с АСО-оркестром. Шоу которое подарит вам чудо!",
+          "slug": "novogodnie-saundtreki-pri-svechah-s-aso-orkestrom-shou-kotoroe-podarit-vam-chudo-ufa",
+          "tourGroupId": "4b648ae7-72aa-427f-b660-e5f38581699a"
+        },
+        {
+          "id": "eac5e947-508b-4e46-a9af-48e009aa8bdc",
+          "title": "Новогодние саундтреки при свечах с АСО-оркестром. Шоу которое подарит вам чудо!",
+          "slug": "novogodnie-saundtreki-pri-svechah-s-aso-orkestrom-shou-kotoroe-podarit-vam-chudo-ufa-3",
+          "tourGroupId": null
+        },
+        {
+          "id": "fecd6bee-d17f-4054-9936-154787f9a9e5",
+          "title": "Новогодние саундтреки при свечах с АСО-оркестром. Шоу которое подарит вам чудо!",
+          "slug": "novogodnie-saundtreki-pri-svechah-s-aso-orkestrom-shou-kotoroe-podarit-vam-chudo-rostov-na-donu-3",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "498526e1-9f40-44c3-b49a-34525177a648",
+      "title": "Звезды Русской Фортепианной школы. Елена ДРОЗДОВА",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "f2d1897c-47e7-4e83-bdbd-da34276cf6a4",
+          "title": "Звезды Русской Фортепианной школы.Елена ДРОЗДОВА",
+          "slug": "zvezdy-russkoi-fortepiannoi-shkoly-elena-drozdova-moskva",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "dd394ba6-7f95-4113-82b4-cb3ce1bea3b8",
+      "title": "Макс Евдокимов. Стендап Концерт Баланс",
+      "city": [
+        "Томск"
+      ],
+      "matches": [
+        {
+          "id": "03673872-be7c-4d40-9d46-c40ddbdf138b",
+          "title": "Макс Евдокимов. Сольный Стендап-концерт Баланс",
+          "slug": "maks-evdokimov-solnyi-stendap-koncert-novokuzneck",
+          "tourGroupId": "31b906e2-762f-4ff3-aa63-1ea724da843e"
+        },
+        {
+          "id": "2d90ce5f-04c1-43e1-8397-a58d3f40ebea",
+          "title": "Макс Евдокимов. Сольный Стендап-концерт Баланс",
+          "slug": "maks-evdokimov-solnyi-stendap-koncert-novosibirsk",
+          "tourGroupId": "31b906e2-762f-4ff3-aa63-1ea724da843e"
+        },
+        {
+          "id": "563e5fab-1b89-4f99-8c5f-877fc32766fd",
+          "title": "Макс Евдокимов. Сольный Стендап-Концерт Баланс",
+          "slug": "maks-evdokimov-solnyi-stendap-koncert-balans-kemerovo",
+          "tourGroupId": "31b906e2-762f-4ff3-aa63-1ea724da843e"
+        },
+        {
+          "id": "a930f11b-daf5-4d79-bb2c-15e8e2556df3",
+          "title": "Макс Евдокимов. Сольный Стендап-Концерт \"Баланс\"",
+          "slug": "maks-evdokimov-solnyi-stendap-koncert-balans-krasnoyarsk",
+          "tourGroupId": "31b906e2-762f-4ff3-aa63-1ea724da843e"
+        },
+        {
+          "id": "b8d4fb5c-f090-47c5-ae92-886fba31a67e",
+          "title": "Макс Евдокимов. Сольный Стендап - Концерт \"Баланс\"",
+          "slug": "maks-evdokimov-solnyi-koncert-barnaul",
+          "tourGroupId": "31b906e2-762f-4ff3-aa63-1ea724da843e"
+        },
+        {
+          "id": "d30d1e43-c820-4a44-a1c1-32800d2a20a5",
+          "title": "Макс Евдокимов. Сольный Стендап-Концерт \"Баланс\"",
+          "slug": "maks-evdokimov-solnyi-stendap-koncert-abakan",
+          "tourGroupId": "31b906e2-762f-4ff3-aa63-1ea724da843e"
+        }
+      ]
+    },
+    {
+      "eventPageId": "5d827a81-81ba-4713-9019-fb28f02ee136",
+      "title": "Ислам Итляшев - 21 января в Арзамасе",
+      "city": [
+        "Арзамас"
+      ],
+      "matches": [
+        {
+          "id": "551f2fa7-ae38-4916-8f69-05aa864c637f",
+          "title": "Ислам Итляшев - 24 января в Муроме",
+          "slug": "islam-itlyashev-24-yanvarya-v-murome-murom",
+          "tourGroupId": null
+        },
+        {
+          "id": "6c3ce342-2b6c-463d-a072-33078eed28be",
+          "title": "Ислам Итляшев - 16 января во Владимире",
+          "slug": "islam-itlyashev-16-yanvarya-v-vladimire-vladimir",
+          "tourGroupId": null
+        },
+        {
+          "id": "91a766ca-88e3-468b-898d-360f2d680f07",
+          "title": "Ислам Итляшев - 20 января в Дзержинске",
+          "slug": "islam-itlyashev-20-yanvarya-v-dzerzhinske-dzerzhinsk",
+          "tourGroupId": null
+        },
+        {
+          "id": "98718e70-0dce-4622-98f4-6923a6077783",
+          "title": "Ислам Итляшев - 3 февраля в Обнинске",
+          "slug": "islam-itlyashev-3-fevralya-v-obninske-obninsk",
+          "tourGroupId": null
+        },
+        {
+          "id": "e25ec67f-f678-4806-8352-13bc0036c993",
+          "title": "Ислам Итляшев - 17 января в Иваново",
+          "slug": "islam-itlyashev-17-yanvarya-v-ivanovo",
+          "tourGroupId": null
+        },
+        {
+          "id": "ea317313-1db7-466a-8616-b84ed50b1a41",
+          "title": "Ислам Итляшев - 13 января в Липецке",
+          "slug": "islam-itlyashev-13-yanvarya-v-lipecke-lipeck-2",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "5fec5e02-fdc0-4337-ab9f-dfba3a093912",
+      "title": "Алексей Глызин",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "099ecceb-0b10-444a-abdc-d6dda304227d",
+          "title": "Алексей Глызин",
+          "slug": "aleksei-glyzin-belovo",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "f2d1897c-47e7-4e83-bdbd-da34276cf6a4",
+      "title": "Звезды Русской Фортепианной школы.Елена ДРОЗДОВА",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "498526e1-9f40-44c3-b49a-34525177a648",
+          "title": "Звезды Русской Фортепианной школы. Елена ДРОЗДОВА",
+          "slug": "zvezdy-russkoi-fortepiannoi-shkoly-elena-drozdova-moskva-2",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "bc570258-2a0e-438c-b735-704c214c3788",
+      "title": "Сольный концерт Евгеника",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "59aa0dcf-9a3b-402f-b603-d9d783a88f31",
+          "title": "Сольный концерт ЕВГЕНИКА",
+          "slug": "solnyi-koncert-evgenika-orenburg",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "2ba7eb2f-4631-4cdf-8b25-0f71a273b64d",
+      "title": "Коля Андреев | Стендап-концерт / 23 января / 21:30",
+      "city": [
+        "Санкт-Петербург"
+      ],
+      "matches": [
+        {
+          "id": "de22dae8-10fd-4b98-8add-d1e27110afc4",
+          "title": "Коля Андреев / Стендап-концерт / 26 декабря / 19:00",
+          "slug": "kolya-andreev-stendap-koncert-26-dekabrya-19-00-sankt-peterburg",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "09deb5a1-638d-44b3-b9c1-abccf97f5713",
+      "title": "Самвел Гиновян",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "bde3e710-bfa8-4cf0-bf79-a5dc7aaa8124",
+          "title": "Самвел Гиновян. Сольный концерт",
+          "slug": "samvel-ginovyan-solnyi-koncert-novokuzneck",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "431e38a0-393b-45e1-a776-71e122b56e5d",
+      "title": "Константин Бутаков",
+      "city": [
+        "Москва"
+      ],
+      "matches": [
+        {
+          "id": "7c7ef641-85ca-433c-a9b1-bad70de68c38",
+          "title": "Константин Бутаков",
+          "slug": "konstantin-butakov-omsk",
+          "tourGroupId": "8f841ace-3ee9-4c93-9e57-6c288629b32c"
+        }
+      ]
+    },
+    {
+      "eventPageId": "f1d4489c-dfcd-4587-8a40-6f5495676c91",
+      "title": "Авторский концерт Рви Меха - Оркестра! - ДР Оркестра!",
+      "city": [
+        "Новосибирск"
+      ],
+      "matches": [
+        {
+          "id": "46423661-a18d-437a-ad49-291f0dff659e",
+          "title": "Авторский концерт Рви Меха - Оркестра! - ДР Оркестра!",
+          "slug": "avtorskii-koncert-rvi-meha-orkestra-dr-orkestra-novosibirsk-2",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "11f38af0-fa62-429d-8feb-c6479237bcdc",
+      "title": "Вадим Курылёв в ДК ФЭИ",
+      "city": [
+        "Обнинск"
+      ],
+      "matches": [
+        {
+          "id": "063893ad-fc97-45ab-98f0-5c9ae38c5e8b",
+          "title": "Вадим Курылёв. Петрозаводск",
+          "slug": "vadim-kurylev-petrozavodsk",
+          "tourGroupId": null
+        },
+        {
+          "id": "3d199df9-38e3-4696-b258-f57445eb087b",
+          "title": "Вадим Курылёв. Москва",
+          "slug": "vadim-kurylev-moskva",
+          "tourGroupId": null
+        },
+        {
+          "id": "5e71044c-b926-41b6-92b1-739341e42bdb",
+          "title": "Вадим Курылёв. Жуковский",
+          "slug": "vadim-kurylev-zhukovskii-zhukovskiy",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "ce0ae897-fe70-47db-a824-737a1e74c655",
+      "title": "Ян Зубков. Американская История",
+      "city": [
+        "Калининград"
+      ],
+      "matches": [
+        {
+          "id": "0ad3a024-8049-497e-9536-0b5f49e2fd84",
+          "title": "Ян Зубков. Американская История",
+          "slug": "yan-zubkov-amerikanskaya-istoriya-tver",
+          "tourGroupId": null
+        }
+      ]
+    },
+    {
+      "eventPageId": "46423661-a18d-437a-ad49-291f0dff659e",
+      "title": "Авторский концерт Рви Меха - Оркестра! - ДР Оркестра!",
+      "city": [
+        "Новосибирск"
+      ],
+      "matches": [
+        {
+          "id": "f1d4489c-dfcd-4587-8a40-6f5495676c91",
+          "title": "Авторский концерт Рви Меха - Оркестра! - ДР Оркестра!",
+          "slug": "avtorskii-koncert-rvi-meha-orkestra-dr-orkestra-novosibirsk",
+          "tourGroupId": null
+        }
+      ]
+    }
+  ]
+}

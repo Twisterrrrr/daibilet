@@ -1,0 +1,1427 @@
+{
+  "checkedAt": "2026-12-11T09:19:38.584Z",
+  "database": "daibilet",
+  "summary": {
+    "pages": 64,
+    "ready": 64,
+    "indexable": 64,
+    "published": 64,
+    "selfCanonical": 64,
+    "activeRewrite": 64,
+    "originalArchived": 64,
+    "linksUnchanged": 64,
+    "routeCandidate": 64,
+    "failed": []
+  },
+  "pages": [
+    {
+      "id": "3de5c494-830d-4034-b09d-78ae7a4d5514",
+      "slug": "lyubov-shepilova-moskva",
+      "sourceEventIds": [
+        "evt_6ab2c34f6bd0e3a8d593495c"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lyubov-shepilova-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "37c3d675-1629-4b41-bdda-4cef9c2be4a3",
+      "slug": "portret-doriana-greya-moskva",
+      "sourceEventIds": [
+        "evt_6ad8ddd43602777a0c89709c"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/portret-doriana-greya-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "38c8e06a-bd1f-4de8-8e90-528c6838dd71",
+      "slug": "mirovye-rok-hity-na-violonchelyah-kolchugino",
+      "sourceEventIds": [
+        "evt_6adef52f73ce33676fe33d1f"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/mirovye-rok-hity-na-violonchelyah-kolchugino"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "5dfe74ed-0667-443d-9736-34637cd04fe8",
+      "slug": "ubiicy-forma-kaliningrad",
+      "sourceEventIds": [
+        "evt_6ad06750dba4c85dddcb8f61"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/ubiicy-forma-kaliningrad"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "286db543-5e01-4358-883f-3d032923bf0d",
+      "slug": "master-klass-po-zhivopisi-vlyublennye-rene-magritta-moskva",
+      "sourceEventIds": [
+        "evt_6b055f09cc027b7a09877be3"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/master-klass-po-zhivopisi-vlyublennye-rene-magritta-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "d1b613b8-f0c1-40ad-894b-2db70dca3259",
+      "slug": "lekciya-devid-hokni-zhizn-v-yarkih-tonah-moskva",
+      "sourceEventIds": [
+        "evt_6b055ccf171c3397bb004201"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lekciya-devid-hokni-zhizn-v-yarkih-tonah-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "74052a59-0c0e-4188-823f-525edda7d2d5",
+      "slug": "koncert-klassika-v-kosmose-shtraus-mocart-chaikovskii-vivaldi-moskva",
+      "sourceEventIds": [
+        "evt_6b055c14034ab20c4a1e9413"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/koncert-klassika-v-kosmose-shtraus-mocart-chaikovskii-vivaldi-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "4f6ab6a3-d173-44f2-bac1-0f83d6d3e724",
+      "slug": "ne-on-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aa805cf0917ee3af7005da2"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/ne-on-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "4ed8bd0d-90df-4c0b-a716-b245711e9ef1",
+      "slug": "lekciya-lyubov-na-holste-velikie-hudozhniki-i-ih-muzy-moskva",
+      "sourceEventIds": [
+        "evt_6ae346ef7ae81c95cb97f652"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lekciya-lyubov-na-holste-velikie-hudozhniki-i-ih-muzy-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "212d3fd8-d7bc-4065-b384-3d54001ca3ce",
+      "slug": "lekciya-roi-lihtenshtein-komiks-kak-bolshoe-iskusstvo-moskva",
+      "sourceEventIds": [
+        "evt_6ac102518dababea2c018b01"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lekciya-roi-lihtenshtein-komiks-kak-bolshoe-iskusstvo-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "50ebb081-1d3b-4b9c-8542-f5bfecd0936f",
+      "slug": "dzhein-dou-moskva",
+      "sourceEventIds": [
+        "evt_6ac663f420954ae4fd011caa"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/dzhein-dou-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "cc634d33-a5d7-4950-996d-c1fa06589409",
+      "slug": "tvoi-drug-gonte-moskva",
+      "sourceEventIds": [
+        "evt_6ac66028503b6acb55b7de88"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/tvoi-drug-gonte-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "757627ed-3936-4432-a2f9-c90fee85901d",
+      "slug": "lev-gumilev-preodolenie-haosa-bolshoi-vecher-poezii-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aaf94716b778937ed9e30fa"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lev-gumilev-preodolenie-haosa-bolshoi-vecher-poezii-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "08c71456-ea33-4aa4-ad03-e63894123cf3",
+      "slug": "galary-band-moskva",
+      "sourceEventIds": [
+        "evt_6b0b2558158bd235b34a380b"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/galary-band-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "38e8f324-839d-4cbc-ad55-5da17fb60909",
+      "slug": "nextime-astrahan",
+      "sourceEventIds": [
+        "evt_6ad15dedf570ad88c53bc44a"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/nextime-astrahan"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "e5bdcaf0-5868-4ca8-822b-ab57289c3ad6",
+      "slug": "troll-gnet-el-v-ryazani-6-02-ploschadka-ryazan",
+      "sourceEventIds": [
+        "evt_6ad26edf2ae53d8580420ea1"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/troll-gnet-el-v-ryazani-6-02-ploschadka-ryazan"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "c2cf2403-0249-42e2-912f-a22a4fb10cd5",
+      "slug": "folk-dr-fest-korni-ozer-yaruga-kapsaid-rabor-moskva",
+      "sourceEventIds": [
+        "evt_6ae7ae26e8d7779178e05ed5"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/folk-dr-fest-korni-ozer-yaruga-kapsaid-rabor-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "58b58eca-e08f-492c-8377-d6d6ee3113ed",
+      "slug": "06-02-folk-dr-fest-korni-ozer-yaruga-rabor-argemonia-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6ae49e68154263175093ca90"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/06-02-folk-dr-fest-korni-ozer-yaruga-rabor-argemonia-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "caef7c05-cfc1-4919-9bd6-ea3e31785d2d",
+      "slug": "albert-kuvezin-i-yat-ha-moskva",
+      "sourceEventIds": [
+        "evt_6ae44b57c2f363931aa9bfab"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/albert-kuvezin-i-yat-ha-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "530813a1-d814-480d-be68-223f31de5954",
+      "slug": "a-shpigel-i-gruppa-piter-bend-jagger-lounge-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af4bd01733ae5aa0d418ed4"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/a-shpigel-i-gruppa-piter-bend-jagger-lounge-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "edd2f307-9433-45be-bd99-e82816f367d1",
+      "slug": "novogodnii-opohmel-surgut",
+      "sourceEventIds": [
+        "evt_6b1a4eaedaec0b9088041f4b"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/novogodnii-opohmel-surgut"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "1e89541d-64d6-43dc-8924-45f9b430e4e3",
+      "slug": "koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0fc4d5770a163f8eed7cc2"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "d9e742e1-f0ab-4b14-8972-3c0653a2b0c6",
+      "slug": "polkovnik-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0eb7e837d48dd017307112"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/polkovnik-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "4338f4f9-7061-472d-9e45-a692709b7d88",
+      "slug": "muzykalnaya-komediya-dlya-vsei-semi-v-poiskah-zolushki-3-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b1ac0eca202568ffd726415"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/muzykalnaya-komediya-dlya-vsei-semi-v-poiskah-zolushki-3-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "607ab2e7-d733-4806-bf1a-8a203b8a4316",
+      "slug": "him-tribute-show-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af71f0aa86eae81047e775a"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/him-tribute-show-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "df52023e-8ee8-4f21-8f18-5400691b905f",
+      "slug": "30-01-antreib-gvozdoder-lazy-riot-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0da0512371789c0f509a57"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/30-01-antreib-gvozdoder-lazy-riot-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "0a95f40e-b64b-43a5-a2fb-799bca7a6e0c",
+      "slug": "leningradskaya-simfoniya-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b1b0e78c03a3abd0911b692"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/leningradskaya-simfoniya-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "79ff83b0-73f0-4bdd-9818-22b9479c472b",
+      "slug": "skazi-v-moskve-moskva",
+      "sourceEventIds": [
+        "evt_6afa83f2626150d0fcb4aacb"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/skazi-v-moskve-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "b74c7655-2e19-42c4-99ee-37935fa8ee2d",
+      "slug": "irina-surina-mezozoi-nikita-dorofeev-nata-kolesnichenko-festival-v-ramoni-ramon",
+      "sourceEventIds": [
+        "evt_6afb0d6d0ae386d17f2795f8"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/irina-surina-mezozoi-nikita-dorofeev-nata-kolesnichenko-festival-v-ramoni-ramon"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "a6074d3a-380f-4e77-97de-12756fb01e1e",
+      "slug": "aleksandr-blok-bolshoi-vecher-poezii-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6aa9a7a1b50ffe6843546d5f"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/aleksandr-blok-bolshoi-vecher-poezii-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "f84dfb22-398b-4cf5-b833-7777dd974701",
+      "slug": "salony-s-istoriei-nuvellist-no1-koncert-i-ekskursiya-blistatelnyi-peterburg-vecherinka-s-furshet-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b15fcc36c11daedff49da8b"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/salony-s-istoriei-nuvellist-no1-koncert-i-ekskursiya-blistatelnyi-peterburg-vecherinka-s-furshet-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "cbbddcf8-3b8b-41ac-b736-453ea4fa17c6",
+      "slug": "chernyi-obelisk-40-let-ryazan-ploschadka-12-02-ryazan",
+      "sourceEventIds": [
+        "evt_6ad10995365360a0d2a7677e"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/chernyi-obelisk-40-let-ryazan-ploschadka-12-02-ryazan"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "4c9430e5-beff-4542-9e14-d5c201361c9a",
+      "slug": "hity-mirovogo-roka-kamernyi-orkestr-klassika-plyus-vologda",
+      "sourceEventIds": [
+        "evt_6afae69f6e9be604548a9abf"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/hity-mirovogo-roka-kamernyi-orkestr-klassika-plyus-vologda"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "7add1e7a-e6d4-4c27-88d8-73f67eb8f001",
+      "slug": "dzhaz-kino-i-vechnaya-klassika-vecher-mirovyh-hitov-ot-besame-mucho-do-show-must-go-moskva",
+      "sourceEventIds": [
+        "evt_6b0f31d7722707c562ee5414"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/dzhaz-kino-i-vechnaya-klassika-vecher-mirovyh-hitov-ot-besame-mucho-do-show-must-go-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "ddbfa183-7fcb-4fa9-aedf-e0ada2ea1dbc",
+      "slug": "istoricheskii-organ-v-maltiiskoi-kapelle-organ-v-chetyre-ruki-novyi-god-po-russki-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0fdda88c763fd7766f0b5b"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/istoricheskii-organ-v-maltiiskoi-kapelle-organ-v-chetyre-ruki-novyi-god-po-russki-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "fc709896-8d0c-49b1-b917-16274115ea01",
+      "slug": "lekciya-leonardo-da-vinchi-put-geniya-moskva",
+      "sourceEventIds": [
+        "evt_6ae34600216aa9806466afd2"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lekciya-leonardo-da-vinchi-put-geniya-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "0aab03cc-e7fb-4658-a0d2-b4a299172437",
+      "slug": "mama-ne-uznaet-moskva",
+      "sourceEventIds": [
+        "evt_6b0a05ed6baf310583046052"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/mama-ne-uznaet-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "6d6885a7-3bdb-4c63-a7b5-be599ba855e3",
+      "slug": "lekciya-istoriya-prostitucii-v-rossiiskoi-imperii-ot-bordelei-do-poloten-hudozhnikov-tver",
+      "sourceEventIds": [
+        "evt_6b0d7ffc753bcd899fe821eb"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lekciya-istoriya-prostitucii-v-rossiiskoi-imperii-ot-bordelei-do-poloten-hudozhnikov-tver"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "c502566a-6fee-4a7f-bd0f-82002edf1592",
+      "slug": "lekciya-s-chaepitiem-iskusstvo-kollekcionirovat-iskusstvo-sobranie-lyudvigov-v-mramornom-dvorce-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0ff4101754e35053b069bd"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lekciya-s-chaepitiem-iskusstvo-kollekcionirovat-iskusstvo-sobranie-lyudvigov-v-mramornom-dvorce-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "50fb87ef-4396-4a37-98b0-acce149ccc82",
+      "slug": "master-klass-po-zhivopisi-gustav-klimt-pocelui-kartina-s-zolotoi-potalyu-moskva",
+      "sourceEventIds": [
+        "evt_6ae345b51708f790795848c3"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/master-klass-po-zhivopisi-gustav-klimt-pocelui-kartina-s-zolotoi-potalyu-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "aaedda5b-e19e-44a1-b28d-947255563933",
+      "slug": "zhenskii-stendap-tnt-katya-kotofeeva-i-polina-gazal-sarov",
+      "sourceEventIds": [
+        "evt_6b0f0eeea44b22c5e5f70d5e"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/zhenskii-stendap-tnt-katya-kotofeeva-i-polina-gazal-sarov"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "60d14094-adef-4e93-b393-6ee2b1baf971",
+      "slug": "love-gothic-death-tver",
+      "sourceEventIds": [
+        "evt_6b097b6329bf41dc0fbc9b03"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/love-gothic-death-tver"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "e815fd9c-cd41-4b7b-8cc5-ba06991a1081",
+      "slug": "love-tango-trio-royal-skripka-violonchel-astor-pyaccolla-v-den-vlyublennyh-koncert-vecherinka-s-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b1894a2a9e9e0c94a525244"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/love-tango-trio-royal-skripka-violonchel-astor-pyaccolla-v-den-vlyublennyh-koncert-vecherinka-s-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "897074a2-7960-4d3d-b3fe-2495b5d91c6a",
+      "slug": "myzloto-na-vsyu-gromkost-voronezh",
+      "sourceEventIds": [
+        "evt_6b13171c8dea81615c2f3372"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/myzloto-na-vsyu-gromkost-voronezh"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "4e48e69f-ba7a-4148-be5d-332e6e4e28b6",
+      "slug": "sultan-laguchev-novosibirsk",
+      "sourceEventIds": [
+        "evt_6adb4b75a83fe90dd5d0f288"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/sultan-laguchev-novosibirsk"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "1dcc5a5c-f0f2-47c5-90a8-405eb8c919c2",
+      "slug": "koncerat-akula-vse-hity-naberezhnye-chelny",
+      "sourceEventIds": [
+        "evt_6b07fd36166082fc435570bb"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/koncerat-akula-vse-hity-naberezhnye-chelny"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "56cd77bd-1ebb-4951-9a12-df090254c57d",
+      "slug": "bolezni-molodosti-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6afc6e829840f751aa6eb878"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/bolezni-molodosti-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "04dce3aa-e262-47c4-b942-d4aa388eb036",
+      "slug": "sextape-tribute-to-deftones-moskva",
+      "sourceEventIds": [
+        "evt_6afc5fb4b10907eae74737a0"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/sextape-tribute-to-deftones-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "3f53aad7-a9c5-4600-8475-ca7ea521f506",
+      "slug": "rossomahaar-svarga-i-hren-festival-tropoyu-predkov-moskva",
+      "sourceEventIds": [
+        "evt_6afd9177f8bf0f2c6fdaedb6"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/rossomahaar-svarga-i-hren-festival-tropoyu-predkov-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "6ed4ff27-5f8e-4202-a747-8c754fde791f",
+      "slug": "organnyi-koncert-bah-i-list-iskusstvo-utesheniya-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0dd57e57f7fe137cd3cabd"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/organnyi-koncert-bah-i-list-iskusstvo-utesheniya-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "d6c745e9-c224-4dc9-b678-5a2fe26b63e5",
+      "slug": "noname-fest-moskva",
+      "sourceEventIds": [
+        "evt_6b106e149bffedbf7792fc5f"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/noname-fest-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "fb55e412-fcdf-49af-9236-4e962084b5cb",
+      "slug": "vladimir-surdin-lekciya-pogruzhenie-pod-kupolom-moskovskogo-planetariya-zhizn-zvezd-moskva",
+      "sourceEventIds": [
+        "evt_6afc4e11d8068a9685f7bcef"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/vladimir-surdin-lekciya-pogruzhenie-pod-kupolom-moskovskogo-planetariya-zhizn-zvezd-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "7e0d48d2-e303-4378-a085-993fa0f60591",
+      "slug": "igor-sluckii-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b01e5efe41b284ef88e04ca"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/igor-sluckii-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "09c9effe-4b06-4592-9685-0fef63da88f8",
+      "slug": "gala-koncert-solistov-baleta-baletnaya-rapsodiya-s-obzornoi-ekskursiei-po-dvorcu-nachalo-ekskursii-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b020353eff274d7e4b4b4db"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/gala-koncert-solistov-baleta-baletnaya-rapsodiya-s-obzornoi-ekskursiei-po-dvorcu-nachalo-ekskursii-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "34aa3999-d753-4750-8b90-1058dc122618",
+      "slug": "zaklyatie-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af6d0c67f2ab4e166a6f28c",
+        "evt_6b13ef181962a9653c951e00"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/zaklyatie-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "0c7938ad-c9de-485b-a66c-2c05df17e698",
+      "slug": "dark-dzhaz-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b11806f93ab4026eb2d7a3b"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/dark-dzhaz-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "38f6bbc6-317e-446a-868c-2e5a9a7f24c1",
+      "slug": "konstantin-kinst-moskva",
+      "sourceEventIds": [
+        "evt_6b129cb336f120a0d65d8dc8"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/konstantin-kinst-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "7d8371e8-07c3-40b4-944a-39fed13298f6",
+      "slug": "afroklassika-moskva",
+      "sourceEventIds": [
+        "evt_6b14e9d9607e7e37734c8416"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/afroklassika-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "1be4c973-4108-465d-9d9b-62123bdcebdd",
+      "slug": "interaktivnyi-spektakl-v-poiskah-dinozavra-moskva",
+      "sourceEventIds": [
+        "evt_6b15d0be5d3e920d76bebd74"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/interaktivnyi-spektakl-v-poiskah-dinozavra-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "471ce27c-5c9d-434f-a01a-0badeffd11f6",
+      "slug": "taezhnye-istorii-moskva",
+      "sourceEventIds": [
+        "evt_6b13dc5ad2a632b7d9a6ad02"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/taezhnye-istorii-moskva"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "8eda6888-6ad1-44eb-bd3d-67f30a60b168",
+      "slug": "bah-i-vivaldi-organnyi-koncert-pri-svechah-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b16826397ef1ba95bd0a3f7"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/bah-i-vivaldi-organnyi-koncert-pri-svechah-sankt-peterburg"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "96a522db-8d62-49ca-add3-858b0a9b157f",
+      "slug": "jolly-goblin-fest-2027-obninsk",
+      "sourceEventIds": [
+        "evt_6b1295503dd32eb09f18eb86"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/jolly-goblin-fest-2027-obninsk"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "5c385ea3-237d-437d-9ba0-6b5e4df2b62c",
+      "slug": "russkii-gamlet-sankt-peterburg-3",
+      "sourceEventIds": [
+        "evt_6b1915b1ba1f48fc57669e97"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/russkii-gamlet-sankt-peterburg-3"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    },
+    {
+      "id": "c443324e-7a57-4f65-bfc8-6d82e98ce770",
+      "slug": "maskerad-sankt-peterburg-2",
+      "sourceEventIds": [
+        "evt_6aefa22805b4be5ff3c17499"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/maskerad-sankt-peterburg-2"
+        }
+      ],
+      "checks": {
+        "ready": true,
+        "indexable": true,
+        "published": true,
+        "selfCanonical": true,
+        "activeRewrite": true,
+        "originalArchived": true,
+        "linksUnchanged": true
+      }
+    }
+  ]
+}

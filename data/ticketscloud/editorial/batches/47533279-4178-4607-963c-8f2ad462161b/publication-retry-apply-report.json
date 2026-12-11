@@ -1,0 +1,384 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-11T09:18:36.207Z",
+  "mode": "apply",
+  "selectedEventPageIds": [
+    "08c71456-ea33-4aa4-ad03-e63894123cf3",
+    "1e89541d-64d6-43dc-8924-45f9b430e4e3"
+  ],
+  "total": 11,
+  "ready": 11,
+  "blocked": 0,
+  "blockers": {},
+  "pages": [
+    {
+      "eventPageId": "c04a474d-6d7e-4ff6-bc74-8e46bd95f484",
+      "slug": "bah-i-chaikovskii-organ-i-royal-sankt-peterburg",
+      "url": "/events/bah-i-chaikovskii-organ-i-royal-sankt-peterburg",
+      "title": "Бах и Чайковский. Орган и рояль",
+      "sourceEventIds": [
+        "evt_6af0aa04d84d74a890c17749",
+        "evt_6af0a9ffd84d74a890c17499"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "21929a2a51e7d04ba9f0aa6bbf76cd8965b7b58120e259c3b9d90faa154448a4",
+      "markerSourceHash": "21929a2a51e7d04ba9f0aa6bbf76cd8965b7b58120e259c3b9d90faa154448a4",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "0fbba629-1abf-45b2-a005-09156c286b2d",
+      "slug": "dmitrii-kazachkov-prednovogodnii-koncert-moskva",
+      "url": "/events/dmitrii-kazachkov-prednovogodnii-koncert-moskva",
+      "title": "ДМИТРИЙ КАЗАЧКОВ: ПРЕДНОВОГОДНИЙ КОНЦЕРТ",
+      "sourceEventIds": [
+        "evt_6b09781b548f0ad54af7faa8"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "4513da1a4839e292c4d9b03d1b879ddaf2f58818e23d61fcb847f5ca03b3cb08",
+      "markerSourceHash": "4513da1a4839e292c4d9b03d1b879ddaf2f58818e23d61fcb847f5ca03b3cb08",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "e0bae414-c65f-4ecc-a190-59c7c876836a",
+      "slug": "immersivnoe-detskoe-shou-kvest-taina-rozhdestvenskoi-zvezdy-po-sledam-kolyadok-sankt-peterburg",
+      "url": "/events/immersivnoe-detskoe-shou-kvest-taina-rozhdestvenskoi-zvezdy-po-sledam-kolyadok-sankt-peterburg",
+      "title": "Иммерсивное детское шоу-квест «Тайна Рождественской звезды: по следам колядок»",
+      "sourceEventIds": [
+        "evt_6b08b2f16727226099f8e848",
+        "evt_6b08b2f16727226099f8e840",
+        "evt_6b08b2f06727226099f8e838",
+        "evt_6b08b2f06727226099f8e830",
+        "evt_6b08b2ef6727226099f8e828",
+        "evt_6b08b2ef6727226099f8e820",
+        "evt_6b08b2ee6727226099f8e818",
+        "evt_6b08b2ee6727226099f8e810",
+        "evt_6b08b2ed6727226099f8e808",
+        "evt_6b08b2ed6727226099f8e800",
+        "evt_6b08b2ec6727226099f8e7f8",
+        "evt_6b08b2ec6727226099f8e7f0",
+        "evt_6b08b2ec6727226099f8e7e8",
+        "evt_6b08b2eb6727226099f8e7e0",
+        "evt_6b08b2eb6727226099f8e7d8",
+        "evt_6b08b2ea6727226099f8e7d0"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "3c0a9a07c213ccd57cecbdd2ac49d011b517f2d41bdeba018ac37b68c5f67934",
+      "markerSourceHash": "3c0a9a07c213ccd57cecbdd2ac49d011b517f2d41bdeba018ac37b68c5f67934",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "3e5069d3-20f1-47bf-8802-c3f722573669",
+      "slug": "koncert-dlya-samyh-malenkih-muzyka-novogodnih-multfilmov-sankt-peterburg",
+      "url": "/events/koncert-dlya-samyh-malenkih-muzyka-novogodnih-multfilmov-sankt-peterburg",
+      "title": "Концерт для самых маленьких. «Музыка новогодних мультфильмов»",
+      "sourceEventIds": [
+        "evt_6b083f04781de18ed1a5eace"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "9fe2477686cb521950891308a38725e6602d3312da0e54dcd9234c2eb28f70ce",
+      "markerSourceHash": "9fe2477686cb521950891308a38725e6602d3312da0e54dcd9234c2eb28f70ce",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "cf88606d-e468-4cfa-965f-38bcb6f7ec5a",
+      "slug": "pushistyi-novyi-god-barnaul",
+      "url": "/events/pushistyi-novyi-god-barnaul",
+      "title": "Пушистый Новый год",
+      "sourceEventIds": [
+        "evt_6b1233f01ac8544020951e17",
+        "evt_6b1233ef1ac8544020951e00"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "4f91d0d6983b3edfc0b6be923f9525e584e7eab014b110cdcc6858b64b3f9374",
+      "markerSourceHash": "4f91d0d6983b3edfc0b6be923f9525e584e7eab014b110cdcc6858b64b3f9374",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "0c25bda5-87c3-421b-bfeb-b55f0d83857a",
+      "slug": "rozhdestvenskaya-elka-v-kz-u-finlyandskogo-spektakl-misteriya-rozhdestvo-sankt-peterburg",
+      "url": "/events/rozhdestvenskaya-elka-v-kz-u-finlyandskogo-spektakl-misteriya-rozhdestvo-sankt-peterburg",
+      "title": "Рождественская ёлка в КЗ \"У Финляндского\"- спектакль-мистерия \"Рождество\"",
+      "sourceEventIds": [
+        "evt_6b11af1882491d0630eb9e51"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "5c5368b700a0e7a6aeca5082e7971ce246d9694344d308230570cc164f7e8a24",
+      "markerSourceHash": "5c5368b700a0e7a6aeca5082e7971ce246d9694344d308230570cc164f7e8a24",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "4dbdfdf0-3e40-453d-bead-da08eff66b21",
+      "slug": "rozhdestvenskii-koncert-dlya-skripki-i-klavesina-pri-svechah-vivaldi-bah-korelli-moskva",
+      "url": "/events/rozhdestvenskii-koncert-dlya-skripki-i-klavesina-pri-svechah-vivaldi-bah-korelli-moskva",
+      "title": "Рождественский концерт для скрипки и клавесина при свечах: Вивальди, Бах, Корелли.",
+      "sourceEventIds": [
+        "evt_6b08432a0ea2ba356fc0bbc0"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "607fb97910a9b5992fca93f8a6c18640426d608084a39bd53355cc6337b6627a",
+      "markerSourceHash": "607fb97910a9b5992fca93f8a6c18640426d608084a39bd53355cc6337b6627a",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "066d3c57-8810-4405-a707-969a5c9cc24c",
+      "slug": "rozhdestvo-kotorogo-my-ne-znali-tradicii-vkusy-i-obrazy-prazdnika-moskva",
+      "url": "/events/rozhdestvo-kotorogo-my-ne-znali-tradicii-vkusy-i-obrazy-prazdnika-moskva",
+      "title": "Рождество, которого мы не знали: традиции, вкусы и образы праздника",
+      "sourceEventIds": [
+        "evt_6b12b649996a750cf6b2e067"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "1d8054c3ffaa4e4991927b75d6935592b857cd08f1a23f7a8ae6eaf83be625a0",
+      "markerSourceHash": "1d8054c3ffaa4e4991927b75d6935592b857cd08f1a23f7a8ae6eaf83be625a0",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "1162231d-fa4b-44fb-b4d3-5f66bc50ef83",
+      "slug": "rozhdestvo-s-thundervoice-v-the-right-place-sankt-peterburg",
+      "url": "/events/rozhdestvo-s-thundervoice-v-the-right-place-sankt-peterburg",
+      "title": "Рождество с ThunderVoice в The Right Place!",
+      "sourceEventIds": [
+        "evt_6b0e9d3b68ada785a8d837d0"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "62a8d24cb890f61747d4da35740a5746ef78a35680fd9fcf4448f930a9c19fb3",
+      "markerSourceHash": "62a8d24cb890f61747d4da35740a5746ef78a35680fd9fcf4448f930a9c19fb3",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "08c71456-ea33-4aa4-ad03-e63894123cf3",
+      "slug": "galary-band-moskva",
+      "url": "/events/galary-band-moskva",
+      "title": "Galary Band",
+      "sourceEventIds": [
+        "evt_6b0b2558158bd235b34a380b"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "742e4b174172d049f2aab52ea18fa0d77895a9aa6bfd3bc5701bf9a77151a8aa",
+      "markerSourceHash": "742e4b174172d049f2aab52ea18fa0d77895a9aa6bfd3bc5701bf9a77151a8aa",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "1e89541d-64d6-43dc-8924-45f9b430e4e3",
+      "slug": "koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "url": "/events/koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "title": "Концерт для самых маленьких. «Кто живет в музыке?»",
+      "sourceEventIds": [
+        "evt_6b0fc4d5770a163f8eed7cc2"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 95,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "8f388df08ab42d62b8e5df4d95720cc060ecc740d78a56afebf6a9c34b796933",
+      "markerSourceHash": "8f388df08ab42d62b8e5df4d95720cc060ecc740d78a56afebf6a9c34b796933",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    }
+  ],
+  "applied": [
+    {
+      "eventPageId": "c04a474d-6d7e-4ff6-bc74-8e46bd95f484",
+      "slug": "bah-i-chaikovskii-organ-i-royal-sankt-peterburg",
+      "url": "/events/bah-i-chaikovskii-organ-i-royal-sankt-peterburg",
+      "canonicalPath": "/events/bah-i-chaikovskii-organ-i-royal-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6af0aa04d84d74a890c17749",
+        "evt_6af0a9ffd84d74a890c17499"
+      ]
+    },
+    {
+      "eventPageId": "0fbba629-1abf-45b2-a005-09156c286b2d",
+      "slug": "dmitrii-kazachkov-prednovogodnii-koncert-moskva",
+      "url": "/events/dmitrii-kazachkov-prednovogodnii-koncert-moskva",
+      "canonicalPath": "/events/dmitrii-kazachkov-prednovogodnii-koncert-moskva",
+      "sourceEventIds": [
+        "evt_6b09781b548f0ad54af7faa8"
+      ]
+    },
+    {
+      "eventPageId": "3e5069d3-20f1-47bf-8802-c3f722573669",
+      "slug": "koncert-dlya-samyh-malenkih-muzyka-novogodnih-multfilmov-sankt-peterburg",
+      "url": "/events/koncert-dlya-samyh-malenkih-muzyka-novogodnih-multfilmov-sankt-peterburg",
+      "canonicalPath": "/events/koncert-dlya-samyh-malenkih-muzyka-novogodnih-multfilmov-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b083f04781de18ed1a5eace"
+      ]
+    },
+    {
+      "eventPageId": "e0bae414-c65f-4ecc-a190-59c7c876836a",
+      "slug": "immersivnoe-detskoe-shou-kvest-taina-rozhdestvenskoi-zvezdy-po-sledam-kolyadok-sankt-peterburg",
+      "url": "/events/immersivnoe-detskoe-shou-kvest-taina-rozhdestvenskoi-zvezdy-po-sledam-kolyadok-sankt-peterburg",
+      "canonicalPath": "/events/immersivnoe-detskoe-shou-kvest-taina-rozhdestvenskoi-zvezdy-po-sledam-kolyadok-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b08b2f16727226099f8e848",
+        "evt_6b08b2f16727226099f8e840",
+        "evt_6b08b2f06727226099f8e838",
+        "evt_6b08b2f06727226099f8e830",
+        "evt_6b08b2ef6727226099f8e828",
+        "evt_6b08b2ef6727226099f8e820",
+        "evt_6b08b2ee6727226099f8e818",
+        "evt_6b08b2ee6727226099f8e810",
+        "evt_6b08b2ed6727226099f8e808",
+        "evt_6b08b2ed6727226099f8e800",
+        "evt_6b08b2ec6727226099f8e7f8",
+        "evt_6b08b2ec6727226099f8e7f0",
+        "evt_6b08b2ec6727226099f8e7e8",
+        "evt_6b08b2eb6727226099f8e7e0",
+        "evt_6b08b2eb6727226099f8e7d8",
+        "evt_6b08b2ea6727226099f8e7d0"
+      ]
+    },
+    {
+      "eventPageId": "cf88606d-e468-4cfa-965f-38bcb6f7ec5a",
+      "slug": "pushistyi-novyi-god-barnaul",
+      "url": "/events/pushistyi-novyi-god-barnaul",
+      "canonicalPath": "/events/pushistyi-novyi-god-barnaul",
+      "sourceEventIds": [
+        "evt_6b1233f01ac8544020951e17",
+        "evt_6b1233ef1ac8544020951e00"
+      ]
+    },
+    {
+      "eventPageId": "0c25bda5-87c3-421b-bfeb-b55f0d83857a",
+      "slug": "rozhdestvenskaya-elka-v-kz-u-finlyandskogo-spektakl-misteriya-rozhdestvo-sankt-peterburg",
+      "url": "/events/rozhdestvenskaya-elka-v-kz-u-finlyandskogo-spektakl-misteriya-rozhdestvo-sankt-peterburg",
+      "canonicalPath": "/events/rozhdestvenskaya-elka-v-kz-u-finlyandskogo-spektakl-misteriya-rozhdestvo-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b11af1882491d0630eb9e51"
+      ]
+    },
+    {
+      "eventPageId": "4dbdfdf0-3e40-453d-bead-da08eff66b21",
+      "slug": "rozhdestvenskii-koncert-dlya-skripki-i-klavesina-pri-svechah-vivaldi-bah-korelli-moskva",
+      "url": "/events/rozhdestvenskii-koncert-dlya-skripki-i-klavesina-pri-svechah-vivaldi-bah-korelli-moskva",
+      "canonicalPath": "/events/rozhdestvenskii-koncert-dlya-skripki-i-klavesina-pri-svechah-vivaldi-bah-korelli-moskva",
+      "sourceEventIds": [
+        "evt_6b08432a0ea2ba356fc0bbc0"
+      ]
+    },
+    {
+      "eventPageId": "066d3c57-8810-4405-a707-969a5c9cc24c",
+      "slug": "rozhdestvo-kotorogo-my-ne-znali-tradicii-vkusy-i-obrazy-prazdnika-moskva",
+      "url": "/events/rozhdestvo-kotorogo-my-ne-znali-tradicii-vkusy-i-obrazy-prazdnika-moskva",
+      "canonicalPath": "/events/rozhdestvo-kotorogo-my-ne-znali-tradicii-vkusy-i-obrazy-prazdnika-moskva",
+      "sourceEventIds": [
+        "evt_6b12b649996a750cf6b2e067"
+      ]
+    },
+    {
+      "eventPageId": "1162231d-fa4b-44fb-b4d3-5f66bc50ef83",
+      "slug": "rozhdestvo-s-thundervoice-v-the-right-place-sankt-peterburg",
+      "url": "/events/rozhdestvo-s-thundervoice-v-the-right-place-sankt-peterburg",
+      "canonicalPath": "/events/rozhdestvo-s-thundervoice-v-the-right-place-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0e9d3b68ada785a8d837d0"
+      ]
+    },
+    {
+      "eventPageId": "08c71456-ea33-4aa4-ad03-e63894123cf3",
+      "slug": "galary-band-moskva",
+      "url": "/events/galary-band-moskva",
+      "canonicalPath": "/events/galary-band-moskva",
+      "sourceEventIds": [
+        "evt_6b0b2558158bd235b34a380b"
+      ]
+    },
+    {
+      "eventPageId": "1e89541d-64d6-43dc-8924-45f9b430e4e3",
+      "slug": "koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "url": "/events/koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "canonicalPath": "/events/koncert-dlya-samyh-malenkih-kto-zhivet-v-muzyke-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b0fc4d5770a163f8eed7cc2"
+      ]
+    }
+  ],
+  "failures": [],
+  "appliedCount": 11,
+  "publishedAt": "2026-12-11T09:18:37.68Z"
+}

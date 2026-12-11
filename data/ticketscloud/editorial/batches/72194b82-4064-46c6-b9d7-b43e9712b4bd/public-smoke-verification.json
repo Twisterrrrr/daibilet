@@ -1,0 +1,225 @@
+{
+  "checkedAt": "2026-12-11T09:41:10.755Z",
+  "summary": {
+    "sitemapStatus": 200,
+    "sitemapUrlCount": 4204,
+    "pages": 21,
+    "http200": 21,
+    "indexFollow": 21,
+    "selfCanonical": 21,
+    "sitemapIncluded": 21,
+    "issues": 0
+  },
+  "pages": [
+    {
+      "eventPageId": "bcfa654c-e088-4723-aff2-7ce52237ac3d",
+      "slug": "bolshaya-igra-ugadai-melodiyu-100-hitov-miks-prosche-nekuda-samara",
+      "url": "https://daibilet.ru/events/bolshaya-igra-ugadai-melodiyu-100-hitov-miks-prosche-nekuda-samara",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/bolshaya-igra-ugadai-melodiyu-100-hitov-miks-prosche-nekuda-samara",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "92529bd4-d026-41a7-b760-31c7c6702f1c",
+      "slug": "chikago-bum-muzykalnyi-spektakl-bez-slov-v-dvuh-otdeleniyah-sankt-peterburg",
+      "url": "https://daibilet.ru/events/chikago-bum-muzykalnyi-spektakl-bez-slov-v-dvuh-otdeleniyah-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/chikago-bum-muzykalnyi-spektakl-bez-slov-v-dvuh-otdeleniyah-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "559a3b3e-1720-4f70-b876-61bb8f57cf19",
+      "slug": "i-nikogo-ne-stalo-sankt-peterburg",
+      "url": "https://daibilet.ru/events/i-nikogo-ne-stalo-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/i-nikogo-ne-stalo-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "30fa36f6-3e7b-439c-9296-d46b1d0ac4d8",
+      "slug": "karaokekamikadze-aleksandr-kazmin-vs-vladislav-getce-moskva",
+      "url": "https://daibilet.ru/events/karaokekamikadze-aleksandr-kazmin-vs-vladislav-getce-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/karaokekamikadze-aleksandr-kazmin-vs-vladislav-getce-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "adab02d7-3127-45f1-bcbe-3c406bddf369",
+      "slug": "kinomuzyka-pri-svechah-sviridov-magomaev-tariverdiev-moskva",
+      "url": "https://daibilet.ru/events/kinomuzyka-pri-svechah-sviridov-magomaev-tariverdiev-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/kinomuzyka-pri-svechah-sviridov-magomaev-tariverdiev-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "3736bc1a-b429-4806-9070-62dc47456045",
+      "slug": "korova-premera-sankt-peterburg",
+      "url": "https://daibilet.ru/events/korova-premera-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/korova-premera-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "793c9aa2-0b2a-4931-b001-1e2565bfddc1",
+      "slug": "kvartirnik-krylya-vivache-novogodnii-rostov-na-donu",
+      "url": "https://daibilet.ru/events/kvartirnik-krylya-vivache-novogodnii-rostov-na-donu",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/kvartirnik-krylya-vivache-novogodnii-rostov-na-donu",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "0ff18705-68ed-44ee-a9e0-9a9f7d293ff9",
+      "slug": "leonid-kulakov-moskva",
+      "url": "https://daibilet.ru/events/leonid-kulakov-moskva",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/leonid-kulakov-moskva",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "91f4cb24-2126-4383-b235-f778f41fd3a6",
+      "slug": "lozh-krasnoyarsk",
+      "url": "https://daibilet.ru/events/lozh-krasnoyarsk",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/lozh-krasnoyarsk",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "74b7545c-21de-4e21-b1ee-d0ce202b9078",
+      "slug": "magiya-dereva-zimnyaya-skazka-krasnoyarsk",
+      "url": "https://daibilet.ru/events/magiya-dereva-zimnyaya-skazka-krasnoyarsk",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/magiya-dereva-zimnyaya-skazka-krasnoyarsk",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "bcbd570e-166a-4e10-b433-a3036814db80",
+      "slug": "ne-to-loto-ekaterinburg",
+      "url": "https://daibilet.ru/events/ne-to-loto-ekaterinburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/ne-to-loto-ekaterinburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "18beee8b-4e57-422d-bcb4-ece4eac231d0",
+      "slug": "obo-vsem-semeinyi-samara",
+      "url": "https://daibilet.ru/events/obo-vsem-semeinyi-samara",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/obo-vsem-semeinyi-samara",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "17efdcfa-e94e-4e40-bd9d-0e51fbfbb383",
+      "slug": "pohmelnyi-stendap-tolyatti",
+      "url": "https://daibilet.ru/events/pohmelnyi-stendap-tolyatti",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/pohmelnyi-stendap-tolyatti",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "bdaf5e96-355e-48ba-b20b-f121b251c134",
+      "slug": "rozhdestvenskii-organ-arfa-skripka-i-opera-pri-svechah-sankt-peterburg",
+      "url": "https://daibilet.ru/events/rozhdestvenskii-organ-arfa-skripka-i-opera-pri-svechah-sankt-peterburg",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/rozhdestvenskii-organ-arfa-skripka-i-opera-pri-svechah-sankt-peterburg",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "56a4a4ba-ade2-4280-96c8-f65353232026",
+      "slug": "stand-up-5-komikov-v-vaibe-stavropol-4",
+      "url": "https://daibilet.ru/events/stand-up-5-komikov-v-vaibe-stavropol-4",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/stand-up-5-komikov-v-vaibe-stavropol-4",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "7b10f380-21a8-46d5-b3d6-2c2a21de2ed9",
+      "slug": "staryi-novyi-god-karaoke-vecherinka-tver",
+      "url": "https://daibilet.ru/events/staryi-novyi-god-karaoke-vecherinka-tver",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/staryi-novyi-god-karaoke-vecherinka-tver",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "5a892206-2216-447a-9574-f6d994caec0a",
+      "slug": "ugadai-melodiyu-100-russkih-hitov-samara",
+      "url": "https://daibilet.ru/events/ugadai-melodiyu-100-russkih-hitov-samara",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/ugadai-melodiyu-100-russkih-hitov-samara",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "fa31f438-5cc9-48a5-b4de-42a85dc1500f",
+      "slug": "ugadai-melodiyu-novyi-format-russkoe-samara",
+      "url": "https://daibilet.ru/events/ugadai-melodiyu-novyi-format-russkoe-samara",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/ugadai-melodiyu-novyi-format-russkoe-samara",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "448795a8-c4eb-4312-8e03-cee6844d983f",
+      "slug": "ugadai-melodiyu-russkie-hity-00-h-povtor-ot-11-12-samara",
+      "url": "https://daibilet.ru/events/ugadai-melodiyu-russkie-hity-00-h-povtor-ot-11-12-samara",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/ugadai-melodiyu-russkie-hity-00-h-povtor-ot-11-12-samara",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "10b316d4-c674-4e00-9f37-3df471e3017c",
+      "slug": "ugadai-melodiyu-russkie-hity-prosche-nekuda-samara",
+      "url": "https://daibilet.ru/events/ugadai-melodiyu-russkie-hity-prosche-nekuda-samara",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/ugadai-melodiyu-russkie-hity-prosche-nekuda-samara",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    },
+    {
+      "eventPageId": "656e5522-d711-493d-aa81-fc0efdaf4398",
+      "slug": "uzhin-garri-potter-i-filosofskii-kamen-syktyvkar",
+      "url": "https://daibilet.ru/events/uzhin-garri-potter-i-filosofskii-kamen-syktyvkar",
+      "status": 200,
+      "canonical": "https://daibilet.ru/events/uzhin-garri-potter-i-filosofskii-kamen-syktyvkar",
+      "robots": "index, follow",
+      "sitemap": true,
+      "error": null
+    }
+  ]
+}

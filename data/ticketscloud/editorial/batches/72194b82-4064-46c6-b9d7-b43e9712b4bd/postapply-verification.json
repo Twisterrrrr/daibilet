@@ -1,0 +1,533 @@
+{
+  "checkedAt": "2026-12-11T09:40:22.102Z",
+  "summary": {
+    "pages": 21,
+    "ready": 21,
+    "indexable": 21,
+    "published": 21,
+    "activeRewrite": 21,
+    "sourceArchived": 21,
+    "linksUnchanged": 21,
+    "routePresent": 21,
+    "issues": []
+  },
+  "pages": [
+    {
+      "id": "bcfa654c-e088-4723-aff2-7ce52237ac3d",
+      "slug": "bolshaya-igra-ugadai-melodiyu-100-hitov-miks-prosche-nekuda-samara",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:13.739Z",
+      "canonicalPath": "/events/bolshaya-igra-ugadai-melodiyu-100-hitov-miks-prosche-nekuda-samara",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1aa9e1031a06cd7bbd26f9"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/bolshaya-igra-ugadai-melodiyu-100-hitov-miks-prosche-nekuda-samara"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/bolshaya-igra-ugadai-melodiyu-100-hitov-miks-prosche-nekuda-samara"
+    },
+    {
+      "id": "92529bd4-d026-41a7-b760-31c7c6702f1c",
+      "slug": "chikago-bum-muzykalnyi-spektakl-bez-slov-v-dvuh-otdeleniyah-sankt-peterburg",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:14.237Z",
+      "canonicalPath": "/events/chikago-bum-muzykalnyi-spektakl-bez-slov-v-dvuh-otdeleniyah-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1859b0fd20d4d26f4843ec"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/chikago-bum-muzykalnyi-spektakl-bez-slov-v-dvuh-otdeleniyah-sankt-peterburg"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/chikago-bum-muzykalnyi-spektakl-bez-slov-v-dvuh-otdeleniyah-sankt-peterburg"
+    },
+    {
+      "id": "559a3b3e-1720-4f70-b876-61bb8f57cf19",
+      "slug": "i-nikogo-ne-stalo-sankt-peterburg",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:14.237Z",
+      "canonicalPath": "/events/i-nikogo-ne-stalo-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 4,
+      "event_ids": [
+        "evt_6b15e7cac723a0d465db76e8",
+        "evt_6b15e7cac723a0d465db76f0",
+        "evt_6b15e7cac723a0d465db76f8",
+        "evt_6b15e7cbc723a0d465db7700"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/i-nikogo-ne-stalo-sankt-peterburg"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/i-nikogo-ne-stalo-sankt-peterburg"
+    },
+    {
+      "id": "30fa36f6-3e7b-439c-9296-d46b1d0ac4d8",
+      "slug": "karaokekamikadze-aleksandr-kazmin-vs-vladislav-getce-moskva",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:14.240Z",
+      "canonicalPath": "/events/karaokekamikadze-aleksandr-kazmin-vs-vladislav-getce-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b14ade725c1bb5e44434743"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/karaokekamikadze-aleksandr-kazmin-vs-vladislav-getce-moskva"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/karaokekamikadze-aleksandr-kazmin-vs-vladislav-getce-moskva"
+    },
+    {
+      "id": "adab02d7-3127-45f1-bcbe-3c406bddf369",
+      "slug": "kinomuzyka-pri-svechah-sviridov-magomaev-tariverdiev-moskva",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:14.314Z",
+      "canonicalPath": "/events/kinomuzyka-pri-svechah-sviridov-magomaev-tariverdiev-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b16b405d5ada6cbe27e38f9"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/kinomuzyka-pri-svechah-sviridov-magomaev-tariverdiev-moskva"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/kinomuzyka-pri-svechah-sviridov-magomaev-tariverdiev-moskva"
+    },
+    {
+      "id": "3736bc1a-b429-4806-9070-62dc47456045",
+      "slug": "korova-premera-sankt-peterburg",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:14.314Z",
+      "canonicalPath": "/events/korova-premera-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6afd8db9fb9baad18b752037"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/korova-premera-sankt-peterburg"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/korova-premera-sankt-peterburg"
+    },
+    {
+      "id": "793c9aa2-0b2a-4931-b001-1e2565bfddc1",
+      "slug": "kvartirnik-krylya-vivache-novogodnii-rostov-na-donu",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:14.314Z",
+      "canonicalPath": "/events/kvartirnik-krylya-vivache-novogodnii-rostov-na-donu",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b193938d08614916588d058"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/kvartirnik-krylya-vivache-novogodnii-rostov-na-donu"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/kvartirnik-krylya-vivache-novogodnii-rostov-na-donu"
+    },
+    {
+      "id": "0ff18705-68ed-44ee-a9e0-9a9f7d293ff9",
+      "slug": "leonid-kulakov-moskva",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:14.353Z",
+      "canonicalPath": "/events/leonid-kulakov-moskva",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b0b0f9098b6cbd191465e7d"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/leonid-kulakov-moskva"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/leonid-kulakov-moskva"
+    },
+    {
+      "id": "91f4cb24-2126-4383-b235-f778f41fd3a6",
+      "slug": "lozh-krasnoyarsk",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:15.578Z",
+      "canonicalPath": "/events/lozh-krasnoyarsk",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1a273f6c30a241af8c9000"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/lozh-krasnoyarsk"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/lozh-krasnoyarsk"
+    },
+    {
+      "id": "74b7545c-21de-4e21-b1ee-d0ce202b9078",
+      "slug": "magiya-dereva-zimnyaya-skazka-krasnoyarsk",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:15.616Z",
+      "canonicalPath": "/events/magiya-dereva-zimnyaya-skazka-krasnoyarsk",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 41,
+      "event_ids": [
+        "evt_6b12ab5545ea9d4ac7951dfe",
+        "evt_6b12ab5645ea9d4ac7951e06",
+        "evt_6b12ab5645ea9d4ac7951e0e",
+        "evt_6b12ab5745ea9d4ac7951e16",
+        "evt_6b12ab5745ea9d4ac7951e1e",
+        "evt_6b12ab5845ea9d4ac7951e26",
+        "evt_6b12ab5845ea9d4ac7951e2e",
+        "evt_6b12ab5845ea9d4ac7951e36",
+        "evt_6b12ab5945ea9d4ac7951e3e",
+        "evt_6b12ab5945ea9d4ac7951e46",
+        "evt_6b12ab5a45ea9d4ac7951e4e",
+        "evt_6b12ab5a45ea9d4ac7951e56",
+        "evt_6b12ab5b45ea9d4ac7951e5e",
+        "evt_6b12ab5b45ea9d4ac7951e66",
+        "evt_6b12ab5b45ea9d4ac7951e6e",
+        "evt_6b12ab5c45ea9d4ac7951e76",
+        "evt_6b12ab5c45ea9d4ac7951e7e",
+        "evt_6b12ab5d45ea9d4ac7951e86",
+        "evt_6b12ab5d45ea9d4ac7951e8e",
+        "evt_6b12ab5e45ea9d4ac7951e96",
+        "evt_6b12ab5e45ea9d4ac7951e9e",
+        "evt_6b12ab5f45ea9d4ac7951ea6",
+        "evt_6b12ab5f45ea9d4ac7951eae",
+        "evt_6b12ab5f45ea9d4ac7951eb6",
+        "evt_6b12ab6045ea9d4ac7951ebe",
+        "evt_6b12ab6045ea9d4ac7951ec6",
+        "evt_6b12ab6145ea9d4ac7951ece",
+        "evt_6b12ab6145ea9d4ac7951ed6",
+        "evt_6b12ab6245ea9d4ac7951ede",
+        "evt_6b12ab6245ea9d4ac7951ee6",
+        "evt_6b12ab6245ea9d4ac7951eee",
+        "evt_6b12ab6345ea9d4ac7951ef6",
+        "evt_6b12ab6345ea9d4ac7951efe",
+        "evt_6b12ab6445ea9d4ac7951f06",
+        "evt_6b12ab6445ea9d4ac7951f0e",
+        "evt_6b12ab6545ea9d4ac7951f16",
+        "evt_6b12ab6545ea9d4ac7951f1e",
+        "evt_6b12ab6645ea9d4ac7951f26",
+        "evt_6b12ab6645ea9d4ac7951f2e",
+        "evt_6b12ab6745ea9d4ac7951f36",
+        "evt_6b12ab6745ea9d4ac7951f3e"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/magiya-dereva-zimnyaya-skazka-krasnoyarsk"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/magiya-dereva-zimnyaya-skazka-krasnoyarsk"
+    },
+    {
+      "id": "bcbd570e-166a-4e10-b433-a3036814db80",
+      "slug": "ne-to-loto-ekaterinburg",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:15.690Z",
+      "canonicalPath": "/events/ne-to-loto-ekaterinburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b12c5fc74f215c1ed0eeacc"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/ne-to-loto-ekaterinburg"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/ne-to-loto-ekaterinburg"
+    },
+    {
+      "id": "18beee8b-4e57-422d-bcb4-ece4eac231d0",
+      "slug": "obo-vsem-semeinyi-samara",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:15.752Z",
+      "canonicalPath": "/events/obo-vsem-semeinyi-samara",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1aa3e17a01761fee020f14"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/obo-vsem-semeinyi-samara"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/obo-vsem-semeinyi-samara"
+    },
+    {
+      "id": "17efdcfa-e94e-4e40-bd9d-0e51fbfbb383",
+      "slug": "pohmelnyi-stendap-tolyatti",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:31.883Z",
+      "canonicalPath": "/events/pohmelnyi-stendap-tolyatti",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1b53b4dbd19bf2ffb25dcf"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/pohmelnyi-stendap-tolyatti"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/pohmelnyi-stendap-tolyatti"
+    },
+    {
+      "id": "bdaf5e96-355e-48ba-b20b-f121b251c134",
+      "slug": "rozhdestvenskii-organ-arfa-skripka-i-opera-pri-svechah-sankt-peterburg",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:15.809Z",
+      "canonicalPath": "/events/rozhdestvenskii-organ-arfa-skripka-i-opera-pri-svechah-sankt-peterburg",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b0d3834544adceaa948f3a6"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/rozhdestvenskii-organ-arfa-skripka-i-opera-pri-svechah-sankt-peterburg"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/rozhdestvenskii-organ-arfa-skripka-i-opera-pri-svechah-sankt-peterburg"
+    },
+    {
+      "id": "56a4a4ba-ade2-4280-96c8-f65353232026",
+      "slug": "stand-up-5-komikov-v-vaibe-stavropol-4",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:15.808Z",
+      "canonicalPath": "/events/stand-up-5-komikov-v-vaibe-stavropol-4",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 13,
+      "event_ids": [
+        "evt_6b0f1329e2f9fbf1e1c9cf58",
+        "evt_6b0f132ae2f9fbf1e1c9cf60",
+        "evt_6b0f132ae2f9fbf1e1c9cf68",
+        "evt_6b0f132ae2f9fbf1e1c9cf70",
+        "evt_6b0f132be2f9fbf1e1c9cf78",
+        "evt_6b0f132be2f9fbf1e1c9cf80",
+        "evt_6b0f132be2f9fbf1e1c9cf88",
+        "evt_6b0f132ce2f9fbf1e1c9cf90",
+        "evt_6b0f132ce2f9fbf1e1c9cf98",
+        "evt_6b0f132ce2f9fbf1e1c9cfa0",
+        "evt_6b0f132de2f9fbf1e1c9cfa8",
+        "evt_6b0f132de2f9fbf1e1c9cfb0",
+        "evt_6b0f132ee2f9fbf1e1c9cfb8"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/stand-up-5-komikov-v-vaibe-stavropol-4"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/stand-up-5-komikov-v-vaibe-stavropol-4"
+    },
+    {
+      "id": "7b10f380-21a8-46d5-b3d6-2c2a21de2ed9",
+      "slug": "staryi-novyi-god-karaoke-vecherinka-tver",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:15.856Z",
+      "canonicalPath": "/events/staryi-novyi-god-karaoke-vecherinka-tver",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b195f722ada0bc7c1ade971"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/staryi-novyi-god-karaoke-vecherinka-tver"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/staryi-novyi-god-karaoke-vecherinka-tver"
+    },
+    {
+      "id": "5a892206-2216-447a-9574-f6d994caec0a",
+      "slug": "ugadai-melodiyu-100-russkih-hitov-samara",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:16.398Z",
+      "canonicalPath": "/events/ugadai-melodiyu-100-russkih-hitov-samara",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1a9f43bbeb2827c47bdf7a"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/ugadai-melodiyu-100-russkih-hitov-samara"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/ugadai-melodiyu-100-russkih-hitov-samara"
+    },
+    {
+      "id": "fa31f438-5cc9-48a5-b4de-42a85dc1500f",
+      "slug": "ugadai-melodiyu-novyi-format-russkoe-samara",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:16.605Z",
+      "canonicalPath": "/events/ugadai-melodiyu-novyi-format-russkoe-samara",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1aa264d3b5732887bafc38"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/ugadai-melodiyu-novyi-format-russkoe-samara"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/ugadai-melodiyu-novyi-format-russkoe-samara"
+    },
+    {
+      "id": "448795a8-c4eb-4312-8e03-cee6844d983f",
+      "slug": "ugadai-melodiyu-russkie-hity-00-h-povtor-ot-11-12-samara",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:16.650Z",
+      "canonicalPath": "/events/ugadai-melodiyu-russkie-hity-00-h-povtor-ot-11-12-samara",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1aa3917a01761fee020f09"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/ugadai-melodiyu-russkie-hity-00-h-povtor-ot-11-12-samara"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/ugadai-melodiyu-russkie-hity-00-h-povtor-ot-11-12-samara"
+    },
+    {
+      "id": "10b316d4-c674-4e00-9f37-3df471e3017c",
+      "slug": "ugadai-melodiyu-russkie-hity-prosche-nekuda-samara",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:16.650Z",
+      "canonicalPath": "/events/ugadai-melodiyu-russkie-hity-prosche-nekuda-samara",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b1aab8618c00a4a2edfb4df"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/ugadai-melodiyu-russkie-hity-prosche-nekuda-samara"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/ugadai-melodiyu-russkie-hity-prosche-nekuda-samara"
+    },
+    {
+      "id": "656e5522-d711-493d-aa81-fc0efdaf4398",
+      "slug": "uzhin-garri-potter-i-filosofskii-kamen-syktyvkar",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-11T06:39:16.717Z",
+      "canonicalPath": "/events/uzhin-garri-potter-i-filosofskii-kamen-syktyvkar",
+      "marker": "ACTIVE_EDITORIAL_REWRITE",
+      "original_archived": "true",
+      "link_count": 1,
+      "event_ids": [
+        "evt_6b12d38d29ee99a747331116"
+      ],
+      "routes": [
+        {
+          "kind": "CANDIDATE",
+          "path": "/events/uzhin-garri-potter-i-filosofskii-kamen-syktyvkar"
+        }
+      ],
+      "linksUnchanged": true,
+      "selfRoute": "/events/uzhin-garri-potter-i-filosofskii-kamen-syktyvkar"
+    }
+  ]
+}
