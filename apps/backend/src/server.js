@@ -1237,9 +1237,6 @@ export function startServer(options = {}) {
         });
     } else {
       console.log('Admin full-catalog startup warm skipped (DAIBILET_ADMIN_STARTUP_WARM off; Events uses SQL read-model)');
-      void buildAdminSources(db).catch((error) => {
-        console.warn(`Admin sources warm failed: ${error instanceof Error ? error.message : String(error)}`);
-      });
     }
     scheduleTeplohodAutoSync();
     scheduleStaleOrderArchive();
