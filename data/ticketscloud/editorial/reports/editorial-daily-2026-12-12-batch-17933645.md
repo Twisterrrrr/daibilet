@@ -41,3 +41,10 @@ Batch claim: `17933645-9562-42d3-9b81-29113fbaf665`
 | 79dbd58f-c73a-4df1-a26b-3ad4d3d7e8ae | [vladimir-kuzmin-moskva](https://daibilet.ru/events/vladimir-kuzmin-moskva) | 97 | 99 | READY, indexable |
 | 176d3836-a972-488c-ad23-bd83586b8885 | [voskresnaya-vecherinka-bystryh-svidanii-dlya-srednei-gruppy-midl-18-sankt-peterburg](https://daibilet.ru/events/voskresnaya-vecherinka-bystryh-svidanii-dlya-srednei-gruppy-midl-18-sankt-peterburg) | 97 | 99 | READY, indexable |
 | 978a63db-d6c9-483c-9673-673f8a1f8ebf | [zhemchuzhina-karelii-puteshestvie-v-ruskeala-na-retropoezde-sortavala](https://daibilet.ru/events/zhemchuzhina-karelii-puteshestvie-v-ruskeala-na-retropoezde-sortavala) | 97 | 100 | READY, indexable |
+
+## Follow-up claim 4268f175-9547-41a0-9a3b-dacdc85bd016
+
+- Reclaimed the remaining **154** candidates after the first content import. Export counter: **1,546/2,000** (454 headroom).
+- Pre-authoring identity audit: **58** no-signal candidates for editorial review; **96** held for exact-source duplicates, repeated programs, cross-city tour signals, or active rewrites.
+- No rewrites or links were imported from this follow-up claim yet; it remains reserved for continued processing.
+- Identity screen: [4268f175-9547-41a0-9a3b-dacdc85bd016-preauthoring-identity.csv](../../../../editorial/review/4268f175-9547-41a0-9a3b-dacdc85bd016-preauthoring-identity.csv)
