@@ -48,3 +48,9 @@ Batch claim: `17933645-9562-42d3-9b81-29113fbaf665`
 - Pre-authoring identity audit: **58** no-signal candidates for editorial review; **96** held for exact-source duplicates, repeated programs, cross-city tour signals, or active rewrites.
 - No rewrites or links were imported from this follow-up claim yet; it remains reserved for continued processing.
 - Identity screen: [4268f175-9547-41a0-9a3b-dacdc85bd016-preauthoring-identity.csv](../../../../editorial/review/4268f175-9547-41a0-9a3b-dacdc85bd016-preauthoring-identity.csv)
+
+## Identity audit of the first claim
+
+- Screened all 182 claimed pages after publication against the current rewrite register. Result: **85** had no identity signal; **97** were flagged for cross-city programmes, repeated programmes, or active source-hash matches.
+- One of the 28 imported pages has an identical effective source hash to an active EventPage in another city. The content is indexed as a city-specific page; the cross-city relationship needs a separate TourGroup review. No links were changed.
+- The follow-up claim is still open; its 58 no-signal rows require editorial review before import.
