@@ -177,7 +177,7 @@ export function HomeHero({
       title={cityTitle}
       tone="dark"
       className="!bg-[#122868]"
-      media={<HeroMedia frames={mediaFrames} videoSrc={videoSrc} />}
+      media={<HeroMedia frames={mediaFrames} videoSrc={videoSrc} desktopOnlyPhoto />}
     >
       {/* Social proof strip — live stats from catalog */}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-sm text-white/75 sm:gap-x-5">
