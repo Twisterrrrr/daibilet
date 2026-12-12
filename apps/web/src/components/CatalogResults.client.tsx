@@ -7,7 +7,6 @@ import { useMemo, useRef } from 'react';
 import { EventCard } from '@/components/EventCard';
 import { EventCardHorizontal } from '@/components/EventCardHorizontal';
 import { CatalogListRow } from '@/components/CatalogListRow.client';
-import { ScrollRail } from '@/components/ScrollRail.client';
 import type { PublicCatalogListItemDto } from '@daibilet/contracts/public';
 import { trackCatalogBannerClick } from '@/lib/catalog-analytics';
 import { isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
@@ -103,39 +102,6 @@ function buildCatalogGridEntries(
   return entries;
 }
 
-export { pickCatalogZenSpotlightItems } from '@/lib/catalog-zen-spotlight';
-
-export function CatalogZenSpotlight({ items }: { items: PublicCatalogListItemDto[] }) {
-  return (
-    <section className="mt-4 border-b border-slate-200 pb-5 sm:mt-7 sm:pb-8" aria-labelledby="catalog-zen-title">
-      <div className="mb-3 sm:mb-5">
-        <h2 id="catalog-zen-title" className="font-display text-2xl font-bold text-graphite">
-          Стоит увидеть
-        </h2>
-      </div>
-
-      {/* Same rail chrome as city hub affiche: swipe carousel + md+ arrows. */}
-      <ScrollRail
-        className="mt-1"
-        hideScrollbar
-        viewportClassName="flex flex-nowrap gap-2.5 snap-x snap-mandatory pb-0.5"
-        aria-label="Стоит увидеть"
-      >
-        {items.map((session) => (
-          <div
-            key={`zen-${session.id}-${session.startsAt}`}
-            className="w-[min(56%,12rem)] shrink-0 snap-start sm:w-[15rem] md:w-[15.5rem] lg:w-[16rem]"
-            data-rail-item
-            data-catalog-zen-card
-          >
-            <EventCard session={session} showcaseRail cityHub />
-          </div>
-        ))}
-      </ScrollRail>
-    </section>
-  );
-}
-
 function CatalogInterstitialBanner({ banner }: { banner: CatalogInterstitial }) {
   return (
     <li className="col-span-full">
@@ -199,7 +165,6 @@ export function CatalogResults({
   const listItemsWithoutLiveRail = showLiveRail
     ? catalogItems.filter((item) => !liveRailItems.some((rail) => rail.id === item.id))
     : catalogItems;
-  // «Стоит увидеть» is a duplicate city-popular rail; its events remain in the catalog below.
   const listItems = listItemsWithoutLiveRail;
   const gridRef = useRef<HTMLUListElement>(null);
   const columnsPerRow = useCatalogGridColumnCount(gridRef, filtersCollapsed, listItems.length);
