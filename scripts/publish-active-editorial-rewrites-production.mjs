@@ -16,11 +16,16 @@ import { editorialPlainText, editorialSourceHash } from '../apps/backend/src/edi
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const reportDir = path.join(root, 'data/ticketscloud/editorial/reports');
-const outputPath = path.join(reportDir, 'eventpage-index-ready-preflight-2026-12-03.json');
 const args = new Map(process.argv.slice(2).map((raw) => {
   const [key, ...rest] = raw.replace(/^--/u, '').split('=');
   return [key, rest.length ? rest.join('=') : true];
 }));
+const outputPath = args.has('report')
+  ? path.resolve(root, String(args.get('report')))
+  : path.join(reportDir, 'eventpage-index-ready-preflight-2026-12-03.json');
+if (!outputPath.startsWith(`${path.resolve(reportDir)}${path.sep}`)) {
+  throw new Error('--report must point inside data/ticketscloud/editorial/reports');
+}
 const apply = args.has('apply');
 const allowLocalProduction = args.has('allow-local-production');
 const requestedIds = args.has('event-page-ids')

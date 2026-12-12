@@ -1,0 +1,157 @@
+{
+  "mode": "applied",
+  "database": "daibilet",
+  "checkedAt": "2026-12-12T23:28:11.785Z",
+  "mergedAt": "2026-12-12T23:28:17.644Z",
+  "pageCountBefore": 9,
+  "eventCount": 9,
+  "sessionCount": 8,
+  "saleableEventCount": 8,
+  "activeOfferCount": 64,
+  "city": "Москва",
+  "venue": "Музей им. Н. Островского",
+  "targetPageId": "13669749-970f-4361-9d65-0434024ef359",
+  "targetSlug": "lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-13",
+  "movedEventCount": 8,
+  "retainedRouteCount": 8,
+  "resultingEventIds": [
+    "evt_6ae2777d4e5c0eeaa99ca5a5",
+    "evt_6b1bdaa7005af90e4e2ac669",
+    "evt_6b1bdb22ce9b6f24e2d31296",
+    "evt_6b1bdb3036d05d372bd1b26f",
+    "evt_6b1bdb3f40b39589d5eb823f",
+    "evt_6b1bdb4c8b6c90ede79c356d",
+    "evt_6b1bdb57985475512fec27d6",
+    "evt_6b1bdb738b6c90ede79c360b",
+    "evt_6b1bdb8b6d0ecc1db36fc350"
+  ],
+  "sourceDescriptionHash": "68bc28de244a90e5a3a0bcec0bc5c7df1b70bb0dcef0ac479151c3b9473a84cb",
+  "sourceRecords": [
+    {
+      "eventId": "evt_6ae2777d4e5c0eeaa99ca5a5",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6ae2777d4e5c0eeaa99ca5a5",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdb4c8b6c90ede79c356d",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdb4c8b6c90ede79c356d",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdb22ce9b6f24e2d31296",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdb22ce9b6f24e2d31296",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdb738b6c90ede79c360b",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdb738b6c90ede79c360b",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdb57985475512fec27d6",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdb57985475512fec27d6",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdb3036d05d372bd1b26f",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdb3036d05d372bd1b26f",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdb8b6d0ecc1db36fc350",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdb8b6d0ecc1db36fc350",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdb3f40b39589d5eb823f",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdb3f40b39589d5eb823f",
+      "metaExternalId": null
+    },
+    {
+      "eventId": "evt_6b1bdaa7005af90e4e2ac669",
+      "provider": "TICKETSCLOUD",
+      "externalId": "6b1bdaa7005af90e4e2ac669",
+      "metaExternalId": null
+    }
+  ],
+  "sessions": [
+    {
+      "eventId": "evt_6b1bdaa7005af90e4e2ac669",
+      "startsAt": "2027-01-17T12:00:00"
+    },
+    {
+      "eventId": "evt_6b1bdb22ce9b6f24e2d31296",
+      "startsAt": "2027-01-17T14:00:00"
+    },
+    {
+      "eventId": "evt_6b1bdb3036d05d372bd1b26f",
+      "startsAt": "2027-01-17T16:00:00"
+    },
+    {
+      "eventId": "evt_6b1bdb3f40b39589d5eb823f",
+      "startsAt": "2027-01-24T12:00:00"
+    },
+    {
+      "eventId": "evt_6b1bdb4c8b6c90ede79c356d",
+      "startsAt": "2027-01-24T14:00:00"
+    },
+    {
+      "eventId": "evt_6b1bdb57985475512fec27d6",
+      "startsAt": "2027-01-24T16:00:00"
+    },
+    {
+      "eventId": "evt_6b1bdb738b6c90ede79c360b",
+      "startsAt": "2027-01-31T12:00:00"
+    },
+    {
+      "eventId": "evt_6b1bdb8b6d0ecc1db36fc350",
+      "startsAt": "2027-01-31T16:00:00"
+    }
+  ],
+  "pageAliases": [
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-49",
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-50",
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-51",
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-52",
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-53",
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-54",
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-55",
+    "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-56"
+  ],
+  "postMergeState": {
+    "checkedAt": "2026-12-12T23:38:39.709Z",
+    "eventPageCount": 1,
+    "activeFutureSessions": 8,
+    "activeOffers": 64,
+    "eventIds": [
+      "evt_6ae2777d4e5c0eeaa99ca5a5",
+      "evt_6b1bdaa7005af90e4e2ac669",
+      "evt_6b1bdb22ce9b6f24e2d31296",
+      "evt_6b1bdb3036d05d372bd1b26f",
+      "evt_6b1bdb3f40b39589d5eb823f",
+      "evt_6b1bdb4c8b6c90ede79c356d",
+      "evt_6b1bdb57985475512fec27d6",
+      "evt_6b1bdb738b6c90ede79c360b",
+      "evt_6b1bdb8b6d0ecc1db36fc350"
+    ],
+    "activeRewriteMarker": true,
+    "pageStatus": "READY",
+    "isIndexable": true,
+    "canonicalPath": "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-13",
+    "oldRoutesRetainedAs": "8 HISTORICAL aliases"
+  },
+  "sitemapVerification": {
+    "checkedAt": "2026-12-12T23:39:58Z",
+    "httpStatus": 200,
+    "targetUrlCount": 1,
+    "targetUrl": "https://daibilet.ru/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-13"
+  }
+}

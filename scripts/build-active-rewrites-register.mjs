@@ -874,8 +874,8 @@ async function main() {
     const dailyLimit = batchRequested
       ? Number(args['daily-limit'] == null ? (process.env.DAIBILET_EDITORIAL_DAILY_LIMIT || 1000) : args['daily-limit'])
       : null;
-    if (batchRequested && (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1_000)) {
-      throw new Error('--daily-limit / DAIBILET_EDITORIAL_DAILY_LIMIT must be an integer from 1 to 1000');
+    if (batchRequested && (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 2_000)) {
+      throw new Error('--daily-limit / DAIBILET_EDITORIAL_DAILY_LIMIT must be an integer from 1 to 2000');
     }
     const exportedToday = batchRequested ? countDailyExports(editorialDir, claims) : 0;
     const dailyRemaining = batchRequested ? dailyLimit - exportedToday : null;

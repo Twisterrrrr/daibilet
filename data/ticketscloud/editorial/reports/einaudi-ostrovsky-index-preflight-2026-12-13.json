@@ -1,0 +1,44 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-12T23:35:38.677Z",
+  "mode": "dry-run",
+  "selectedEventPageIds": [
+    "13669749-970f-4361-9d65-0434024ef359"
+  ],
+  "total": 1,
+  "ready": 1,
+  "blocked": 0,
+  "blockers": {},
+  "pages": [
+    {
+      "eventPageId": "13669749-970f-4361-9d65-0434024ef359",
+      "slug": "lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-13",
+      "url": "/events/lyudoviko-einaudi-i-hans-cimmer-magiya-neoklassiki-i-romantika-svechei-moskva-13",
+      "title": "Людовико Эйнауди и Ханс Циммер: магия неоклассики и романтика свечей",
+      "sourceEventIds": [
+        "evt_6ae2777d4e5c0eeaa99ca5a5",
+        "evt_6b1bdb4c8b6c90ede79c356d",
+        "evt_6b1bdb22ce9b6f24e2d31296",
+        "evt_6b1bdb738b6c90ede79c360b",
+        "evt_6b1bdb57985475512fec27d6",
+        "evt_6b1bdb3036d05d372bd1b26f",
+        "evt_6b1bdb8b6d0ecc1db36fc350",
+        "evt_6b1bdb3f40b39589d5eb823f",
+        "evt_6b1bdaa7005af90e4e2ac669"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 96,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "68bc28de244a90e5a3a0bcec0bc5c7df1b70bb0dcef0ac479151c3b9473a84cb",
+      "markerSourceHash": "68bc28de244a90e5a3a0bcec0bc5c7df1b70bb0dcef0ac479151c3b9473a84cb",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    }
+  ],
+  "applied": []
+}
