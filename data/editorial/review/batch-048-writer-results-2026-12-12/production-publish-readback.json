@@ -1,0 +1,205 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-12T11:21:40.991Z",
+  "readOnly": true,
+  "batchId": "69e8abfc-1563-4f71-a388-5bf508fb82f5",
+  "publishedAndIndexable": 14,
+  "pages": [
+    {
+      "eventPageId": "7c8d0bc9-1d64-4b07-883f-986ec85c7088",
+      "slug": "13-02-irina-ezhova-nizhnii-novgorod-bar52-nizhniy-novgorod",
+      "title": "13.02 | Ирина Ежова | Нижний Новгород | Бар52",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.108Z",
+      "canonicalPath": "/events/13-02-irina-ezhova-nizhnii-novgorod-bar52-nizhniy-novgorod",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6ae460a68b6a8cb300b00b0a"
+      ]
+    },
+    {
+      "eventPageId": "76d964d8-1de0-4483-a8df-34c2b2168246",
+      "slug": "elektropartizany-podolsk-12atm-podolsk",
+      "title": "Электропартизаны. Подольск. 12АТМ",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.261Z",
+      "canonicalPath": "/events/elektropartizany-podolsk-12atm-podolsk",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6a9893d0ad798270d48ed54b"
+      ]
+    },
+    {
+      "eventPageId": "641fce19-8015-4bdc-ba52-0bd2df1b2942",
+      "slug": "kaver-gruppa-mame-ponravitsya-narodnyi-koncert-ekaterinburg",
+      "title": "КАВЕР-ГРУППА \"МАМЕ ПОНРАВИТСЯ\". Народный концерт",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.261Z",
+      "canonicalPath": "/events/kaver-gruppa-mame-ponravitsya-narodnyi-koncert-ekaterinburg",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b12c920c065db140750f2af"
+      ]
+    },
+    {
+      "eventPageId": "efa8a7bf-ec9e-4833-b758-45224e9cde1c",
+      "slug": "koncert-legendy-russkogo-roka-vidnoe",
+      "title": "Концерт ЛЕГЕНДЫ РУССКОГО РОКА",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.261Z",
+      "canonicalPath": "/events/koncert-legendy-russkogo-roka-vidnoe",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b1a5c9da4725a4d94b2ba35"
+      ]
+    },
+    {
+      "eventPageId": "04da6f43-2dd4-483b-91d5-9e250b621b95",
+      "slug": "lyudmil-ogurchenko-voronezh-12-fevralya-diesel-hall-voronezh",
+      "title": "ЛЮДМИЛ ОГУРЧЕНКО | ВОРОНЕЖ | 12 ФЕВРАЛЯ | DIESEL HALL",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.262Z",
+      "canonicalPath": "/events/lyudmil-ogurchenko-voronezh-12-fevralya-diesel-hall-voronezh",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6a99803080a869da0f29d577"
+      ]
+    },
+    {
+      "eventPageId": "3a85c42a-cfc4-4744-9b69-0f248983ea5f",
+      "slug": "maks-evdokimov-chelyabinsk",
+      "title": "Макс Евдокимов",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.262Z",
+      "canonicalPath": "/events/maks-evdokimov-chelyabinsk",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b12d83696784914fae8f18c"
+      ]
+    },
+    {
+      "eventPageId": "ac7f206c-642e-408a-b3bc-1d600ae9824c",
+      "slug": "melnica-yaroslavl",
+      "title": "Мельница | Ярославль",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.293Z",
+      "canonicalPath": "/events/melnica-yaroslavl",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6a512eac85e73d5d64f85461"
+      ]
+    },
+    {
+      "eventPageId": "aae5dd14-0ddf-4227-bce6-c829d6bbdd7d",
+      "slug": "romanticheskii-organ-pri-svechah-sankt-peterburg",
+      "title": "Романтический орган при свечах",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:43.342Z",
+      "canonicalPath": "/events/romanticheskii-organ-pri-svechah-sankt-peterburg",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b197d0b04de0cecd762f3b0"
+      ]
+    },
+    {
+      "eventPageId": "a3ff993a-8989-4195-8777-4ccd3930039b",
+      "slug": "rozhdestvo-s-sekretom-v-dome-na-kotelnicheskoi-immersivnaya-igra-moskva",
+      "title": "Рождество с секретом в доме на Котельнической. Иммерсивная игра",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.748Z",
+      "canonicalPath": "/events/rozhdestvo-s-sekretom-v-dome-na-kotelnicheskoi-immersivnaya-igra-moskva",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b0f13407e1cac7a689898db"
+      ]
+    },
+    {
+      "eventPageId": "3efd0da1-7042-42ec-9a56-c9a049a9bad5",
+      "slug": "spiritual-seasons-podolsk",
+      "title": "Spiritual Seasons",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.903Z",
+      "canonicalPath": "/events/spiritual-seasons-podolsk",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b1041dca01e547d552549d3"
+      ]
+    },
+    {
+      "eventPageId": "1e322ad7-1192-437e-9d01-af289788f768",
+      "slug": "stanislav-drobyshevskii-anatomiya-cheloveka-sankt-peterburg",
+      "title": "Станислав Дробышевский. Анатомия человека.",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.903Z",
+      "canonicalPath": "/events/stanislav-drobyshevskii-anatomiya-cheloveka-sankt-peterburg",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b17e9ea86bad8f73c7c3113"
+      ]
+    },
+    {
+      "eventPageId": "f88471ec-f840-4baf-9cc9-b2e24df2e660",
+      "slug": "the-dartz-30-let-14-02-staryi-park-ryazan",
+      "title": "The DARTZ - 30 лет - 14.02 - СТАРЫЙ ПАРК",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.925Z",
+      "canonicalPath": "/events/the-dartz-30-let-14-02-staryi-park-ryazan",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6af47ad524f77c271e68b406"
+      ]
+    },
+    {
+      "eventPageId": "02d3dfb7-2d77-4ff7-be58-b3fd938a2fd2",
+      "slug": "toly-summer-sankt-peterburg",
+      "title": "Toly Summer",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:25.982Z",
+      "canonicalPath": "/events/toly-summer-sankt-peterburg",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6abfbf6ec83424195fc3c699"
+      ]
+    },
+    {
+      "eventPageId": "5cb6c543-0b17-401c-88f2-460f7c54a66b",
+      "slug": "valentine-s-day-lizer-secret-guest-moskva",
+      "title": "VALENTINE’S DAY — LIZER & SECRET GUEST",
+      "status": "READY",
+      "isIndexable": true,
+      "publishedAt": "2026-12-12T08:14:26.001Z",
+      "canonicalPath": "/events/valentine-s-day-lizer-secret-guest-moskva",
+      "editorialStatus": "ACTIVE_EDITORIAL_REWRITE",
+      "originalArchived": "true",
+      "eventIds": [
+        "evt_6b0b333bcedbf5ef35ac1e46"
+      ]
+    }
+  ]
+}

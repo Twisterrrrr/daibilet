@@ -1,0 +1,166 @@
+{
+  "checkedAt": "2026-12-12T11:22:45.001Z",
+  "sitemap": {
+    "url": "https://daibilet.ru/sitemaps/events.xml",
+    "status": 200,
+    "bytes": 973714
+  },
+  "verifiedPages": 14,
+  "passed": 14,
+  "results": [
+    {
+      "eventPageId": "a3ff993a-8989-4195-8777-4ccd3930039b",
+      "url": "https://daibilet.ru/events/rozhdestvo-s-sekretom-v-dome-na-kotelnicheskoi-immersivnaya-igra-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/rozhdestvo-s-sekretom-v-dome-na-kotelnicheskoi-immersivnaya-igra-moskva",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "3efd0da1-7042-42ec-9a56-c9a049a9bad5",
+      "url": "https://daibilet.ru/events/spiritual-seasons-podolsk",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/spiritual-seasons-podolsk",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "3a85c42a-cfc4-4744-9b69-0f248983ea5f",
+      "url": "https://daibilet.ru/events/maks-evdokimov-chelyabinsk",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/maks-evdokimov-chelyabinsk",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "641fce19-8015-4bdc-ba52-0bd2df1b2942",
+      "url": "https://daibilet.ru/events/kaver-gruppa-mame-ponravitsya-narodnyi-koncert-ekaterinburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/kaver-gruppa-mame-ponravitsya-narodnyi-koncert-ekaterinburg",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": "Убрано повторное объяснение «Народного концерта»."
+    },
+    {
+      "eventPageId": "02d3dfb7-2d77-4ff7-be58-b3fd938a2fd2",
+      "url": "https://daibilet.ru/events/toly-summer-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/toly-summer-sankt-peterburg",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "76d964d8-1de0-4483-a8df-34c2b2168246",
+      "url": "https://daibilet.ru/events/elektropartizany-podolsk-12atm-podolsk",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/elektropartizany-podolsk-12atm-podolsk",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": "Снят непроверенный оттенок «личных размышлений», уточнена формулировка программы."
+    },
+    {
+      "eventPageId": "efa8a7bf-ec9e-4833-b758-45224e9cde1c",
+      "url": "https://daibilet.ru/events/koncert-legendy-russkogo-roka-vidnoe",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/koncert-legendy-russkogo-roka-vidnoe",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "04da6f43-2dd4-483b-91d5-9e250b621b95",
+      "url": "https://daibilet.ru/events/lyudmil-ogurchenko-voronezh-12-fevralya-diesel-hall-voronezh",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/lyudmil-ogurchenko-voronezh-12-fevralya-diesel-hall-voronezh",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": "Убрано неподтверждённое утверждение о собственном материале проекта."
+    },
+    {
+      "eventPageId": "aae5dd14-0ddf-4227-bce6-c829d6bbdd7d",
+      "url": "https://daibilet.ru/events/romanticheskii-organ-pri-svechah-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/romanticheskii-organ-pri-svechah-sankt-peterburg",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "7c8d0bc9-1d64-4b07-883f-986ec85c7088",
+      "url": "https://daibilet.ru/events/13-02-irina-ezhova-nizhnii-novgorod-bar52-nizhniy-novgorod",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/13-02-irina-ezhova-nizhnii-novgorod-bar52-nizhniy-novgorod",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "5cb6c543-0b17-401c-88f2-460f7c54a66b",
+      "url": "https://daibilet.ru/events/valentine-s-day-lizer-secret-guest-moskva",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/valentine-s-day-lizer-secret-guest-moskva",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": "Сокращён повтор о музыкальной части; уточнено, что точный репертуар не опубликован."
+    },
+    {
+      "eventPageId": "1e322ad7-1192-437e-9d01-af289788f768",
+      "url": "https://daibilet.ru/events/stanislav-drobyshevskii-anatomiya-cheloveka-sankt-peterburg",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/stanislav-drobyshevskii-anatomiya-cheloveka-sankt-peterburg",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": null
+    },
+    {
+      "eventPageId": "f88471ec-f840-4baf-9cc9-b2e24df2e660",
+      "url": "https://daibilet.ru/events/the-dartz-30-let-14-02-staryi-park-ryazan",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/the-dartz-30-let-14-02-staryi-park-ryazan",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": "Исправлена смысловая ошибка: 30-летие относится к группе, а не к названию шоу; в практической информации оставлено время входа без повтора начала."
+    },
+    {
+      "eventPageId": "ac7f206c-642e-408a-b3bc-1d600ae9824c",
+      "url": "https://daibilet.ru/events/melnica-yaroslavl",
+      "status": 200,
+      "robots": "index, follow",
+      "canonical": "https://daibilet.ru/events/melnica-yaroslavl",
+      "sitemap": true,
+      "activeRewriteMarker": true,
+      "textVisible": true,
+      "correction": "Уточнена связь юбилея Хелависы и альбома «Альхимейра», снята неясная формулировка."
+    }
+  ]
+}
