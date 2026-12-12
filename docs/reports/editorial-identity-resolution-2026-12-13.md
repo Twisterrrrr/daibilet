@@ -80,8 +80,10 @@ Notably, the three Harry Potter New Year combo groups were rejected by the appli
 | Неоклассический концерт композитора Дениса Стельмаха в Калининграде. | Калининград | 93e7f2f0-cf3c-41e0-9b24-c14e640b0c3b | neoklassicheskii-koncert-kompozitora-denisa-stelmaha-v-kaliningrade-kaliningrad | 1 | 1 |
 | Николай Гринько в Новосибирске | Новосибирск | fbf523b6-0dcc-460c-ba73-9c848c670623 | nikolai-grinko-v-novosibirske-novosibirsk | 1 | 1 |
 
-## Rewrite queue status
+## Rewrite queue status — updated 2026-12-13
 
-The official exporter could not create a claim: the current UTC day already contains 1,546 exported tasks, while this checkout’s exporter enforces a hard maximum of 1,000 per UTC day. I did not edit or bypass the limit, invent claim IDs, or write a batch without a claim. The 45 eligible candidates remain available for the next official export window.
+The 45 candidates were subsequently reserved through the official exporter under claim `ac7cc23b-70ed-41b6-b662-e2dc555f1aab`. The 42 texts that passed editorial review and production preflight were imported and published/indexed; 3 results were recorded as `NEEDS_REVIEW`. No claim or daily-limit guard was bypassed.
 
-No rewrite was imported or indexed in this step. Rewrites remain the next operation, after an official claim is available.
+After import and a fresh registry rebuild: 9,736 EventPages; 4,632 active products; 3,506 active rewrite markers; 3,489 approved; 1,094 active pending; 50 in progress; 869 needs review; 726 blocked. The current eligible candidate count is **0** because 177 pages have conflicting effective source descriptions, 924 have unresolved duplicate-product relationships, and 10 have a related EventPage with an active rewrite. Active unlinked Events: 2,376.
+
+The per-page results, scores and URLs are in [the batch report](eventpage-rewrite-batch-ac7cc23b-2026-12-13.md) and [its CSV](eventpage-rewrite-batch-ac7cc23b-2026-12-13.csv). The 42 published routes were verified HTTP 200 with `index, follow`, self-canonical, and inclusion in a fresh events sitemap response. No additional rewrite batch can be safely claimed until the identity/source blockers are resolved and the official exporter finds eligible products.
