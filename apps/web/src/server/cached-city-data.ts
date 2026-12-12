@@ -47,6 +47,35 @@ class CityDtoMissError extends Error {
   }
 }
 
+// A cold hub can render metadata and body concurrently. Next owns persistence;
+// share only an unfinished API read for this normalized key in this Web process.
+const activeCityDtoReads = new Map<string, Promise<PublicCityPagePayload>>();
+
+function readPublicCityDto(key: string): Promise<PublicCityPagePayload> {
+  const active = activeCityDtoReads.get(key);
+  if (active) return active;
+
+  const pending = (async () => {
+    const payload = await fetchPublicApiJson<PublicCityPagePayload | null>(
+      `/api/public/cities/${encodeURIComponent(key)}`,
+      {
+        // Cold city DTO (SPB) can exceed 5s after API restart; align with venue hub.
+        timeoutMs: 8_000,
+        notFoundAsNull: true,
+        revalidateSeconds: PUBLIC_PAGE_REVALIDATE,
+      },
+    );
+    if (!payload?.city) throw new CityDtoMissError(key);
+    return payload;
+  })();
+  activeCityDtoReads.set(key, pending);
+  const done = () => {
+    if (activeCityDtoReads.get(key) === pending) activeCityDtoReads.delete(key);
+  };
+  void pending.then(done, done);
+  return pending;
+}
+
 /**
  * Shared cached city DTO for generateMetadata + page (avoids double cold build).
  * Next Data Cache is required for ISR HIT on `/cities/[slug]` (Prisma alone stays dynamic).
@@ -60,19 +89,7 @@ export async function getCachedPublicCityDto(slug: string) {
   if (!key) return null;
 
   const cached = unstable_cache(
-    async () => {
-      const payload = await fetchPublicApiJson<PublicCityPagePayload | null>(
-        `/api/public/cities/${encodeURIComponent(key)}`,
-        {
-          // Cold city DTO (SPB) can exceed 5s after API restart; align with venue hub.
-          timeoutMs: 8_000,
-          notFoundAsNull: true,
-          revalidateSeconds: PUBLIC_PAGE_REVALIDATE,
-        },
-      );
-      if (!payload?.city) throw new CityDtoMissError(key);
-      return payload;
-    },
+    () => readPublicCityDto(key),
     ['public-city-dto-v7-isr-fetch', key],
     cityCacheOptions,
   );
