@@ -54,3 +54,7 @@ Batch claim: `17933645-9562-42d3-9b81-29113fbaf665`
 - Screened all 182 claimed pages after publication against the current rewrite register. Result: **85** had no identity signal; **97** were flagged for cross-city programmes, repeated programmes, or active source-hash matches.
 - One of the 28 imported pages has an identical effective source hash to an active EventPage in another city. The content is indexed as a city-specific page; the cross-city relationship needs a separate TourGroup review. No links were changed.
 - The follow-up claim is still open; its 58 no-signal rows require editorial review before import.
+
+## Outcome update — follow-up claim `4268f175-9547-41a0-9a3b-dacdc85bd016`
+
+The follow-up claim is now complete, superseding the earlier “still open” status above. Of 154 claimed pages, 22 passed deeper product/editorial review and were imported and published; the remaining 132 were explicitly marked `NEEDS_REVIEW`. See [the completion report](editorial-daily-2026-12-12-batch-4268f175.md). A fresh registry export found no currently eligible candidates, so the next batch requires resolving identity/source blockers before claim.
