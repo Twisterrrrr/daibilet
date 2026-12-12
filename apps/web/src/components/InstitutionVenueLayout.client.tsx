@@ -25,7 +25,8 @@ import {
   isAddressEchoWayToFind,
   nonEmptyLogisticsText,
 } from '@/components/VenueLogisticsBlock';
-import { IMAGE_SIZES, SafeImage } from '@/components/SafeImage.client';
+import { IMAGE_SIZES } from '@/components/SafeImage.client';
+import { InstitutionVenuePhoto } from '@/components/InstitutionVenuePhoto.client';
 import { resolveCityTimeZone } from '@/lib/city-timezone';
 import { resolveVenueHeroImage } from '@/lib/city-place-images';
 import { formatPublicTitle } from '@/lib/format-public-title';
@@ -341,10 +342,8 @@ export function InstitutionVenueLayout({
       <section className="relative isolate grid w-full overflow-hidden bg-slate-900 text-white aspect-square md:aspect-auto md:min-h-80 lg:min-h-[30rem]">
         <div className="absolute inset-0">
           {heroImage ? (
-            <SafeImage
+            <InstitutionVenuePhoto
               src={heroImage}
-              alt=""
-              fill
               priority
               sizes={IMAGE_SIZES.eventHero}
               className="object-cover object-[center_20%] opacity-85"
@@ -544,10 +543,8 @@ export function InstitutionVenueLayout({
                     key={src}
                     className="relative h-36 w-56 shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-44 sm:w-72"
                   >
-                    <SafeImage
+                    <InstitutionVenuePhoto
                       src={src}
-                      alt=""
-                      fill
                       sizes="(max-width: 640px) 14rem, 18rem"
                       className="object-cover"
                     />
