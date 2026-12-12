@@ -57,6 +57,7 @@ import {
 
 const MIN_DISPLAY_PRICE_RUB = 100;
 const PUBLIC_EVENT_CACHE_MS = 5 * 60 * 1000;
+const PUBLIC_EVENT_CACHE_SWEEP_MS = 30 * 1000;
 
 const eventInclude = {
   primaryCity: { include: { region: true } },
@@ -121,6 +122,24 @@ type RequestedSessionContext = NonNullable<PublicEventPageDto['requestedSessionC
 
 const eventCache = new Map<string, CachedEventPage>();
 const eventBuilds = new Map<string, Promise<PublicEventPageDto | null>>();
+let eventCacheSweepTimer: ReturnType<typeof setInterval> | undefined;
+
+function stopPublicEventCacheSweep(): void {
+  clearInterval(eventCacheSweepTimer);
+  eventCacheSweepTimer = undefined;
+}
+
+function ensurePublicEventCacheSweep(): void {
+  if (eventCacheSweepTimer) return;
+  eventCacheSweepTimer = setInterval(() => {
+    const now = Date.now();
+    for (const [key, cached] of eventCache) {
+      if (cached.expiresAt <= now) eventCache.delete(key);
+    }
+    if (eventCache.size === 0) stopPublicEventCacheSweep();
+  }, PUBLIC_EVENT_CACHE_SWEEP_MS);
+  eventCacheSweepTimer.unref();
+}
 
 type PublicTourPeer = NonNullable<PublicEventPageDto['peerEvents']>[number];
 
@@ -317,6 +336,7 @@ async function loadStableEventPage(where: 'slug' | 'eventId', value: string): Pr
 export function clearPublicEventDtoCache(): void {
   eventCache.clear();
   eventBuilds.clear();
+  stopPublicEventCacheSweep();
 }
 
 export async function buildPublicEventDto(
@@ -333,8 +353,12 @@ export async function buildPublicEventDto(
   if (!forceRefresh && activeBuild) return activeBuild;
 
   if (forceRefresh) eventCache.delete(key);
-  const build = loadPublicEventDto(eventSlugOrId, true, undefined, pagination).then((payload) => {
-    eventCache.set(key, { expiresAt: Date.now() + PUBLIC_EVENT_CACHE_MS, payload });
+  const build: Promise<PublicEventPageDto | null> = loadPublicEventDto(eventSlugOrId, true, undefined, pagination).then((payload) => {
+    // A refresh or invalidation can replace this build before it settles.
+    if (eventBuilds.get(key) === build) {
+      eventCache.set(key, { expiresAt: Date.now() + PUBLIC_EVENT_CACHE_MS, payload });
+      ensurePublicEventCacheSweep();
+    }
     return payload;
   });
   eventBuilds.set(key, build);
