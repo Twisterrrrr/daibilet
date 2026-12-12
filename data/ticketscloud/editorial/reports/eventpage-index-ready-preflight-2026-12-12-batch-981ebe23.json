@@ -1,0 +1,235 @@
+{
+  "database": "daibilet",
+  "checkedAt": "2026-12-12T17:18:10.413Z",
+  "mode": "apply",
+  "selectedEventPageIds": [
+    "99844d08-0361-4937-a6df-4fb8cffa56f1",
+    "66f9b78c-7ef3-4d80-af49-867b86550409",
+    "d898f2af-5530-4944-b25c-c5f0c8d9d19f",
+    "8296e029-8bd1-4113-9620-c2c7b4960a05",
+    "f76dde4a-9c89-4197-b206-6fb8e13518d2",
+    "bfecd51a-25d9-4dd5-92d8-2b5184dd391e",
+    "9806c7db-d02e-411d-ab53-39a7fdcd2327"
+  ],
+  "total": 7,
+  "ready": 7,
+  "blocked": 0,
+  "blockers": {},
+  "pages": [
+    {
+      "eventPageId": "d898f2af-5530-4944-b25c-c5f0c8d9d19f",
+      "slug": "akusticheskii-les-moskva",
+      "url": "/events/akusticheskii-les-moskva",
+      "title": "Акустический лес",
+      "sourceEventIds": [
+        "evt_6b0810bb80cc726724b378f7"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 98,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "d2992e096aeaf5f9f8b36bb970e45822290608179ceaa23295e88a81fa009ff4",
+      "markerSourceHash": "d2992e096aeaf5f9f8b36bb970e45822290608179ceaa23295e88a81fa009ff4",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "66f9b78c-7ef3-4d80-af49-867b86550409",
+      "slug": "foxypuma-4-aprelya-moskva",
+      "url": "/events/foxypuma-4-aprelya-moskva",
+      "title": "Foxypuma / 4 апреля / Москва",
+      "sourceEventIds": [
+        "evt_6af3390e439aeedd05e71b00"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 98,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "c273c58d4bb58d061e766c3c1c6da87afb6bcbec4fdcdacddff4cc5df4cf6569",
+      "markerSourceHash": "c273c58d4bb58d061e766c3c1c6da87afb6bcbec4fdcdacddff4cc5df4cf6569",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "8296e029-8bd1-4113-9620-c2c7b4960a05",
+      "slug": "hibla-gerzmava-bolshoi-vesennii-koncert-v-soprovozhdenii-dzhazovogo-orkestra-petra-vostokova-moskva",
+      "url": "/events/hibla-gerzmava-bolshoi-vesennii-koncert-v-soprovozhdenii-dzhazovogo-orkestra-petra-vostokova-moskva",
+      "title": "ХИБЛА ГЕРЗМАВА \"Большой Весенний Концерт\" в сопровождении Джазового Оркестра Петра Востокова",
+      "sourceEventIds": [
+        "evt_6af19df81bd775dc0dbd8654"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "95561998c1d33cf0f09d5a86f46f48c9f3d61fe0fab04985aecfb3676fed411b",
+      "markerSourceHash": "95561998c1d33cf0f09d5a86f46f48c9f3d61fe0fab04985aecfb3676fed411b",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "bfecd51a-25d9-4dd5-92d8-2b5184dd391e",
+      "slug": "kruiz-s-ekskursiei-podmoskovnaya-skazka-v-zaozere-6-moskva",
+      "url": "/events/kruiz-s-ekskursiei-podmoskovnaya-skazka-v-zaozere-6-moskva",
+      "title": "Круиз с экскурсией «Подмосковная сказка в Заозерье» (6+)",
+      "sourceEventIds": [
+        "evt_tep_346"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 98,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "59ca0cf0a97cd607d3331a1d2aac3c19600ae339af3d58497c6335d170f42179",
+      "markerSourceHash": "59ca0cf0a97cd607d3331a1d2aac3c19600ae339af3d58497c6335d170f42179",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "99844d08-0361-4937-a6df-4fb8cffa56f1",
+      "slug": "lekciya-tician-cvet-vlast-i-strast-vozrozhdeniya-moskva",
+      "url": "/events/lekciya-tician-cvet-vlast-i-strast-vozrozhdeniya-moskva",
+      "title": "Лекция «Тициан: цвет, власть и страсть Возрождения»",
+      "sourceEventIds": [
+        "evt_6b1000fac4b04bc540f9940d"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 99,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "11c3cb64b291f787d23e5a7c81a6f99d6efa91a4e0979e7bc69cba941dde1488",
+      "markerSourceHash": "11c3cb64b291f787d23e5a7c81a6f99d6efa91a4e0979e7bc69cba941dde1488",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "9806c7db-d02e-411d-ab53-39a7fdcd2327",
+      "slug": "sovershenstvo-6-strun-shedevry-klassiki-na-gitare-sofya-druba-koncert-vecherinka-s-ekskursiei-i-pa-sankt-peterburg",
+      "url": "/events/sovershenstvo-6-strun-shedevry-klassiki-na-gitare-sofya-druba-koncert-vecherinka-s-ekskursiei-i-pa-sankt-peterburg",
+      "title": "Совершенство 6 струн — Шедевры классики на гитаре — Софья Друба. Концерт, вечеринка с экскурсией и патефон-шоу в Музее ностальгии на Невском",
+      "sourceEventIds": [
+        "evt_6b183435d9784b4032670db3"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 98,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "3d2613c6ac770a8aa9a9dc9f628eb46c3dc2ab881f3bb7920d218d33e2afe6dd",
+      "markerSourceHash": "3d2613c6ac770a8aa9a9dc9f628eb46c3dc2ab881f3bb7920d218d33e2afe6dd",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    },
+    {
+      "eventPageId": "f76dde4a-9c89-4197-b206-6fb8e13518d2",
+      "slug": "te100steron-moskva-22-04-2027-lyustra-bar-moskva",
+      "url": "/events/te100steron-moskva-22-04-2027-lyustra-bar-moskva",
+      "title": "Те100стерон | Москва | 22.04.2027 | Люстра бар",
+      "sourceEventIds": [
+        "evt_6b0969054721b2106d558920"
+      ],
+      "activeSaleableProduct": true,
+      "qualityScore": 97,
+      "meaningfulParagraphs": 2,
+      "currentSourceHash": "9254a06e95ceb97d5f24f6c3457e520dd2fb341050d77bf6d274adfb29e0a65d",
+      "markerSourceHash": "9254a06e95ceb97d5f24f6c3457e520dd2fb341050d77bf6d274adfb29e0a65d",
+      "routeKind": [
+        "CANDIDATE"
+      ],
+      "editorialReady": true,
+      "importReady": true,
+      "indexReady": true,
+      "blockers": []
+    }
+  ],
+  "applied": [
+    {
+      "eventPageId": "d898f2af-5530-4944-b25c-c5f0c8d9d19f",
+      "slug": "akusticheskii-les-moskva",
+      "url": "/events/akusticheskii-les-moskva",
+      "canonicalPath": "/events/akusticheskii-les-moskva",
+      "sourceEventIds": [
+        "evt_6b0810bb80cc726724b378f7"
+      ]
+    },
+    {
+      "eventPageId": "9806c7db-d02e-411d-ab53-39a7fdcd2327",
+      "slug": "sovershenstvo-6-strun-shedevry-klassiki-na-gitare-sofya-druba-koncert-vecherinka-s-ekskursiei-i-pa-sankt-peterburg",
+      "url": "/events/sovershenstvo-6-strun-shedevry-klassiki-na-gitare-sofya-druba-koncert-vecherinka-s-ekskursiei-i-pa-sankt-peterburg",
+      "canonicalPath": "/events/sovershenstvo-6-strun-shedevry-klassiki-na-gitare-sofya-druba-koncert-vecherinka-s-ekskursiei-i-pa-sankt-peterburg",
+      "sourceEventIds": [
+        "evt_6b183435d9784b4032670db3"
+      ]
+    },
+    {
+      "eventPageId": "66f9b78c-7ef3-4d80-af49-867b86550409",
+      "slug": "foxypuma-4-aprelya-moskva",
+      "url": "/events/foxypuma-4-aprelya-moskva",
+      "canonicalPath": "/events/foxypuma-4-aprelya-moskva",
+      "sourceEventIds": [
+        "evt_6af3390e439aeedd05e71b00"
+      ]
+    },
+    {
+      "eventPageId": "99844d08-0361-4937-a6df-4fb8cffa56f1",
+      "slug": "lekciya-tician-cvet-vlast-i-strast-vozrozhdeniya-moskva",
+      "url": "/events/lekciya-tician-cvet-vlast-i-strast-vozrozhdeniya-moskva",
+      "canonicalPath": "/events/lekciya-tician-cvet-vlast-i-strast-vozrozhdeniya-moskva",
+      "sourceEventIds": [
+        "evt_6b1000fac4b04bc540f9940d"
+      ]
+    },
+    {
+      "eventPageId": "8296e029-8bd1-4113-9620-c2c7b4960a05",
+      "slug": "hibla-gerzmava-bolshoi-vesennii-koncert-v-soprovozhdenii-dzhazovogo-orkestra-petra-vostokova-moskva",
+      "url": "/events/hibla-gerzmava-bolshoi-vesennii-koncert-v-soprovozhdenii-dzhazovogo-orkestra-petra-vostokova-moskva",
+      "canonicalPath": "/events/hibla-gerzmava-bolshoi-vesennii-koncert-v-soprovozhdenii-dzhazovogo-orkestra-petra-vostokova-moskva",
+      "sourceEventIds": [
+        "evt_6af19df81bd775dc0dbd8654"
+      ]
+    },
+    {
+      "eventPageId": "f76dde4a-9c89-4197-b206-6fb8e13518d2",
+      "slug": "te100steron-moskva-22-04-2027-lyustra-bar-moskva",
+      "url": "/events/te100steron-moskva-22-04-2027-lyustra-bar-moskva",
+      "canonicalPath": "/events/te100steron-moskva-22-04-2027-lyustra-bar-moskva",
+      "sourceEventIds": [
+        "evt_6b0969054721b2106d558920"
+      ]
+    },
+    {
+      "eventPageId": "bfecd51a-25d9-4dd5-92d8-2b5184dd391e",
+      "slug": "kruiz-s-ekskursiei-podmoskovnaya-skazka-v-zaozere-6-moskva",
+      "url": "/events/kruiz-s-ekskursiei-podmoskovnaya-skazka-v-zaozere-6-moskva",
+      "canonicalPath": "/events/kruiz-s-ekskursiei-podmoskovnaya-skazka-v-zaozere-6-moskva",
+      "sourceEventIds": [
+        "evt_tep_346"
+      ]
+    }
+  ],
+  "failures": [],
+  "appliedCount": 7,
+  "publishedAt": "2026-12-12T17:18:11.989Z"
+}
