@@ -10,6 +10,8 @@ import { displayCatalogLabel } from '@/lib/catalog-labels';
 import type { CatalogCategoryFacet } from '@/lib/catalog-category-rail';
 import {
   catalogFiltersFromQuery,
+  NEW_YEAR_CATALOG_LANDING,
+  setNewYearCatalogFilter,
   type CatalogFilterValues,
 } from '@/lib/catalog-url';
 
@@ -18,6 +20,7 @@ type QuickSheet = 'price' | 'type' | 'location' | null;
 type CatalogMobileQuickFiltersProps = {
   filters: CatalogFilterValues;
   categories: CatalogCategoryFacet[];
+  showNewYear?: boolean;
   disabled?: boolean;
   activeCount: number;
   onNavigate: (next: CatalogFilterValues) => void;
@@ -61,6 +64,7 @@ function countResettable(filters: CatalogFilterValues): number {
 export function CatalogMobileQuickFilters({
   filters,
   categories,
+  showNewYear,
   disabled = false,
   activeCount,
   onNavigate,
@@ -235,6 +239,7 @@ export function CatalogMobileQuickFilters({
       </form>
     ) : null;
 
+  const newYearActive = filters.landing === NEW_YEAR_CATALOG_LANDING;
   const resetCount = countResettable(filters);
   const visibleCategories = categories.filter((item) => item.events > 0 || filters.category === item.name);
 
@@ -248,16 +253,31 @@ export function CatalogMobileQuickFilters({
         <button
           type="button"
           disabled={disabled}
-          aria-pressed={!filters.category}
+          aria-pressed={!filters.category && !newYearActive}
           onClick={() => {
-            if (!filters.category) return;
-            onNavigate(catalogFiltersFromQuery({ ...filters, category: undefined, page: undefined }));
+            if (!filters.category && !newYearActive) return;
+            onNavigate(catalogFiltersFromQuery({
+              ...setNewYearCatalogFilter(filters, false),
+              category: undefined,
+              page: undefined,
+            }));
           }}
-          className={chipClass(!filters.category)}
+          className={chipClass(!filters.category && !newYearActive)}
         >
           <CategoryTabIcon name="Все" className="h-3.5 w-3.5" />
           Все
         </button>
+        {showNewYear ? (
+          <button
+            type="button"
+            disabled={disabled}
+            aria-pressed={newYearActive}
+            onClick={() => onNavigate(setNewYearCatalogFilter(filters, !newYearActive))}
+            className={chipClass(newYearActive)}
+          >
+            Новый год
+          </button>
+        ) : null}
         {visibleCategories.map((item) => {
           const label = displayCatalogLabel(item.name);
           const active = filters.category === item.name;
