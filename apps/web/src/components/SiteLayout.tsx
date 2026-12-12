@@ -30,11 +30,14 @@ export async function SiteLayout({
   initialCity = null,
   chromeVariant = 'default',
   hideHeader = false,
+  renderContentInInitialHtml = false,
 }: {
   children: React.ReactNode;
   footerVariant?: 'default' | 'compact';
   chromeVariant?: 'default' | 'v2';
   hideHeader?: boolean;
+  /** Opt-in for a resolved page whose first screen must not wait for a reveal script. */
+  renderContentInInitialHtml?: boolean;
   /**
    * Cookie/SSR city from pages that are already dynamic (home).
    * Do NOT read the request cookie store here: SiteLayout is inlined into ISR hubs/PDPs
@@ -73,9 +76,13 @@ export async function SiteLayout({
           <div className="print:hidden">
             {!hideHeader ? chromeVariant === 'v2' ? <SiteHeaderV2 /> : <SiteHeader destinations={destinations} /> : null}
           </div>
-          <Suspense fallback={<SiteChromeSkeleton variant="page" omitHeader />}>
+          {renderContentInInitialHtml ? (
             <main className="flex-1">{children}</main>
-          </Suspense>
+          ) : (
+            <Suspense fallback={<SiteChromeSkeleton variant="page" omitHeader />}>
+              <main className="flex-1">{children}</main>
+            </Suspense>
+          )}
           <div className="print:hidden pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
             {chromeVariant === 'v2' ? <SiteFooterV2 /> : <SiteFooter destinations={destinations} variant={footerVariant} />}
             <ScrollToTopButton />

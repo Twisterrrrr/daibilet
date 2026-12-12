@@ -271,7 +271,12 @@ export async function VenueDetailPage({
   return (
     <>
       <JsonLdScripts blocks={jsonLdBlocks} idPrefix="venue-jsonld" />
-      <SiteLayout>
+      <SiteLayout
+        renderContentInInitialHtml={
+          family === 'institution' &&
+          decodedSlug === 'veliky-novgorod-muzey-derevyannogo-zodchestva-vitoslavlitsy'
+        }
+      >
         <VenuePageView
           key={decodedSlug}
           slug={decodedSlug}
