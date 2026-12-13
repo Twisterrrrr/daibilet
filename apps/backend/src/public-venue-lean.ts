@@ -452,7 +452,7 @@ export async function fetchVenueEventFacetCounts(venueIds: string[]): Promise<Ve
       SELECT s."venueId",
         count(*) FILTER (WHERE m.water OR EXISTS (
           SELECT 1 FROM "EventOffer" o WHERE o."eventId" = s.id
-            AND o.active IS TRUE AND o."sourceCode"::text = 'TEPLOHOD'
+            AND o.active IS TRUE AND o."sourceCode" = 'TEPLOHOD'::"SourceCode"
         ))::int AS "waterEvents",
         count(*) FILTER (WHERE m.bus)::int AS "busEvents"
       FROM scoped s JOIN matches m USING(category_title, subcategory_title, event_title)
