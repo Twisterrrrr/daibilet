@@ -5,7 +5,6 @@ import { prisma } from '@/lib/db';
 import { isLandingInSelection } from '@/lib/landing-features';
 import { orderLandingCatalogItems } from '@/lib/landing-catalog-order';
 import type {
-  PublicDestinationDto,
   PublicLandingDto,
   PublicVenuesDto,
 } from '@daibilet/contracts/public';
@@ -18,6 +17,7 @@ import {
   PUBLIC_SURFACES_CACHE_TAG,
 } from '@/server/cache-config';
 import { fetchPublicApiJson, resolvePublicApiBaseForPath } from '@/server/public-api-client';
+import { requireUsableDestinations } from '@/lib/usable-destinations';
 
 /** Hot catalog DTOs for /podborki, /venues, /locations - short TTL, no Redis yet. */
 export { DESTINATIONS_CACHE_TAG, PUBLIC_SURFACES_CACHE_TAG };
@@ -33,10 +33,7 @@ export type PodborkiMetaPayload = {
   categories: PodborkiCategoryMeta[];
 };
 
-export type PublicDestinationsPayload = {
-  generatedAt?: string;
-  destinations: PublicDestinationDto[];
-};
+export type { PublicDestinationsPayload } from '@/lib/usable-destinations';
 
 export type PublicLandingsCatalogPayload = {
   generatedAt?: string;
@@ -118,11 +115,11 @@ export async function getCachedLandingsCatalog(city = 'all') {
 export async function getCachedDestinations() {
   const apiBase = resolvePublicApiBaseForPath('/api/public/destinations');
   return unstable_cache(
-    () =>
-      fetchPublicApiJson<PublicDestinationsPayload>('/api/public/destinations', {
-        timeoutMs: 3_000,
-      }),
-    ['public-destinations-v4-http', apiBase],
+    async () => requireUsableDestinations(
+      await fetchPublicApiJson<unknown>('/api/public/destinations', { timeoutMs: 3_000 }),
+    ),
+    // Do not reuse v4 entries that may contain an unverified empty index.
+    ['public-destinations-v5-http', apiBase],
     {
       revalidate: 86_400,
       tags: [PUBLIC_SURFACES_CACHE_TAG, DESTINATIONS_CACHE_TAG],
