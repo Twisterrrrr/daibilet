@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const TYPE = /^(architecture|monument|museum|religion|nature|urban|theatre|entertainment|food|venue|transport|other)$/;
@@ -34,9 +35,16 @@ export function applyPendingPlaceTypeCompatibility(row, pending) {
 
 // Immutable per process: changing public interpretation requires a restart;
 // removing the manifest switch is separate from its data backfill.
+export function verifyPendingPlaceTypeManifest(manifest) {
+  const pending = parsePendingPlaceTypeManifest(manifest);
+  const digest = createHash('sha256').update(JSON.stringify(manifest.assign)).digest('hex');
+  if (manifest.digest !== digest) throw new Error('Pending Places taxonomy manifest digest does not match');
+  return pending;
+}
+
 const file = process.env.DAIBILET_PLACES_PENDING_TYPE_MANIFEST?.trim();
 const pending = file
-  ? parsePendingPlaceTypeManifest(JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')))
+  ? verifyPendingPlaceTypeManifest(JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')))
   : null;
 
 export function publicPlaceTypeFields(row) {
