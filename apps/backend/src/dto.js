@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { isPlaceType } from '@daibilet/contracts/place-pdp';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.ts';
 import { readFileSync } from 'node:fs';
@@ -7092,6 +7093,8 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
   let slugIndex;
   let catalogFacets;
   let builtAt;
+  let indexTiming;
+  const measure = isApiProcessDiagnosticsActive();
 
   if (sameBlob && prev?.destinationIndex && prev?.venueIndex && prev?.slugIndex && prev?.catalogFacets) {
     destinationIndex = prev.destinationIndex;
@@ -7111,7 +7114,9 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
         indexState.builtAt > 0 &&
         (indexState.snapshotVersion === 2 || indexState.snapshotVersion === 3)
       ) {
+        const tick = measure ? performance.now() : 0;
         hydrated = hydratePublicCatalogLegacyIndexes(rows, indexState.indexes);
+        if (measure) indexTiming = { mode: 'hydrate', durationMs: performance.now() - tick };
       }
     } catch {
       hydrated = null;
@@ -7129,7 +7134,9 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
     } else {
       // Yield between heavy index maps so health/HTTP can run mid-adopt.
       await yieldEventLoop();
+      const tick = measure ? performance.now() : 0;
       const rebuilt = buildPublicCatalogLegacyIndexes(rows);
+      if (measure) indexTiming = { mode: 'rebuild', durationMs: performance.now() - tick };
       destinationIndex = rebuilt.destinationIndex;
       await yieldEventLoop();
       venueIndex = rebuilt.venueIndex;
@@ -7151,6 +7158,14 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
     catalogFacets,
     builtAt,
   };
+  if (indexTiming) {
+    const revision = indexState && [1, 2, 3].includes(indexState.snapshotVersion)
+      && Number.isSafeInteger(indexState.builtAt) && indexState.builtAt > 0
+      ? String(indexState.snapshotVersion) + ':' + indexState.builtAt : null;
+    console.info('[api-dto-index] ' + JSON.stringify({
+      atUtc: new Date().toISOString(), pid: process.pid, revision, ...indexTiming,
+    }));
+  }
 }
 
 /** Emergency fallback only (INC.504.5): prefer public-catalog.dto / child / disk. */

@@ -3,6 +3,11 @@ import path from 'node:path';
 
 let pool;
 
+export function getLegacyPoolMetrics() {
+  if (!pool) return null;
+  return { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount };
+}
+
 export function createDb(rootDir) {
   const requireFromDbPackage = createRequire(path.join(rootDir, 'packages', 'db', 'package.json'));
   const { Pool } = requireFromDbPackage('pg');
