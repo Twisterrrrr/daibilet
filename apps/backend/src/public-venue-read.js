@@ -3,6 +3,7 @@
  * Extracted from dto.js (F5.3b). Legacy dto.js re-exports the public API.
  */
 import { readFileSync } from 'node:fs';
+import { publicPlaceTypeFields } from './public-place-type-compat.js';
 import { indexabilityDecision } from '@daibilet/contracts/common';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -701,6 +702,7 @@ export async function buildPublicVenuePage(db, venueSlugOrId) {
   const displayEventCount = routeCount > 0 ? routeCount : stopEventCount;
 
   const pageSlug = publicVenueSlug(canonicalVenue.slug, canonicalVenue.title, canonicalVenue.id);
+  const publicTypeFields = publicPlaceTypeFields(canonicalVenue);
   return {
     generatedAt: new Date().toISOString(),
     pdp: await readReadyPdpDocument(db, 'venues', canonicalVenue.id),
@@ -725,8 +727,8 @@ export async function buildPublicVenuePage(db, venueSlugOrId) {
       parkingInfo: normalizeNullableString(canonicalVenue.parkingInfo),
       hookFact: normalizeNullableString(canonicalVenue.hookFact),
       type: resolvedType,
-      placeType: canonicalVenue.placeType?.toLowerCase() || null,
-      placeSubtype: canonicalVenue.placeSubtype || null,
+      placeType: publicTypeFields.placeType?.toLowerCase() || null,
+      placeSubtype: publicTypeFields.placeSubtype || null,
       pageTemplate: canonicalVenue.pageTemplate?.toLowerCase() || 'default',
       placeRoles: canonicalVenue.placeRoles || [],
       isMainPlace: canonicalVenue.isMainPlace === true,
@@ -2335,7 +2337,7 @@ function paginateVenueCatalogItems(items, { cursor, limit, page: pageIndex }) {
 }
 
 export function mapPublicVenueListItem(row) {
-  const normalized = applyPublicVenueNormalization(row);
+  const normalized = applyPublicVenueNormalization(publicPlaceTypeFields(row));
   const type = resolvePublicVenueKindFromRow(normalized);
   const displaySource = normalized.editorialTitle
     ? { ...normalized, name: normalized.editorialTitle, title: normalized.editorialTitle }
