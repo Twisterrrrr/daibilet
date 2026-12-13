@@ -365,6 +365,10 @@ function cityNameStem(city) {
   return compact.slice(0, Math.max(5, compact.length - 2));
 }
 
+const KNOWN_SESSION_CITY_TOKENS = KNOWN_SESSION_CITIES.map((city) => {
+  const stem = cityNameStem(city);
+  return { city, needle: city.toLowerCase(), stemToken: stem.length >= 4 ? normalizeVenueTextKey(stem) : '' };
+});
 function inferCityNameFromText(...parts) {
   const haystack = parts
     .filter(Boolean)
@@ -377,14 +381,16 @@ function inferCityNameFromText(...parts) {
     .replace(/\s+/g, ' ');
   if (!haystack) return null;
 
-  for (const city of KNOWN_SESSION_CITIES) {
-    const needle = city.toLowerCase();
+let normalizedHaystack;
+  for (const { city, needle, stemToken } of KNOWN_SESSION_CITY_TOKENS) {
     if (haystack.includes(needle)) return city;
-    const stem = cityNameStem(city);
-    // Word-boundary stem only: bare includes(«казан») false-positives
-    // «Казанский собор» / «Казанская площадь» in Saint Petersburg.
-    if (stem.length >= 4 && haystackIncludesCityToken(haystack, stem)) return city;
+    // Preserve the existing whole-token rule for stems, including phrases.
+    if (stemToken) {
+      normalizedHaystack ??= ' ' + normalizeVenueTextKey(haystack) + ' ';
+      if (normalizedHaystack.includes(' ' + stemToken + ' ')) return city;
+    }
   }
+
 
   const match = haystack.match(/(?:^|\s)г\.?\s*([а-яё][а-яё\s-]{2,40})/i);
   if (!match) return null;
@@ -858,6 +864,8 @@ function getLocationDescriptionCoordinatesMap() {
 }
 
 function lookupLocationDescriptionCoordinates(slug, title, id) {
+  const map = getLocationDescriptionCoordinatesMap();
+  if (!map.size) return null;
   const candidates = [];
   const add = (value) => {
     const key = String(value || '').trim().toLowerCase();
@@ -872,7 +880,6 @@ function lookupLocationDescriptionCoordinates(slug, title, id) {
   add(slug);
   add(publicVenueSlug(slug, title, id));
 
-  const map = getLocationDescriptionCoordinatesMap();
   for (const value of candidates) {
     if (map.has(value)) return map.get(value);
     const withoutHash = value.replace(/-[a-f0-9]{20,}$/i, '');
@@ -3530,11 +3537,11 @@ function extractOpaqueIdSuffix(value) {
 }
 
 function stripOpaqueVenueIdSuffix(slug) {
-  const suffix = extractOpaqueIdSuffix(slug);
-  if (!suffix) return slug;
-  const trimmed = String(slug || '').replace(new RegExp(`[-_]${suffix}$`, 'i'), '');
-  return trimmed || slug;
+  const value = String(slug || '');
+  const trimmed = value.replace(/[-_][a-f0-9]{20,}$/i, '');
+  return trimmed && trimmed !== value ? trimmed : slug;
 }
+
 
 function dedupeVenueSlugSuffix(slug) {
   const parts = String(slug || '')
@@ -3570,8 +3577,7 @@ function publicEventSlug(value) {
   return publicCitySlug(value);
 }
 
-function publicCitySlug(value) {
-  const letters = {
+const PUBLIC_CITY_SLUG_LETTERS = {
     а: 'a',
     б: 'b',
     в: 'v',
@@ -3605,13 +3611,14 @@ function publicCitySlug(value) {
     э: 'e',
     ю: 'yu',
     я: 'ya',
-  };
+};
 
+function publicCitySlug(value) {
   return String(value || '')
     .trim()
     .toLowerCase()
     .split('')
-    .map((char) => letters[char] ?? char)
+    .map((char) => PUBLIC_CITY_SLUG_LETTERS[char] ?? char)
     .join('')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
