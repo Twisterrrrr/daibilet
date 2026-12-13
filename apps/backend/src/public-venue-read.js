@@ -2705,6 +2705,16 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     shell: shellCounts,
     forceFresh: options.freshHub === true,
   };
+  // Only the unfiltered first page, only when the Events snapshot cannot rebuild
+  // inline. Begin the same disk/memory read alongside the Places hub SQL.
+  const firstPageIsUnfiltered = !isPins && !shellCounts && !hasEventsFilter &&
+    !query && !cityFilter && !familyFilter && !typeFilter && !subtypeFilter &&
+    !scaleFilter && !logisticsFilter && !cursorRaw && pageIndex === 1;
+  const upcomingSnapshot = firstPageIsUnfiltered && process.env.DAIBILET_CATALOG_REBUILD_MODE === 'off'
+    ? import('./public-catalog.dto.js')
+        .then((catalog) => catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false }))
+        .catch(() => null)
+    : null;
   const rows = useCityScopedBuild
     ? await buildPublicVenueCityRows(VENUE_CATALOG_HUB_MAX, hubOptions, cityScope)
     : await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, hubOptions);
@@ -2738,7 +2748,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   if (!countsPending && !isPins && pageItems.length) {
     try {
       const catalog = await import('./public-catalog.dto.js');
-      const sessions = await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
+      const sessions = (await upcomingSnapshot) ?? await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
       if (sessions) {
         const nextByVenue = new Map();
         for (const session of sessions) {
