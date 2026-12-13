@@ -236,6 +236,7 @@ export async function fetchLeanPublicVenueRows(
     q?: string;
     skipEventCounts?: boolean;
     cityScope?: PublicVenueCityScope;
+    onBaseRows?: (rows: readonly Pick<VenueListRecord, "id" | "heroImageUrl">[]) => void;
   } = {},
 ): Promise<LeanPublicVenueRow[]> {
   const take = Math.max(1, Math.min(Number(limit) || VENUE_LEAN_HUB_MAX, VENUE_LEAN_HUB_MAX));
@@ -328,6 +329,7 @@ export async function fetchLeanPublicVenueRows(
   }
 
   const merged = [...byId.values()];
+  options.onBaseRows?.(merged);
   if (skipEventCounts) {
     // Progressive /venues paint: cards first, distinct product counts via enrich.
     return merged.map((row) =>

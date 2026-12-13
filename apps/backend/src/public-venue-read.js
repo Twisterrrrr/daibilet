@@ -49,6 +49,8 @@ const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 let publicVenueHubCache = null;
 /** @type {Map<string, { cacheKey: string, expiresAt: number, staleUntil: number, rows: any[], shell?: boolean }>} */
 const publicVenueHubCaches = new Map();
+// Weak ownership follows the cached source array; no new TTL or independent cache key.
+const mappedVenueHubRows = new WeakMap();
 let publicVenueCatalogLists = null;
 /** @type {Map<string, Promise<any[]>>} */
 const publicVenueHubBuilds = new Map();
@@ -1250,21 +1252,21 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
   const shell = options.shell === true;
   // Shell: skip distinct product SQL (+ facets + hero SQL) so /venues loadMore can paginate
   // without waiting on a multi-second hub rebuild (cold miss after API restart).
+  let extra = Promise.resolve([{ waterCounts: new Map(), busCounts: new Map() }, new Map()]);
   const leanRows = await fetchLeanPublicVenueRows(take, {
     leanText: false,
     skipEventCounts: shell,
     cityScope: options.cityScope,
+    ...(shell ? {} : { onBaseRows: (rows) => {
+      extra = Promise.all([
+        fetchVenueEventFacetCounts(rows.map((row) => row.id)),
+        fetchVenueHeroImageFallbacks(rows.filter((row) => !pickRealPublicImageUrl(row.heroImageUrl)).map((row) => row.id)),
+      ]);
+      // The count stage may abort before awaiting this independent work.
+      void extra.catch(() => {});
+    } }),
   });
-  const venueIds = leanRows.map((row) => row.id);
-  const missingHeroIds = shell
-    ? []
-    : leanRows.filter((row) => !pickRealPublicImageUrl(row.heroImageUrl)).map((row) => row.id);
-  const [facets, heroImageFallbacks] = await Promise.all([
-    shell
-      ? Promise.resolve({ waterCounts: new Map(), busCounts: new Map() })
-      : fetchVenueEventFacetCounts(venueIds),
-    shell ? Promise.resolve(new Map()) : fetchVenueHeroImageFallbacks(missingHeroIds),
-  ]);
+  const [facets, heroImageFallbacks] = await extra;
   const enriched = applyVenueEventFacetCounts(leanRows, facets).map((row) => {
     const mapped = {
       ...row,
@@ -1320,8 +1322,9 @@ function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
           institution: [],
           location: [],
         };
-        for (const row of merged) {
-          const item = mapPublicVenueListItem(row);
+        const items = merged.map(mapPublicVenueListItem);
+        mappedVenueHubRows.set(merged, items);
+        for (const item of items) {
           if (item.template === 'institution') publicVenueCatalogLists.institution.push(item);
           else publicVenueCatalogLists.location.push(item);
         }
@@ -2703,8 +2706,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   const servedFromFullHub = Boolean(fullWarm?.rows?.length && rows === fullWarm.rows);
   const countsPending = Boolean(shellCounts && !servedFromFullHub);
 
-  let mapped = rows
-    .map(mapPublicVenueListItem)
+  const mapped = (mappedVenueHubRows.get(rows) || rows.map(mapPublicVenueListItem))
     // Do not render a stale duplicate PDP alias as a second venue card.
     .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
   const { filtered, cityUniverse, typeUniverse, scaleUniverse } = applyListFilters(mapped);
