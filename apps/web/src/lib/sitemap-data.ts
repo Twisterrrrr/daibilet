@@ -23,7 +23,8 @@ import { isEventsCatalogSitemapEligibleUrl } from '@/lib/events-catalog-indexing
 import { isLandingRouteIndexable } from '@/lib/landing-indexability';
 import { evaluateListingIndexability, MIN_LISTING_OFFERS_FOR_INDEX } from '@/lib/seo-listing-meta';
 import { buildPodborkiCityCanonicalPath, isPodborkiSeoPilotCitySlug, PODBORKI_SEO_PILOT_CITY_SLUGS } from '@/lib/podborki-city-seo';
-import { venueCanonicalPath, cityCanonicalPath, cityEventsHref, cityHref, citySlug, isCityFirstUrlMode } from '@/lib/routes';
+import { lookupEventRedirect } from '@/server/event-redirect-index';
+import { eventSitemapSlug, venueCanonicalPath, cityCanonicalPath, cityEventsHref, cityHref, citySlug, isCityFirstUrlMode } from '@/lib/routes';
 import { isCityFirstLegacyRouteSlug } from '@/lib/city-first-route-slugs';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
@@ -313,8 +314,8 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     });
     for (const event of page.items || []) {
       if (entries.length >= MAX_EVENTS) break;
-      const slug = event.eventPageIndexableSlug || event.slug || event.id;
-      if (!slug || seen.has(slug)) continue;
+      const slug = eventSitemapSlug(event);
+      if (!slug || seen.has(slug) || lookupEventRedirect(`/events/${encodeURIComponent(slug)}`)) continue;
       seen.add(slug);
       entries.push(
         entry(`/events/${encodeURIComponent(slug)}`, 'daily', 0.7, freshness[slug] ?? freshness[event.slug || ''] ?? null),
@@ -341,7 +342,7 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     });
     for (const page of pages) {
       const slug = String(page.slug || '').trim();
-      if (!slug || seen.has(slug) || entries.length >= MAX_EVENTS) continue;
+      if (!slug || seen.has(slug) || entries.length >= MAX_EVENTS || lookupEventRedirect(`/events/${encodeURIComponent(slug)}`)) continue;
       seen.add(slug);
       entries.push(
         entry(

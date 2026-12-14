@@ -233,9 +233,15 @@ function adoptCatalogCache(next: {
   const start = onTimings ? performance.now() : 0;
   const sessions = next.sessions.map((session) => {
     const editorialGroupImage = resolveEditorialEventGroupImage(session.groupKey);
-    return editorialGroupImage && session.imageUrl !== editorialGroupImage
-      ? { ...session, imageUrl: editorialGroupImage }
-      : session;
+    const publicPageSlug = session.eventPagePublishedSlug || session.eventPageIndexableSlug;
+    // Older snapshots stored unverified associations in eventPageSlug.
+    const needsPublicSlug = Boolean(session.eventPageSlug && session.eventPageSlug !== publicPageSlug);
+    if (!needsPublicSlug && (!editorialGroupImage || session.imageUrl === editorialGroupImage)) return session;
+    return {
+      ...session,
+      ...(editorialGroupImage ? { imageUrl: editorialGroupImage } : {}),
+      ...(needsPublicSlug ? { eventPageSlug: publicPageSlug ?? null } : {}),
+    };
   });
   const prepared = onTimings ? performance.now() : 0;
   catalogCache = {
@@ -1467,24 +1473,24 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
       (value) => ({ requestedSlugCount: pageSlugs.length, returnedSlugCount: value.length }));
       for (const row of rows) peerCityCountBySlug.set(row.slug, Number(row.peerCityCount) || 0);
     }
-    const indexablePageSlugs = [...new Set(pageSlugByEventId.values())];
-    const indexablePageSlugSet = new Set<string>();
-    if (indexablePageSlugs.length) {
-      const publishedIndexablePages = await measureRebuildStage('sql_eventpage_indexability', () =>
-        prisma.$queryRawUnsafe<Array<{ slug: string }>>(`
-        SELECT slug FROM "EventPage"
-        WHERE slug = ANY($1::text[]) AND status = 'READY'
-          AND "publishedAt" IS NOT NULL AND "isIndexable" IS TRUE
-      `, indexablePageSlugs),
-      (value) => ({ requestedSlugCount: indexablePageSlugs.length, returnedSlugCount: value.length }));
-      for (const page of publishedIndexablePages) indexablePageSlugSet.add(String(page.slug));
+    const publishedPages = new Map<string, boolean>();
+    if (pageSlugs.length) {
+      const rows = await measureRebuildStage('sql_eventpage_indexability', () =>
+        prisma.$queryRawUnsafe<Array<{ slug: string; isIndexable: boolean }>>(`
+        SELECT slug, "isIndexable" FROM "EventPage"
+        WHERE slug = ANY($1::text[]) AND status = 'READY' AND "publishedAt" IS NOT NULL
+      `, pageSlugs),
+      (value) => ({ requestedSlugCount: pageSlugs.length, returnedSlugCount: value.length }));
+      for (const page of rows) publishedPages.set(page.slug, page.isIndexable);
     }
     return sessions.map((session) => {
-      const eventPageSlug = pageSlugByEventId.get(session.id);
-      const indexable = Boolean(eventPageSlug && indexablePageSlugSet.has(eventPageSlug));
+      const linkedSlug = pageSlugByEventId.get(session.id);
+      const eventPageSlug = linkedSlug && publishedPages.has(linkedSlug) ? linkedSlug : null;
+      const indexable = Boolean(eventPageSlug && publishedPages.get(eventPageSlug));
       return eventPageSlug ? {
         ...session,
         eventPageSlug,
+        eventPagePublishedSlug: eventPageSlug,
         peerCityCount: Math.max(session.peerCityCount || 0, indexable ? peerCityCountBySlug.get(eventPageSlug) || 0 : 0),
         ...(indexable ? { eventPageIndexableSlug: eventPageSlug } : {}),
       } : session;

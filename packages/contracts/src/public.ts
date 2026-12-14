@@ -72,6 +72,7 @@ export interface PublicSessionDto extends PurchaseFields {
   /** Stable editorial EventPage URL when the entire catalog group maps unambiguously. */
   eventPageSlug?: string | null;
   /** Stable EventPage slug only when published and explicitly indexable. */
+  eventPagePublishedSlug?: string | null;
   eventPageIndexableSlug?: string | null;
   sourceSlug?: string | null;
   groupKey?: string | null;
@@ -129,6 +130,7 @@ export interface PublicCatalogListItemDto extends PurchaseFields {
   /** Stable editorial EventPage URL when the entire catalog group maps unambiguously. */
   eventPageSlug?: string | null;
   /** Stable EventPage slug only when published and explicitly indexable. */
+  eventPagePublishedSlug?: string | null;
   eventPageIndexableSlug?: string | null;
   groupKey?: string | null;
   /** Bounded display IDs only; backend retains the complete group identity. */
@@ -415,6 +417,8 @@ export interface PublicEventPageDto extends ApiEnvelope {
     seoDescription?: string | null;
   } | null;
   /** Stable EventPage route identity. Draft shells serve source Event data but stay noindex until editorially approved. */
+  /** Published association inferred for SEO without replacing the source purchase context. */
+  publishedEventPageAliasSlug?: string | null;
   eventPageRoute?: {
     slug: string;
     status: string;

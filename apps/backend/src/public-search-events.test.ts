@@ -105,7 +105,7 @@ test('published article links for a slot use its stable EventPage path', async (
       }
       assert.deepEqual(params, [['slot-event-id']]);
       return { rows: [{
-        eventId: 'slot-event-id', directPageId: 'page-1', directPageSlug: 'stable-event-moscow',
+        eventId: 'slot-event-id', directPageId: 'page-1', directPageSlug: 'stable-event-moscow', directPagePublished: true,
         title: 'Show', cityId: 'moscow', metaCount: 0,
       }] };
     },
@@ -131,7 +131,7 @@ test('article links with an exact Event ID use the stable EventPage even when th
       }
       assert.deepEqual(params, [[eventId]]);
       return { rows: [{
-        eventId, directPageId: 'page-1', directPageSlug: 'stable-event-page',
+        eventId, directPageId: 'page-1', directPageSlug: 'stable-event-page', directPagePublished: true,
         title: 'Current show', cityId: 'moscow', metaCount: 0,
       }] };
     },
@@ -230,4 +230,16 @@ test('search groups only Events explicitly linked to the same EventPage', () => 
     collapsePublicSearchEventRows(rows, 6).map((row) => row.id),
     ['slot-1', 'other'],
   );
+});
+
+test('public EventPage links take only published targets and keep a source link for a draft', async () => {
+  const rows = [
+    { eventId: 'draft', directPageId: 'p1', directPageSlug: 'draft-page', directPagePublished: false },
+    { eventId: 'live', directPageId: 'p2', directPageSlug: 'live-page', directPagePublished: true },
+  ];
+  const pages = await resolveEventPageSlugsForEventIds(['draft', 'live'], {
+    query: async () => ({ rows }),
+  }, { publishedOnly: true });
+  assert.deepEqual([...pages], [['live', 'live-page']]);
+  assert.equal(publicSearchEventHref({ id: 'draft', title: 'Show', slug: '\u0448\u043e\u0443-123' }), '/events/shou-123');
 });

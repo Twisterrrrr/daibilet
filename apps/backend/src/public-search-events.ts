@@ -1,3 +1,5 @@
+import { publicSlug } from './public-catalog.mapper.js';
+
 export type PublicSearchEventRow = {
   id: string;
   slug: string;
@@ -9,7 +11,7 @@ export type PublicSearchEventRow = {
 
 export function publicSearchEventHref(row: PublicSearchEventRow): string {
   const stableSlug = String(row.eventPageSlug || '').trim();
-  return `/events/${stableSlug || row.slug}`;
+  return `/events/${encodeURIComponent(stableSlug || publicSlug(row.slug) || row.id)}`;
 }
 
 function normalizeSearchEventPart(value?: string | null): string {
