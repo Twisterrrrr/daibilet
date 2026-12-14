@@ -4806,6 +4806,7 @@ async function selectDatedLandingSessions(sessions, rule, day, pinnedIds = new S
   });
 }
 
+/** @param {string | null} [scheduleDay] */
 export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', scheduleDay = null) {
   const rule = resolveLandingRuleBySlug(landingSlug);
   if (!rule) return null;
@@ -4856,6 +4857,7 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', s
   };
 }
 
+/** @param {string | null} [scheduleDay] */
 export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter = '', scheduleDay = null) {
   const rule = resolveLandingRuleBySlug(landingSlug);
   if (!rule) return null;
