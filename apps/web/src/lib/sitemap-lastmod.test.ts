@@ -81,6 +81,43 @@ test('static sitemap skips invariant pilot reads but retains exact URL order and
   }
 });
 
+test('stale sitemap count callbacks no longer fan out; one failure does not stop the queue', async () => {
+  const { createSitemapCountReadQueue } = await import('../server/cached-catalog-data');
+  let peak = 0;
+  let active = 0;
+  const run = async (enqueue: (key: string, task: () => Promise<number>) => Promise<number>) => {
+    const work = Array.from({ length: 20 }, (_, index) => enqueue(String(index), async () => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      active -= 1;
+      if (index === 7) throw new Error('fixture HTTP failure');
+      return index;
+    }));
+    const values = await Promise.allSettled(work);
+    return { peak, values };
+  };
+  const before = await run((_key, task) => task());
+  peak = 0;
+  const after = await run(createSitemapCountReadQueue());
+  assert.equal(before.peak, 20);
+  assert.equal(after.peak, 1);
+  const resultShape = (x: PromiseSettledResult<number>[]) => x.map((v) => v.status === 'fulfilled' ? v.value : v.reason.message);
+  assert.deepEqual(resultShape(after.values), resultShape(before.values));
+  assert.equal(after.values[19]?.status, 'fulfilled');
+});
+
+test('sitemap count refreshes coalesce by key and a failure can be retried', async () => {
+  const { createSitemapCountReadQueue } = await import('../server/cached-catalog-data');
+  const queue = createSitemapCountReadQueue();
+  const first = queue('city:a', async () => { throw new Error('expired'); });
+  assert.equal(queue('city:a', async () => 100), first);
+  const another = queue('city:b', async () => 6);
+  await assert.rejects(first, /expired/);
+  assert.equal(await another, 6);
+  assert.equal(await queue('city:a', async () => 7), 7);
+});
+
 test('static sitemap shares one active render and retains neither completed XML nor errors', async () => {
   let calls = 0;
   let finish!: (s: string) => void;

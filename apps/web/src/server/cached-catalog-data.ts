@@ -37,10 +37,34 @@ export async function getCachedCatalog(query: PublicCatalogQuery): Promise<Publi
   return cached();
 }
 
+/**
+ * Next can return a stale count and run its callback in the background. The
+ * sitemap's sequential awaits don't serialize those callbacks: a single
+ * render can still send the whole stale cohort to the API at once.
+ * Gate the actual reads, without changing the cache or its error policy.
+ */
+export function createSitemapCountReadQueue() {
+  let tail: Promise<void> = Promise.resolve();
+  const pending = new Map<string, Promise<number>>();
+
+  return function enqueue(key: string, read: () => Promise<number>): Promise<number> {
+    const existing = pending.get(key);
+    if (existing) return existing;
+
+    const result = tail.then(read);
+    pending.set(key, result);
+    tail = result.then(() => undefined, () => undefined);
+    void tail.then(() => { if (pending.get(key) === result) pending.delete(key); });
+    return result;
+  };
+}
+
+const enqueueSitemapCountRead = createSitemapCountReadQueue();
+
 /** Cache only a validated count for the static sitemap; never admit a malformed 200. */
 export async function getCachedCatalogTotalForSitemap(query: PublicCatalogQuery): Promise<number> {
   const key = catalogQueryCacheKey(query);
-  return unstable_cache(async () => {
+  return unstable_cache(() => enqueueSitemapCountRead(key, async () => {
     const { city, date, minPrice, maxPrice, sort } = query;
     const payload = await fetchPublicApiJson<{ total: number }>('/api/public/catalog/sitemap-count/v1', {
       searchParams: { city, date, minPrice, maxPrice, sort },
@@ -51,7 +75,7 @@ export async function getCachedCatalogTotalForSitemap(query: PublicCatalogQuery)
       throw new Error('Catalog returned an invalid total during static sitemap generation');
     }
     return total;
-  }, ['catalog-page-v3-http-sitemap-count-v2', key], {
+  }), ['catalog-page-v3-http-sitemap-count-v2', key], {
     ...catalogCacheOptions,
     tags: [...catalogCacheOptions.tags, `catalog-query-${key}`],
   })();
