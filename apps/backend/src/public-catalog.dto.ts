@@ -1301,14 +1301,15 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
           order by case when lower(coalesce("sourceStatus", '')) in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)}) then 1 else 0 end,
             case when kind = 'OPEN_DATE' or "sourceStatus" = 'open_date' then 1 else 0 end desc,
             "startsAt" asc nulls last,
-            title asc
+            title asc,
+            id asc
         ) as rank
       from saleable
     ),
     grouped as (
       select
         "groupKey",
-        array_agg(id order by "startsAt" asc nulls last)::text[] as "groupEventIds",
+        array_agg(id order by "startsAt" asc nulls last, id asc)::text[] as "groupEventIds",
         count(*)::int as "groupedEventsCount",
         sum(coalesce("slotCount", 0))::int as "sessionCount",
         min("priceFrom")::int as "priceFrom",
@@ -1327,7 +1328,8 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
             'vacant', "ticketsVacant"
           )
           order by case when lower(coalesce("sourceStatus", '')) in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)}) then 1 else 0 end,
-            "startsAt" asc nulls last
+            "startsAt" asc nulls last,
+            id asc
         ) as "upcomingSlots"
       from ranked
       group by "groupKey"
@@ -1392,7 +1394,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
     join ranked representative
       on representative."groupKey" = grouped."groupKey"
      and representative.rank = 1
-    order by representative."startsAt" asc nulls last, representative.title asc
+    order by representative."startsAt" asc nulls last, representative.title asc, representative.id asc
   `);
 
   return rows;
