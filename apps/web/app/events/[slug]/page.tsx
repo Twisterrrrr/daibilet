@@ -108,7 +108,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       eventCanonicalPath: event.canonicalPath,
       fallbackPath: eventHref(event),
       eventPageRoute: stableRoute,
-      publishedEventPage: linkedEventPage,
+      publishedEventPage: linkedEventPage || (loaded.payload.publishedEventPageAliasSlug
+        ? { slug: loaded.payload.publishedEventPageAliasSlug }
+        : null),
       availability: loaded.payload.availability,
     });
     const hasPublishedStablePage = urlPolicy.hasPublishedStablePage;
