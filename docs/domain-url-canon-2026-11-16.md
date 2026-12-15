@@ -1,12 +1,47 @@
 # Daibilet domain and URL canon
 
-**Status:** Approved architecture; city/region routes and redirects are on staging. City event catalog acceptance is pending.
+**Status:** City-first Places, Events and Collections target updated 2026-12-15; migration not deployed.
 **Date:** 2026-11-16
 **Canonical host:** `https://daibilet.ru`
 
 This document is the single target URL matrix for public Daibilet pages. The
 city/place migration detail and the production URL audit live in
 [`city-region-place-url-canon-2026-11-16.md`](./city-region-place-url-canon-2026-11-16.md).
+
+## Canonical city catalogue decision (2026-12-15)
+
+This section supersedes the November Places and Events target routes. Older
+production inventories are migration inputs, not parallel canonicals.
+The decision does not enable the new routes in production.
+
+| Level | Places | Events |
+| --- | --- | --- |
+| City | `/{city}` | `/{city}` |
+| City catalogue | `/{city}/places` | `/{city}/events` |
+| City type | `/{city}/places/{type}` | `/{city}/events/{type}` |
+| Detail | `/{city}/places/{type}/{place-slug}` | `/{city}/events/{type}/{event-page-slug}` |
+
+City collections: `/{city}/podborki` and `/{city}/podborki/{slug}`.
+`/places/c/...` and `/podborki/c/...` are legacy entrances only. Separately
+authored landing pages get direct reviewed URLs, as with New Year, and
+are introduced individually. Do not generate indexable landings from every
+filter. A landing links to the existing canonical place or EventPage.
+
+- Use the published, reviewed city, primary route type and slug, keyed by
+  Venue ID or EventPage ID. Extra type and city memberships only link to the
+  canonical detail. Do not infer route type on request from text, availability
+  or the representative session. The Bolshoi Theatre is a theatre; boarding
+  near it is a departure relationship, not the theatre type.
+- Legacy addresses redirect directly only when the terminal target is proven
+  to have the same entity ID (or same city and scope for listings). No
+  chains, broad wildcard guesses or homepage fallback. An unresolved legacy
+  public URL blocks removal of its handler until reviewed. APIs are separate.
+- Switch internal links, canonical, breadcrumbs, structured data, search and
+  sitemap together per catalogue. Check target 200 and same ID, wrong scopes
+  rejected, no new indexable drafts, all verified aliases one hop, and rollback.
+  Places listings and PDPs must read prepared classification. Events must
+  keep historical published pages and must not publish provider slots as PDPs.
+  Production remains unchanged until a separate GO.
 
 ## 1. Domain model
 
@@ -34,18 +69,18 @@ does not publish a page by itself.
 | Region directory | Not consistently exposed | `/regions` | Indexable; lists published regional hubs |
 | Region PDP | `/cities/{region}` | `/regions/{region}` | Published regional editorial page only; old route redirects by exact destination type |
 | City PDP | `/cities/{city}` | `/{city}` | Published city editorial page only; root slug must pass collision registry |
-| Global places catalog | `/places` | `/places` | Indexable national catalog |
-| Global place-type catalog | No settled path | `/places/{type}` | Only one registered type slug; index after catalog eligibility checks |
+| Global places entry | `/places` | City selection only if retained | Not a parallel national catalogue |
+| Global place-type catalog | `/places/{type}` variants | No parallel canonical catalogue | Verified legacy redirects only |
 | City places catalog | `/places/c/{city}` | `/{city}/places` | Published city route; all public non-hidden place records for that city |
-| City × place type | No settled path | `/{city}/{type}` | Only registered type + registered city; see the 0/1–2/3+ rule below |
-| Place PDP | `/venues/{slug}` or `/locations/{slug}` | Same family with stable public slug | Keep current family unless an individual reviewed redirect migrates it; slug does not depend on type |
-| National event catalog | `/events` (city filters may use query parameters) | `/events` | Keep current route and preserve EventPage-focused catalog behavior |
-| Event PDP | `/events/{slug}` (legacy slot/Event URLs also exist) | `/events/{event-page-slug}` | Canonical editorial page; aggregate only explicitly linked Event IDs and their sessions |
-| City event catalog | Event catalog with city filter | `/{city}/events` | City listing of EventPages; Event PDPs stay under `/events/` |
-| Event category landing | Existing authored top-level and category × city landing URLs | Existing reviewed landing URL | Separate from place types; preserve exact authored URLs unless an explicit reviewed map migrates them |
+| City place type | Old city/type variants | `/{city}/places/{type}` | Registered type and published city |
+| Place PDP | `/venues/{slug}` or `/locations/{slug}` | `/{city}/places/{type}/{place-slug}` | One canonical per exact Venue ID |
+| National event entry | `/events` | City selection only if retained | Not a parallel national catalogue |
+| Event PDP | Cityless event and slot routes | `/{city}/events/{type}/{event-page-slug}` | Exact published EventPage ID |
+| City event catalog | City query or existing city route | `/{city}/events` | City listing of published EventPages |
+| City event type | Existing list/type variants | `/{city}/events/{type}` | Registered saved type; editorial landings are separate |
 | National collection directory | `/podborki` | `/podborki` | Indexable editorial directory |
 | Collection PDP | `/podborki/{slug}` | `/podborki/{slug}` | Editorially authored |
-| City collections directory/PDP | Existing `/podborki/.../{city}` patterns | `/{city}/podborki` and `/{city}/podborki/{slug}` | Only authored city collections; old paths migrate by an explicit map |
+| City collections directory/PDP | `/podborki/c/{city}` and previous variants | `/{city}/podborki` and `/{city}/podborki/{slug}` | Exact published city or collection ID |
 | Blog directory | `/blog` | `/blog` | Indexable editorial directory |
 | Article PDP | `/blog/{slug}` | `/blog/{slug}` | Stable article route |
 | Search | `/search` | `/search` | `noindex, follow`; event results link to EventPages, never slot URLs |
@@ -99,7 +134,7 @@ paths and remain available until a separate migration decision; they are not
 aliases for the 12 parent PlaceType values or their separately registered
 editorial catalog facets.
 
-For national type catalogs, use the same minimum inventory rule as city types:
+Historical national type catalogue policy (superseded by the city-only target):
 0 places → 404; 1–2 → `noindex, follow` and canonical `/places`; 3+ distinct
 public places → eligible for indexation and self-canonical. Editorial content
 and actual public PDP targets are still required for sitemap inclusion.
@@ -126,7 +161,7 @@ hidden records are removed, not on event slots, offers, or raw imported rows.
    Destination rows alone do not claim or publish root URLs.
 3. `/regions/{region}` resolves only a published region PDP; region slugs do not
    claim root paths.
-4. `/{city}/events`, `/{city}/places`, and `/{city}/{type}` resolve only for a
+4. `/{city}/events`, `/{city}/places`, and their registered type/detail subpaths resolve only for a
    registered/published city and the exact fixed subsection/type registry.
    `/{city}/podborki` and `/{city}/podborki/{slug}` are similarly reserved for
    authored city collection pages.
@@ -184,13 +219,13 @@ reviewed, one-hop permanent redirects:
 | `/cities/{city}` | `/{city}` | Exact destination match; published city only |
 | `/cities/{region}` | `/regions/{region}` | Exact destination type must be `region` |
 | `/places/c/{city}` | `/{city}/places` | Exact city match |
-| Old slot/Event URL | `/events/{event-page-slug}` | Exact Event ID link to a published EventPage only |
-| Old place slug/family | Reviewed place PDP URL | Per-place alias only; never infer from title/type |
+| Old slot/Event URL | `/{city}/events/{type}/{event-page-slug}` | Exact Event ID link to a published EventPage only |
+| `/podborki/c/{city}` | `/{city}/podborki` | Exact city and listing scope |
+| Old place slug/family | `/{city}/places/{type}/{place-slug}` | Per-place alias only; never infer from title/type |
 
 Every redirect map must be generated from current production URLs, reviewed for
 collisions and checked for loops/chains. Keep old URLs resolving through a
-single redirect after cutover. Do not change `/events` or `/events/{slug}` as
-part of the city/place migration.
+single redirect after cutover. Keep Events migration separate from Places so a Places-only rollout cannot remove an Events URL.
 
 ## 6. Inventory is not publication
 
