@@ -77,3 +77,5 @@ src/lib/catalog-url.test.ts
 src/lib/thematic-preview.test.ts
 
 src/lib/usable-destinations.test.ts
+src/lib/venue-catalog-feed.test.ts
+src/lib/places-seo.test.ts

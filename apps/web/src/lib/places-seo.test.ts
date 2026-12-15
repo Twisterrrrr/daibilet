@@ -133,3 +133,12 @@ test('places listing canonical: hub without family, facet path with family', () 
   });
   assert.equal(sorted.canonicalPath, '/places');
 });
+
+test('browser preserves the public Places family after Next rewrites', async () => {
+  const { resolvePlacesBrowserFamily } = await import('./places-seo.ts');
+  assert.equal(resolvePlacesBrowserFamily('/places/location', null), 'location');
+  assert.equal(resolvePlacesBrowserFamily('/places/institution', 'location'), 'institution');
+  assert.equal(resolvePlacesBrowserFamily('/places/location/', null), 'location');
+  assert.equal(resolvePlacesBrowserFamily('/places', 'location'), 'location');
+  assert.equal(resolvePlacesBrowserFamily('/places', null), 'all');
+});
