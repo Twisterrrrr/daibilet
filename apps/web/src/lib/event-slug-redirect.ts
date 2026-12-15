@@ -8,7 +8,7 @@ import { transliterateSlug } from './routes.ts';
 export function cyrillicCityRedirectPath(pathname: string): string | null {
   const match = String(pathname || '')
     .replace(/\/+$/, '')
-    .match(/^\/(cities|places\/c)\/([^/]+)$/);
+    .match(/^\/(cities)\/([^/]+)$/);
   if (!match?.[2]) return null;
 
   let slug = match[2];

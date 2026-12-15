@@ -19,6 +19,7 @@ import {
   catalogIntentPath,
   listCatalogIntents,
 } from '@/lib/catalog-intent-routes';
+import { cityPlacesCatalogHref } from '@/lib/catalog-url';
 import { isEventsCatalogSitemapEligibleUrl } from '@/lib/events-catalog-indexing';
 import { isLandingRouteIndexable } from '@/lib/landing-indexability';
 import { evaluateListingIndexability, MIN_LISTING_OFFERS_FOR_INDEX } from '@/lib/seo-listing-meta';
@@ -428,7 +429,7 @@ export async function buildCitiesSitemapEntries(): Promise<SitemapEntry[]> {
       ? destinationPdpSitemapPath({ ...editorial, type: editorial.type })
       : cityHref(destination);
     const placesPath = destination.type === 'city' && destination.venues > 0
-      ? cityPlacesSitemapPath(citySlug(destination), isCityFirstUrlMode())
+      ? cityPlacesSitemapPath(citySlug(destination))
       : null;
 
     return [
@@ -489,13 +490,8 @@ export function destinationPdpSitemapPath(destination: {
  * The city places catalog is an independent indexable listing. It must not be
  * hidden from the sitemap just because the city editorial PDP is noindex.
  */
-export function cityPlacesSitemapPath(slug: string, cityFirst: boolean): string | null {
-  const canonicalSlug = citySlug({ slug, name: slug, type: 'city' });
-  if (cityFirst) {
-    if (!isCityFirstLegacyRouteSlug(canonicalSlug)) return null;
-    return `/${encodeURIComponent(canonicalSlug)}/places`;
-  }
-  return `/places/c/${encodeURIComponent(canonicalSlug)}`;
+export function cityPlacesSitemapPath(slug: string): string {
+  return cityPlacesCatalogHref(citySlug({ slug, name: slug, type: 'city' }));
 }
 
 export async function buildVenuesSitemapEntries(): Promise<SitemapEntry[]> {

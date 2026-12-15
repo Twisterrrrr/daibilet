@@ -1,8 +1,6 @@
 import { cityToGenitive, cityToPrepositional } from './city-declension';
 import { LANDING_CITY_SLUGS, resolveLandingCityName } from './landing-city';
 import { normalizeKnownCitySlug } from './landing-routes';
-import { isCityFirstUrlMode } from './routes';
-import { isCityFirstLegacyRouteSlug } from './city-first-route-slugs';
 
 /**
  * Active SEO pilot cities (owner 2026-09-03): KGD + SPB + PILOT-2 NN + Perm.
@@ -31,9 +29,6 @@ export type PodborkiCityMetaPilotSlug = (typeof PODBORKI_CITY_META_PILOT_SLUGS)[
 
 const SEO_PILOT_SET = new Set<string>(PODBORKI_SEO_PILOT_CITY_SLUGS);
 const PILOT_SET = new Set<string>(PODBORKI_CITY_META_PILOT_SLUGS);
-
-/** Legacy marker segment for city-scoped podborki hub (`/podborki/c/{city}`). */
-export const PODBORKI_CITY_HUB_MARKER = 'c' as const;
 
 export function isPodborkiSeoPilotCitySlug(
   slug: string | null | undefined,
@@ -102,13 +97,7 @@ function podborkiCityFirstSlug(citySlug: PodborkiCityMetaPilotSlug): string {
 }
 
 export function buildPodborkiCityCanonicalPath(citySlug: PodborkiCityMetaPilotSlug): string {
-  if (isCityFirstUrlMode()) {
-    // The city-first route registry uses `sankt-peterburg` as the public path;
-    // `saint-petersburg` remains an SEO/API lookup alias only.
-    const cityPathSlug = podborkiCityFirstSlug(citySlug);
-    return `/${encodeURIComponent(cityPathSlug)}/podborki`;
-  }
-  return `/podborki/${PODBORKI_CITY_HUB_MARKER}/${encodeURIComponent(citySlug)}`;
+  return `/${encodeURIComponent(podborkiCityFirstSlug(citySlug))}/podborki`;
 }
 
 /**
@@ -125,35 +114,14 @@ export function buildPodborkiCityHref(rawCity: string | null | undefined): strin
   return `/podborki?city=${encodeURIComponent(canon)}`;
 }
 
-/** Parse `/podborki/c/{city}` (optional trailing slash). Returns raw path segment or null. */
 export function parsePodborkiCityHubPath(pathname: string | null | undefined): string | null {
-  const path = String(pathname || '').replace(/\/+$/, '') || '/';
-  const match = path.match(new RegExp(`^/podborki/${PODBORKI_CITY_HUB_MARKER}/([^/?#]+)$`, 'i'));
-  if (!match?.[1]) return null;
+  const match = /^\/([^/?#]+)\/podborki\/?$/.exec(String(pathname || ''));
+  if (!match) return null;
   try {
-    return decodeURIComponent(match[1]).trim() || null;
+    return resolvePodborkiCityMetaPilot(decodeURIComponent(match[1]))?.citySlug ?? null;
   } catch {
-    return String(match[1]).trim() || null;
+    return null;
   }
-}
-
-/**
- * Soft `/podborki?city=` → canonical city route when city resolves to meta-pilot.
- * Returns destination path or null (no redirect).
- */
-/** Marker aliases only redirect if the exact city already has a city-first hub. */
-export function resolvePodborkiLegacyCityMarkerRedirect(
-  pathname: string,
-  cityFirstEnabled: boolean,
-): string | null {
-  if (!cityFirstEnabled) return null;
-  const match = /^\/podborki\/c\/([^/]+)\/?$/.exec(pathname);
-  if (!match?.[1]) return null;
-  const city = resolvePodborkiCityMetaPilot(match[1]);
-  if (!city) return null;
-  const cityPathSlug = podborkiCityFirstSlug(city.citySlug);
-  if (!isCityFirstLegacyRouteSlug(cityPathSlug)) return null;
-  return `/${cityPathSlug}/podborki`;
 }
 
 export function resolvePodborkiCityQueryRedirect(

@@ -63,14 +63,14 @@ test('canonical is marker CHPU on SEO slug, not soft query', () => {
   const previousMode = process.env.NEXT_PUBLIC_CITY_URL_MODE;
   delete process.env.NEXT_PUBLIC_CITY_URL_MODE;
   try {
-    assert.equal(buildPodborkiCityCanonicalPath('kaliningrad'), '/podborki/c/kaliningrad');
+    assert.equal(buildPodborkiCityCanonicalPath('kaliningrad'), '/kaliningrad/podborki');
     assert.equal(
       buildPodborkiCityCanonicalPath('saint-petersburg'),
-      '/podborki/c/saint-petersburg',
+      '/sankt-peterburg/podborki',
     );
-    assert.equal(buildPodborkiCityCanonicalPath('nizhny-novgorod'), '/podborki/c/nizhny-novgorod');
-    assert.equal(buildPodborkiCityCanonicalPath('perm'), '/podborki/c/perm');
-    assert.equal(buildPodborkiCityCanonicalPath('moscow'), '/podborki/c/moscow');
+    assert.equal(buildPodborkiCityCanonicalPath('nizhny-novgorod'), '/nizhny-novgorod/podborki');
+    assert.equal(buildPodborkiCityCanonicalPath('perm'), '/perm/podborki');
+    assert.equal(buildPodborkiCityCanonicalPath('moscow'), '/moscow/podborki');
   } finally {
     if (previousMode === undefined) delete process.env.NEXT_PUBLIC_CITY_URL_MODE;
     else process.env.NEXT_PUBLIC_CITY_URL_MODE = previousMode;
@@ -98,11 +98,11 @@ test('href helper: meta-pilot → city hub; other cities soft query; all → hub
   const previousMode = process.env.NEXT_PUBLIC_CITY_URL_MODE;
   delete process.env.NEXT_PUBLIC_CITY_URL_MODE;
   try {
-    assert.equal(buildPodborkiCityHref('kaliningrad'), '/podborki/c/kaliningrad');
-    assert.equal(buildPodborkiCityHref('sankt-peterburg'), '/podborki/c/saint-petersburg');
-    assert.equal(buildPodborkiCityHref('moscow'), '/podborki/c/moscow');
-    assert.equal(buildPodborkiCityHref('nizhny-novgorod'), '/podborki/c/nizhny-novgorod');
-    assert.equal(buildPodborkiCityHref('perm'), '/podborki/c/perm');
+    assert.equal(buildPodborkiCityHref('kaliningrad'), '/kaliningrad/podborki');
+    assert.equal(buildPodborkiCityHref('sankt-peterburg'), '/sankt-peterburg/podborki');
+    assert.equal(buildPodborkiCityHref('moscow'), '/moscow/podborki');
+    assert.equal(buildPodborkiCityHref('nizhny-novgorod'), '/nizhny-novgorod/podborki');
+    assert.equal(buildPodborkiCityHref('perm'), '/perm/podborki');
     assert.equal(buildPodborkiCityHref('kazan'), '/podborki?city=kazan');
     assert.equal(buildPodborkiCityHref('all'), '/podborki');
     assert.equal(buildPodborkiCityHref(null), '/podborki');
@@ -113,21 +113,21 @@ test('href helper: meta-pilot → city hub; other cities soft query; all → hub
 });
 
 test('soft query redirect consolidates meta-pilot onto CHPU', () => {
-  assert.equal(resolvePodborkiCityQueryRedirect('kaliningrad'), '/podborki/c/kaliningrad');
+  assert.equal(resolvePodborkiCityQueryRedirect('kaliningrad'), '/kaliningrad/podborki');
   assert.equal(
     resolvePodborkiCityQueryRedirect('sankt-peterburg'),
-    '/podborki/c/saint-petersburg',
+    '/sankt-peterburg/podborki',
   );
-  assert.equal(resolvePodborkiCityQueryRedirect('nizhny-novgorod'), '/podborki/c/nizhny-novgorod');
-  assert.equal(resolvePodborkiCityQueryRedirect('perm'), '/podborki/c/perm');
-  assert.equal(resolvePodborkiCityQueryRedirect('moscow'), '/podborki/c/moscow');
+  assert.equal(resolvePodborkiCityQueryRedirect('nizhny-novgorod'), '/nizhny-novgorod/podborki');
+  assert.equal(resolvePodborkiCityQueryRedirect('perm'), '/perm/podborki');
+  assert.equal(resolvePodborkiCityQueryRedirect('moscow'), '/moscow/podborki');
   assert.equal(resolvePodborkiCityQueryRedirect('kazan'), null);
   assert.equal(resolvePodborkiCityQueryRedirect('all'), null);
 });
 
-test('parsePodborkiCityHubPath reads marker segment', () => {
-  assert.equal(parsePodborkiCityHubPath('/podborki/c/kaliningrad'), 'kaliningrad');
-  assert.equal(parsePodborkiCityHubPath('/podborki/c/saint-petersburg/'), 'saint-petersburg');
+test('parsePodborkiCityHubPath reads city-first segment', () => {
+  assert.equal(parsePodborkiCityHubPath('/kaliningrad/podborki'), 'kaliningrad');
+  assert.equal(parsePodborkiCityHubPath('/sankt-peterburg/podborki/'), 'saint-petersburg');
   assert.equal(parsePodborkiCityHubPath('/podborki/besplatno/moscow'), null);
   assert.equal(parsePodborkiCityHubPath('/podborki'), null);
 });
@@ -142,7 +142,7 @@ test('city package differentiates ideation hub from city hub афиша', () => 
   assert.doesNotMatch(pack.title, /^Афиша/);
   assert.match(pack.description, /Дайбилет/);
   assert.match(pack.heroDescription, /Идейный хаб/);
-  assert.equal(pack.canonicalPath, '/podborki/c/saint-petersburg');
+  assert.equal(pack.canonicalPath, '/sankt-peterburg/podborki');
 });
 
 test('resolvePodborkiCatalogSeo hub vs pilot', () => {
@@ -152,19 +152,6 @@ test('resolvePodborkiCatalogSeo hub vs pilot', () => {
 
   const kgd = resolvePodborkiCatalogSeo('kaliningrad');
   assert.ok(kgd.pilot);
-  assert.equal(kgd.canonicalPath, '/podborki/c/kaliningrad');
+  assert.equal(kgd.canonicalPath, '/kaliningrad/podborki');
   assert.match(kgd.title, /Калининграде/);
-});
-
-
-test('old city marker goes directly to a verified city-first Podborki hub', async () => {
-  const { resolvePodborkiLegacyCityMarkerRedirect: resolve } = await import('./podborki-city-seo.ts');
-  assert.equal(resolve('/podborki/c/kaliningrad', false), null);
-  assert.equal(resolve('/podborki/c/kaliningrad', true), '/kaliningrad/podborki');
-  assert.equal(resolve('/podborki/c/saint-petersburg', true), '/sankt-peterburg/podborki');
-  assert.equal(resolve('/podborki/c/sankt-peterburg', true), '/sankt-peterburg/podborki');
-  assert.equal(resolve('/podborki/c/nizhniy-novgorod/', true), '/nizhny-novgorod/podborki');
-  assert.equal(resolve('/podborki/c/not-reviewed', true), null);
-  assert.equal(resolve('/kaliningrad/podborki', true), null);
-  assert.equal(resolve('/podborki/c/kaliningrad/unverified', true), null);
 });

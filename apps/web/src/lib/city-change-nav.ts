@@ -1,6 +1,7 @@
 import type { PublicDestinationDto } from '@daibilet/contracts/public';
 
 import { buildPodborkiCityHref } from './podborki-city-seo.ts';
+import { cityPlacesCatalogHref } from './catalog-url';
 import { matchDestination } from './selected-city.ts';
 
 const QUERY_CITY_SECTION_ROOTS = ['/events', '/places', '/podborki'] as const;
@@ -125,20 +126,23 @@ export function resolveCityChangeNav(input: CityChangeNavInput): CityChangeNavRe
     return { action: 'navigate', href: query ? `/places?${query}` : '/places' };
   }
 
+  if (/^\/[^/]+\/podborki$/.test(path)) {
+    return { action: 'navigate', href: buildPodborkiCityHref(citySlug || name) };
+  }
+
+  if (/^\/[^/]+\/places$/.test(path)) {
+    return {
+      action: 'navigate',
+      href: matched?.type === 'city' && citySlug ? cityPlacesCatalogHref(citySlug) : '/places',
+    };
+  }
+
   // Catalog section indexes + PDPs: stay in section root with ?city=.
   for (const root of QUERY_CITY_SECTION_ROOTS) {
     if (path === root || path.startsWith(`${root}/`)) {
       // Intent collections use path city segment, not ?city=.
       if (root === '/podborki' && path.startsWith('/podborki/')) {
         const segments = path.split('/').filter(Boolean);
-        // Marker city hub `/podborki/c/{city}` - swap city via CHPU / soft href helper.
-        if (segments[1] === 'c') {
-          if (name === 'all') return { action: 'navigate', href: '/podborki' };
-          return {
-            action: 'navigate',
-            href: buildPodborkiCityHref(citySlug || name),
-          };
-        }
         const intent = resolvePodborkiIntentSlug(segments[1]);
         if (intent) {
           return {

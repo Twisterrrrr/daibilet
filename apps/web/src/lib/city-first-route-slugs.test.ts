@@ -22,15 +22,12 @@ test('legacy city root routes cover the current sitemap city hubs only', () => {
 test('legacy Novgorod spelling aliases redirect directly to city-first canonicals', () => {
   assert.equal(resolveLegacyCitySpellingRedirect('/cities/nizhniy-novgorod', true), '/nizhny-novgorod');
   assert.equal(resolveLegacyCitySpellingRedirect('/cities/velikiy-novgorod', true), '/veliky-novgorod');
-  assert.equal(resolveLegacyCitySpellingRedirect('/places/c/nizhniy-novgorod', true), '/nizhny-novgorod/places');
-  assert.equal(resolveLegacyCitySpellingRedirect('/places/c/velikiy-novgorod', true), '/veliky-novgorod/places');
   assert.equal(resolveLegacyCitySpellingRedirect('/cities/nizhniy-novgorod', false), '/cities/nizhny-novgorod');
   assert.equal(resolveLegacyCitySpellingRedirect('/cities/unknown', true), null);
 });
 
 test('city-first redirects old city URLs and spelling aliases only for ready hubs', () => {
   assert.equal(resolveCityFirstRedirectPath('/cities/perm', true), '/perm');
-  assert.equal(resolveCityFirstRedirectPath('/places/c/perm', true), '/perm/places');
   assert.equal(resolveCityFirstRedirectPath('/cities/kaluzhskaya-oblast', true), '/regions/kaluzhskaya-oblast');
   assert.equal(resolveCityFirstRedirectPath('/cities/perm-krai', true), null);
   assert.equal(resolveCityFirstRedirectPath('/nizhniy-novgorod', true), '/nizhny-novgorod');
@@ -40,5 +37,4 @@ test('city-first redirects old city URLs and spelling aliases only for ready hub
   assert.equal(resolveCityFirstRedirectPath('/moskva/events', true), '/moscow/events');
   assert.equal(resolveCityFirstRedirectPath('/moscow', true), null);
   assert.equal(resolveCityFirstRedirectPath('/cities/not-reviewed', true), null);
-  assert.equal(resolveCityFirstRedirectPath('/places/c/perm', false), null);
 });

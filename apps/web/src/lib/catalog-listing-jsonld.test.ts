@@ -182,7 +182,7 @@ describe('catalog listing JSON-LD', () => {
     const city = blocks.find((block) => block['@type'] === 'City')!;
     assert.equal((city.containedInPlace as Record<string, unknown>)['@type'], 'Country');
     const list = blocks.find((block) => block['@type'] === 'ItemList' && block.name === 'Места и площадки: Москва')!;
-    assert.equal(list.url, 'https://daibilet.ru/places/c/moscow');
+    assert.equal(list.url, 'https://daibilet.ru/moscow/places');
     assert.equal(list.numberOfItems, 1);
     const item = (list.itemListElement as Array<Record<string, any>>)[0]!;
     assert.equal(item.item['@type'], 'Place');

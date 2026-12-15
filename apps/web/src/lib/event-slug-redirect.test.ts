@@ -38,7 +38,6 @@ test('cyrillicCityRedirectPath transliterates Cyrillic city hub URLs', () => {
     cyrillicCityRedirectPath('/cities/%D0%BC%D0%BE%D1%81%D0%BA%D0%B2%D0%B0'),
     '/cities/moskva',
   );
-  assert.equal(cyrillicCityRedirectPath('/places/c/казань'), '/places/c/kazan');
 });
 
 test('cyrillicCityRedirectPath leaves latin city slugs alone', () => {

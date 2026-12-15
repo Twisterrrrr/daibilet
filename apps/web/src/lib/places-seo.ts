@@ -54,7 +54,7 @@ export function buildPlacesDisplayHeading(
 
 /**
  * Pagination page number; anything not an integer above 1 is treated as page 1,
- * mirroring readPage() in app/places/page.tsx and app/places/c/[city]/page.tsx.
+ * mirroring readPage() in app/places/page.tsx and app/[segment]/places/page.tsx.
  */
 export function normalizePlacesPage(raw?: string | null): number {
   const parsed = Number(raw);

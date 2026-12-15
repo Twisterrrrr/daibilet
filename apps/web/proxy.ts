@@ -16,7 +16,7 @@ import {
   evaluateEventsCatalogIndexing,
 } from '@/lib/events-catalog-indexing';
 import { resolveLegacyLandingRedirect } from '@/lib/landing-routes';
-import { resolvePodborkiCityQueryRedirect, resolvePodborkiLegacyCityMarkerRedirect } from '@/lib/podborki-city-seo';
+import { buildPodborkiCityCanonicalPath, resolvePodborkiCityMetaPilot, resolvePodborkiCityQueryRedirect } from '@/lib/podborki-city-seo';
 import { resolveCityFirstRedirectPath } from '@/lib/city-first-route-slugs';
 import { isCityFirstUrlMode } from '@/lib/routes';
 import { lookupEventRedirect } from '@/server/event-redirect-index';
@@ -106,13 +106,16 @@ export async function proxy(request: NextRequest) {
   const citySlugRedirect = redirectCyrillicCitySlug(request);
   if (citySlugRedirect) return citySlugRedirect;
 
+  const directCityCatalogAlias = redirectDirectCityCatalogAlias(request);
+  if (directCityCatalogAlias) return directCityCatalogAlias;
+
   const cityFirstRedirect = redirectLegacyCityFirstPath(request);
   if (cityFirstRedirect) return cityFirstRedirect;
 
   const cityQueryRedirect = redirectBrokenRegionChildCityQuery(request);
   if (cityQueryRedirect) return cityQueryRedirect;
 
-  const podborkiCityRedirect = redirectPodborkiCityQueryToMarker(request);
+  const podborkiCityRedirect = redirectPodborkiCityQueryToCanonical(request);
   if (podborkiCityRedirect) return podborkiCityRedirect;
 
   const eventsCatalogResponse = handleEventsCatalogIndexing(request, host);
@@ -201,15 +204,29 @@ function redirectCyrillicCitySlug(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(url, 308);
 }
 
+/** Consolidate reviewed alternate city spellings on the new catalog entry points. */
+function redirectDirectCityCatalogAlias(request: NextRequest): NextResponse | null {
+  const { pathname } = request.nextUrl;
+  const match = /^\/([^/]+)\/(places|podborki)$/.exec(pathname);
+  if (!match) return null;
+  const city = match[2] === 'podborki' ? resolvePodborkiCityMetaPilot(match[1]) : null;
+  const target = match[2] === 'places'
+    ? resolveCityFirstRedirectPath(pathname, true)
+    : city ? buildPodborkiCityCanonicalPath(city.citySlug) : null;
+  if (!target || target === pathname) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = target;
+  return NextResponse.redirect(url, 308);
+}
+
 /**
  * City-first rollout redirects only city PDPs already present in the reviewed
- * route allowlist. Other `/cities/*` and `/places/c/*` URLs remain on the old
+ * route allowlist. Other `/cities/*` URLs remain on the old
  * implementation until their destination pages are ready.
  */
 function redirectLegacyCityFirstPath(request: NextRequest): NextResponse | null {
   const enabled = isCityFirstUrlMode();
-  const targetPath = resolveCityFirstRedirectPath(request.nextUrl.pathname, enabled)
-    ?? resolvePodborkiLegacyCityMarkerRedirect(request.nextUrl.pathname, enabled);
+  const targetPath = resolveCityFirstRedirectPath(request.nextUrl.pathname, enabled);
   if (!targetPath) return null;
   const url = request.nextUrl.clone();
   url.pathname = targetPath;
@@ -217,7 +234,7 @@ function redirectLegacyCityFirstPath(request: NextRequest): NextResponse | null 
 }
 
 /** Soft `/podborki?city=` → canonical city-scoped route for meta-pilot cities. */
-function redirectPodborkiCityQueryToMarker(request: NextRequest): NextResponse | null {
+function redirectPodborkiCityQueryToCanonical(request: NextRequest): NextResponse | null {
   const { pathname } = request.nextUrl;
   if (pathname.replace(/\/+$/, '') !== '/podborki') return null;
   const rawCity = request.nextUrl.searchParams.get('city');
@@ -266,8 +283,9 @@ export const config = {
     '/cities',
     '/cities/:path*',
     '/:city',
+    '/:city/places',
+    '/:city/podborki',
     '/podborki',
-    '/podborki/c/:city',
     '/sync-health',
     '/sync-health/:path*',
     '/reviews',

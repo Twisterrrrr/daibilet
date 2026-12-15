@@ -87,7 +87,6 @@ test('thin landing related-session fallback uses an ISR-safe API fetch', () => {
 const ISR_NAV_REDIRECT_ALLOWLIST = new Set([
   'app/blog/[slug]/page.tsx',
   'app/podborki/(catalog)/page.tsx',
-  'app/podborki/c/[city]/page.tsx',
   'app/podborki/[intent]/page.tsx',
   'app/podborki/[intent]/[city]/page.tsx',
 ]);

@@ -94,9 +94,9 @@ export function resolveCityFirstRedirectPath(pathname: string, enabled: boolean)
       return `/${canonical}/events`;
     }
   }
-  const legacyMatch = pathname.match(/^\/(?:cities\/([^/]+)|places\/c\/([^/]+))\/?$/);
+  const legacyMatch = pathname.match(/^\/cities\/([^/]+)\/?$/);
   const aliasMatch = pathname.match(/^\/([^/]+)(\/places)?\/?$/);
-  const rawSlug = legacyMatch?.[1] || legacyMatch?.[2] || aliasMatch?.[1];
+  const rawSlug = legacyMatch?.[1] || aliasMatch?.[1];
   if (!rawSlug) return null;
 
   const canonical = canonicalCitySlug(rawSlug);
@@ -105,7 +105,7 @@ export function resolveCityFirstRedirectPath(pathname: string, enabled: boolean)
     return `/regions/${canonical}`;
   }
   if (!isCityFirstLegacyRouteSlug(canonical)) return null;
-  const isPlaces = pathname.startsWith('/places/c/') || Boolean(aliasMatch?.[2]);
+  const isPlaces = Boolean(aliasMatch?.[2]);
   const isLegacyNamespace = Boolean(legacyMatch);
   if (!isLegacyNamespace && canonical === rawSlug) return null;
   return isPlaces ? `/${canonical}/places` : `/${canonical}`;

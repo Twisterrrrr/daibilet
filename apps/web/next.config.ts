@@ -7,8 +7,6 @@ const citySpellingRedirects = [
   '/cities/saint-petersburg',
   '/cities/velikiy-novgorod',
   '/cities/nizhniy-novgorod',
-  '/places/c/nizhniy-novgorod',
-  '/places/c/velikiy-novgorod',
   '/cities/moskva',
 ].map((source) => ({
   source,

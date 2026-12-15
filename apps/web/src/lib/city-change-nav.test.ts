@@ -174,15 +174,15 @@ test('podborki city hub marker CHPU swaps city / all → hub', () => {
   ];
   assert.equal(
     resolveCityChangeHref({
-      pathname: '/podborki/c/kaliningrad',
+      pathname: '/kaliningrad/podborki',
       cityName: 'Санкт-Петербург',
       destinations: withPilot,
     }),
-    '/podborki/c/saint-petersburg',
+    '/sankt-peterburg/podborki',
   );
   assert.equal(
     resolveCityChangeHref({
-      pathname: '/podborki/c/kaliningrad',
+      pathname: '/kaliningrad/podborki',
       cityName: 'Казань',
       destinations: withPilot,
     }),
@@ -190,7 +190,7 @@ test('podborki city hub marker CHPU swaps city / all → hub', () => {
   );
   assert.equal(
     resolveCityChangeHref({
-      pathname: '/podborki/c/moscow',
+      pathname: '/moscow/podborki',
       cityName: 'all',
       destinations: withPilot,
     }),
@@ -202,7 +202,7 @@ test('podborki city hub marker CHPU swaps city / all → hub', () => {
       cityName: 'Калининград',
       destinations: withPilot,
     }),
-    '/podborki/c/kaliningrad',
+    '/kaliningrad/podborki',
   );
 });
 
@@ -245,4 +245,11 @@ test('home persists; my-day navigates ?city=; static/unknown fallback (no catalo
     action: 'fallback',
   });
   assert.equal(resolveCityChangeHref({ pathname: '/about', cityName: 'Казань', destinations }), null);
+});
+
+test('switching city from a direct Places list keeps the section and resets pagination', () => {
+  assert.equal(resolveCityChangeHref({
+    pathname: '/moscow/places', cityName: 'kazan', destinations,
+    searchParams: new URLSearchParams('page=2'),
+  }), '/kazan/places');
 });
