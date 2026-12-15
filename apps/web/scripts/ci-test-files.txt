@@ -78,3 +78,5 @@ src/lib/catalog-new-year-quick-filter.test.ts
 src/lib/thematic-preview.test.ts
 src/lib/home-showcase-sections.test.ts
 src/lib/owner-pack-ux.test.ts
+src/lib/venue-catalog-feed.test.ts
+src/lib/places-seo.test.ts

@@ -135,6 +135,23 @@ export function venueCatalogDefaultQueryKey(family: VenueCatalogFamily | 'all'):
   });
 }
 
+/** Only reuse an SSR result representing the same requested first-page list. */
+export function canReuseInitialVenueCatalogPage(
+  page: Pick<VenueCatalogFeedPage, 'venues' | 'page' | 'limit' | 'countsPending'>,
+  initialQueryKey: string,
+  query: VenueCatalogFeedQuery,
+  allowPendingCounts = false,
+): boolean {
+  return (
+    page.page === 1 &&
+    page.limit === (query.limit || VENUE_CATALOG_PAGE_SIZE) &&
+    page.venues.length > 0 &&
+    (!page.countsPending || allowPendingCounts) &&
+    initialQueryKey !== '' &&
+    venueCatalogCacheKey(query) === initialQueryKey
+  );
+}
+
 export function mapVenueCatalogFeedPage(payload: PublicVenuesDto | null | undefined): VenueCatalogFeedPage {
   const countsPending = Boolean(payload?.countsPending);
   const venues = (payload?.venues ?? []).map((item) => {
