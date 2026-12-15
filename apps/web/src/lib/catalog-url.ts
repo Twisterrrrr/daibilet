@@ -224,9 +224,7 @@ export function placesHubHrefWithSelectedCity(
 /** Indexable city catalog with its own canonical URL and server-side pagination. */
 export function cityPlacesCatalogHref(citySlug: string, page = 1): string {
   const publicCitySlug = canonicalCitySlug(citySlug);
-  const path = process.env.NEXT_PUBLIC_CITY_URL_MODE === 'city-first'
-    ? `/${encodeURIComponent(publicCitySlug)}/places`
-    : `/places/c/${encodeURIComponent(publicCitySlug)}`;
+  const path = `/${encodeURIComponent(publicCitySlug)}/places`;
   return page > 1 ? `${path}?page=${page}` : path;
 }
 

@@ -106,6 +106,15 @@ export async function proxy(request: NextRequest) {
   const citySlugRedirect = redirectCyrillicCitySlug(request);
   if (citySlugRedirect) return citySlugRedirect;
 
+  const placesAlias = /^\/[^/]+\/places$/.test(request.nextUrl.pathname)
+    ? resolveCityFirstRedirectPath(request.nextUrl.pathname, true)
+    : null;
+  if (placesAlias) {
+    const target = request.nextUrl.clone();
+    target.pathname = placesAlias;
+    return NextResponse.redirect(target, 308);
+  }
+
   const cityFirstRedirect = redirectLegacyCityFirstPath(request);
   if (cityFirstRedirect) return cityFirstRedirect;
 
@@ -264,6 +273,7 @@ export const config = {
     '/cities',
     '/cities/:path*',
     '/:city',
+    '/:city/places',
     '/podborki',
     '/sync-health',
     '/sync-health/:path*',

@@ -123,10 +123,10 @@ test('destination PDP sitemap path includes only the URL that remains canonical'
 });
 
 test('city places sitemap path is independent of the city PDP indexability', () => {
-  assert.equal(cityPlacesSitemapPath('moskva', true), '/moscow/places');
-  assert.equal(cityPlacesSitemapPath('perm', true), '/perm/places');
-  assert.equal(cityPlacesSitemapPath('unreviewed-city', true), null);
-  assert.equal(cityPlacesSitemapPath('moskva', false), '/places/c/moscow');
+  assert.equal(cityPlacesSitemapPath('moskva'), '/moscow/places');
+  assert.equal(cityPlacesSitemapPath('perm'), '/perm/places');
+  assert.equal(cityPlacesSitemapPath('unreviewed-city'), '/unreviewed-city/places');
+  assert.equal(cityPlacesSitemapPath('moskva'), '/moscow/places');
 });
 
 test('sitemap lastmod: uses a real updatedAt when present', () => {

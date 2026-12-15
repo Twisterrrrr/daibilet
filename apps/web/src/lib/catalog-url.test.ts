@@ -3,11 +3,11 @@ import test from 'node:test';
 
 import { buildCatalogHref, cityPlaceTypeHref, cityPlacesCatalogHref } from './catalog-url';
 
-test('city-place URLs switch only in explicit city-first mode', () => {
+test('city Places uses the direct path even with city-first rollout off', () => {
   const previousMode = process.env.NEXT_PUBLIC_CITY_URL_MODE;
   try {
     delete process.env.NEXT_PUBLIC_CITY_URL_MODE;
-    assert.equal(cityPlacesCatalogHref('perm'), '/places/c/perm');
+    assert.equal(cityPlacesCatalogHref('perm'), '/perm/places');
     assert.equal(cityPlaceTypeHref('perm', 'museums'), '/places?city=perm&type=museums');
 
     process.env.NEXT_PUBLIC_CITY_URL_MODE = 'city-first';
