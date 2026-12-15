@@ -16,7 +16,7 @@ import {
   evaluateEventsCatalogIndexing,
 } from '@/lib/events-catalog-indexing';
 import { resolveLegacyLandingRedirect } from '@/lib/landing-routes';
-import { resolvePodborkiCityQueryRedirect } from '@/lib/podborki-city-seo';
+import { resolvePodborkiCityQueryRedirect, resolvePodborkiLegacyCityMarkerRedirect } from '@/lib/podborki-city-seo';
 import { resolveCityFirstRedirectPath } from '@/lib/city-first-route-slugs';
 import { isCityFirstUrlMode } from '@/lib/routes';
 import { lookupEventRedirect } from '@/server/event-redirect-index';
@@ -207,7 +207,9 @@ function redirectCyrillicCitySlug(request: NextRequest): NextResponse | null {
  * implementation until their destination pages are ready.
  */
 function redirectLegacyCityFirstPath(request: NextRequest): NextResponse | null {
-  const targetPath = resolveCityFirstRedirectPath(request.nextUrl.pathname, isCityFirstUrlMode());
+  const enabled = isCityFirstUrlMode();
+  const targetPath = resolveCityFirstRedirectPath(request.nextUrl.pathname, enabled)
+    ?? resolvePodborkiLegacyCityMarkerRedirect(request.nextUrl.pathname, enabled);
   if (!targetPath) return null;
   const url = request.nextUrl.clone();
   url.pathname = targetPath;
@@ -265,6 +267,7 @@ export const config = {
     '/cities/:path*',
     '/:city',
     '/podborki',
+    '/podborki/c/:city',
     '/sync-health',
     '/sync-health/:path*',
     '/reviews',

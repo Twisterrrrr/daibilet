@@ -2,6 +2,7 @@ import { cityToGenitive, cityToPrepositional } from './city-declension';
 import { LANDING_CITY_SLUGS, resolveLandingCityName } from './landing-city';
 import { normalizeKnownCitySlug } from './landing-routes';
 import { isCityFirstUrlMode } from './routes';
+import { isCityFirstLegacyRouteSlug } from './city-first-route-slugs';
 
 /**
  * Active SEO pilot cities (owner 2026-09-03): KGD + SPB + PILOT-2 NN + Perm.
@@ -135,6 +136,19 @@ export function parsePodborkiCityHubPath(pathname: string | null | undefined): s
  * Soft `/podborki?city=` → canonical city route when city resolves to meta-pilot.
  * Returns destination path or null (no redirect).
  */
+/** Marker aliases only redirect if the exact city already has a city-first hub. */
+export function resolvePodborkiLegacyCityMarkerRedirect(
+  pathname: string,
+  cityFirstEnabled: boolean,
+): string | null {
+  if (!cityFirstEnabled) return null;
+  const match = /^\/podborki\/c\/([^/]+)\/?$/.exec(pathname);
+  if (!match?.[1]) return null;
+  const city = resolvePodborkiCityMetaPilot(match[1]);
+  if (!city || !isCityFirstLegacyRouteSlug(city.citySlug)) return null;
+  return `/${city.citySlug}/podborki`;
+}
+
 export function resolvePodborkiCityQueryRedirect(
   rawCity: string | null | undefined,
 ): string | null {
