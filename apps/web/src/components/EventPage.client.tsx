@@ -6,6 +6,7 @@ import { Calendar, ChevronRight, MapPin, Percent, Shield, Users } from 'lucide-r
 
 import type { PublicEventDto, PublicEventPageDto } from '@daibilet/contracts/public';
 import { AddToDayRouteButton } from '@/components/AddToDayRouteButton.client';
+import { ExactWidgetOfferPreview } from '@/components/ExactWidgetOfferPreview.client';
 import { EventPageCitySync } from '@/components/EventPageCitySync.client';
 import { PeerEventsHeroSwitcher } from '@/components/PeerEventsBlock.client';
 import { EventRatingBadge } from '@/components/EventPdpChrome.client';
@@ -202,6 +203,9 @@ export function EventBuyCard({ payload }: { payload: PublicEventPageDto }) {
 
   return (
     <div className="min-w-0 w-full overflow-hidden rounded-card border border-slate-200 bg-white p-4 shadow-card sm:p-6 lg:p-7">
+      {process.env.NEXT_PUBLIC_DAIBILET_EXACT_WIDGET_PREVIEW === '1' && payload.exactWidgetOffers?.length ? (
+        <ExactWidgetOfferPreview sessions={payload.sessions} offers={payload.exactWidgetOffers} />
+      ) : null}
       {priceRange ? (
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">

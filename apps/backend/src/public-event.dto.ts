@@ -822,6 +822,16 @@ async function loadPublicEventDto(
     sessions,
     ...sessionPagination,
     offers: publicOffers.map(({ eventId: _eventId, sortOrder: _sortOrder, sourceTicketId: _sourceTicketId, payload: _payload, ...offer }) => offer),
+    ...(process.env.DAIBILET_EXACT_WIDGET_PREVIEW === '1' && !hasEndedFallback ? {
+      exactWidgetOffers: offerRows.filter((offer) => offer.sourceCode === 'TICKETSCLOUD').map((offer) => ({
+        provider: 'TICKETSCLOUD' as const,
+        eventId: offer.eventId,
+        offerId: offer.id,
+        title: offer.title || 'Ticketscloud',
+        priceRub: offer.priceRub,
+        active: offer.active,
+      })).sort((left, right) => left.offerId.localeCompare(right.offerId)),
+    } : {}),
     ticketPrices,
     ...(!hasEndedFallback && purchaseOptions.length >= 2 ? { purchaseOptions } : {}),
     // Explicit manual tour grouping wins; inferred source groups remain fallback only.

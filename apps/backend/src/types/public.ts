@@ -305,6 +305,7 @@ export interface PublicEventPageDto extends ApiEnvelope {
   sessionsNextOffset?: number;
   sessionsHasMore?: boolean;
   offers: PublicOfferDto[];
+  exactWidgetOffers?: Array<{ provider: "TICKETSCLOUD"; eventId: string; offerId: string; title: string; priceRub: number | null; active: boolean }>;
   ticketPrices?: PublicTicketPriceDto[];
   purchaseOptions?: PublicPurchaseOptionDto[];
   related: PublicSessionDto[];
