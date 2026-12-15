@@ -236,6 +236,7 @@ export async function fetchLeanPublicVenueRows(
     q?: string;
     skipEventCounts?: boolean;
     cityScope?: PublicVenueCityScope;
+    onBaseRows?: (rows: readonly Pick<VenueListRecord, "id" | "heroImageUrl">[]) => void;
   } = {},
 ): Promise<LeanPublicVenueRow[]> {
   const take = Math.max(1, Math.min(Number(limit) || VENUE_LEAN_HUB_MAX, VENUE_LEAN_HUB_MAX));
@@ -328,6 +329,7 @@ export async function fetchLeanPublicVenueRows(
   }
 
   const merged = [...byId.values()];
+  options.onBaseRows?.(merged);
   if (skipEventCounts) {
     // Progressive /venues paint: cards first, distinct product counts via enrich.
     return merged.map((row) =>
@@ -426,33 +428,35 @@ export async function fetchVenueEventFacetCounts(venueIds: string[]): Promise<Ve
 
   for (const batch of chunkIds(ids)) {
     const rows = await prisma.$queryRaw<Array<{ venueId: string; waterEvents: number; busEvents: number }>>`
-      select
-        e."venueId" as "venueId",
-        count(*) filter (
-          where
-            coalesce(cat.title, '') ~* 'водн|речн|теплоход|катер'
-            or coalesce(sub.title, '') ~* 'водн|речн|теплоход|катер'
-            or coalesce(e.title, '') ~* 'теплоход|катер|яхт|корабл|судн|лодк|речн|река|канал|круиз|развод.*мост|мост.*развод|прогулк'
-            or exists (
-              select 1
-              from "EventOffer" o
-              where o."eventId" = e.id
-                and o.active = true
-                and o."sourceCode"::text = 'TEPLOHOD'
-            )
-        )::int as "waterEvents",
-        count(*) filter (
-          where
-            coalesce(cat.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур'
-            or coalesce(sub.title, '') ~* 'автобус|hop.?on|hop.?off|city.?tour'
-            or coalesce(e.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур|двухэтажн|садись.?руляй'
-        )::int as "busEvents"
-      from "Event" e
-      left join "Category" cat on cat.id = e."categoryId"
-      left join "Subcategory" sub on sub.id = e."primarySubcategoryId"
-      where e."venueId" in (${join(batch)})
-        and e.status not in ('HIDDEN', 'DRAFT')
-      group by e."venueId"
+      WITH scoped AS MATERIALIZED (
+        SELECT e.id, e."venueId",
+          coalesce(cat.title, '') AS category_title,
+          coalesce(sub.title, '') AS subcategory_title,
+          coalesce(e.title, '') AS event_title
+        FROM "Event" e
+        LEFT JOIN "Category" cat ON cat.id = e."categoryId"
+        LEFT JOIN "Subcategory" sub ON sub.id = e."primarySubcategoryId"
+        WHERE e."venueId" IN (${join(batch)}) AND e.status NOT IN ('HIDDEN','DRAFT')
+      ), labels AS MATERIALIZED (
+        SELECT DISTINCT category_title, subcategory_title, event_title FROM scoped
+      ), matches AS MATERIALIZED (
+        SELECT *,
+          (category_title ~* 'водн|речн|теплоход|катер'
+            or subcategory_title ~* 'водн|речн|теплоход|катер'
+            or event_title ~* 'теплоход|катер|яхт|корабл|судн|лодк|речн|река|канал|круиз|развод.*мост|мост.*развод|прогулк') AS water,
+          (category_title ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур'
+            or subcategory_title ~* 'автобус|hop.?on|hop.?off|city.?tour'
+            or event_title ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур|двухэтажн|садись.?руляй') AS bus
+        FROM labels
+      )
+      SELECT s."venueId",
+        count(*) FILTER (WHERE m.water OR EXISTS (
+          SELECT 1 FROM "EventOffer" o WHERE o."eventId" = s.id
+            AND o.active IS TRUE AND o."sourceCode" = 'TEPLOHOD'::"SourceCode"
+        ))::int AS "waterEvents",
+        count(*) FILTER (WHERE m.bus)::int AS "busEvents"
+      FROM scoped s JOIN matches m USING(category_title, subcategory_title, event_title)
+      GROUP BY s."venueId"
     `;
 
     for (const row of rows) {

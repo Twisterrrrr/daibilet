@@ -3,6 +3,7 @@
  * Extracted from dto.js (F5.3b). Legacy dto.js re-exports the public API.
  */
 import { readFileSync } from 'node:fs';
+import { publicPlaceTypeFields } from './public-place-type-compat.js';
 import { indexabilityDecision } from '@daibilet/contracts/common';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +49,8 @@ const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 let publicVenueHubCache = null;
 /** @type {Map<string, { cacheKey: string, expiresAt: number, staleUntil: number, rows: any[], shell?: boolean }>} */
 const publicVenueHubCaches = new Map();
+// Weak ownership follows the cached source array; no new TTL or independent cache key.
+const mappedVenueHubRows = new WeakMap();
 let publicVenueCatalogLists = null;
 /** @type {Map<string, Promise<any[]>>} */
 const publicVenueHubBuilds = new Map();
@@ -362,6 +365,10 @@ function cityNameStem(city) {
   return compact.slice(0, Math.max(5, compact.length - 2));
 }
 
+const KNOWN_SESSION_CITY_TOKENS = KNOWN_SESSION_CITIES.map((city) => {
+  const stem = cityNameStem(city);
+  return { city, needle: city.toLowerCase(), stemToken: stem.length >= 4 ? normalizeVenueTextKey(stem) : '' };
+});
 function inferCityNameFromText(...parts) {
   const haystack = parts
     .filter(Boolean)
@@ -374,14 +381,16 @@ function inferCityNameFromText(...parts) {
     .replace(/\s+/g, ' ');
   if (!haystack) return null;
 
-  for (const city of KNOWN_SESSION_CITIES) {
-    const needle = city.toLowerCase();
+let normalizedHaystack;
+  for (const { city, needle, stemToken } of KNOWN_SESSION_CITY_TOKENS) {
     if (haystack.includes(needle)) return city;
-    const stem = cityNameStem(city);
-    // Word-boundary stem only: bare includes(«казан») false-positives
-    // «Казанский собор» / «Казанская площадь» in Saint Petersburg.
-    if (stem.length >= 4 && haystackIncludesCityToken(haystack, stem)) return city;
+    // Preserve the existing whole-token rule for stems, including phrases.
+    if (stemToken) {
+      normalizedHaystack ??= ' ' + normalizeVenueTextKey(haystack) + ' ';
+      if (normalizedHaystack.includes(' ' + stemToken + ' ')) return city;
+    }
   }
+
 
   const match = haystack.match(/(?:^|\s)г\.?\s*([а-яё][а-яё\s-]{2,40})/i);
   if (!match) return null;
@@ -701,6 +710,7 @@ export async function buildPublicVenuePage(db, venueSlugOrId) {
   const displayEventCount = routeCount > 0 ? routeCount : stopEventCount;
 
   const pageSlug = publicVenueSlug(canonicalVenue.slug, canonicalVenue.title, canonicalVenue.id);
+  const publicTypeFields = publicPlaceTypeFields(canonicalVenue);
   return {
     generatedAt: new Date().toISOString(),
     pdp: await readReadyPdpDocument(db, 'venues', canonicalVenue.id),
@@ -725,8 +735,8 @@ export async function buildPublicVenuePage(db, venueSlugOrId) {
       parkingInfo: normalizeNullableString(canonicalVenue.parkingInfo),
       hookFact: normalizeNullableString(canonicalVenue.hookFact),
       type: resolvedType,
-      placeType: canonicalVenue.placeType?.toLowerCase() || null,
-      placeSubtype: canonicalVenue.placeSubtype || null,
+      placeType: publicTypeFields.placeType?.toLowerCase() || null,
+      placeSubtype: publicTypeFields.placeSubtype || null,
       pageTemplate: canonicalVenue.pageTemplate?.toLowerCase() || 'default',
       placeRoles: canonicalVenue.placeRoles || [],
       isMainPlace: canonicalVenue.isMainPlace === true,
@@ -854,6 +864,8 @@ function getLocationDescriptionCoordinatesMap() {
 }
 
 function lookupLocationDescriptionCoordinates(slug, title, id) {
+  const map = getLocationDescriptionCoordinatesMap();
+  if (!map.size) return null;
   const candidates = [];
   const add = (value) => {
     const key = String(value || '').trim().toLowerCase();
@@ -868,7 +880,6 @@ function lookupLocationDescriptionCoordinates(slug, title, id) {
   add(slug);
   add(publicVenueSlug(slug, title, id));
 
-  const map = getLocationDescriptionCoordinatesMap();
   for (const value of candidates) {
     if (map.has(value)) return map.get(value);
     const withoutHash = value.replace(/-[a-f0-9]{20,}$/i, '');
@@ -1248,21 +1259,21 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
   const shell = options.shell === true;
   // Shell: skip distinct product SQL (+ facets + hero SQL) so /venues loadMore can paginate
   // without waiting on a multi-second hub rebuild (cold miss after API restart).
+  let extra = Promise.resolve([{ waterCounts: new Map(), busCounts: new Map() }, new Map()]);
   const leanRows = await fetchLeanPublicVenueRows(take, {
     leanText: false,
     skipEventCounts: shell,
     cityScope: options.cityScope,
+    ...(shell ? {} : { onBaseRows: (rows) => {
+      extra = Promise.all([
+        fetchVenueEventFacetCounts(rows.map((row) => row.id)),
+        fetchVenueHeroImageFallbacks(rows.filter((row) => !pickRealPublicImageUrl(row.heroImageUrl)).map((row) => row.id)),
+      ]);
+      // The count stage may abort before awaiting this independent work.
+      void extra.catch(() => {});
+    } }),
   });
-  const venueIds = leanRows.map((row) => row.id);
-  const missingHeroIds = shell
-    ? []
-    : leanRows.filter((row) => !pickRealPublicImageUrl(row.heroImageUrl)).map((row) => row.id);
-  const [facets, heroImageFallbacks] = await Promise.all([
-    shell
-      ? Promise.resolve({ waterCounts: new Map(), busCounts: new Map() })
-      : fetchVenueEventFacetCounts(venueIds),
-    shell ? Promise.resolve(new Map()) : fetchVenueHeroImageFallbacks(missingHeroIds),
-  ]);
+  const [facets, heroImageFallbacks] = await extra;
   const enriched = applyVenueEventFacetCounts(leanRows, facets).map((row) => {
     const mapped = {
       ...row,
@@ -1318,8 +1329,9 @@ function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
           institution: [],
           location: [],
         };
-        for (const row of merged) {
-          const item = mapPublicVenueListItem(row);
+        const items = merged.map(mapPublicVenueListItem);
+        mappedVenueHubRows.set(merged, items);
+        for (const item of items) {
           if (item.template === 'institution') publicVenueCatalogLists.institution.push(item);
           else publicVenueCatalogLists.location.push(item);
         }
@@ -2335,7 +2347,7 @@ function paginateVenueCatalogItems(items, { cursor, limit, page: pageIndex }) {
 }
 
 export function mapPublicVenueListItem(row) {
-  const normalized = applyPublicVenueNormalization(row);
+  const normalized = applyPublicVenueNormalization(publicPlaceTypeFields(row));
   const type = resolvePublicVenueKindFromRow(normalized);
   const displaySource = normalized.editorialTitle
     ? { ...normalized, name: normalized.editorialTitle, title: normalized.editorialTitle }
@@ -2693,6 +2705,16 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     shell: shellCounts,
     forceFresh: options.freshHub === true,
   };
+  // Only the unfiltered first page, only when the Events snapshot cannot rebuild
+  // inline. Begin the same disk/memory read alongside the Places hub SQL.
+  const firstPageIsUnfiltered = !isPins && !shellCounts && !hasEventsFilter &&
+    !query && !cityFilter && !familyFilter && !typeFilter && !subtypeFilter &&
+    !scaleFilter && !logisticsFilter && !cursorRaw && pageIndex === 1;
+  const upcomingSnapshot = firstPageIsUnfiltered && process.env.DAIBILET_CATALOG_REBUILD_MODE === 'off'
+    ? import('./public-catalog.dto.js')
+        .then((catalog) => catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false }))
+        .catch(() => null)
+    : null;
   const rows = useCityScopedBuild
     ? await buildPublicVenueCityRows(VENUE_CATALOG_HUB_MAX, hubOptions, cityScope)
     : await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, hubOptions);
@@ -2701,8 +2723,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   const servedFromFullHub = Boolean(fullWarm?.rows?.length && rows === fullWarm.rows);
   const countsPending = Boolean(shellCounts && !servedFromFullHub);
 
-  let mapped = rows
-    .map(mapPublicVenueListItem)
+  const mapped = (mappedVenueHubRows.get(rows) || rows.map(mapPublicVenueListItem))
     // Do not render a stale duplicate PDP alias as a second venue card.
     .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
   const { filtered, cityUniverse, typeUniverse, scaleUniverse } = applyListFilters(mapped);
@@ -2727,7 +2748,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   if (!countsPending && !isPins && pageItems.length) {
     try {
       const catalog = await import('./public-catalog.dto.js');
-      const sessions = await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
+      const sessions = (await upcomingSnapshot) ?? await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
       if (sessions) {
         const nextByVenue = new Map();
         for (const session of sessions) {
@@ -3526,11 +3547,11 @@ function extractOpaqueIdSuffix(value) {
 }
 
 function stripOpaqueVenueIdSuffix(slug) {
-  const suffix = extractOpaqueIdSuffix(slug);
-  if (!suffix) return slug;
-  const trimmed = String(slug || '').replace(new RegExp(`[-_]${suffix}$`, 'i'), '');
-  return trimmed || slug;
+  const value = String(slug || '');
+  const trimmed = value.replace(/[-_][a-f0-9]{20,}$/i, '');
+  return trimmed && trimmed !== value ? trimmed : slug;
 }
+
 
 function dedupeVenueSlugSuffix(slug) {
   const parts = String(slug || '')
@@ -3566,8 +3587,7 @@ function publicEventSlug(value) {
   return publicCitySlug(value);
 }
 
-function publicCitySlug(value) {
-  const letters = {
+const PUBLIC_CITY_SLUG_LETTERS = {
     а: 'a',
     б: 'b',
     в: 'v',
@@ -3601,13 +3621,14 @@ function publicCitySlug(value) {
     э: 'e',
     ю: 'yu',
     я: 'ya',
-  };
+};
 
+function publicCitySlug(value) {
   return String(value || '')
     .trim()
     .toLowerCase()
     .split('')
-    .map((char) => letters[char] ?? char)
+    .map((char) => PUBLIC_CITY_SLUG_LETTERS[char] ?? char)
     .join('')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')

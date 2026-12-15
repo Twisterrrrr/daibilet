@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { applyPendingPlaceTypeCompatibility, parsePendingPlaceTypeManifest } from './public-place-type-compat.js';
 import {
   buildPublicVenueCityRows,
   clearPublicVenueReadCache,
@@ -532,4 +533,35 @@ test('saleable museum-like attraction moves to museum, plain sight stays attract
     resolvePublicVenueKind('ATTRACTION', 'Исаакиевский собор', 'СПб', { totalEvents: 0 }),
     'museum',
   );
+});
+
+test('pending batch preserves pre-backfill public projection but leaves editorial taxonomy alone', () => {
+  const manifest = { schema: 1, scope: 'typeOnlyNoPublicationNoUrlChanges', assign: [
+    { id: 'pending-planetarium', type: 'ENTERTAINMENT', sub: 'planetarium' },
+    { id: 'pending-museum', type: 'MUSEUM', sub: null },
+  ] };
+  const pending = parsePendingPlaceTypeManifest(manifest);
+
+  const legacy = {
+    id: 'pending-planetarium', slug: 'test-planetarium', name: 'Планетарий',
+    city: 'Москва', kind: 'MUSEUM_ART_SPACE', pageStatus: 'PUBLISHED',
+    canonicalPath: '/venues/test-planetarium', placeType: null, placeSubtype: null,
+  };
+  const backfilled = { ...legacy, placeType: 'ENTERTAINMENT', placeSubtype: 'planetarium' };
+  const reviewedElsewhere = { ...backfilled, id: 'manual-row' };
+  const edited = { ...backfilled, placeType: 'MUSEUM', placeSubtype: 'science_museum' };
+
+  const before = mapPublicVenueListItem(legacy);
+  const withoutCompat = mapPublicVenueListItem(backfilled);
+  const compat = mapPublicVenueListItem(applyPendingPlaceTypeCompatibility(backfilled, pending));
+  assert.deepEqual(compat, before);
+  assert.equal(publicVenueRowMatchesTypeFilter(compat, 'museum,museum_art_space'), true);
+  assert.equal(publicVenueRowMatchesTypeFilter(withoutCompat, 'museum,museum_art_space'), false);
+  assert.equal(backfilled.placeType, 'ENTERTAINMENT'); // no mutation of a shared hub row
+  assert.strictEqual(applyPendingPlaceTypeCompatibility(reviewedElsewhere, pending), reviewedElsewhere);
+  assert.strictEqual(applyPendingPlaceTypeCompatibility(edited, pending), edited);
+  assert.deepEqual(applyPendingPlaceTypeCompatibility({
+    id: 'pending-museum', placeType: 'museum', placeSubtype: null,
+  }, pending), { id: 'pending-museum', placeType: null, placeSubtype: null });
+  assert.throws(() => parsePendingPlaceTypeManifest({ ...manifest, assign: [manifest.assign[0], manifest.assign[0]] }), /duplicate/);
 });
