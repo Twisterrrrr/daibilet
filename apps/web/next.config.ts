@@ -24,6 +24,13 @@ const placeSlugAliasRedirects = Object.entries(placeSlugAliases).flatMap(([from,
   ];
 });
 
+// Keep the deployed codec profile unless an isolated rollout opts out of AVIF encoding.
+export function resolveImageOptimizerFormats(
+  profile: string | undefined,
+): ['image/webp'] | ['image/avif', 'image/webp'] {
+  return profile === 'webp-only' ? ['image/webp'] : ['image/avif', 'image/webp'];
+}
+
 const nextConfig: NextConfig = {
   distDir: process.env.DAIBILET_NEXT_DIST_DIR || '.next',
   // The dev server is usually opened as localhost, but some local tools and
@@ -57,9 +64,9 @@ const nextConfig: NextConfig = {
   },
   transpilePackages: ['@daibilet/backend', '@daibilet/db', '@daibilet/contracts'],
   serverExternalPackages: ['@prisma/client', '@prisma/adapter-pg', 'pg', 'nodemailer'],
-  // Image optimizer: WebP/AVIF + long cache to avoid re-encode CPU spikes on small VPS.
+  // Retain the optimizer, existing URL variants and cache lifetime in both profiles.
   images: {
-    formats: ['image/avif', 'image/webp'],
+    formats: resolveImageOptimizerFormats(process.env.DAIBILET_IMAGE_FORMAT_PROFILE),
     // Allow the image budgets used by blog cards (q70), catalog cards, and affiche.
     qualities: [70, 75, 80, 85, 88, 90, 92, 95],
     minimumCacheTTL: 60 * 60 * 24 * 7,

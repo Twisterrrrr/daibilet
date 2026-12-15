@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
 import { prisma } from '@daibilet/db';
 import { join, raw, sql } from '@daibilet/db/sql';
@@ -228,13 +229,15 @@ function adoptCatalogCache(next: {
   builtAt: number;
   snapshotVersion?: 1 | 2 | 3;
   indexes?: PublicCatalogDiskIndexes;
-}): PublicSessionDto[] {
+}, onTimings?: (prepareMs: number, publishMs: number) => void): PublicSessionDto[] {
+  const start = onTimings ? performance.now() : 0;
   const sessions = next.sessions.map((session) => {
     const editorialGroupImage = resolveEditorialEventGroupImage(session.groupKey);
     return editorialGroupImage && session.imageUrl !== editorialGroupImage
       ? { ...session, imageUrl: editorialGroupImage }
       : session;
   });
+  const prepared = onTimings ? performance.now() : 0;
   catalogCache = {
     expiresAt: next.expiresAt,
     staleUntil: next.staleUntil,
@@ -243,6 +246,7 @@ function adoptCatalogCache(next: {
     ...(next.snapshotVersion ? { snapshotVersion: next.snapshotVersion } : {}),
     ...(next.indexes ? { indexes: next.indexes } : {}),
   };
+  if (onTimings) onTimings(prepared - start, performance.now() - prepared);
   return sessions;
 }
 
@@ -609,7 +613,7 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
 
   catalogDiskPromotePromise = (async () => {
     try {
-      const loaded = await loadPublicCatalogDiskCacheWithStat(catalogDiskKnownMtimeMs);
+      const loaded = await loadPublicCatalogDiskCacheWithStat(catalogDiskKnownMtimeMs, isApiProcessDiagnosticsActive());
       if (loaded.status === 'missing') return;
       catalogDiskKnownMtimeMs = loaded.mtimeMs;
       if (loaded.status === 'unchanged') return;
@@ -626,7 +630,16 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
         builtAt: disk.builtAt,
         snapshotVersion: disk.version,
         ...(disk.indexes ? { indexes: disk.indexes } : {}),
-      });
+      }, loaded.timings ? (prepareMs, publishMs) => {
+        const after = process.memoryUsage();
+        console.info('[api-dto-adoption] ' + JSON.stringify({
+          ...loaded.timings,
+          atUtc: new Date().toISOString(), pid: process.pid,
+          revision: Number.isSafeInteger(disk.builtAt) && disk.builtAt > 0 ? String(disk.version) + ':' + disk.builtAt : null,
+          version: disk.version, mtimeMs: loaded.mtimeMs, prepareMs, publishMs,
+          after: { rss: after.rss, heapUsed: after.heapUsed },
+        }));
+      } : undefined);
     } catch (error) {
       console.error(
         `Failed to promote catalog from disk: ${error instanceof Error ? error.message : String(error)}`,

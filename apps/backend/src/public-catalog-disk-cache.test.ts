@@ -231,3 +231,28 @@ function restoreEnv(key: string, value: string | undefined): void {
   if (value === undefined) delete process.env[key];
   else process.env[key] = value;
 }
+
+test('timed load measures read/parse and preserves revision; unchanged and default reads stay uninstrumented', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daibilet-catalog-metrics-'));
+  const filePath = path.join(dir, 'snapshot.json');
+  const old = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE;
+  const version = 3;
+  const builtAt = Date.now();
+  try {
+    process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = filePath;
+    fs.writeFileSync(filePath, JSON.stringify({ version, builtAt, sessions: [{ id: 'private content' }] }));
+    const timed = await loadPublicCatalogDiskCacheWithStat(null, true);
+    assert.equal(timed.status, 'loaded');
+    assert.equal(timed.snapshot.builtAt, builtAt);
+    assert.ok(timed.timings && timed.timings.before.rss > 0 && timed.timings.before.heapUsed > 0);
+    assert.ok(timed.timings.readMs >= 0 && timed.timings.parseMs >= 0);
+    assert.doesNotMatch(JSON.stringify(timed.timings), /private content|snapshot\.json/);
+    assert.deepEqual(await loadPublicCatalogDiskCacheWithStat(timed.mtimeMs, true), { status: 'unchanged', mtimeMs: timed.mtimeMs });
+    const untimed = await loadPublicCatalogDiskCacheWithStat(null);
+    assert.equal(untimed.status, 'loaded');
+    assert.equal(untimed.timings, undefined);
+  } finally {
+    restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', old);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

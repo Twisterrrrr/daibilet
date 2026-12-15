@@ -225,12 +225,7 @@ export default async function CityPage({ params }: PageProps) {
     safeNotFound();
   }
   if (loaded.kind === 'unavailable') {
-    // A cold API timeout must render the soft "temporarily unavailable" 200, never a 500.
-    // Do NOT opt this branch into dynamic rendering (connection / noStore): on an ISR route
-    // (revalidate=300) those throw DYNAMIC_SERVER_USAGE, which Next surfaces as HTTP 500
-    // (see safe-not-found.ts). The 200 may live up to `revalidate` in the ISR cache -
-    // accepted over a hard 500.
-    return <CityUnavailablePage slug={decodedSlug} />;
+    throw new Error('City page data is temporarily unavailable');
   }
 
   const payload = loaded.payload;
@@ -344,23 +339,6 @@ export default async function CityPage({ params }: PageProps) {
         {/* FAQ lives in CityFaqBlogSplit (client SSR via details) - not a second full-width block below. */}
       </SiteLayout>
     </>
-  );
-}
-
-function CityUnavailablePage({ slug }: { slug: string }) {
-  return (
-    <SiteLayout>
-      <main className="container-page py-16">
-        <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
-          Город временно недоступен
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-          Не удалось загрузить афишу для <span className="font-medium text-slate-800">{slug}</span>.
-          Обновите страницу через минуту — данные могли не успеть подгрузиться после перезапуска
-          сервиса.
-        </p>
-      </main>
-    </SiteLayout>
   );
 }
 

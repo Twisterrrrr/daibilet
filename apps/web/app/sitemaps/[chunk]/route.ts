@@ -4,6 +4,7 @@ import {
   SITEMAP_RESPONSE_HEADERS,
   sitemapResponseHeaders,
   buildSitemapChunkEntries,
+  coalesceStaticSitemapGeneration,
   normalizeSitemapChunkParam,
   renderUrlsetXml,
 } from '@/lib/sitemap-data';
@@ -31,8 +32,9 @@ export async function GET(
   }
 
   try {
-    const entries = await buildSitemapChunkEntries(chunk);
-    return new Response(renderUrlsetXml(entries), {
+    const buildXml = async () => renderUrlsetXml(await buildSitemapChunkEntries(chunk));
+    const xml = chunk === 'static' ? await coalesceStaticSitemapGeneration(buildXml) : await buildXml();
+    return new Response(xml, {
       headers: sitemapResponseHeaders(chunk),
     });
   } catch (error) {

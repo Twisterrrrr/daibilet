@@ -24,6 +24,13 @@ function getSharedPool(): Pool {
   return globalForPrisma.__daibiletPgPool;
 }
 
+/** Read process-local counters without opening a connection. */
+export function getPrismaPoolMetrics() {
+  const pool = globalForPrisma.__daibiletPgPool;
+  if (!pool) return null;
+  return { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount };
+}
+
 function createPrismaClient() {
   return new PrismaClient({
     adapter: new PrismaPg(getSharedPool()),
