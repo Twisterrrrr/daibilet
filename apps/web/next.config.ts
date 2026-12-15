@@ -121,12 +121,12 @@ const nextConfig: NextConfig = {
       // Listing indexes → unified `/places`. Entity `/venues/:slug` and `/locations/:slug` stay.
       {
         source: '/venues',
-        destination: '/places?family=institution',
+        destination: '/places/institution',
         permanent: true,
       },
       {
         source: '/locations',
-        destination: '/places?family=location',
+        destination: '/places/location',
         permanent: true,
       },
       // HIDDEN blog twins → live канон

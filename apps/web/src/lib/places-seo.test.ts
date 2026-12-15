@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import nextConfig from '../../next.config.ts';
 
 import { PLACES_HUB_DESCRIPTION } from './seo-meta.ts';
 import {
@@ -141,4 +142,20 @@ test('browser preserves the public Places family after Next rewrites', async () 
   assert.equal(resolvePlacesBrowserFamily('/places/location/', null), 'location');
   assert.equal(resolvePlacesBrowserFamily('/places', 'location'), 'location');
   assert.equal(resolvePlacesBrowserFamily('/places', null), 'all');
+});
+
+
+test('legacy listing roots redirect directly to their distinct Places families', async () => {
+  const redirectRules = await nextConfig.redirects?.();
+  assert.ok(Array.isArray(redirectRules));
+  for (const [source, destination] of [
+    ['/venues', '/places/institution'],
+    ['/locations', '/places/location'],
+  ]) {
+    const rules: Array<{ source: string; destination: string }> = redirectRules.filter((rule) => rule.source === source);
+    assert.deepEqual(rules, [{ source, destination, permanent: true }]);
+    assert.equal(redirectRules.some((rule) => rule.source === destination), false);
+  }
+  // PDP paths must remain until there is a confirmed identity-based target.
+  assert.equal(redirectRules.some((rule) => ['/venues/:slug', '/locations/:slug'].includes(rule.source)), false);
 });
