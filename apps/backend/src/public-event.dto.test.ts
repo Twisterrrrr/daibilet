@@ -1,3 +1,8 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { createPublicEventRouteHandler } from './public-event-handler.js';
+import { createValidatedHandler } from './validated-handler.js';
+import type { PublicEventPageDto } from './types/public.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
@@ -266,7 +271,22 @@ test('published EventPage excludes unprepared related sessions and tariffs in ro
   const ids = ['primary', 'pending', 'prepared-peer'].map((role) => `${pageId}-${role}`);
   const previous = process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
   const startsAt = Date.now() + 10 * 24 * 60 * 60 * 1000;
+  const server = createServer(createValidatedHandler((_req, res) => {
+    res.writeHead(418).end('fixture unexpectedly reached legacy handler');
+  }, { routeHandlers: [createPublicEventRouteHandler({ buildPublicEvent: buildPublicEventDto })] }));
   try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const requestEvent = (slug: string) =>
+      fetch('http://127.0.0.1:' + address.port + '/api/public/events/' + encodeURIComponent(slug) + '?refresh=1');
+    const readPage = async (): Promise<PublicEventPageDto> => {
+      const response = await requestEvent(pageId);
+      assert.equal(response.status, 200);
+      return await response.json() as PublicEventPageDto;
+    };
+
     await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Fixture' } });
     await prisma.event.createMany({ data: ids.map((id, index) => ({
       id, slug: id, title: id, kind: 'RECURRING', sourceStatus: 'PUBLIC', primaryCityId: cityId,
@@ -289,8 +309,11 @@ test('published EventPage excludes unprepared related sessions and tariffs in ro
 
     for (const mode of ['1', 'rollback', '0']) {
       process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = mode;
-      const dto = await buildPublicEventDto(pageId, true);
+      const dto = await readPage();
       assert.ok(dto, mode);
+      const direct = await requestEvent(ids[1]!);
+      assert.equal(direct.status, mode === '0' ? 200 : 404, mode);
+      await direct.arrayBuffer();
       const eligible = mode === '0' ? ids : [ids[0], ids[2]];
       const expectedOffers = mode === '0' ? [ids[0], ids[1]] : [ids[0], ids[2]];
       assert.deepEqual(dto.event.groupEventIds, eligible, mode);
@@ -301,7 +324,7 @@ test('published EventPage excludes unprepared related sessions and tariffs in ro
     await prisma.eventOverride.createMany({ data: ids.map((eventId) => ({ eventId, mergeGroupKey: pageId })) });
     for (const mode of ['1', 'rollback']) {
       process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = mode;
-      const dto = await buildPublicEventDto(pageId, true);
+      const dto = await readPage();
       assert.deepEqual(dto?.sessions.map((session) => session.eventId), [ids[0], ids[2]], mode);
       assert.deepEqual(dto?.offers.map((offer) => offer.id), [ids[0], ids[2]].map((id) => id + '-offer'), mode);
     }
@@ -317,11 +340,12 @@ test('published EventPage excludes unprepared related sessions and tariffs in ro
     })) });
     for (const mode of ['1', 'rollback']) {
       process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = mode;
-      const dto = await buildPublicEventDto(pageId, true);
+      const dto = await readPage();
       assert.deepEqual(dto?.sessions.map((session) => session.eventId), [ids[0], ids[2]], mode);
       assert.deepEqual(dto?.offers.map((offer) => offer.id), [ids[0] + '-offer'], mode);
     }
   } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
     if (previous === undefined) delete process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
     else process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = previous;
     clearPublicEventDtoCache();
