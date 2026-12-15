@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { prisma, disconnectPrisma } from '@daibilet/db';
 import type { Prisma } from '@daibilet/db';
 import { sql } from '@daibilet/db/sql';
@@ -54,21 +55,30 @@ async function main() {
     const key = row.slug.toLowerCase();
     if (seen.has(key)) throw new Error('Duplicate legacy route');
     seen.add(key);
-    const binding = await findVerifiedBinding(prisma, row);
-    const legacy = await buildPublicEventDto(row.slug, true, { sessionsOffset: 0, sessionsLimit: 10 });
-    if (!legacy || legacy.eventPage?.slug !== binding.slug ||
-        legacy.eventPageRoute?.published !== true ||
-        (legacy.eventPageRoute?.historicalAlias === true) !== binding.alias) {
-      throw new Error('Legacy endpoint did not serve the verified published owner');
-    }
-    const type = legacy.event.catalogSubcategory?.slug ?? null;
-    if (type !== null) validateReviewedEventSubtype(type);
-    if ((binding.preparedAt !== null && binding.subtype !== type) || (byId.has(binding.eventId) && byId.get(binding.eventId) !== type)) {
-      throw new Error('Conflicting legacy taxonomy; existing types must not be overwritten');
-    }
-    byId.set(binding.eventId, type);
-    proof.push({ row, binding });
   }
+
+  // Bounded read-only preflight through the public DTO builder; each exact URL
+  // is still verified independently before the single write transaction.
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(6, candidates.length) }, async () => {
+    while (cursor < candidates.length) {
+      const row = candidates[cursor++]!;
+      const binding = await findVerifiedBinding(prisma, row);
+      const legacy = await buildPublicEventDto(row.slug, true, { sessionsOffset: 0, sessionsLimit: 10 });
+      if (!legacy || legacy.eventPage?.slug !== binding.slug ||
+          legacy.eventPageRoute?.published !== true ||
+          (legacy.eventPageRoute?.historicalAlias === true) !== binding.alias) {
+        throw new Error('Legacy endpoint did not serve the verified published owner');
+      }
+      const type = legacy.event.catalogSubcategory?.slug ?? null;
+      if (type !== null) validateReviewedEventSubtype(type);
+      if ((binding.preparedAt !== null && binding.subtype !== type) || (byId.has(binding.eventId) && byId.get(binding.eventId) !== type)) {
+        throw new Error('Conflicting legacy taxonomy; existing types must not be overwritten');
+      }
+      byId.set(binding.eventId, type);
+      proof.push({ row, binding });
+    }
+  }));
 
   let written = 0;
   if (action === '--apply-legacy-proof') {
@@ -94,6 +104,10 @@ async function main() {
       }
     }, { timeout: 30000, isolationLevel: 'Serializable' });
   }
-  console.log(JSON.stringify({ verifiedRoutes: proof.length, verifiedPrimaryEvents: byId.size, written }));
+  const verifiedBindingSha256 = createHash('sha256').update(JSON.stringify(
+    proof.map(({ row, binding }) => [row.slug, row.ownerId, binding.slug, binding.eventId, binding.alias, byId.get(binding.eventId)])
+      .sort((a, b) => String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0),
+  )).digest('hex');
+  console.log(JSON.stringify({ verifiedRoutes: proof.length, verifiedPrimaryEvents: byId.size, written, verifiedBindingSha256 }));
 }
 try { await main(); } finally { await disconnectPrisma(); }

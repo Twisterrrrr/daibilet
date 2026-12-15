@@ -158,3 +158,31 @@ classification returned for prepared PDPs but pending PDPs stayed 404. Actual
 venue route-stop and nearby Event queries keep prepared links and exclude
 pending links both in saved mode and rollback. This did not contact suppliers, execute payments, alter
 production, or accept the unseen remainder of the historical URL inventory.
+### #136 expanded historical ownership gate (recovery snapshot)
+
+The saved-read flag and emergency rollback both enforce the prepared marker.
+On the fixed recovery snapshot, all 392 supported published merge aliases
+returned 200 before enabling the gate. 211 aliases (141 indexable) across
+16 exact published owners, and every one of 214 separately audited indexable
+published anchors without a prepared primary, instead returned 404 in both
+new modes. Do not infer historical coverage from the catalog card count.
+
+The repair manifest was built only from exact verified published owners:
+211 merge aliases and 223 stable anchors, including both affected Web 301
+destinations with a proven owner. It did not contain standalone supplier-slot
+guesses. The existing one-time procedure prepared 223 unique primary Event
+IDs in one Serializable transaction on a second disposable clone seeded with
+the prior 34,490 markers. It changes only the stored preparation marker and
+reviewed legacy subtype, preserving publication state, URL bindings, content,
+commercial fields and pre-existing approved taxonomy. The exported receipt
+hashes the actual (route, owner, anchor, source Event, alias kind, subtype)
+binding. Keep the exact separately reviewed manifest and receipt with
+deployment evidence; never infer additions from an HTTP 200 alone.
+
+The remaining historical corpus is not a release pass. In particular there
+are direct old source slots which lost 200 while associated with a stable
+published owner; owner identity does not by itself establish the requested
+source Event. Some stored route kinds are not supported merge aliases, and
+several entries are unpublished or lack a primary link. Require separate exact
+source Event ID proof before considering any direct-slot migration. Keep
+unproven routes unresolved and do not introduce new redirect mappings.
