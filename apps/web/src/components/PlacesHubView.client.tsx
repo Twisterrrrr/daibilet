@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Grid3X3, List, SlidersHorizontal } from 'lucide-react';
 
@@ -18,7 +18,7 @@ import { pluralCities, pluralPlaces } from '@/lib/format';
 import {
   buildPlacesDisplayHeading,
   buildPlacesListingCopy,
-  normalizePlacesFamily,
+  resolvePlacesBrowserFamily,
 } from '@/lib/places-seo';
 import {
   catalogCityQueryValue,
@@ -29,12 +29,12 @@ import {
 } from '@/lib/selected-city';
 import {
   applyVenueCatalogEventCounts,
+  canReuseInitialVenueCatalogPage,
   fetchVenueCatalogEventCounts,
   fetchVenueCatalogPage,
   parseVenueCatalogPageParam,
   venueCatalogCacheKey,
   VENUE_CATALOG_PAGE_SIZE,
-  type VenueCatalogFamily,
   type VenueCatalogFeedPage,
   type VenueCatalogSort,
 } from '@/lib/venue-catalog-feed';
@@ -144,11 +144,6 @@ function searchParamsRecord(sp: URLSearchParams): Record<string, string> {
   return out;
 }
 
-function parseFamilyParam(raw: string | null): 'all' | VenueCatalogFamily {
-  const family = normalizePlacesFamily(raw);
-  return family || 'all';
-}
-
 function parseHasEventsParam(raw: string | null): boolean {
   const value = String(raw || '').trim().toLowerCase();
   return value === '1' || value === 'true' || value === 'yes';
@@ -191,6 +186,7 @@ export function PlacesHubView({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const selectedCity = useSelectedCityOptional();
   const [, startTransition] = useTransition();
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
@@ -205,7 +201,7 @@ export function PlacesHubView({
   const [loadingMore, setLoadingMore] = useState(false);
 
   const q = searchParams.get('q')?.trim() || '';
-  const family = parseFamilyParam(searchParams.get('family'));
+  const family = resolvePlacesBrowserFamily(pathname, searchParams.get('family'));
   const hasEvents = parseHasEventsParam(searchParams.get('hasEvents'));
   const sortMode = parseSortParam(searchParams.get('sort'));
   const scope: PlacesScope = hasEvents
@@ -294,9 +290,12 @@ export function PlacesHubView({
   );
 
   const cityFetchKey = useMemo(() => {
+    // The explicit URL is the SSR input. A later destination label must not
+    // change that request identity or start another list build on hydration.
+    if (rawUrlCity) return urlCity;
     if (cityFilter === 'all') return '';
     return catalogCityQueryValue(selectedCity?.destinations || [], cityFilter);
-  }, [cityFilter, selectedCity?.destinations]);
+  }, [rawUrlCity, urlCity, cityFilter, selectedCity?.destinations]);
 
   useEffect(() => {
     setViewMode(readStoredViewMode());
@@ -304,6 +303,7 @@ export function PlacesHubView({
 
   const replaceCatalogUrl = (mutate: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString());
+    if (family !== 'all') params.set('family', family);
     mutate(params);
     const qs = params.toString();
     startTransition(() => {
@@ -316,7 +316,7 @@ export function PlacesHubView({
     if (page <= 1) params.delete('page');
     else params.set('page', String(page));
     const qs = params.toString();
-    const href = qs ? `/places?${qs}` : '/places';
+    const href = qs ? `${pathname}?${qs}` : pathname;
     window.history.pushState(null, '', href);
   };
 
@@ -381,19 +381,16 @@ export function PlacesHubView({
     }
 
     const isAllCitiesScope = !cityFetchKey && (urlCityAll || cityFilter === 'all');
-    const isDefaultFirstPage =
-      isAllCitiesScope &&
-      family === 'all' &&
-      typeFilter === 'all' &&
-      !hasEvents &&
-      !q &&
-      listPage === 1 &&
-      sortMode === 'events' &&
-      initialQueryKey &&
-      feedQueryKey === initialQueryKey &&
-      initialPage.venues.length > 0;
+    // Preserve the existing progressive count path only for the global mixed list.
+    // City/family lists may skip a refetch only when SSR already has complete counts.
+    const canReuseInitialPage = canReuseInitialVenueCatalogPage(
+      initialPage,
+      initialQueryKey,
+      feedQuery,
+      isAllCitiesScope && family === 'all',
+    );
 
-    if (isDefaultFirstPage) {
+    if (canReuseInitialPage) {
       catalogRequestId.current += 1;
       applyListPage(initialPage, { setVenues, setTotal, setStats });
       cityBaseRef.current = { key: scopeKey, page: initialPage };
