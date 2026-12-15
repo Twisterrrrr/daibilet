@@ -164,6 +164,8 @@ const knownSessionCities = [
 ].sort((left, right) => right.length - left.length);
 
 export type MapGroupedPublicSessionOptions = {
+  /** Offline taxonomy evidence only: consumers inspect dates, not reused purchase URLs. */
+  legacyTaxonomyEvidenceSlots?: Map<string, NonNullable<PublicSessionDto['upcomingSlots']>>;
   /** Towns with saleable events >= 3: keep type=city instead of folding to the subject. */
   separateCityHubs?: ReadonlySet<string>;
 };
@@ -207,7 +209,9 @@ export function mapGroupedPublicSession(
   if (!isPublicSessionRowOnSale({ sourceStatus: row.sourceStatus })) return null;
   const purchase = purchaseInfo(row);
   const purchaseUrl = purchase.url || fallbackWidgetUrl;
-  const upcomingSlots = dedupeCatalogSlotsByClock(
+  const evidenceSlotKey = options?.legacyTaxonomyEvidenceSlots ? JSON.stringify([row.groupKey, timeZone]) : null;
+  const cachedEvidenceSlots = evidenceSlotKey === null ? undefined : options?.legacyTaxonomyEvidenceSlots?.get(evidenceSlotKey);
+  const upcomingSlots = cachedEvidenceSlots ?? dedupeCatalogSlotsByClock(
     parseUpcomingSlots(row.upcomingSlots)
       .filter(hasSlotStart)
       .filter((slot) => isFutureSlotStart(slot.startsAt))
@@ -245,6 +249,7 @@ export function mapGroupedPublicSession(
       ),
     timeZone,
   ).slice(0, 8);
+  if (evidenceSlotKey !== null && !cachedEvidenceSlots) options?.legacyTaxonomyEvidenceSlots?.set(evidenceSlotKey, upcomingSlots);
 
   const openDate = isOpenDateCatalogRow(row);
   // Primary and upcomingSlots preserve the source slot instant; only labels use city time.

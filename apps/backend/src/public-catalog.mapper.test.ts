@@ -410,3 +410,19 @@ function catalogRow(overrides: Partial<PublicCatalogMappingRow> = {}): PublicCat
     ...overrides,
   } as PublicCatalogMappingRow;
 }
+
+test('offline candidate slot reuse preserves taxonomy for each possible representative', () => {
+  const legacyTaxonomyEvidenceSlots = new Map();
+  const slots = [{ startsAt: futureSlotIso(24), sourceCode: 'TICKETSCLOUD' }];
+  const first = catalogRow({ id: 'first', groupKey: 'district-gallery', externalId: 'first-provider', upcomingSlots: slots });
+  const next = catalogRow({ id: 'next', groupKey: 'district-gallery', externalId: 'next-provider', upcomingSlots: slots });
+  const options = { legacyTaxonomyEvidenceSlots };
+  assert.ok(mapGroupedPublicSession(first, new Set(), options));
+  const projected = mapGroupedPublicSession(next, new Set(), options);
+  const legacy = mapGroupedPublicSession(next);
+  assert.ok(projected && legacy);
+  assert.equal(legacyTaxonomyEvidenceSlots.size, 1);
+  assert.deepEqual([projected.catalogCategory, projected.catalogSubcategory], [legacy.catalogCategory, legacy.catalogSubcategory]);
+  assert.deepEqual(projected.landingSlugs, legacy.landingSlugs);
+  assert.deepEqual(projected.upcomingSlots?.map(x => x.startsAt), legacy.upcomingSlots?.map(x => x.startsAt));
+});

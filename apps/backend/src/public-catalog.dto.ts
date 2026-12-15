@@ -992,7 +992,7 @@ async function loadPinnedEventIds(): Promise<Set<string>> {
   return new Set(rows.map((row) => row.eventId));
 }
 
-async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
+async function loadPublicCatalogRows(includeAlternates = false): Promise<PublicCatalogRow[]> {
   let choices: ReturnType<typeof projectPublishedCatalogChoices> | null = null;
   if (process.env.DAIBILET_CATALOG_STABLE_PUBLIC_CHOICES === '1') {
     // The existing lock covers the previous snapshot read, selection and publication.
@@ -1420,23 +1420,39 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
       representative.tags,
       representative.subcategories,
       grouped."groupKey",
-      grouped."groupEventIds",
+      ${includeAlternates ? sql`case when representative.rank = 1 then grouped."groupEventIds" end` : sql`grouped."groupEventIds"`} as "groupEventIds",
       grouped."groupedEventsCount",
       grouped."sessionCount",
       grouped."priceFrom",
       grouped."priceTo",
       representative."ticketsVacant" as vacant,
-      grouped."upcomingSlots"
+      ${includeAlternates ? sql`case when representative.rank = 1 then grouped."upcomingSlots" end` : sql`grouped."upcomingSlots"`} as "upcomingSlots"
     from grouped
     join ranked representative
       on representative."groupKey" = grouped."groupKey"
-     and representative.rank = 1
+     ${includeAlternates ? empty : sql`and representative.rank = 1`}
     order by representative."startsAt" asc nulls last, representative.title asc ${stableRepresentativeOrder}
   `);
 
   return rows;
 }
 
+/** Offline migration evidence: evaluate each currently eligible representative with the legacy mapper. */
+export async function projectLegacyTaxonomyForCatalogCandidates(): Promise<Array<{ id: string; subtype: string | null }>> {
+  if (isPreparedCatalogTypeEnabled()) throw new Error('Legacy taxonomy evidence requires saved taxonomy OFF');
+  const [rows, pinned] = await Promise.all([loadPublicCatalogRows(true), loadPinnedEventIds()]);
+  const resolved: Array<{ id: string; subtype: string | null }> = [];
+  const groupInputs = new Map(rows.filter((row) => row.groupEventIds !== null).map((row) => [row.groupKey, row]));
+  const separateCityHubs = collectSeparateCityHubNames([...groupInputs.values()]);
+  const legacyTaxonomyEvidenceSlots = new Map<string, NonNullable<PublicSessionDto['upcomingSlots']>>();
+  for (const row of rows) {
+    const group = groupInputs.get(row.groupKey);
+    if (!group) throw new Error('Missing catalog group inputs for taxonomy preparation');
+    const mapped = mapGroupedPublicSession({ ...row, groupEventIds: group.groupEventIds, upcomingSlots: group.upcomingSlots }, pinned, { separateCityHubs, legacyTaxonomyEvidenceSlots });
+    if (mapped) resolved.push({ id: row.id, subtype: mapped.catalogSubcategory?.slug ?? null });
+  }
+  return resolved;
+}
 async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Promise<PublicSessionDto[]> {
   // Resolve the representative Event through the same verified product key as
   // header search. Do not require every dated TC slot to be written to the
