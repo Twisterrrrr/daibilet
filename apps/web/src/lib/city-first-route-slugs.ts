@@ -110,3 +110,11 @@ export function resolveCityFirstRedirectPath(pathname: string, enabled: boolean)
   if (!isLegacyNamespace && canonical === rawSlug) return null;
   return isPlaces ? `/${canonical}/places` : `/${canonical}`;
 }
+
+/** Catalog aliases must redirect to the public origin, not Next's internal listener. */
+export function cityPlacesRedirectLocation(path: string, search: string): URL {
+  const target = new URL('https://daibilet.ru');
+  target.pathname = path;
+  target.search = search;
+  return target;
+}

@@ -42,3 +42,12 @@ test('city-first redirects old city URLs and spelling aliases only for ready hub
   assert.equal(resolveCityFirstRedirectPath('/cities/not-reviewed', true), null);
   assert.equal(resolveCityFirstRedirectPath('/places/c/perm', false), null);
 });
+
+test('city Places redirects use the HTTPS public origin and keep the raw query', async () => {
+  const { cityPlacesRedirectLocation } = await import('./city-first-route-slugs');
+  const request = new URL('https://localhost:3001/places/c/kazan?page=2&tag=a&tag=b%2Bc');
+  assert.equal(
+    cityPlacesRedirectLocation('/kazan/places', request.search).href,
+    'https://daibilet.ru/kazan/places?page=2&tag=a&tag=b%2Bc',
+  );
+});

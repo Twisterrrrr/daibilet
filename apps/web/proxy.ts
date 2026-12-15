@@ -17,7 +17,7 @@ import {
 } from '@/lib/events-catalog-indexing';
 import { resolveLegacyLandingRedirect } from '@/lib/landing-routes';
 import { resolvePodborkiCityQueryRedirect } from '@/lib/podborki-city-seo';
-import { resolveCityFirstRedirectPath } from '@/lib/city-first-route-slugs';
+import { cityPlacesRedirectLocation, resolveCityFirstRedirectPath } from '@/lib/city-first-route-slugs';
 import { isCityFirstUrlMode } from '@/lib/routes';
 import { lookupEventRedirect } from '@/server/event-redirect-index';
 import { canonicalizeRegionChildCitySearch } from '../backend/src/search-geo-match.ts';
@@ -112,9 +112,7 @@ export async function proxy(request: NextRequest) {
         : resolveCityFirstRedirectPath(pathname, true))
     : null;
   if (placesAlias) {
-    const target = request.nextUrl.clone();
-    target.pathname = placesAlias;
-    return NextResponse.redirect(target, 308);
+    return NextResponse.redirect(cityPlacesRedirectLocation(placesAlias, request.nextUrl.search), 308);
   }
 
   const cityFirstRedirect = redirectLegacyCityFirstPath(request);
