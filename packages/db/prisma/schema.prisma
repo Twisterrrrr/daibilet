@@ -1146,6 +1146,8 @@ model EventPage {
   tourGroupId    String?
   /// Verified legacy commercial peers; scoped to this PDP, never a catalog or direct-read readiness marker.
   legacyCommercialEventIds String[] @default([])
+  // Guarded historical presentation only; never used to resolve commercial peers.
+  legacyClosedHistory Json?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

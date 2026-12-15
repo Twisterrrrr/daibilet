@@ -261,6 +261,18 @@ async function loadPublishedTourPeers(eventId: string): Promise<{ assigned: bool
   }
 }
 
+// Reject stale/malformed summaries rather than restoring a different owner's history.
+export function decodeLegacyClosedEventHistory(value: unknown, slug: string, primaryId: string) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  if (row.slug !== slug || row.primary !== primaryId || typeof row.lastSessionAt !== 'string') return null;
+  const purchaseUrlSource = row.purchaseUrlSource;
+  if (purchaseUrlSource !== null && purchaseUrlSource !== 'offer' && purchaseUrlSource !== 'fallback') return null;
+  const lastSessionAt = new Date(row.lastSessionAt);
+  if (!Number.isFinite(lastSessionAt.getTime()) || lastSessionAt.toISOString() !== row.lastSessionAt) return null;
+  return { lastSessionAt, purchaseUrlSource };
+}
+
 type StableEventPageRecord = {
   id: string;
   slug: string;
@@ -277,6 +289,7 @@ type StableEventPageRecord = {
   eventId: string;
   eventIds: string[];
   legacyCommercialEventIds: string[];
+  legacyClosedHistory: unknown;
   historicalAlias?: boolean;
 };
 
@@ -285,7 +298,7 @@ async function loadStableEventPage(where: 'slug' | 'eventId', value: string): Pr
     const condition = where === 'slug' ? 'lower(page.slug) = lower($1)' : 'link."eventId" = $1';
     const result = await prisma.$queryRawUnsafe<StableEventPageRecord[]>(`
       SELECT page.id, page.slug, page.title, page.summary, page."heroImageUrl", page.content, page."seoH1", page."seoTitle", page."seoDescription",
-        page.status, page."isIndexable", page."publishedAt", page."legacyCommercialEventIds", link."eventId",
+        page.status, page."isIndexable", page."publishedAt", page."legacyCommercialEventIds", page."legacyClosedHistory", link."eventId",
         ARRAY(
           SELECT page_link."eventId" FROM "EventPageEvent" page_link
           WHERE page_link."eventPageId" = page.id
@@ -532,9 +545,15 @@ async function loadPublicEventDto(
   });
   const historyDates = [sessionHistory?._max.startsAt, sessionHistory?._max.endsAt]
     .filter((value): value is Date => value instanceof Date && Number.isFinite(value.getTime()));
-  const lastSessionAt = historyDates.length
+  const observedLastSessionAt = historyDates.length
     ? historyDates.reduce((latest, value) => value > latest ? value : latest)
     : null;
+  // The summary can restore a closed historical presentation, never a commercial peer.
+  const legacyClosedHistory =
+    requiresPreparedCatalogEvent() && stablePagePublished && !observedLastSessionAt && !allSessions.length
+      ? decodeLegacyClosedEventHistory(stablePage.legacyClosedHistory, stablePage.slug, requestedEvent.id)
+      : null;
+  const lastSessionAt = observedLastSessionAt ?? legacyClosedHistory?.lastSessionAt ?? null;
   const availability = resolvePublicEventAvailability(allSessions.length > 0, lastSessionAt);
   const hasEndedFallback = allSessions.length === 0 && lastSessionAt != null;
   const primaryPurchase = pickPrimarySessionPurchase(allSessions, eventPurchaseUrl, requestedIdentity.externalId);
@@ -707,6 +726,7 @@ async function loadPublicEventDto(
     event.deeplinkUrl = null;
     event.purchaseReady = false;
     event.purchaseMode = 'unavailable';
+    if (legacyClosedHistory) event.purchaseUrlSource = legacyClosedHistory.purchaseUrlSource;
     event.purchaseProvider = null;
   }
   const publicOffers = hasEndedFallback ? [] : offers;
