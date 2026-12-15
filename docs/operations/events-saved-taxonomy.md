@@ -38,3 +38,22 @@ title rules. It does not use checkout data, make payment requests, or publish
 taxonomy candidates. Confirm URL, provider, slot, price, category and ordering
 parity before considering rollout. A rebuild that loses its reference must
 not publish a replacement; retain the previous snapshot.
+
+## Legacy EventPage routes are a separate migration cohort
+
+Catalogue snapshot members are not a complete list of published EventPages.
+Before enabling saved taxonomy, inventory the separately published EventPage
+routes, including merged Historical aliases, and export an explicit JSON
+array of objects with slug and ownerId (the stable EventPage ID). Do not
+generate permissions from title, supplier IDs, or slug guesses.
+
+With the saved-taxonomy flag off, run from the backend package:
+tsx scripts/preserve-legacy-event-routes.ts --check <manifest.json> <ISO cutoff>
+The command confirms the live legacy lookup on the agreed isolated snapshot,
+requires a direct stable-page binding or a pre-cutoff historical merge
+binding to the supplied owner, and refuses subtype conflicts. On an isolated
+copy, use --apply-legacy-proof to prepare only the verified primary IDs; the
+transaction never overwrites a previously prepared type. No routes, publication
+states or SEO flags are changed. Inventory completeness still requires a full
+legacy route matrix (including direct slot URLs); a clean partial manifest is
+not a release authorization.
