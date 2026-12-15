@@ -276,6 +276,7 @@ type StableEventPageRecord = {
   publishedAt: Date | null;
   eventId: string;
   eventIds: string[];
+  legacyCommercialEventIds: string[];
   historicalAlias?: boolean;
 };
 
@@ -284,7 +285,7 @@ async function loadStableEventPage(where: 'slug' | 'eventId', value: string): Pr
     const condition = where === 'slug' ? 'lower(page.slug) = lower($1)' : 'link."eventId" = $1';
     const result = await prisma.$queryRawUnsafe<StableEventPageRecord[]>(`
       SELECT page.id, page.slug, page.title, page.summary, page."heroImageUrl", page.content, page."seoH1", page."seoTitle", page."seoDescription",
-        page.status, page."isIndexable", page."publishedAt", link."eventId",
+        page.status, page."isIndexable", page."publishedAt", page."legacyCommercialEventIds", link."eventId",
         ARRAY(
           SELECT page_link."eventId" FROM "EventPageEvent" page_link
           WHERE page_link."eventPageId" = page.id
@@ -366,18 +367,19 @@ async function loadPublicEventDto(
   const stablePage = stablePageBySlug || await loadStableEventPage('eventId', requestedEvent.id);
   const stablePagePublished = stablePage?.status === 'READY' && stablePage.publishedAt != null;
   const stablePageEventIds = stablePagePublished ? stablePage.eventIds : [];
+  const legacyCommercialEventIds = stablePagePublished ? stablePage.legacyCommercialEventIds : [];
   const stablePageEvents = stablePageEventIds.length
     ? await prisma.event.findMany({
         where: {
           id: { in: stablePageEventIds },
           status: { notIn: ['HIDDEN', 'DRAFT'] },
-          ...preparedCatalogEventWhere(),
+          ...preparedCatalogEventWhere(legacyCommercialEventIds),
         },
         include: eventInclude,
       })
     : [];
-  const mergeGroupMembers = await loadMergeGroupMembers([requestedEvent, ...stablePageEvents]);
-  const metaGroupMembers = await loadMetaGroupMembers(requestedEvent);
+  const mergeGroupMembers = await loadMergeGroupMembers([requestedEvent, ...stablePageEvents], legacyCommercialEventIds);
+  const metaGroupMembers = await loadMetaGroupMembers(requestedEvent, legacyCommercialEventIds);
   const requestedSessionContext = inheritedSessionContext === undefined
     ? mergeGroupMembers.length || metaGroupMembers.length
       ? await loadRequestedSessionContext(requestedEvent)
@@ -423,7 +425,7 @@ async function loadPublicEventDto(
     representative.id,
     mergeGroupMembers.map((member) => member.id),
     requiresPreparedCatalogEvent()
-      ? stablePageEventIds.slice(1).filter((id) => stablePageEventsById.has(id)).slice(0, 1)
+      ? stablePageEventIds.slice(1, 2).filter((id) => stablePageEventsById.has(id))
       : stablePageEventIds.slice(1, 2),
   );
 
@@ -1282,11 +1284,18 @@ function normalizeMergeGroupKey(value: string | null | undefined): string | null
   return normalized || null;
 }
 
-function preparedCatalogEventWhere(): Prisma.EventWhereInput {
-  return requiresPreparedCatalogEvent() ? { catalogReadPreparedAt: { not: null } } : {};
+function preparedCatalogEventWhere(legacyCommercialEventIds: string[]): Prisma.EventWhereInput {
+  if (!requiresPreparedCatalogEvent()) return {};
+  const prepared = { catalogReadPreparedAt: { not: null } };
+  return legacyCommercialEventIds.length
+    ? { AND: [{ OR: [prepared, { id: { in: legacyCommercialEventIds } }] }] }
+    : prepared;
 }
 
-async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<EventRecord[]> {
+async function loadMergeGroupMembers(
+  requestedEvents: EventRecord[],
+  legacyCommercialEventIds: string[],
+): Promise<EventRecord[]> {
   const groups = new Map<string, { mergeGroupKey: string; cityId: string; venueId: string | null }>();
   for (const event of requestedEvents) {
     const mergeGroupKey = normalizeMergeGroupKey(event.override?.mergeGroupKey);
@@ -1299,7 +1308,7 @@ async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<Ev
   return prisma.event.findMany({
     where: {
       status: { notIn: ['HIDDEN', 'DRAFT'] },
-      ...preparedCatalogEventWhere(),
+      ...preparedCatalogEventWhere(legacyCommercialEventIds),
       OR: [...groups.values()].map(({ mergeGroupKey, cityId, venueId }) => ({
         primaryCityId: cityId,
         venueId,
@@ -1311,7 +1320,10 @@ async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<Ev
 }
 
 /** Same TicketsCloud meta product → sibling dated events with future slots. */
-async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventRecord[]> {
+async function loadMetaGroupMembers(
+  requestedEvent: EventRecord,
+  legacyCommercialEventIds: string[],
+): Promise<EventRecord[]> {
   const tcMetaLinks = requestedEvent.sourceLinks
     .filter((link) => link.source.code.toUpperCase() === 'TICKETSCLOUD' && link.metaExternalId)
     .map((link) => ({ sourceId: link.sourceId, metaExternalId: link.metaExternalId!.trim() }));
@@ -1320,7 +1332,9 @@ async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventR
   if (!sourceIds.length || !metaIds.length) return [];
 
   const preparedEventFilter = requiresPreparedCatalogEvent()
-    ? sql`AND e."catalogReadPreparedAt" IS NOT NULL`
+    ? legacyCommercialEventIds.length
+      ? sql`AND (e."catalogReadPreparedAt" IS NOT NULL OR e.id IN (${join(legacyCommercialEventIds)}))`
+      : sql`AND e."catalogReadPreparedAt" IS NOT NULL`
     : empty;
 
   // Critical: do NOT take an arbitrary 200 EventSourceLink rows - for large meta products
@@ -1367,7 +1381,7 @@ async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventR
     where: {
       id: { in: eventIds },
       status: { notIn: ['HIDDEN', 'DRAFT'] },
-      ...preparedCatalogEventWhere(),
+      ...preparedCatalogEventWhere(legacyCommercialEventIds),
     },
     include: eventInclude,
   });

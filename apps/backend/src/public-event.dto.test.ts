@@ -315,11 +315,20 @@ test('published EventPage excludes unprepared related sessions and tariffs in ro
       assert.equal(direct.status, mode === '0' ? 200 : 404, mode);
       await direct.arrayBuffer();
       const eligible = mode === '0' ? ids : [ids[0], ids[2]];
-      const expectedOffers = mode === '0' ? [ids[0], ids[1]] : [ids[0], ids[2]];
+      const expectedOffers = mode === '0' ? [ids[0], ids[1]] : [ids[0]];
       assert.deepEqual(dto.event.groupEventIds, eligible, mode);
       assert.deepEqual(dto.sessions.map((session) => session.eventId), eligible, mode);
       assert.deepEqual(dto.offers.map((offer) => offer.id), expectedOffers.map((id) => `${id}-offer`), mode);
     }
+    process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = '1';
+    await prisma.$executeRaw`UPDATE "EventPage" SET "legacyCommercialEventIds"=ARRAY[${ids[1]!}]::text[] WHERE id=${pageId}`;
+    const grandfathered = await readPage();
+    assert.deepEqual(grandfathered.sessions.map((session) => session.eventId), ids);
+    assert.deepEqual(grandfathered.offers.map((offer) => offer.id), [ids[0], ids[1]].map((id) => id + '-offer'));
+    const directLegacyPeer = await requestEvent(ids[1]!);
+    assert.equal(directLegacyPeer.status, 404);
+    await directLegacyPeer.arrayBuffer();
+    await prisma.$executeRaw`UPDATE "EventPage" SET "legacyCommercialEventIds"=ARRAY[]::text[] WHERE id=${pageId}`;
     await prisma.eventPageEvent.deleteMany({ where: { eventPageId: pageId, position: { gt: 0 } } });
     await prisma.eventOverride.createMany({ data: ids.map((eventId) => ({ eventId, mergeGroupKey: pageId })) });
     for (const mode of ['1', 'rollback']) {

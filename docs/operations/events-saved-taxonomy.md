@@ -196,3 +196,30 @@ cohort, not the release gate for all legacy source URLs. A separate reviewed
 noindex-only cohort was derived from exact published owner and primary Event
 ID: 1,156 losses in both saved and emergency modes, nine already covered in
 this repair, leaving 1,147 distinct same-owner anchors for their own replay.
+
+## Temporary commercial peer preservation
+
+The additive `EventPage.legacyCommercialEventIds` column defaults to an empty
+list. It is not a second taxonomy source, and it does not grant direct or
+catalog discovery. Only a currently published owner can use its own reviewed
+IDs, and each ID must still satisfy the existing linked, merge-peer, or
+TicketsCloud meta relationship and normal saleability checks. The requested
+primary event must always pass the normal readiness rule. Unprepared peers
+without frozen proof stay private in both saved and emergency modes.
+
+Build a deterministic manifest from an exact legacy-OFF replay compared to its
+previously accepted evidence: key by owner ID and canonical slug, deduplicate
+aliases, and record the old group members lost under the readiness gate.
+Check old public offer IDs against EventOffer ownership, and reject any offer
+whose owner did not appear in that same page's original relation evidence.
+Validate the published owner, both IDs, and cutoff on the target snapshot in
+one transaction. Never populate from names, inferred similarity, newer rows,
+or by updating Event readiness. Persist the manifest SHA and before/after
+commercial and catalog parity; a route-only 200 pass is insufficient.
+
+Do not promote a later linked Event when the original first purchase option
+fails eligibility. Rollout and rollback use the same scoped readiness gate.
+For technical rollback leave the additive column in place while reverting the
+reader. Remove the bridge only after proving each remaining scoped allowance
+is unnecessary in saved and emergency modes, then stop reading the column in
+code before dropping it in a later migration.
