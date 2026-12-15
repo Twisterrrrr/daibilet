@@ -22,6 +22,7 @@ import {
 
 import { withSoftTimeout } from '@/lib/soft-timeout';
 import {
+  isConfirmedEmptyVenueCatalogPayload,
   mapVenueCatalogFeedPage,
   venueCatalogCacheKey,
   venueCatalogDefaultQueryKey,
@@ -113,6 +114,7 @@ export default async function PlacesIndexPage({ searchParams }: PageProps) {
   const cityRaw = firstPlacesQueryValue(params.city);
   const city = cityRaw && !isAllCitiesQuery(cityRaw) ? cityRaw : '';
   let initialPage = EMPTY_FEED;
+  let confirmedEmpty = false;
   try {
     const emptyPayload = {
       generatedAt: new Date(0).toISOString(),
@@ -135,7 +137,8 @@ export default async function PlacesIndexPage({ searchParams }: PageProps) {
       'places-list',
     );
     initialPage = mapVenueCatalogFeedPage(payload);
-    if (!initialPage.venues.length) {
+    confirmedEmpty = Boolean(city && isConfirmedEmptyVenueCatalogPayload(payload));
+    if (!initialPage.venues.length && !confirmedEmpty) {
       const retry = await withSoftTimeout(
         getCachedVenuesCatalog(family, catalogOpts),
         VENUE_LIST_RETRY_TIMEOUT_MS,
@@ -143,8 +146,9 @@ export default async function PlacesIndexPage({ searchParams }: PageProps) {
         'places-list-retry',
       );
       initialPage = mapVenueCatalogFeedPage(retry);
-      if (!initialPage.venues.length) noStore();
+      confirmedEmpty = Boolean(city && isConfirmedEmptyVenueCatalogPayload(retry));
     }
+    if (!initialPage.venues.length) noStore();
   } catch {
     noStore();
     initialPage = EMPTY_FEED;
@@ -163,7 +167,7 @@ export default async function PlacesIndexPage({ searchParams }: PageProps) {
   return (
     <SiteLayout>
       <Suspense fallback={<PlacesHubSsrFallback page={initialPage} family={family || 'all'} />}>
-        <PlacesHubView initialPage={initialPage} initialQueryKey={initialQueryKey} />
+        <PlacesHubView initialPage={initialPage} initialQueryKey={initialQueryKey} confirmedEmpty={confirmedEmpty} />
       </Suspense>
     </SiteLayout>
   );
