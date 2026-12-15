@@ -533,3 +533,31 @@ test('saleable museum-like attraction moves to museum, plain sight stays attract
     'museum',
   );
 });
+
+
+test('the verified Bolshoi theatre keeps its institution card without changing a nearby pickup', () => {
+  const theatre = {
+    name: 'Bolshoi Theatre historic stage',
+    city: 'Moscow',
+    kind: 'THEATER',
+    pageStatus: 'PUBLISHED',
+    events: 1,
+    busEvents: 1,
+    slug: 'bolshoi-teatr-rossii-istoricheskaya-scena',
+  };
+  const card = mapPublicVenueListItem({ ...theatre, id: 'venue_58b693d2d352860018518c38' });
+  assert.equal(card.type, 'theater');
+  assert.equal(card.template, 'institution');
+  assert.equal(card.canonicalPath, '/venues/bolshoi-teatr-rossii-istoricheskaya-scena');
+
+  const pickup = mapPublicVenueListItem({
+    ...theatre,
+    id: 'separate-bolshoi-pickup',
+    kind: 'MEETING_POINT',
+    name: 'Boarding near Bolshoi Theatre',
+    slug: 'boarding-near-bolshoi-theatre',
+  });
+  assert.equal(pickup.type, 'bus');
+  assert.equal(pickup.template, 'location');
+  assert.equal(pickup.canonicalPath, '/locations/boarding-near-bolshoi-theatre');
+});

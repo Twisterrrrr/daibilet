@@ -1,6 +1,10 @@
 {
   "venues": [
     {
+      "id": "venue_58b693d2d352860018518c38",
+      "publicKind": "theater"
+    },
+    {
       "id": "venue_54cabc2b9cb5385a9f65b95a",
       "title": "Арт-пространство Люмьер Холл",
       "match": [
