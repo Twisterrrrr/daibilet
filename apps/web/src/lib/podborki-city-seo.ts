@@ -96,11 +96,16 @@ export function resolvePodborkiCityMetaPilot(
   return null;
 }
 
+function podborkiCityFirstSlug(citySlug: PodborkiCityMetaPilotSlug): string {
+  // The editorial/meta alias and the city-first public registry differ for SPb.
+  return citySlug === 'saint-petersburg' ? 'sankt-peterburg' : citySlug;
+}
+
 export function buildPodborkiCityCanonicalPath(citySlug: PodborkiCityMetaPilotSlug): string {
   if (isCityFirstUrlMode()) {
     // The city-first route registry uses `sankt-peterburg` as the public path;
     // `saint-petersburg` remains an SEO/API lookup alias only.
-    const cityPathSlug = citySlug === 'saint-petersburg' ? 'sankt-peterburg' : citySlug;
+    const cityPathSlug = podborkiCityFirstSlug(citySlug);
     return `/${encodeURIComponent(cityPathSlug)}/podborki`;
   }
   return `/podborki/${PODBORKI_CITY_HUB_MARKER}/${encodeURIComponent(citySlug)}`;
@@ -145,8 +150,10 @@ export function resolvePodborkiLegacyCityMarkerRedirect(
   const match = /^\/podborki\/c\/([^/]+)\/?$/.exec(pathname);
   if (!match?.[1]) return null;
   const city = resolvePodborkiCityMetaPilot(match[1]);
-  if (!city || !isCityFirstLegacyRouteSlug(city.citySlug)) return null;
-  return `/${city.citySlug}/podborki`;
+  if (!city) return null;
+  const cityPathSlug = podborkiCityFirstSlug(city.citySlug);
+  if (!isCityFirstLegacyRouteSlug(cityPathSlug)) return null;
+  return `/${cityPathSlug}/podborki`;
 }
 
 export function resolvePodborkiCityQueryRedirect(

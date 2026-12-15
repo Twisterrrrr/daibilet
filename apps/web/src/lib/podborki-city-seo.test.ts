@@ -161,6 +161,8 @@ test('old city marker goes directly to a verified city-first Podborki hub', asyn
   const { resolvePodborkiLegacyCityMarkerRedirect: resolve } = await import('./podborki-city-seo.ts');
   assert.equal(resolve('/podborki/c/kaliningrad', false), null);
   assert.equal(resolve('/podborki/c/kaliningrad', true), '/kaliningrad/podborki');
+  assert.equal(resolve('/podborki/c/saint-petersburg', true), '/sankt-peterburg/podborki');
+  assert.equal(resolve('/podborki/c/sankt-peterburg', true), '/sankt-peterburg/podborki');
   assert.equal(resolve('/podborki/c/nizhniy-novgorod/', true), '/nizhny-novgorod/podborki');
   assert.equal(resolve('/podborki/c/not-reviewed', true), null);
   assert.equal(resolve('/kaliningrad/podborki', true), null);
