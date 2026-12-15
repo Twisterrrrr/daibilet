@@ -15,6 +15,11 @@ import {
   absoluteEventsCatalogCanonical,
   evaluateEventsCatalogIndexing,
 } from '@/lib/events-catalog-indexing';
+import {
+  EVENTS_FILTERED_REWRITE_HEADER,
+  isInternalEventsPath,
+  shouldRenderFilteredEvents,
+} from '@/lib/events-filtered-dispatch';
 import { resolveLegacyLandingRedirect } from '@/lib/landing-routes';
 import { resolvePodborkiCityQueryRedirect } from '@/lib/podborki-city-seo';
 import { cityPlacesRedirectLocation, resolveCityFirstRedirectPath } from '@/lib/city-first-route-slugs';
@@ -41,6 +46,10 @@ async function enforceAdminAuth(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // An internal rendering target is never a second public URL, even with a forged marker.
+  if (isInternalEventsPath(pathname)) {
+    return new NextResponse(null, { status: 404 });
+  }
 
   // Static / SEO assets must skip admin host rewrite and landing redirect work.
   if (
@@ -142,21 +151,30 @@ function handleEventsCatalogIndexing(
   if (request.nextUrl.pathname !== EVENTS_CATALOG_PATH) return null;
   // Only the canonical production host consumes these private response hints.
   // Staging already has a blanket noindex policy and localhost has no nginx map.
-  if (host.split(':')[0] !== 'daibilet.ru') return NextResponse.next();
-
-  const decision = evaluateEventsCatalogIndexing(request.nextUrl);
-  if (decision.redirectPath) {
+  const isPublicHost = host.split(':')[0] === 'daibilet.ru';
+  const decision = isPublicHost ? evaluateEventsCatalogIndexing(request.nextUrl) : null;
+  if (decision?.redirectPath) {
     const url = request.nextUrl.clone();
     url.pathname = decision.redirectPath;
     url.search = '';
     return NextResponse.redirect(url, 301);
   }
 
+  // Mark the request for Next's local beforeFiles rewrite. Do not construct an
+  // absolute rewrite URL from the public HTTPS request on an HTTP upstream.
+  const forwardedHeaders = new Headers(request.headers);
+  if (shouldRenderFilteredEvents(request.method, request.nextUrl.searchParams)) {
+    forwardedHeaders.set(EVENTS_FILTERED_REWRITE_HEADER, '1');
+  } else {
+    forwardedHeaders.delete(EVENTS_FILTERED_REWRITE_HEADER);
+  }
+  const response = NextResponse.next({ request: { headers: forwardedHeaders } });
+  if (!decision) return response;
+
   const siteUrl =
     process.env.DAIBILET_SITE_URL ||
     process.env.NEXT_PUBLIC_SITE_URL ||
     'https://daibilet.ru';
-  const response = NextResponse.next();
   response.headers.set(
     EVENTS_CATALOG_CANONICAL_HINT_HEADER,
     absoluteEventsCatalogCanonical(decision.canonicalPath, siteUrl),
@@ -272,6 +290,7 @@ export const config = {
     '/places/:path*',
     '/cities',
     '/cities/:path*',
+    '/internal-events-catalog',
     '/:city',
     '/:city/places',
     '/podborki',

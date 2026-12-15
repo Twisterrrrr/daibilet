@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import placeSlugAliases from './src/lib/place-slug-aliases.json';
+import { EVENTS_FILTERED_INTERNAL_PATH, EVENTS_FILTERED_REWRITE_HEADER } from './src/lib/events-filtered-dispatch';
 import { resolveLegacyCitySpellingRedirect } from './src/lib/city-spelling-redirects';
 
 const cityFirstUrlsEnabled = process.env.NEXT_PUBLIC_CITY_URL_MODE === 'city-first';
@@ -36,10 +37,20 @@ const nextConfig: NextConfig = {
   // family facets. They rewrite to the same hub with the family query so the
   // rendering path stays single-sourced while the address is a clean path.
   async rewrites() {
-    return [
-      { source: '/places/institution', destination: '/places?family=institution' },
-      { source: '/places/location', destination: '/places?family=location' },
-    ];
+    return {
+      beforeFiles: [
+        {
+          source: '/events',
+          has: [{ type: 'header', key: EVENTS_FILTERED_REWRITE_HEADER, value: '1' }],
+          destination: EVENTS_FILTERED_INTERNAL_PATH,
+        },
+      ],
+      afterFiles: [
+        { source: '/places/institution', destination: '/places?family=institution' },
+        { source: '/places/location', destination: '/places?family=location' },
+      ],
+      fallback: [],
+    };
   },
   productionBrowserSourceMaps: false,
   experimental: {

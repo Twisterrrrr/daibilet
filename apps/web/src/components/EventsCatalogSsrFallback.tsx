@@ -36,9 +36,11 @@ export function EventsCatalogSsrHero({ cityName }: { cityName?: string }) {
 export function EventsCatalogSsrFallback({
   catalog,
   basePath = '/events',
+  searchParams = {},
 }: {
   catalog: PublicCatalogDto | null;
   basePath?: string;
+  searchParams?: Record<string, string | string[] | undefined>;
 }) {
   if (!catalog) {
     return (
@@ -90,7 +92,7 @@ export function EventsCatalogSsrFallback({
         total={catalog.total}
         limit={catalog.limit}
         shownCount={Math.min(items.length, catalog.total)}
-        searchParams={{}}
+        searchParams={searchParams}
         basePath={basePath}
       />
     </section>

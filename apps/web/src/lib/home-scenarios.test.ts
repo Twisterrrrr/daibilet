@@ -101,3 +101,20 @@ test('landlocked city does not promote river baseline chip', () => {
   assert.ok(!chips.some((chip) => /речн/i.test(chip.label)));
   assert.ok(chips.some((chip) => /стендап/i.test(chip.label)));
 });
+
+test('category shortcuts keep the chosen city for Kazan, Moscow and Petersburg', () => {
+  for (const citySlug of ['kazan', 'moscow', 'sankt-peterburg']) {
+    const chips = buildHomeHeroQuickChips({
+      citySlug,
+      categories: [{ name: 'Экскурсии', events: 23 }, { name: 'Музеи и арт', events: 11 }],
+    });
+    const links = chips.filter((chip) => chip.href.startsWith('/events?') && chip.href.includes('category='));
+    assert.ok(links.length > 0, citySlug);
+    for (const chip of links) {
+      const { searchParams } = new URL(chip.href, 'https://test.invalid');
+      assert.equal(searchParams.get('city'), citySlug);
+      assert.ok(searchParams.get('category'));
+      assert.equal(searchParams.get('sort'), 'popular');
+    }
+  }
+});

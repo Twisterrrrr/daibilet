@@ -239,7 +239,12 @@ export function buildHomeHeroQuickChips(input: {
     }
   }
 
-  return out.slice(0, limit);
+  return out.slice(0, limit).map((chip) => {
+    if (!citySlug || !chip.href.startsWith('/events?')) return chip;
+    const params = new URLSearchParams(chip.href.slice('/events?'.length));
+    params.set('city', citySlug);
+    return { ...chip, href: `/events?${params.toString()}` };
+  });
 }
 
 export const HOME_FORMAT_TILES: HomeFormatTile[] = [

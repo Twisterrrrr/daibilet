@@ -9,6 +9,7 @@ src/lib/catalog-exclusions.test.ts
 src/lib/catalog-interstitials.test.ts
 src/lib/events-catalog-heading.test.ts
 src/lib/events-catalog-indexing.test.ts
+src/lib/events-filtered-dispatch.test.ts
 src/lib/seo-events-catalog-meta.test.ts
 src/lib/chunk-load-recovery.test.ts
 src/lib/city-declension.test.ts
