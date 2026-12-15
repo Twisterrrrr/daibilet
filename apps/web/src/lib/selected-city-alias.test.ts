@@ -58,3 +58,9 @@ test('resolveCatalogCityFilter maps SPB slug even if header label is stale', () 
   assert.equal(resolveCatalogCityFilter('sankt-peterburg', options, 'Москва'), 'Санкт-Петербург');
   assert.equal(resolveCatalogCityFilter('moscow', options, 'Уфа'), 'Москва');
 });
+
+
+test('direct Places path sets the selected city', () => {
+  assert.equal(resolveCityHubDestination(destinations, '/sankt-peterburg/places')?.name, 'Санкт-Петербург');
+  assert.equal(resolveCityHubDestination(destinations, '/saint-petersburg/places')?.name, 'Санкт-Петербург');
+});

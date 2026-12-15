@@ -246,3 +246,11 @@ test('home persists; my-day navigates ?city=; static/unknown fallback (no catalo
   });
   assert.equal(resolveCityChangeHref({ pathname: '/about', cityName: 'Казань', destinations }), null);
 });
+
+
+test('switching city from a direct Places list keeps Places and resets page', () => {
+  assert.equal(resolveCityChangeHref({
+    pathname: '/moscow/places', cityName: 'kazan', destinations,
+    searchParams: new URLSearchParams('page=2'),
+  }), '/kazan/places');
+});

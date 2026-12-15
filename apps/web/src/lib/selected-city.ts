@@ -56,8 +56,8 @@ export function resolveCityHubDestination(
   destinations: PublicDestinationDto[],
   pathname: string | null | undefined,
 ): PublicDestinationDto | null {
-  const match = String(pathname || '').match(/^\/cities\/([^/?#]+)\/?$/);
-  return match ? matchDestination(destinations, decodeURIComponent(match[1])) : null;
+  const match = String(pathname || '').match(/^\/(?:cities\/([^/?#]+)|([^/?#]+)\/places)\/?$/);
+  return match ? matchDestination(destinations, decodeURIComponent(match[1] || match[2])) : null;
 }
 
 export function readStoredSelectedCity(destinations: PublicDestinationDto[]): string | null {

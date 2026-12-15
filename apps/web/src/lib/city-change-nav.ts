@@ -1,6 +1,7 @@
 import type { PublicDestinationDto } from '@daibilet/contracts/public';
 
 import { buildPodborkiCityHref } from './podborki-city-seo.ts';
+import { cityPlacesCatalogHref } from './catalog-url';
 import { matchDestination } from './selected-city.ts';
 
 const QUERY_CITY_SECTION_ROOTS = ['/events', '/places', '/podborki'] as const;
@@ -123,6 +124,13 @@ export function resolveCityChangeNav(input: CityChangeNavInput): CityChangeNavRe
     params.delete('page');
     const query = params.toString();
     return { action: 'navigate', href: query ? `/places?${query}` : '/places' };
+  }
+
+  if (/^\/[^/]+\/places$/.test(path)) {
+    return {
+      action: 'navigate',
+      href: matched?.type === 'city' && citySlug ? cityPlacesCatalogHref(citySlug) : '/places',
+    };
   }
 
   // Catalog section indexes + PDPs: stay in section root with ?city=.
