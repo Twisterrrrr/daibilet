@@ -90,3 +90,71 @@ HTTP returned the same owner, status, canonical, noindex, taxonomy and
 session IDs with the flag off/on/off for 48 restored routes (24 merged aliases
 and 24 direct EventPage anchors) and 18 control routes. This does not prove
 the complete legacy slot map and does not authorize a production release.
+## Separate release: continuous preparation, cutover and rollback
+
+Both provider ingesters prepare all successfully imported source Event IDs in
+the same transaction as their source rows, before any warm/revalidation and
+regardless of current representative rank. A recognised stored primary from
+TicketsCloud or one unambiguous explicit source taxonomy is accepted. Headline
+heuristics, unsupported labels and conflicting source labels do not mark an
+Event prepared. Teplohod's fallback category is not evidence. An existing
+preparation marker is never overwritten by a sync, even if it intentionally
+stores a null legacy classification. Compare `eventTaxonomy.prepared`,
+`kept` and `pending` in SourceSyncRun; the pending set stays unpublished in
+saved mode until confirmed. Editors use the existing
+`save-reviewed-event-catalog-type.ts` command; `--replace-reviewed-type`
+requires the exact prior subtype (or literal `null` for a verified legacy null).
+
+1. Preserve the current binary SHA, configuration, last accepted DTO file
+   (including SHA-256), and backup/restore proof. Pause TC and Teplohod full,
+   targeted and API/admin/automatic syncs; wait for in-flight writers and DTO
+   rebuilds to finish. Pause manual EventPage publication. Do not enable
+   shadow writing while serving unrestricted legacy reads with new imports.
+2. With `DAIBILET_EVENTS_SAVED_TAXONOMY=0`, apply the existing additive Prisma
+   migration only. Produce the legacy candidates, exact reviewed public IDs
+   (a JSON string array after verified ended-member exclusions), and the
+   separately approved historical-route manifest. Run
+   `backfill-legacy-event-taxonomy.ts --check <evidence> <reviewed-ids>`
+   followed by `--apply-verified-legacy` only for the approved manifest.
+   Apply the separate route check/approved manifest. The backfill is
+   idempotent, never overwrites known types and rejects missing evidence.
+   Do not combine this onboarding with new route layouts or redirects.
+3. Rebuild a candidate DTO to an alternate path with saved mode enabled.
+   Require exact ID/order/category/offer parity for the agreed catalog,
+   disposition for all indexed old routes in release scope, and HTTP parity
+   for 48 preserved routes plus controls. Smoke search, PDP, sitemap and
+   checkout entry/basket without starting external payment. Require one
+   real-provider sync rehearsal on an isolated backup before production.
+4. Enable `DAIBILET_EVENTS_SAVED_TAXONOMY=1` consistently on API, DTO
+   publisher, publication-admin process and all importer entry points;
+   switch to the validated snapshot, restart/invalidate stale process caches,
+   then resume imports and publication. `DAIBILET_EVENTS_PREPARE_ON_SYNC=1`
+   may be used only during isolated shadow testing, not to resume production
+   ingestion while unrestricted legacy reads are serving. Watch at least one
+   full and one targeted update with ID/type/offer and representative rollover
+   checks before admitting further work into this release.
+5. For rollout emergency, pause ingestion/publication, restore the previous
+   accepted DTO atomically, and restart readers in temporary
+   `DAIBILET_EVENTS_SAVED_TAXONOMY=rollback` if legacy classification is
+   needed. This retains the prepared visibility/publish gate for list,
+   search and PDP, so pending imports do not appear; keep the new writers and
+   additive schema. Validate historic routes and checkout entry before
+   resuming. Do not set unrestricted `0` after cutover against a live DB
+   with pending additions. Restore a verified pre-cutover snapshot only if a
+   separate, owner-approved recovery requires it. Retire the legacy
+   classifier/rollback value, shadow flag and migration-only scripts after
+   formal cutover acceptance and the observation window, not in this release.
+
+Local release-candidate evidence: fresh PostgreSQL with 66 migrations,
+synthetic fixtures through the actual TicketsCloud shared importer and
+Teplohod fixture CLI, two prepared/ two pending TC products, prepared successor
+after provider removal, editor priority on repeat sync, offer/slug identity,
+and import rollback after a forced transaction finalization error. Teplohod
+explicit type, pending result, preserved repeat type/slug and removed offer
+were independently checked. The fixed-time 3,865-card recovery replay stayed
+byte-identical. The temporary rollback mode preserved the response contract on
+all 48 historical URLs and 18 controls; synthetic HTTP verified the original
+classification returned for prepared PDPs but pending PDPs stayed 404. Actual
+venue route-stop and nearby Event queries keep prepared links and exclude
+pending links both in saved mode and rollback. This did not contact suppliers, execute payments, alter
+production, or accept the unseen remainder of the historical URL inventory.

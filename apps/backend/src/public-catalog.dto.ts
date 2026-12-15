@@ -6,7 +6,7 @@ import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/cont
 import { prisma } from '@daibilet/db';
 import { empty, join, raw, sql } from '@daibilet/db/sql';
 import { projectPublishedCatalogChoices } from './public-catalog-published-choices.js';
-import { isPreparedCatalogTypeEnabled } from './catalog-taxonomy.js';
+import { requiresPreparedCatalogEvent } from './catalog-taxonomy.js';
 import {
   ACTIVE_SESSION_SQL,
   PUBLIC_SALES_BLOCKED_STATUS_SQL,
@@ -1221,7 +1221,7 @@ async function loadPublicCatalogRows(includeAlternates = false): Promise<PublicC
       left join "EventSession" session on session."eventId" = event.id
       left join primary_offer on primary_offer."eventId" = event.id
       where event.status not in ('HIDDEN', 'DRAFT')
-        and (not ${isPreparedCatalogTypeEnabled()}::boolean or event."catalogReadPreparedAt" is not null)
+        and (not ${requiresPreparedCatalogEvent()}::boolean or event."catalogReadPreparedAt" is not null)
       group by
         event.id,
         identity."externalId",
@@ -1439,7 +1439,7 @@ async function loadPublicCatalogRows(includeAlternates = false): Promise<PublicC
 
 /** Offline migration evidence: evaluate each currently eligible representative with the legacy mapper. */
 export async function projectLegacyTaxonomyForCatalogCandidates(): Promise<Array<{ id: string; subtype: string | null }>> {
-  if (isPreparedCatalogTypeEnabled()) throw new Error('Legacy taxonomy evidence requires saved taxonomy OFF');
+  if (requiresPreparedCatalogEvent()) throw new Error('Legacy taxonomy evidence requires saved taxonomy OFF');
   const [rows, pinned] = await Promise.all([loadPublicCatalogRows(true), loadPinnedEventIds()]);
   const resolved: Array<{ id: string; subtype: string | null }> = [];
   const groupInputs = new Map(rows.filter((row) => row.groupEventIds !== null).map((row) => [row.groupKey, row]));

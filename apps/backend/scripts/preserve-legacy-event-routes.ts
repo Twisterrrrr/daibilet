@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { prisma, disconnectPrisma } from '@daibilet/db';
 import type { Prisma } from '@daibilet/db';
 import { sql } from '@daibilet/db/sql';
-import { isPreparedCatalogTypeEnabled, validateReviewedEventSubtype } from '../src/catalog-taxonomy.js';
+import { requiresPreparedCatalogEvent, validateReviewedEventSubtype } from '../src/catalog-taxonomy.js';
 import { buildPublicEventDto } from '../src/public-event.dto.js';
 
 type Candidate = { slug: string; ownerId: string };
@@ -13,7 +13,7 @@ if (!['--check', '--apply-legacy-proof'].includes(action ?? '') || !file || !cut
   throw new Error('Usage: tsx scripts/preserve-legacy-event-routes.ts --check|--apply-legacy-proof <manifest.json> <ISO cutoff>');
 }
 const cutoff = new Date(cutoffArg);
-if (!Number.isFinite(cutoff.getTime()) || cutoff > new Date() || isPreparedCatalogTypeEnabled()) {
+if (!Number.isFinite(cutoff.getTime()) || cutoff > new Date() || requiresPreparedCatalogEvent()) {
   throw new Error('A nonfuture cutoff and DAIBILET_EVENTS_SAVED_TAXONOMY off are required');
 }
 const candidates: Candidate[] = JSON.parse(fs.readFileSync(file, 'utf8'));

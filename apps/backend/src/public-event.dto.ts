@@ -31,7 +31,7 @@ import {
 import { pickCatalogSubcategories } from './public-catalog.mapper.js';
 import {
   catalogListsWithTitles,
-  isPreparedCatalogTypeEnabled,
+  requiresPreparedCatalogEvent,
   normalizeCatalogTagLabels,
   readPreparedEventTaxonomy,
   resolveCatalogLists,
@@ -138,6 +138,7 @@ async function loadIndexableEventPageSlugs(eventIds: string[]): Promise<Map<stri
         AND page.status = 'READY'
         AND page."publishedAt" IS NOT NULL
         AND page."isIndexable" IS TRUE
+        ${requiresPreparedCatalogEvent() ? 'AND EXISTS (SELECT 1 FROM "EventPageEvent" primary_link JOIN "Event" primary_event ON primary_event.id=primary_link."eventId" WHERE primary_link."eventPageId"=page.id AND primary_link.position=0 AND primary_event."catalogReadPreparedAt" IS NOT NULL)' : ''}
       ORDER BY link."eventId", link.position, link."createdAt", page.slug
     `, uniqueIds);
     return new Map(rows.map((row) => [row.eventId, row.slug]));
@@ -187,6 +188,7 @@ async function loadPublishedTourPeers(eventId: string): Promise<{ assigned: bool
         WHERE peer_link."eventPageId" = peer_page.id
           AND event."primaryCityId" IS NOT NULL
           AND event.status <> 'HIDDEN'
+          ${requiresPreparedCatalogEvent() ? 'AND event."catalogReadPreparedAt" IS NOT NULL' : ''}
           AND EXISTS (
             SELECT 1 FROM "EventOffer" offer
             WHERE offer."eventId" = event.id AND offer.active IS NOT FALSE
@@ -219,6 +221,7 @@ async function loadPublishedTourPeers(eventId: string): Promise<{ assigned: bool
         AND current_page.status = 'READY' AND current_page."publishedAt" IS NOT NULL
         AND peer_page.status = 'READY' AND peer_page."publishedAt" IS NOT NULL
         AND peer_page."isIndexable" IS TRUE
+        ${requiresPreparedCatalogEvent() ? 'AND EXISTS (SELECT 1 FROM "EventPageEvent" primary_link JOIN "Event" primary_event ON primary_event.id=primary_link."eventId" WHERE primary_link."eventPageId"=peer_page.id AND primary_link.position=0 AND primary_event."catalogReadPreparedAt" IS NOT NULL)' : ''}
       )
       SELECT id, slug, "eventPageSlug", title, city, "citySlug", venue, "venueSlug", "startsAt", "priceFrom"
       FROM city_candidates
@@ -359,7 +362,7 @@ async function loadPublicEventDto(
   const requestedEvent = stablePageBySlug
     ? await prisma.event.findUnique({ where: { id: stablePageBySlug.eventId }, include: eventInclude })
     : await resolveEvent(eventSlugOrId);
-  if (!requestedEvent || (isPreparedCatalogTypeEnabled() && requestedEvent.catalogReadPreparedAt == null)) return null;
+  if (!requestedEvent || (requiresPreparedCatalogEvent() && requestedEvent.catalogReadPreparedAt == null)) return null;
   const stablePage = stablePageBySlug || await loadStableEventPage('eventId', requestedEvent.id);
   const stablePagePublished = stablePage?.status === 'READY' && stablePage.publishedAt != null;
   const stablePageEventIds = stablePagePublished ? stablePage.eventIds : [];
@@ -728,7 +731,8 @@ async function loadPublicEventDto(
   const related = await loadRelatedSessionsFromDb(requestedEvent, groupEventIds, 12);
   const explicitTour = await loadPublishedTourPeers(requestedEvent.id);
   const inferredPeerCandidates = mergedGroupEvents.filter((peer) =>
-    peer.id !== requestedEvent.id && peer.primaryCityId && peer.primaryCityId !== requestedEvent.primaryCityId,
+    peer.id !== requestedEvent.id && peer.primaryCityId && peer.primaryCityId !== requestedEvent.primaryCityId &&
+    (!requiresPreparedCatalogEvent() || peer.catalogReadPreparedAt != null),
   );
   const inferredPageSlugs = explicitTour.assigned
     ? new Map<string, string>()

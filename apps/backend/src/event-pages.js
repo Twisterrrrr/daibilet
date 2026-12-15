@@ -2,6 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { EDITORIAL_SOURCE_HASH_VERSION, editorialPageSourceHash, editorialSourceHash } from './editorial-text.js';
 import { eventPageDraftEditorialRouteSql } from './event-page-editorial-route-contract.js';
 
+function requiresPreparedCatalogEvent() {
+  const mode = process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+  return mode === '1' || mode === 'rollback';
+}
+
 const EDITORIAL_STATUSES = new Set(['DRAFT', 'REVIEW', 'READY']);
 const ROUTE_KINDS = new Set(['CANDIDATE', 'HISTORICAL', 'CURRENT']);
 const MAX_EVENT_PAGE_MERGE_SOURCES = 500;
@@ -1411,7 +1416,7 @@ export async function publishAdminEventPage(db, id, actorId = null) {
       String(section?.body || '').trim() || (Array.isArray(section?.items) && section.items.some((item) => String(item?.title || '').trim() || String(item?.description || '').trim())),
     );
     if (!hasText) throw new Error('EventPage needs editorial text before publishing');
-    if (process.env.DAIBILET_EVENTS_SAVED_TAXONOMY === '1' && page.publishedAt == null) {
+    if (requiresPreparedCatalogEvent() && page.publishedAt == null) {
       const linked = await query(`
         SELECT event."catalogReadSubtype", event."catalogReadPreparedAt"
         FROM "EventPageEvent" link
@@ -1731,7 +1736,7 @@ export async function replaceAdminEventPageEvents(db, id, payload, actorId = nul
     `, [eventIds]);
     if (sourceResult.rows.length !== eventIds.length) throw new Error('One or more Event ids do not exist');
 
-    if (process.env.DAIBILET_EVENTS_SAVED_TAXONOMY === '1' && page.rows[0].publishedAt != null) {
+    if (requiresPreparedCatalogEvent() && page.rows[0].publishedAt != null) {
       const current = await query(`SELECT "eventId" FROM "EventPageEvent" WHERE "eventPageId" = $1`, [id]);
       const already = new Set(current.rows.map((row) => row.eventId));
       await requirePreparedLinkedEventTypes(query, eventIds.filter((eventId) => !already.has(eventId)));
@@ -1871,7 +1876,7 @@ export async function appendAdminEventPageEventsBatch(db, id, payload, actorId =
 
     const alreadyLinkedEventIds = eventIds.filter((eventId) => existingByEvent.get(eventId) === id);
     const newEventIds = eventIds.filter((eventId) => !existingByEvent.has(eventId));
-    if (process.env.DAIBILET_EVENTS_SAVED_TAXONOMY === '1' && page.publishedAt != null) {
+    if (requiresPreparedCatalogEvent() && page.publishedAt != null) {
       await requirePreparedLinkedEventTypes(query, newEventIds);
     }
     if (!newEventIds.length) {

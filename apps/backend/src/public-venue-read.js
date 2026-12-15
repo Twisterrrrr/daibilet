@@ -30,6 +30,7 @@ import {
   isContentPlaceKind,
 } from './public-venue-hub-gate.js';
 import { MIN_DISPLAY_PRICE_RUB } from './catalog-availability.ts';
+import { requiresPreparedCatalogEvent } from './catalog-taxonomy.ts';
 import { formatTime, parseSessionStartsAt } from './public-datetime.ts';
 import { canonicalSessionPierKey } from './public-catalog-grouping.ts';
 import { dedupePublicVenueLinkedEvents } from './public-venue-linked-events.ts';
@@ -448,7 +449,7 @@ function mapSlimPublicStopEvent(row) {
   };
 }
 
-async function loadStopEventsForVenue(db, venueIds) {
+export async function loadStopEventsForVenue(db, venueIds) {
   if (!venueIds?.length) return [];
   const result = await db.query(
     `
@@ -473,6 +474,7 @@ async function loadStopEventsForVenue(db, venueIds) {
       where link."venueId" = any($1)
         and link.role = 'STOP'::"RouteItemRole"
         and e.status not in ('HIDDEN', 'DRAFT')
+        ${requiresPreparedCatalogEvent() ? 'and e."catalogReadPreparedAt" is not null' : ''}
       group by
         e.id, e.slug, e.title, e."imageUrl", e."priceFromRub",
         override."imageUrl",
@@ -485,7 +487,7 @@ async function loadStopEventsForVenue(db, venueIds) {
   return dedupePublicVenueLinkedEvents(result.rows.map(mapSlimPublicStopEvent));
 }
 
-async function loadNearbyEventsForVenue(db, venue, excludeEventIds = []) {
+export async function loadNearbyEventsForVenue(db, venue, excludeEventIds = []) {
   const lat = Number(venue.latitude);
   const lng = Number(venue.longitude);
   if (!isValidVenueCoordinatePair(lat, lng)) return [];
@@ -511,6 +513,7 @@ async function loadNearbyEventsForVenue(db, venue, excludeEventIds = []) {
       join "Venue" start_venue on start_venue.id = e."venueId"
       left join "EventOverride" override on override."eventId" = e.id
       where e.status not in ('HIDDEN', 'DRAFT')
+        ${requiresPreparedCatalogEvent() ? 'and e."catalogReadPreparedAt" is not null' : ''}
         and start_venue.id <> $1
         and start_venue.latitude is not null
         and start_venue.longitude is not null
