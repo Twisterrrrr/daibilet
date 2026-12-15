@@ -31,7 +31,9 @@ import {
 import { pickCatalogSubcategories } from './public-catalog.mapper.js';
 import {
   catalogListsWithTitles,
+  isPreparedCatalogTypeEnabled,
   normalizeCatalogTagLabels,
+  readPreparedEventTaxonomy,
   resolveCatalogLists,
   resolveEventTaxonomy,
 } from './catalog-taxonomy.js';
@@ -357,7 +359,7 @@ async function loadPublicEventDto(
   const requestedEvent = stablePageBySlug
     ? await prisma.event.findUnique({ where: { id: stablePageBySlug.eventId }, include: eventInclude })
     : await resolveEvent(eventSlugOrId);
-  if (!requestedEvent) return null;
+  if (!requestedEvent || (isPreparedCatalogTypeEnabled() && requestedEvent.catalogReadPreparedAt == null)) return null;
   const stablePage = stablePageBySlug || await loadStableEventPage('eventId', requestedEvent.id);
   const stablePagePublished = stablePage?.status === 'READY' && stablePage.publishedAt != null;
   const stablePageEventIds = stablePagePublished ? stablePage.eventIds : [];
@@ -557,7 +559,7 @@ async function loadPublicEventDto(
     allSessions.some((session) => session.priceFrom === 0) ||
     offers.some((offer) => offer.priceRub === 0);
   const weekendSessionConfirmed = allSessions.some((session) => isLocalWeekend(session.startsAt, eventTimeZone));
-  const taxonomy = resolveEventTaxonomy({
+  const taxonomy = readPreparedEventTaxonomy(requestedEvent.catalogReadSubtype, () => resolveEventTaxonomy({
     title,
     category: requestedEvent.category?.title,
     categorySlug: requestedEvent.category?.slug,
@@ -576,7 +578,7 @@ async function loadPublicEventDto(
     startsAt: allSessions[0]?.startsAt || null,
     upcomingSlots: allSessions,
     timeZone: eventTimeZone,
-  });
+  }));
   const catalogLists = catalogListsWithTitles(resolveCatalogLists({
     title,
     sourceSubcategories: subcategories,

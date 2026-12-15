@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appendAdminEventPageEventsBatch, eventPageCandidateSlug, readPublicEventPageRouteBySlug, resolvePublicEventPageEventIds } from './event-pages.js';
+import { appendAdminEventPageEventsBatch, eventPageCandidateSlug, publishAdminEventPage, readPublicEventPageRouteBySlug, resolvePublicEventPageEventIds } from './event-pages.js';
 
 test('EventPage candidate slug drops a matching provider identity token', () => {
   assert.equal(
@@ -216,4 +216,26 @@ test('EventPage batch append rejects duplicate IDs and batches above 5,000', asy
     appendAdminEventPageEventsBatch(db, 'page-1', { eventIds: Array.from({ length: 5001 }, (_, index) => `evt-${index}`) }),
     /1-5000 Event ids/,
   );
+});
+
+test('a new EventPage cannot be published with missing prepared types in saved mode', async (t) => {
+  const prior = process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+  process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = '1';
+  t.after(() => {
+    if (prior === undefined) delete process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+    else process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = prior;
+  });
+  let updated = false;
+  const db = { transaction: (fn) => fn({ query: async (sql) => {
+    if (sql.includes('SELECT * FROM "EventPage"')) {
+      return {rows:[{id:'page-1',status:'READY',publishedAt:null,summary:'Editorial text'}]};
+    }
+    if (sql.includes('FOR SHARE OF event')) {
+      return {rows:[{catalogReadSubtype:null,catalogReadPreparedAt:new Date()}]};
+    }
+    if (sql.includes('UPDATE "EventPage"')) updated = true;
+    throw new Error('Unexpected publication query');
+  }}) };
+  await assert.rejects(publishAdminEventPage(db,'page-1'), /need prepared catalog types/);
+  assert.equal(updated,false);
 });

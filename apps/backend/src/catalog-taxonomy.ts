@@ -78,6 +78,25 @@ const LANDING_LABELS: Readonly<Record<string, string>> = {
   razvlecheniya: 'entertainment', 'aktivnyy-otdyh': 'active-leisure', sport: 'active-leisure',
 };
 
+export function isPreparedCatalogTypeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.DAIBILET_EVENTS_SAVED_TAXONOMY === '1';
+}
+
+export function readPreparedEventTaxonomy(
+  savedSubtype: string | null | undefined,
+  legacyResolve: () => EventTaxonomyResolution,
+  useSaved: boolean = isPreparedCatalogTypeEnabled(),
+): Pick<EventTaxonomyResolution, 'category' | 'subcategory'> {
+  if (!useSaved) return legacyResolve();
+  const node = savedSubtype ? NODE_BY_SLUG.get(savedSubtype) : undefined;
+  return { category: node?.category ?? null, subcategory: node ?? null };
+}
+
+export function validateReviewedEventSubtype(value: string): string {
+  if (!NODE_BY_SLUG.has(value)) throw new Error('Unrecognized or unapproved event taxonomy subtype');
+  return value;
+}
+
 export function resolveEventTaxonomy(input: EventTaxonomyInput): EventTaxonomyResolution {
   const editorial = normalize(input.editorialSubcategorySlug || input.editorialSubcategoryTitle || '');
   const editorialSlug = SOURCE_LABELS[editorial] || normalizeSlugAlias(editorial);

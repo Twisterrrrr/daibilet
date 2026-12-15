@@ -27,6 +27,7 @@ import type { PublicSessionDto } from './types/public.js';
 import {
   catalogListsWithTitles,
   normalizeCatalogTagLabels,
+  readPreparedEventTaxonomy,
   resolveCatalogLists,
   resolveEventTaxonomy,
 } from './catalog-taxonomy.js';
@@ -63,6 +64,7 @@ export interface PublicCatalogMappingRow {
   categorySlug?: string | null;
   primarySubcategorySlug?: string | null;
   primarySubcategoryTitle?: string | null;
+  catalogReadSubtype?: string | null;
   freeAdmissionConfirmed?: boolean;
   weekendSessionConfirmed?: boolean;
   cityId: string | null;
@@ -325,7 +327,7 @@ export function mapGroupedPublicSession(
     startsAt: session.startsAt,
     upcomingSlots,
   });
-  const taxonomy = resolveEventTaxonomy({
+  const taxonomy = readPreparedEventTaxonomy(row.catalogReadSubtype, () => resolveEventTaxonomy({
     title: session.title,
     category: row.category,
     categorySlug: row.categorySlug,
@@ -344,7 +346,7 @@ export function mapGroupedPublicSession(
     startsAt: session.startsAt,
     upcomingSlots,
     timeZone,
-  });
+  }));
   session.catalogCategory = taxonomy.category;
   session.catalogSubcategory = taxonomy.subcategory;
   session.catalogLists = catalogListsWithTitles(resolveCatalogLists({

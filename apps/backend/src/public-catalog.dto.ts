@@ -5,6 +5,7 @@ import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
 import { prisma } from '@daibilet/db';
 import { join, raw, sql } from '@daibilet/db/sql';
+import { isPreparedCatalogTypeEnabled } from './catalog-taxonomy.js';
 import {
   ACTIVE_SESSION_SQL,
   PUBLIC_SALES_BLOCKED_STATUS_SQL,
@@ -1093,6 +1094,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
         category.slug as "categorySlug",
         primary_subcategory.slug as "primarySubcategorySlug",
         primary_subcategory.title as "primarySubcategoryTitle",
+        event."catalogReadSubtype",
         city.id as "cityId",
         city.title as city,
         city.slug as "citySlug",
@@ -1185,6 +1187,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
       left join "EventSession" session on session."eventId" = event.id
       left join primary_offer on primary_offer."eventId" = event.id
       where event.status not in ('HIDDEN', 'DRAFT')
+        and (not ${isPreparedCatalogTypeEnabled()}::boolean or event."catalogReadPreparedAt" is not null)
       group by
         event.id,
         identity."externalId",
@@ -1349,6 +1352,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
       representative."categorySlug",
       representative."primarySubcategorySlug",
       representative."primarySubcategoryTitle",
+      representative."catalogReadSubtype",
       representative."freeAdmissionConfirmed",
       representative."weekendSessionConfirmed",
       representative."cityId",

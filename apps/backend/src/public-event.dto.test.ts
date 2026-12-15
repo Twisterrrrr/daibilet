@@ -104,6 +104,22 @@ test('EventPage session paging returns the 65th and later slots', async () => {
       typed.sessions.map(({ id }) => id).sort(),
       legacy.sessions.map((session: { id: string }) => session.id).sort(),
     );
+
+    const previousMode = process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+    try {
+      process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = '1';
+      assert.equal(await buildPublicEventDto(id, true, { sessionsOffset: 0, sessionsLimit: 32 }), null, 'unprepared event is not public');
+      const { saveReviewedEventCatalogType } = await import('./event-taxonomy-write.js');
+      assert.equal(await saveReviewedEventCatalogType(prisma, {eventId:id,subtype:'festivals',reviewed:true}),true);
+      const fromStorage = await buildPublicEventDto(id, true, { sessionsOffset: 0, sessionsLimit: 32 });
+      assert.equal(fromStorage?.event.catalogSubcategory?.slug, 'festivals');
+      assert.equal(fromStorage?.event.id, typed.event.id);
+      assert.equal(fromStorage?.event.priceFrom, typed.event.priceFrom);
+      assert.deepEqual(fromStorage?.sessions.map(({id})=>id), typed.sessions.map(({id})=>id));
+    } finally {
+      if (previousMode === undefined) delete process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+      else process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = previousMode;
+    }
   } finally {
     clearPublicEventDtoCache();
     await prisma.eventOffer.deleteMany({ where: { eventId: id } });

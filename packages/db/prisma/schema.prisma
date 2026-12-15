@@ -671,6 +671,10 @@ model Event {
   venueId               String?
   categoryId            String?
   primarySubcategoryId  String?
+  // Written by catalog preparation/editorial work, never by a public read.
+  // Prepared null preserves a previously unclassified public legacy item.
+  catalogReadSubtype    String?
+  catalogReadPreparedAt DateTime?
   supplierId            String?
   createdByType         EventActorType      @default(SYSTEM)
   createdBySiteUserId   String?
