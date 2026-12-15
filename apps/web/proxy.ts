@@ -107,7 +107,9 @@ export async function proxy(request: NextRequest) {
   if (citySlugRedirect) return citySlugRedirect;
 
   const placesAlias = /^\/[^/]+\/places$/.test(request.nextUrl.pathname)
-    ? resolveCityFirstRedirectPath(request.nextUrl.pathname, true)
+    ? (pathname === '/saint-petersburg/places'
+        ? '/sankt-peterburg/places'
+        : resolveCityFirstRedirectPath(pathname, true))
     : null;
   if (placesAlias) {
     const target = request.nextUrl.clone();
