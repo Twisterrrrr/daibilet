@@ -186,3 +186,13 @@ source Event. Some stored route kinds are not supported merge aliases, and
 several entries are unpublished or lack a primary link. Require separate exact
 source Event ID proof before considering any direct-slot migration. Keep
 unproven routes unresolved and do not introduce new redirect mappings.
+Repair replay: all 434/434 verified URLs returned HTTP 200 in OFF, saved-read
+ON and emergency rollback with the same canonical/noindex, subtype, linked
+session IDs, editorial content and commercial payload digests. The frozen
+3,865-card catalogue file after this repair had the original SHA-256
+`b858df2fd580e70ba2790c5feFD4e8646d772f838c5f32afb4c17ea2dbc05735`
+(34,410 represented Event IDs and 36,047 slots). This passes the tested repair
+cohort, not the release gate for all legacy source URLs. A separate reviewed
+noindex-only cohort was derived from exact published owner and primary Event
+ID: 1,156 losses in both saved and emergency modes, nine already covered in
+this repair, leaving 1,147 distinct same-owner anchors for their own replay.
