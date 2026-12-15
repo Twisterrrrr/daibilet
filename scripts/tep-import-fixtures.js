@@ -15,6 +15,7 @@ const { ENTERTAINMENT_DISCO_TAXONOMY, isDiscoOrPartyEvent } = require("./lib/eve
 const { applyVenueAddressCanon } = require("./lib/venue-address-overrides");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
 const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
+const { prepareImportedEventTypes, shouldPrepareImportedEventTypes } = require("./lib/prepare-imported-event-types");
 
 const fixturesDir = path.resolve(process.env.TEP_FIXTURES_DIR || path.join(rootDir, "data", "teplohod", "fixtures"));
 const eventsPath = path.join(fixturesDir, "events-compact.json");
@@ -67,6 +68,7 @@ async function main() {
   };
   const importedExternalIds = new Set();
   const importedEventIds = [];
+  const taxonomyEvidence = shouldPrepareImportedEventTypes() ? new Map() : null;
 
   try {
     await client.query("BEGIN");
@@ -158,6 +160,9 @@ async function main() {
       });
       stats.importedEvents += 1;
       importedEventIds.push(eventId);
+      // Do not treat Teplohod's fallback category or title-based routing as evidence.
+      taxonomyEvidence?.set(eventId, [sourceEvent.category, CATEGORY_MAP.get(sourceEvent.category)?.subcategoryId]
+        .filter((label) => typeof label === "string"));
 
       await upsertRawRecord(client, externalId, sourceEvent);
       await upsertSourceLink(client, eventId, externalId);
@@ -284,6 +289,7 @@ async function main() {
     );
     stats.missingFromCatalog = missingResult.rows[0]?.count ?? 0;
 
+    stats.eventTaxonomy = await prepareImportedEventTypes(client, taxonomyEvidence);
     const eventPageStats = await ensureEventPageShells(client, importedEventIds);
     stats.eventPageSchemaAvailable = eventPageStats.available;
     stats.eventPagesCreated = eventPageStats.created;

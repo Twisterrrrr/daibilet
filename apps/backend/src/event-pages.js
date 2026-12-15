@@ -2,6 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { EDITORIAL_SOURCE_HASH_VERSION, editorialPageSourceHash, editorialSourceHash } from './editorial-text.js';
 import { eventPageDraftEditorialRouteSql } from './event-page-editorial-route-contract.js';
 
+function requiresPreparedCatalogEvent() {
+  const mode = process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+  return mode === '1' || mode === 'rollback';
+}
+
 const EDITORIAL_STATUSES = new Set(['DRAFT', 'REVIEW', 'READY']);
 const ROUTE_KINDS = new Set(['CANDIDATE', 'HISTORICAL', 'CURRENT']);
 const MAX_EVENT_PAGE_MERGE_SOURCES = 500;
@@ -1386,6 +1391,19 @@ export async function ensureDraftEventPageForEvent(client, eventId, { skipEventA
   return { created: true, id: page.id, slug: page.slug };
 }
 
+async function requirePreparedLinkedEventTypes(query, eventIds) {
+  if (eventIds.length === 0) return;
+  const typed = await query(`
+    SELECT event.id FROM "Event" event
+    WHERE id = ANY($1::text[])
+      AND "catalogReadSubtype" IS NOT NULL AND "catalogReadPreparedAt" IS NOT NULL
+    FOR SHARE OF event
+  `, [eventIds]);
+  if (typed.rows.length !== eventIds.length) {
+    throw new Error('New links to a published EventPage need prepared catalog types');
+  }
+}
+
 export async function publishAdminEventPage(db, id, actorId = null) {
   return db.transaction(async ({ query }) => {
     const existing = await query(`SELECT * FROM "EventPage" WHERE id = $1 FOR UPDATE`, [id]);
@@ -1398,6 +1416,18 @@ export async function publishAdminEventPage(db, id, actorId = null) {
       String(section?.body || '').trim() || (Array.isArray(section?.items) && section.items.some((item) => String(item?.title || '').trim() || String(item?.description || '').trim())),
     );
     if (!hasText) throw new Error('EventPage needs editorial text before publishing');
+    if (requiresPreparedCatalogEvent() && page.publishedAt == null) {
+      const linked = await query(`
+        SELECT event."catalogReadSubtype", event."catalogReadPreparedAt"
+        FROM "EventPageEvent" link
+        JOIN "Event" event ON event.id = link."eventId"
+        WHERE link."eventPageId" = $1
+        FOR SHARE OF event
+      `, [id]);
+      if (linked.rows.length === 0 || linked.rows.some((event) =>
+        !event.catalogReadPreparedAt || !event.catalogReadSubtype
+      )) throw new Error('EventPage linked events need prepared catalog types before publishing');
+    }
     await query(`UPDATE "EventPage" SET "publishedAt" = COALESCE("publishedAt", now()), "updatedAt" = now() WHERE id = $1`, [id]);
     const sourceState = await currentSourceState(query, id);
     await appendPageRevision(query, id, page, { changeNote: 'Опубликован текст EventPage', actorId, sourceState });
@@ -1706,6 +1736,11 @@ export async function replaceAdminEventPageEvents(db, id, payload, actorId = nul
     `, [eventIds]);
     if (sourceResult.rows.length !== eventIds.length) throw new Error('One or more Event ids do not exist');
 
+    if (requiresPreparedCatalogEvent() && page.rows[0].publishedAt != null) {
+      const current = await query(`SELECT "eventId" FROM "EventPageEvent" WHERE "eventPageId" = $1`, [id]);
+      const already = new Set(current.rows.map((row) => row.eventId));
+      await requirePreparedLinkedEventTypes(query, eventIds.filter((eventId) => !already.has(eventId)));
+    }
     const reassignedDraftShells = [];
     for (const eventId of eventIds) {
       const existingLink = await query(`
@@ -1841,6 +1876,9 @@ export async function appendAdminEventPageEventsBatch(db, id, payload, actorId =
 
     const alreadyLinkedEventIds = eventIds.filter((eventId) => existingByEvent.get(eventId) === id);
     const newEventIds = eventIds.filter((eventId) => !existingByEvent.has(eventId));
+    if (requiresPreparedCatalogEvent() && page.publishedAt != null) {
+      await requirePreparedLinkedEventTypes(query, newEventIds);
+    }
     if (!newEventIds.length) {
       const countResult = await query(`SELECT count(*)::int AS "eventCount" FROM "EventPageEvent" WHERE "eventPageId" = $1`, [id]);
       return {

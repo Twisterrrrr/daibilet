@@ -1,4 +1,5 @@
 import { prisma } from '@daibilet/db';
+import { requiresPreparedCatalogEvent } from './catalog-taxonomy.js';
 import { publicVenueSlug } from './public-venue-read.js';
 import { matchSearchGeoHits } from './search-geo.js';
 import { expandSearchQuery } from './search-synonyms.js';
@@ -418,6 +419,7 @@ async function searchEventsTrgm(
         left join "City" c on c.id = e."primaryCityId"
         left join "Venue" v on v.id = e."venueId"
         where e.status not in ('HIDDEN', 'DRAFT')
+          and (not ${requiresPreparedCatalogEvent()}::boolean or e."catalogReadPreparedAt" is not null)
           and exists (
             select 1
             from "EventSession" s
@@ -464,6 +466,7 @@ async function searchEventsTrgm(
       left join "City" c on c.id = e."primaryCityId"
       left join "Venue" v on v.id = e."venueId"
       where e.status not in ('HIDDEN', 'DRAFT')
+        and (not ${requiresPreparedCatalogEvent()}::boolean or e."catalogReadPreparedAt" is not null)
         and exists (
           select 1
           from "EventSession" s
@@ -503,6 +506,7 @@ async function searchEventsIlikeFallback(
   const rows = await prisma.event.findMany({
     where: {
       status: { notIn: ['HIDDEN', 'DRAFT'] },
+      ...(requiresPreparedCatalogEvent() ? { catalogReadPreparedAt: { not: null } } : {}),
       title: { contains: like.replace(/%/g, ''), mode: 'insensitive' },
       OR: [
         { kind: 'OPEN_DATE' },

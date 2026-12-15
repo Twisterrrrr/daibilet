@@ -231,3 +231,55 @@ test('search groups only Events explicitly linked to the same EventPage', () => 
     ['slot-1', 'other'],
   );
 });
+
+test('saved taxonomy gates worldwide search, city search and the ILIKE fallback', async (t) => {
+  const env = 'DAIBILET_EVENTS_SAVED_TAXONOMY';
+  const previous = process.env[env];
+  t.after(() => {
+    if (previous === undefined) delete process.env[env];
+    else process.env[env] = previous;
+  });
+
+  let useSaved = false;
+  let useFallback = false;
+  let fallbackFilters: unknown[] = [];
+  const queries: Array<{ sql: string; params: unknown[] }> = [];
+  const state = globalThis as typeof globalThis & { __daibiletPrisma?: unknown };
+  const previousPrisma = state.__daibiletPrisma;
+  t.after(() => {
+    if (previousPrisma === undefined) delete state.__daibiletPrisma;
+    else state.__daibiletPrisma = previousPrisma;
+  });
+  state.__daibiletPrisma = {
+    async $queryRaw(strings: TemplateStringsArray, ...params: unknown[]) {
+      queries.push({ sql: strings.join('?'), params });
+      if (useFallback) throw new Error('test: trigram extension unavailable');
+      return [];
+    },
+    event: {
+      async findMany(args: { where: { catalogReadPreparedAt?: unknown } }) {
+        fallbackFilters.push(args.where.catalogReadPreparedAt);
+        return [];
+      },
+    },
+  };
+  const { buildPublicSearchResultsDto } = await import('./public-search.dto.ts');
+
+  for (useSaved of [false, true]) {
+    process.env[env] = useSaved ? '1' : '0';
+    for (const city of ['', 'moskva']) {
+      for (useFallback of [false, true]) {
+        queries.length = 0;
+        fallbackFilters = [];
+        const params = new URLSearchParams({ q: 'jazz', type: 'events', city });
+        await buildPublicSearchResultsDto(params);
+        assert.equal(queries.length, 1);
+        const [query] = queries;
+        assert.ok(query);
+        assert.match(query.sql, /not \?::boolean or e\."catalogReadPreparedAt" is not null/);
+        assert.deepEqual(query.params.filter((value) => typeof value === 'boolean'), [useSaved]);
+        assert.deepEqual(fallbackFilters, useFallback ? [useSaved ? { not: null } : undefined] : []);
+      }
+    }
+  }
+});

@@ -1,3 +1,8 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { createPublicEventRouteHandler } from './public-event-handler.js';
+import { createValidatedHandler } from './validated-handler.js';
+import type { PublicEventPageDto } from './types/public.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
@@ -104,6 +109,22 @@ test('EventPage session paging returns the 65th and later slots', async () => {
       typed.sessions.map(({ id }) => id).sort(),
       legacy.sessions.map((session: { id: string }) => session.id).sort(),
     );
+
+    const previousMode = process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+    try {
+      process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = '1';
+      assert.equal(await buildPublicEventDto(id, true, { sessionsOffset: 0, sessionsLimit: 32 }), null, 'unprepared event is not public');
+      const { saveReviewedEventCatalogType } = await import('./event-taxonomy-write.js');
+      assert.equal(await saveReviewedEventCatalogType(prisma, {eventId:id,subtype:'festivals',reviewed:true}),true);
+      const fromStorage = await buildPublicEventDto(id, true, { sessionsOffset: 0, sessionsLimit: 32 });
+      assert.equal(fromStorage?.event.catalogSubcategory?.slug, 'festivals');
+      assert.equal(fromStorage?.event.id, typed.event.id);
+      assert.equal(fromStorage?.event.priceFrom, typed.event.priceFrom);
+      assert.deepEqual(fromStorage?.sessions.map(({id})=>id), typed.sessions.map(({id})=>id));
+    } finally {
+      if (previousMode === undefined) delete process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+      else process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = previousMode;
+    }
   } finally {
     clearPublicEventDtoCache();
     await prisma.eventOffer.deleteMany({ where: { eventId: id } });
@@ -241,4 +262,109 @@ test('eventTitleTokenFingerprint matches TC/TEP twins with shuffled phrases', ()
     eventTitleTokenFingerprint(tc),
     eventTitleTokenFingerprint('Дискотека на теплоходе с разводом мостов'),
   );
+});
+
+
+test('published EventPage excludes unprepared related sessions and tariffs in rollout and rollback', async () => {
+  const pageId = `readiness-${randomUUID()}`;
+  const cityId = pageId + '-city';
+  const ids = ['primary', 'pending', 'prepared-peer'].map((role) => `${pageId}-${role}`);
+  const previous = process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+  const startsAt = Date.now() + 10 * 24 * 60 * 60 * 1000;
+  const server = createServer(createValidatedHandler((_req, res) => {
+    res.writeHead(418).end('fixture unexpectedly reached legacy handler');
+  }, { routeHandlers: [createPublicEventRouteHandler({ buildPublicEvent: buildPublicEventDto })] }));
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const requestEvent = (slug: string) =>
+      fetch('http://127.0.0.1:' + address.port + '/api/public/events/' + encodeURIComponent(slug) + '?refresh=1');
+    const readPage = async (): Promise<PublicEventPageDto> => {
+      const response = await requestEvent(pageId);
+      assert.equal(response.status, 200);
+      return await response.json() as PublicEventPageDto;
+    };
+
+    await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Fixture' } });
+    await prisma.event.createMany({ data: ids.map((id, index) => ({
+      id, slug: id, title: id, kind: 'RECURRING', sourceStatus: 'PUBLIC', primaryCityId: cityId,
+      catalogReadPreparedAt: index === 1 ? null : new Date(),
+    })) });
+    await prisma.eventSession.createMany({ data: ids.map((eventId, index) => ({
+      id: `${eventId}-session`, eventId, startsAt: new Date(startsAt + index * 3600000),
+      sourceStatus: 'PUBLIC',
+    })) });
+    await prisma.eventOffer.createMany({ data: ids.map((eventId, index) => ({
+      id: `${eventId}-offer`, eventId, sourceCode: 'TICKETSCLOUD',
+      title: ['Adult', 'Child', 'Senior'][index]!, priceRub: 500 + 100 * index,
+      widgetUrl: `https://ticketscloud.com/event/${eventId}`,
+    })) });
+    await prisma.eventPage.create({ data: {
+      id: pageId, slug: pageId, title: 'Readiness fixture', status: 'READY',
+      isIndexable: true, publishedAt: new Date(),
+      events: { createMany: { data: ids.map((eventId, position) => ({ eventId, position })) } },
+    } });
+
+    for (const mode of ['1', 'rollback', '0']) {
+      process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = mode;
+      const dto = await readPage();
+      assert.ok(dto, mode);
+      const direct = await requestEvent(ids[1]!);
+      assert.equal(direct.status, mode === '0' ? 200 : 404, mode);
+      await direct.arrayBuffer();
+      const eligible = mode === '0' ? ids : [ids[0], ids[2]];
+      const expectedOffers = mode === '0' ? [ids[0], ids[1]] : [ids[0]];
+      assert.deepEqual(dto.event.groupEventIds, eligible, mode);
+      assert.deepEqual(dto.sessions.map((session) => session.eventId), eligible, mode);
+      assert.deepEqual(dto.offers.map((offer) => offer.id), expectedOffers.map((id) => `${id}-offer`), mode);
+    }
+    process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = '1';
+    await prisma.$executeRaw`UPDATE "EventPage" SET "legacyCommercialEventIds"=ARRAY[${ids[1]!}]::text[] WHERE id=${pageId}`;
+    const grandfathered = await readPage();
+    assert.deepEqual(grandfathered.sessions.map((session) => session.eventId), ids);
+    assert.deepEqual(grandfathered.offers.map((offer) => offer.id), [ids[0], ids[1]].map((id) => id + '-offer'));
+    const directLegacyPeer = await requestEvent(ids[1]!);
+    assert.equal(directLegacyPeer.status, 404);
+    await directLegacyPeer.arrayBuffer();
+    await prisma.$executeRaw`UPDATE "EventPage" SET "legacyCommercialEventIds"=ARRAY[]::text[] WHERE id=${pageId}`;
+    await prisma.eventPageEvent.deleteMany({ where: { eventPageId: pageId, position: { gt: 0 } } });
+    await prisma.eventOverride.createMany({ data: ids.map((eventId) => ({ eventId, mergeGroupKey: pageId })) });
+    for (const mode of ['1', 'rollback']) {
+      process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = mode;
+      const dto = await readPage();
+      assert.deepEqual(dto?.sessions.map((session) => session.eventId), [ids[0], ids[2]], mode);
+      assert.deepEqual(dto?.offers.map((offer) => offer.id), [ids[0], ids[2]].map((id) => id + '-offer'), mode);
+    }
+    await prisma.eventOverride.deleteMany({ where: { eventId: { in: ids } } });
+    const source = await prisma.source.upsert({ where: { code: 'TICKETSCLOUD' }, update: {}, create: { code: 'TICKETSCLOUD', name: 'TicketsCloud fixture' } });
+    await prisma.eventSourceLink.createMany({ data: ids.map((eventId) => ({
+      eventId, sourceId: source.id, externalId: eventId, metaExternalId: pageId,
+    })) });
+    // The old LIMITED lookup filled all 48 rows with these unprepared sessions.
+    await prisma.eventSession.createMany({ data: Array.from({ length: 48 }, (_, index) => ({
+      id: pageId + '-pending-early-' + index, eventId: ids[1]!,
+      startsAt: new Date(startsAt - (index + 1) * 60000), sourceStatus: 'PUBLIC',
+    })) });
+    for (const mode of ['1', 'rollback']) {
+      process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = mode;
+      const dto = await readPage();
+      assert.deepEqual(dto?.sessions.map((session) => session.eventId), [ids[0], ids[2]], mode);
+      assert.deepEqual(dto?.offers.map((offer) => offer.id), [ids[0] + '-offer'], mode);
+    }
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (previous === undefined) delete process.env.DAIBILET_EVENTS_SAVED_TAXONOMY;
+    else process.env.DAIBILET_EVENTS_SAVED_TAXONOMY = previous;
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: { in: ids } } });
+    await prisma.eventSession.deleteMany({ where: { eventId: { in: ids } } });
+    await prisma.eventOverride.deleteMany({ where: { eventId: { in: ids } } });
+    await prisma.eventSourceLink.deleteMany({ where: { eventId: { in: ids } } });
+    await prisma.event.deleteMany({ where: { id: { in: ids } } });
+    await prisma.city.deleteMany({ where: { id: cityId } });
+    await prisma.$disconnect();
+  }
 });

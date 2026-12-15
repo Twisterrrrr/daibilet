@@ -671,6 +671,10 @@ model Event {
   venueId               String?
   categoryId            String?
   primarySubcategoryId  String?
+  // Written by catalog preparation/editorial work, never by a public read.
+  // Prepared null preserves a previously unclassified public legacy item.
+  catalogReadSubtype    String?
+  catalogReadPreparedAt DateTime?
   supplierId            String?
   createdByType         EventActorType      @default(SYSTEM)
   createdBySiteUserId   String?
@@ -1140,6 +1144,10 @@ model EventPage {
   isIndexable    Boolean  @default(false)
   publishedAt    DateTime?
   tourGroupId    String?
+  /// Verified legacy commercial peers; scoped to this PDP, never a catalog or direct-read readiness marker.
+  legacyCommercialEventIds String[] @default([])
+  // Guarded historical presentation only; never used to resolve commercial peers.
+  legacyClosedHistory Json?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

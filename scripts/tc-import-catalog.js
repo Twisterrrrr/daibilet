@@ -15,6 +15,7 @@ const { deactivateMissingTicketscloudEvents } = require("./lib/tc-deactivate-mis
 const { resolveTicketscloudCityId } = require("./lib/tc-city-resolve");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
 const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
+const { prepareImportedEventTypes, shouldPrepareImportedEventTypes } = require("./lib/prepare-imported-event-types");
 
 const requireFromDbPackage = createRequire(path.join(rootDir, "packages", "db", "package.json"));
 
@@ -279,6 +280,8 @@ async function importCatalogEvents(catalog, options = {}) {
       stats.missingDeactivatedOffers = deactivated.offersMarked;
     }
 
+    stats.eventTaxonomy = await prepareImportedEventTypes(client, rowResults.taxonomyEvidence, { useStoredPrimary: true });
+
     const eventPageStats = await ensureEventPageShells(client, importedEventIds);
     stats.eventPageSchemaAvailable = eventPageStats.available;
     stats.eventPagesCreated = eventPageStats.created;
@@ -304,8 +307,8 @@ async function importCatalogEvents(catalog, options = {}) {
     await client.query(
       `
         update "SourceSyncRun"
-        set status = $4, "finishedAt" = $2, stats = $3::jsonb,
-            error = CASE WHEN $4 = 'FAILED' THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
+        set status = $4::"SyncStatus", "finishedAt" = $2, stats = $3::jsonb,
+            error = CASE WHEN $4::"SyncStatus" = 'FAILED' THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
         where id = $1
       `,
       [syncId, new Date().toISOString(), JSON.stringify(stats), catalogSyncRunStatus(stats.partial)],
@@ -338,6 +341,7 @@ async function importCatalogEvents(catalog, options = {}) {
 async function processCatalogEventRows(client, catalog, { summary, metadataByExternalId = new Map(), persistEvent, persistMetadata }) {
   const result = {
     importedExternalIds: [], importedEventIds: [], rejectedEvents: [], providerMetadataRows: 0,
+    taxonomyEvidence: shouldPrepareImportedEventTypes() ? new Map() : null,
     importedEvents: 0, sessions: 0, offers: 0, tags: 0, venues: 0, cities: 0,
     offersWithWidgetUrl: 0, eventsWithoutWidgetUrl: 0,
   };
@@ -376,7 +380,14 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
     result.importedExternalIds.push(externalId);
     result.importedEvents += 1;
     result.providerMetadataRows += metadataRows;
-    if (rowStats.eventId) result.importedEventIds.push(rowStats.eventId);
+    if (rowStats.eventId) {
+      result.importedEventIds.push(rowStats.eventId);
+      if (result.taxonomyEvidence) {
+        const labels = [event.category?.name, ...(event.tags || []).map((tag) => tag?.name)].filter((label) => typeof label === "string");
+        const accepted = result.taxonomyEvidence.get(rowStats.eventId);
+        result.taxonomyEvidence.set(rowStats.eventId, accepted ? [...accepted, ...labels] : labels);
+      }
+    }
     result.sessions += rowStats.sessions;
     result.offers += rowStats.offers;
     result.tags += rowStats.tags;

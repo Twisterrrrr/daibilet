@@ -78,6 +78,43 @@ const LANDING_LABELS: Readonly<Record<string, string>> = {
   razvlecheniya: 'entertainment', 'aktivnyy-otdyh': 'active-leisure', sport: 'active-leisure',
 };
 
+export function isPreparedCatalogTypeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.DAIBILET_EVENTS_SAVED_TAXONOMY === '1';
+}
+
+/** Rollout-only rollback keeps new unprepared Events hidden while restoring the legacy classifier. */
+export function requiresPreparedCatalogEvent(env: NodeJS.ProcessEnv = process.env): boolean {
+  return isPreparedCatalogTypeEnabled(env) || env.DAIBILET_EVENTS_SAVED_TAXONOMY === 'rollback';
+}
+
+export function readPreparedEventTaxonomy(
+  savedSubtype: string | null | undefined,
+  legacyResolve: () => EventTaxonomyResolution,
+  useSaved: boolean = isPreparedCatalogTypeEnabled(),
+): Pick<EventTaxonomyResolution, 'category' | 'subcategory'> {
+  if (!useSaved) return legacyResolve();
+  const node = savedSubtype ? NODE_BY_SLUG.get(savedSubtype) : undefined;
+  return { category: node?.category ?? null, subcategory: node ?? null };
+}
+
+/** A sync can only prepare an explicit subtype, never text heuristics or an ambiguous tag set. */
+export function resolveImportedEventSubtype(primary: string | null, labels: readonly string[]): string | null {
+  const exact = (value: string) => {
+    const label = normalize(value);
+    const slug = SOURCE_LABELS[label] || normalizeSlugAlias(label);
+    return NODE_BY_SLUG.has(slug) ? slug : null;
+  };
+  const authoritative = primary ? exact(primary) : null;
+  if (authoritative) return authoritative;
+  const candidates = [...new Set(labels.map(exact).filter((value): value is string => value !== null))];
+  return candidates.length === 1 ? candidates[0]! : null;
+}
+
+export function validateReviewedEventSubtype(value: string): string {
+  if (!NODE_BY_SLUG.has(value)) throw new Error('Unrecognized or unapproved event taxonomy subtype');
+  return value;
+}
+
 export function resolveEventTaxonomy(input: EventTaxonomyInput): EventTaxonomyResolution {
   const editorial = normalize(input.editorialSubcategorySlug || input.editorialSubcategoryTitle || '');
   const editorialSlug = SOURCE_LABELS[editorial] || normalizeSlugAlias(editorial);
