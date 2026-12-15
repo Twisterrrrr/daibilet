@@ -91,6 +91,7 @@ import {
   LANDING_PAGE_SESSION_LIMIT,
   scopePublicCatalogSessions,
   selectLandingPageSessions,
+  selectLandingScheduleSessions,
 } from './public-landing-page-sessions.ts';
 import {
   canonicalSessionPierKey,
@@ -4816,7 +4817,7 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', s
   const landingRows = scheduleDay
     ? await selectDatedLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), rule, scheduleDay)
     : filterSessionsForLandingRule(scoped, rule);
-  const { matchedSessions, pageSessions, matchCount } = selectLandingPageSessions(landingRows);
+  const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   // Lean SSR: city-scoped first, then card budget - avoid national top-N starving city URLs.
   const sessions = pageSessions.map((session) => toPublicCatalogListItem(session));
   const prices = matchedSessions
@@ -4918,7 +4919,7 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
       const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
       return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
     });
-  const { matchedSessions, pageSessions, matchCount } = selectLandingPageSessions(landingRows);
+  const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   const sessions = pageSessions.map((session) => {
       const base = {
         ...session,

@@ -167,3 +167,13 @@ export function selectLandingPageSessions<T extends LandingSessionCityFields>(
     matchCount: scoped.length,
   };
 }
+
+/** Dated requests already scope to one day; keep every matched card in that day. */
+export function selectLandingScheduleSessions<T extends LandingSessionCityFields>(
+  scopedMatches: T[],
+  scheduleDay?: string | null,
+) {
+  return selectLandingPageSessions(
+    scopedMatches, '', scheduleDay ? scopedMatches.length : LANDING_PAGE_SESSION_LIMIT,
+  );
+}

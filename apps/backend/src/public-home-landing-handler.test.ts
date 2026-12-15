@@ -1,3 +1,4 @@
+import { LANDING_PAGE_SESSION_LIMIT, selectLandingScheduleSessions } from './public-landing-page-sessions.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -92,4 +93,30 @@ test('landing calendar routes valid dates uncached and rejects invalid dates bef
     if (status === 200) assert.deepEqual(JSON.parse(body[0]!), { sessions: [], scheduleDay: '2028-02-29' });
   }
   assert.deepEqual(calls, [['concerts', false, 'kazan', '2028-02-29'], ['missing', false, '', '2028-02-29']]);
+});
+
+test('dated landing HTTP returns all 61 ordered matches while undated SSR keeps 48', async () => {
+  const rows = Array.from({ length: 61 }, (_, i) => ({ id: 'event-' + i, citySlug: 'kazan' }));
+  const handler = createPublicHomeLandingRouteHandler({
+    buildHome: async () => null,
+    buildHomePreview: async () => null,
+    buildLandingsCatalog: async () => null,
+    invalidateCaches: () => undefined,
+    buildLanding: async (_slug, _refresh, _city, day) => {
+      const { pageSessions, matchCount } = selectLandingScheduleSessions(rows, day);
+      return { sessions: pageSessions, total: matchCount };
+    },
+  });
+  for (const [search, limit] of [
+    ['city=kazan&on=2028-02-29', rows.length],
+    ['city=kazan', LANDING_PAGE_SESSION_LIMIT],
+  ] as const) {
+    const { context, body, headers, statusCodes } = makeContext('GET', '/api/public/landings/concerts', search);
+    assert.equal(await handler(context), true);
+    assert.equal(statusCodes[0], 200);
+    const response = JSON.parse(body[0]!);
+    assert.equal(response.total, rows.length);
+    assert.deepEqual(response.sessions, rows.slice(0, limit));
+    if (search.includes('on=')) assert.equal(headers[0]?.['cache-control'], 'no-store');
+  }
 });
