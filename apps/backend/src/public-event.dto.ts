@@ -1,6 +1,6 @@
 import type { Prisma } from '@daibilet/db';
 import { prisma } from '@daibilet/db';
-import { join } from '@daibilet/db/sql';
+import { empty, join, sql } from '@daibilet/db/sql';
 import {
   hasUpcomingOrOpenSchedule,
   isOpenDateCatalogRow,
@@ -368,7 +368,11 @@ async function loadPublicEventDto(
   const stablePageEventIds = stablePagePublished ? stablePage.eventIds : [];
   const stablePageEvents = stablePageEventIds.length
     ? await prisma.event.findMany({
-        where: { id: { in: stablePageEventIds }, status: { notIn: ['HIDDEN', 'DRAFT'] } },
+        where: {
+          id: { in: stablePageEventIds },
+          status: { notIn: ['HIDDEN', 'DRAFT'] },
+          ...preparedCatalogEventWhere(),
+        },
         include: eventInclude,
       })
     : [];
@@ -418,7 +422,9 @@ async function loadPublicEventDto(
     requestedEvent.id,
     representative.id,
     mergeGroupMembers.map((member) => member.id),
-    stablePageEventIds.slice(1, 2),
+    requiresPreparedCatalogEvent()
+      ? stablePageEventIds.slice(1).filter((id) => stablePageEventsById.has(id)).slice(0, 1)
+      : stablePageEventIds.slice(1, 2),
   );
 
   const now = new Date();
@@ -1276,6 +1282,10 @@ function normalizeMergeGroupKey(value: string | null | undefined): string | null
   return normalized || null;
 }
 
+function preparedCatalogEventWhere(): Prisma.EventWhereInput {
+  return requiresPreparedCatalogEvent() ? { catalogReadPreparedAt: { not: null } } : {};
+}
+
 async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<EventRecord[]> {
   const groups = new Map<string, { mergeGroupKey: string; cityId: string; venueId: string | null }>();
   for (const event of requestedEvents) {
@@ -1289,6 +1299,7 @@ async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<Ev
   return prisma.event.findMany({
     where: {
       status: { notIn: ['HIDDEN', 'DRAFT'] },
+      ...preparedCatalogEventWhere(),
       OR: [...groups.values()].map(({ mergeGroupKey, cityId, venueId }) => ({
         primaryCityId: cityId,
         venueId,
@@ -1308,6 +1319,10 @@ async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventR
   const metaIds = [...new Set(tcMetaLinks.map((link) => link.metaExternalId))];
   if (!sourceIds.length || !metaIds.length) return [];
 
+  const preparedEventFilter = requiresPreparedCatalogEvent()
+    ? sql`AND e."catalogReadPreparedAt" IS NOT NULL`
+    : empty;
+
   // Critical: do NOT take an arbitrary 200 EventSourceLink rows - for large meta products
   // (600+ dated TC children) that sample often has zero upcoming sessions, so the event
   // page shows only the current slug's single slot. Prefer nearest future siblings.
@@ -1319,6 +1334,7 @@ async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventR
     WHERE sl."sourceId" IN (${join(sourceIds)})
       AND trim(sl."metaExternalId") IN (${join(metaIds)})
       AND e.status NOT IN ('HIDDEN', 'DRAFT')
+      ${preparedEventFilter}
       AND e."primaryCityId" IS NOT DISTINCT FROM ${requestedEvent.primaryCityId}
       AND s."eventId" <> ${requestedEvent.id}
       AND (
@@ -1337,6 +1353,7 @@ async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventR
       WHERE sl."sourceId" IN (${join(sourceIds)})
         AND trim(sl."metaExternalId") IN (${join(metaIds)})
         AND e.status NOT IN ('HIDDEN', 'DRAFT')
+        ${preparedEventFilter}
         AND e."primaryCityId" IS NOT DISTINCT FROM ${requestedEvent.primaryCityId}
         AND sl."eventId" <> ${requestedEvent.id}
       ORDER BY sl."eventId"
@@ -1350,6 +1367,7 @@ async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventR
     where: {
       id: { in: eventIds },
       status: { notIn: ['HIDDEN', 'DRAFT'] },
+      ...preparedCatalogEventWhere(),
     },
     include: eventInclude,
   });
