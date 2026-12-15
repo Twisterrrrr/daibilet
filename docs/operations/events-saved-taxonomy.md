@@ -27,3 +27,14 @@ Before enabling saved mode on a production-sized staging copy:
    rollback on staging. Switching back off must use a fresh legacy-mode build.
 
 Do not enable the flag with an incomplete allowlist or mixed old/new snapshots.
+
+## Stabilizing public catalog choices
+
+Keep DAIBILET_CATALOG_STABLE_PUBLIC_CHOICES unset by default. For a paired Worker
+test enable it in both arms and seed each isolated output with the same last
+published snapshot before rebuilding. The flag requires a valid previous
+snapshot and only breaks ties after existing availability, price, date and
+title rules. It does not use checkout data, make payment requests, or publish
+taxonomy candidates. Confirm URL, provider, slot, price, category and ordering
+parity before considering rollout. A rebuild that loses its reference must
+not publish a replacement; retain the previous snapshot.

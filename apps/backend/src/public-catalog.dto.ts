@@ -4,7 +4,8 @@ import path from 'node:path';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
 import { prisma } from '@daibilet/db';
-import { join, raw, sql } from '@daibilet/db/sql';
+import { empty, join, raw, sql } from '@daibilet/db/sql';
+import { projectPublishedCatalogChoices } from './public-catalog-published-choices.js';
 import { isPreparedCatalogTypeEnabled } from './catalog-taxonomy.js';
 import {
   ACTIVE_SESSION_SQL,
@@ -992,6 +993,37 @@ async function loadPinnedEventIds(): Promise<Set<string>> {
 }
 
 async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
+  let choices: ReturnType<typeof projectPublishedCatalogChoices> | null = null;
+  if (process.env.DAIBILET_CATALOG_STABLE_PUBLIC_CHOICES === '1') {
+    // The existing lock covers the previous snapshot read, selection and publication.
+    const previous = await loadPublicCatalogDiskCacheWithStat(null);
+    if (previous.status !== 'loaded') {
+      throw new Error('Stable catalog choices require a previous published snapshot');
+    }
+    choices = projectPublishedCatalogChoices(previous.snapshot.sessions);
+  }
+  const priorOfferJoin = choices ? sql`
+    left join jsonb_to_recordset(${choices.previousOffers}::jsonb) as previous_offer(
+      id text, "offerTitle" text, "offerSourceCode" text, "widgetUrl" text, "deeplinkUrl" text
+    ) on previous_offer.id = offer."eventId"
+  ` : empty;
+  const priorOfferRank = choices ? sql`
+    , case when previous_offer.id is not null
+        and offer.title is not distinct from previous_offer."offerTitle"
+        and offer."sourceCode"::text is not distinct from previous_offer."offerSourceCode"
+        and (offer."widgetUrl" is null or offer."widgetUrl" = previous_offer."widgetUrl")
+        and offer."deeplinkUrl" is not distinct from previous_offer."deeplinkUrl"
+        then 0 else 1 end,
+      offer.id asc
+  ` : empty;
+  const previousCardRank = choices ? sql`
+    , case when id = any(array(select jsonb_array_elements_text(${choices.previousIds}::jsonb)))
+        then 0 else 1 end,
+      id asc
+  ` : empty;
+  const stableEventOrder = choices ? sql`, id asc` : empty;
+  const stableRepresentativeOrder = choices ? sql`, representative.id asc` : empty;
+
   const rows = await prisma.$queryRaw<PublicCatalogRow[]>(sql`
     with event_identity as (
       select distinct on (identity."eventId")
@@ -1055,8 +1087,10 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
         offer."widgetUrl",
         offer."deeplinkUrl"
       from "EventOffer" offer
+      ${priorOfferJoin}
       where offer.active = true
       order by offer."eventId", (offer."priceRub" >= ${MIN_DISPLAY_PRICE_RUB}) desc nulls last, offer."priceRub" asc nulls last
+        ${priorOfferRank}
     ),
     event_base as (
       select
@@ -1305,13 +1339,14 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
             case when kind = 'OPEN_DATE' or "sourceStatus" = 'open_date' then 1 else 0 end desc,
             "startsAt" asc nulls last,
             title asc
+            ${previousCardRank}
         ) as rank
       from saleable
     ),
     grouped as (
       select
         "groupKey",
-        array_agg(id order by "startsAt" asc nulls last)::text[] as "groupEventIds",
+        array_agg(id order by "startsAt" asc nulls last ${stableEventOrder})::text[] as "groupEventIds",
         count(*)::int as "groupedEventsCount",
         sum(coalesce("slotCount", 0))::int as "sessionCount",
         min("priceFrom")::int as "priceFrom",
@@ -1330,7 +1365,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
             'vacant', "ticketsVacant"
           )
           order by case when lower(coalesce("sourceStatus", '')) in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)}) then 1 else 0 end,
-            "startsAt" asc nulls last
+            "startsAt" asc nulls last ${stableEventOrder}
         ) as "upcomingSlots"
       from ranked
       group by "groupKey"
@@ -1396,7 +1431,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
     join ranked representative
       on representative."groupKey" = grouped."groupKey"
      and representative.rank = 1
-    order by representative."startsAt" asc nulls last, representative.title asc
+    order by representative."startsAt" asc nulls last, representative.title asc ${stableRepresentativeOrder}
   `);
 
   return rows;
