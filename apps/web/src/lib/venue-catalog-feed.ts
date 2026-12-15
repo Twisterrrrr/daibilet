@@ -135,6 +135,35 @@ export function venueCatalogDefaultQueryKey(family: VenueCatalogFamily | 'all'):
   });
 }
 
+// Distinguish an authoritative zero-result city page from SSR's timeout sentinel.
+export function isConfirmedEmptyVenueCatalogPayload(
+  payload: PublicVenuesDto | null | undefined,
+): boolean {
+  return Boolean(payload?.page === 1 &&
+    Array.isArray(payload.venues) && payload.venues.length === 0 &&
+    payload.total === 0 && payload.stats?.venues === 0 &&
+    payload.hasMore === false && payload.nextCursor === null);
+}
+
+/** Only reuse an SSR result representing the same requested first-page list. */
+export function canReuseInitialVenueCatalogPage(
+  page: Pick<VenueCatalogFeedPage, 'venues' | 'page' | 'limit' | 'total' | 'countsPending'>,
+  initialQueryKey: string,
+  query: VenueCatalogFeedQuery,
+  allowPendingCounts = false,
+  confirmedEmpty = false,
+): boolean {
+  const reusableEmpty = confirmedEmpty && page.total === 0 && page.venues.length === 0;
+  return (
+    page.page === 1 &&
+    page.limit === (query.limit || VENUE_CATALOG_PAGE_SIZE) &&
+    (page.venues.length > 0 || reusableEmpty) &&
+    (!page.countsPending || allowPendingCounts || reusableEmpty) &&
+    initialQueryKey !== '' &&
+    venueCatalogCacheKey(query) === initialQueryKey
+  );
+}
+
 export function mapVenueCatalogFeedPage(payload: PublicVenuesDto | null | undefined): VenueCatalogFeedPage {
   const countsPending = Boolean(payload?.countsPending);
   const venues = (payload?.venues ?? []).map((item) => {
