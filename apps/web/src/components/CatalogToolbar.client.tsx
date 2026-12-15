@@ -25,6 +25,8 @@ import {
   catalogFiltersFromQuery,
   countAdvancedFilters,
   normalizeExcludeLandingParam,
+  NEW_YEAR_CATALOG_LANDING,
+  setNewYearCatalogFilter,
   type CatalogFilterValues,
 } from '@/lib/catalog-url';
 import type { AdvancedCatalogFilters } from '@/components/CatalogAdvancedFiltersPanel.client';
@@ -65,6 +67,10 @@ export function CatalogToolbar({
 }: CatalogToolbarProps) {
   const router = useRouter();
   const filters = useMemo(() => catalogFiltersFromQuery(values), [values]);
+  const newYearActive = filters.landing === NEW_YEAR_CATALOG_LANDING;
+  const showNewYear = newYearActive || facets.landings?.some((item) =>
+    item.slug === NEW_YEAR_CATALOG_LANDING && item.events > 0,
+  );
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -279,18 +285,28 @@ export function CatalogToolbar({
         <select
           aria-label="Быстрый фильтр"
           value={
-            filters.date === 'evening' && !filters.from && !filters.to
-              ? 'evening'
-              : filters.minPrice === 0 && filters.maxPrice === 0
-                ? 'free'
-                : filters.ageMax === KIDS_AGE_MAX
-                  ? 'kids'
-                  : ''
+            newYearActive
+              ? NEW_YEAR_CATALOG_LANDING
+              : filters.date === 'evening' && !filters.from && !filters.to
+                ? 'evening'
+                : filters.minPrice === 0 && filters.maxPrice === 0
+                  ? 'free'
+                  : filters.ageMax === KIDS_AGE_MAX
+                    ? 'kids'
+                    : ''
           }
           disabled={disabled}
           onChange={(event) => {
             const selected = event.target.value;
-            const next = { ...filters, page: undefined };
+            if (selected === NEW_YEAR_CATALOG_LANDING) {
+              navigate(setNewYearCatalogFilter(filters, true));
+              return;
+            }
+            if (newYearActive && !selected) {
+              navigate(setNewYearCatalogFilter(filters, false));
+              return;
+            }
+            const next = { ...setNewYearCatalogFilter(filters, false), page: undefined };
             if (next.date === 'evening' && !next.from && !next.to) next.date = undefined;
             if (next.minPrice === 0 && next.maxPrice === 0) {
               next.minPrice = undefined;
@@ -311,6 +327,7 @@ export function CatalogToolbar({
           }}
         >
           <option value="">Быстрые фильтры</option>
+          {showNewYear ? <option value={NEW_YEAR_CATALOG_LANDING}>Новый год</option> : null}
           <option value="evening">Сегодня вечером</option>
           <option value="free">Бесплатные</option>
           <option value="kids">С детьми</option>
@@ -423,6 +440,7 @@ export function CatalogToolbar({
             <CatalogMobileQuickFilters
               filters={filters}
               categories={facets.categories}
+              showNewYear={showNewYear}
               disabled={disabled}
               activeCount={sidebarActiveCount}
               onNavigate={navigate}
