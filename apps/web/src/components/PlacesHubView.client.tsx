@@ -180,9 +180,11 @@ function venueMatchesPlacesChip(
 export function PlacesHubView({
   initialPage,
   initialQueryKey = '',
+  confirmedEmpty = false,
 }: {
   initialPage: VenueCatalogFeedPage;
   initialQueryKey?: string;
+  confirmedEmpty?: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -388,6 +390,7 @@ export function PlacesHubView({
       initialQueryKey,
       feedQuery,
       isAllCitiesScope && family === 'all',
+      confirmedEmpty,
     );
 
     if (canReuseInitialPage) {
@@ -395,7 +398,7 @@ export function PlacesHubView({
       applyListPage(initialPage, { setVenues, setTotal, setStats });
       cityBaseRef.current = { key: scopeKey, page: initialPage };
       setCatalogLoading(false);
-      if (initialPage.countsPending) {
+      if (initialPage.countsPending && initialPage.venues.length) {
         const requestId = catalogRequestId.current;
         const controller = new AbortController();
         void fetchVenueCatalogEventCounts(
@@ -572,6 +575,7 @@ export function PlacesHubView({
     listPage,
     initialQueryKey,
     initialPage,
+    confirmedEmpty,
     allowShell,
   ]);
 
