@@ -23,6 +23,7 @@ import {
 
 type CatalogDateRailProps = {
   disabled?: boolean;
+  initialDay?: string;
   className?: string;
   /** The full filters dialog is the period picker on compact catalog surfaces. */
   showCalendarButton?: boolean;
@@ -38,15 +39,26 @@ const SCROLL_STEP_CARDS = 5;
  */
 export function CatalogDateRail({
   disabled = false,
+  initialDay,
   className = '',
   showCalendarButton = true,
 }: CatalogDateRailProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // SSR and the first client render must agree even across midnight/time zones.
+  // Revert to the visitor's local calendar only after hydration.
+  const [localDay, setLocalDay] = useState<string>();
+  const anchorDay = localDay ?? initialDay;
+  useEffect(() => {
+    if (initialDay) setLocalDay(toLocalIsoDay(new Date()));
+  }, [initialDay]);
   const chips = useMemo(
     () =>
-      buildCatalogDateRailChips(new Date(), CATALOG_DATE_RAIL_DAYS_DESKTOP_MAX) as CatalogDateRailDayChip[],
-    [],
+      buildCatalogDateRailChips(
+        anchorDay ? new Date(anchorDay + 'T12:00:00') : new Date(),
+        CATALOG_DATE_RAIL_DAYS_DESKTOP_MAX,
+      ) as CatalogDateRailDayChip[],
+    [anchorDay],
   );
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draftFrom, setDraftFrom] = useState('');
@@ -224,7 +236,7 @@ export function CatalogDateRail({
     });
   };
 
-  const minDay = toLocalIsoDay(new Date());
+  const minDay = anchorDay ?? toLocalIsoDay(new Date());
 
   const renderDayCard = (chip: CatalogDateRailDayChip) => {
     const active = isDateRailChipActive(chip, filters);

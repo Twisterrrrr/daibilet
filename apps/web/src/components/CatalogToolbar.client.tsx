@@ -44,6 +44,7 @@ type CatalogToolbarProps = {
   disabled?: boolean;
   cityReady?: boolean;
   compact?: boolean;
+  initialDateRailDay?: string;
   /** Sidebar + main column on lg+; children render in main column. */
   layout?: 'default' | 'split';
   /** Optional route-aware href builder for fixed-city catalog routes. */
@@ -61,6 +62,7 @@ export function CatalogToolbar({
   disabled = false,
   cityReady: _cityReady = true,
   compact = false,
+  initialDateRailDay,
   layout = 'default',
   buildHref: buildRouteHref,
   children,
@@ -433,6 +435,7 @@ export function CatalogToolbar({
                 disabled={disabled}
                 className="min-w-0 w-full"
                 showCalendarButton={false}
+                initialDay={initialDateRailDay}
               />
             </div>
           </div>

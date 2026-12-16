@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { toLocalIsoDay } from '@/lib/catalog-date-rail';
 
 import { CatalogShell } from '@/components/CatalogShell.client';
 import { EventsCatalogHero } from '@/components/EventsCatalogHero.client';
@@ -22,12 +23,12 @@ import { getCachedDestinations } from '@/server/cached-public-surfaces';
 export type EventsCatalogSearchParams = Record<string, string | string[] | undefined>;
 
 // Render the requested scope, never seed a filtered page from the national feed.
-export async function EventsCatalogDocument({ queryParams = {} }: { queryParams?: EventsCatalogSearchParams }) {
+export async function EventsCatalogDocument({ queryParams }: { queryParams?: EventsCatalogSearchParams }) {
   let initialQueryKey = '';
   let initialCatalog: Awaited<ReturnType<typeof getCachedCatalog>> | null = null;
 
   try {
-    const pageQuery = parseCatalogPageQuery(queryParams);
+    const pageQuery = parseCatalogPageQuery(queryParams ?? {});
     const city = pageQuery.city?.trim();
     if (city?.toLowerCase() === 'all') {
       pageQuery.city = undefined;
@@ -68,7 +69,7 @@ export async function EventsCatalogDocument({ queryParams = {} }: { queryParams?
         <Suspense
           fallback={<EventsCatalogSsrFallback catalog={initialCatalog} searchParams={queryParams} />}
         >
-          <CatalogShell initialCatalog={initialCatalog} initialQueryKey={initialQueryKey} />
+          <CatalogShell initialCatalog={initialCatalog} initialQueryKey={initialQueryKey} initialDateRailDay={queryParams ? toLocalIsoDay(new Date()) : undefined} />
         </Suspense>
       </div>
       </SiteLayout>

@@ -43,6 +43,7 @@ import {
 type CatalogShellProps = {
   initialCatalog?: PublicCatalogDto | null;
   initialQueryKey?: string;
+  initialDateRailDay?: string;
   routeCity?: string;
   basePath?: string;
 };
@@ -75,6 +76,7 @@ function mergeCatalogItems(
 export function CatalogShell({
   initialCatalog = null,
   initialQueryKey = '',
+  initialDateRailDay,
   routeCity = '',
   basePath = '/events',
 }: CatalogShellProps) {
@@ -481,6 +483,7 @@ export function CatalogShell({
       disabled={(loading && !catalog) || cityBootstrapPending}
       cityReady={cityReady || urlHasCity}
       layout="split"
+      initialDateRailDay={initialDateRailDay}
     >
       {({ filtersButton, quickSelectors }) => <>
       {/* Count on sm+; sort + page size + view stay on one row.
