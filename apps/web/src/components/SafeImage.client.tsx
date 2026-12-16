@@ -1,5 +1,6 @@
 'use client';
 
+import { PreparedEventImage, usePreparedEventImage } from '@/components/PreparedEventImages.client';
 import Image, { type ImageProps } from 'next/image';
 import * as React from 'react';
 
@@ -145,11 +146,14 @@ export function CardSafeImage({ src, fallback = null, ...props }: SafeImageProps
     value.startsWith('/images/venues/') && !value.includes('/generated/')
       ? venueCardImageFallbacks(value)
       : listingImageFallbacks(src);
+  const prepared = usePreparedEventImage(value);
   if (!chain.length) return <>{fallback}</>;
-  return chain.reduceRight(
+  const original = chain.reduceRight(
     (next, url) => <SafeImage src={url} fallback={next} {...props} />,
     fallback,
   );
+  if (!prepared || !props.priority || !props.fill) return original;
+  return <PreparedEventImage key={prepared.small} {...prepared} alt={props.alt} sizes={props.sizes} priority={props.priority} className={props.className} style={props.style} fallback={original} />;
 }
 
 /** /blog + home + hub teasers: `*-og.jpg` → `-card` → `-thumb` → original cover. */

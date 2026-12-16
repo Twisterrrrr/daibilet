@@ -1,3 +1,7 @@
+import { readFile, stat } from 'node:fs/promises';
+import { PreparedEventImagesProvider } from '@/components/PreparedEventImages.client';
+import { selectPreparedEventImages } from '@/lib/prepared-event-preview';
+import { resolveEventCardPrimaryImage } from '@/lib/event-card-image';
 import { Suspense } from 'react';
 import { toLocalIsoDay } from '@/lib/catalog-date-rail';
 
@@ -46,8 +50,23 @@ export async function EventsCatalogDocument({ queryParams }: { queryParams?: Eve
     initialCatalog = null;
   }
 
+  const imagesPath = process.env.DAIBILET_EVENT_PREVIEW_MANIFEST;
+  const firstCards = selectEventsCatalogSsrItems(initialCatalog?.items ?? []);
+  let imageManifest: unknown;
+  if (imagesPath && firstCards.length) {
+    try {
+      if ((await stat(imagesPath)).size <= 1024 * 1024) {
+        imageManifest = JSON.parse(await readFile(imagesPath, 'utf8'));
+      }
+    } catch { /* Unavailable previews must not prevent reading the catalog. */ }
+  }
+  const preparedImages = selectPreparedEventImages(
+    imageManifest,
+    firstCards.slice(0, 9).map(item => ({ id: item.id, source: resolveEventCardPrimaryImage(item) })),
+  );
+
   const itemList = initialCatalog
-    ? buildEventsCatalogItemListJsonLd(selectEventsCatalogSsrItems(initialCatalog.items))
+    ? buildEventsCatalogItemListJsonLd(firstCards)
     : null;
   const jsonLd = [
     buildBreadcrumbListJsonLd([
@@ -68,11 +87,13 @@ export async function EventsCatalogDocument({ queryParams }: { queryParams?: Eve
       </Suspense>
       {/* Mobile: minimal gap hero → search; keep air on sm+. */}
       <div className="container-page pt-2 pb-5 sm:py-6 lg:py-8">
+        <PreparedEventImagesProvider images={preparedImages}>
         <Suspense
           fallback={<EventsCatalogSsrFallback catalog={initialCatalog} searchParams={queryParams} />}
         >
           <CatalogShell initialCatalog={initialCatalog} initialQueryKey={initialQueryKey} initialDateRailDay={queryParams ? toLocalIsoDay(new Date()) : undefined} />
         </Suspense>
+        </PreparedEventImagesProvider>
       </div>
       </SiteLayout>
     </>

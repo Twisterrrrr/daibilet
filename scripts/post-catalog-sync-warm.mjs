@@ -24,7 +24,24 @@ const warm =
     ? 'full'
     : 'light';
 
+function prepareListingPreviews() {
+  const input = process.env.DAIBILET_EVENT_PREVIEW_STAGED_INPUT;
+  const output = process.env.DAIBILET_EVENT_PREVIEW_MANIFEST;
+  const images = process.env.DAIBILET_EVENT_PREVIEW_OUTPUT_DIR;
+  if (!input || !output || !images) return { skipped: true };
+  const run = spawnSync(process.execPath, [
+    path.join(rootDir, 'scripts', 'prepare-event-previews.mjs'),
+    input, images, path.join(rootDir, 'apps/web/package.json'), output,
+  ], {encoding:'utf8', timeout:60_000});
+  if (run.status !== 0) {
+    console.warn('[post-catalog-sync-warm] prepared images not refreshed; existing catalog remains available');
+    return { ok:false };
+  }
+  return {ok:true, summary:run.stdout.trim()};
+}
+
 async function main() {
+  const previews = prepareListingPreviews();
   const nextResult = await revalidateSyncedEventPages(reason);
   const homeResult = await revalidateNextHome(reason);
   const apiResult = await warmApiCaches(warm, reason);
@@ -39,6 +56,7 @@ async function main() {
           Boolean(apiResult?.ok || apiResult?.skipped) &&
           Boolean(diskResult?.ok || diskResult?.skipped),
         warm,
+        previews,
         eventPages: nextResult,
         next: homeResult,
         api: apiResult,
