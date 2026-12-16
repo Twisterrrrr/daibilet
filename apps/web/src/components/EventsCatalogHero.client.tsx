@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import {
@@ -17,6 +17,10 @@ import {
 } from '@/lib/catalog-url';
 import { buildEventsCatalogHeading } from '@/lib/events-catalog-heading';
 
+const subscribeHydration = () => () => {};
+const clientHydrationSnapshot = () => false;
+const serverHydrationSnapshot = () => true;
+
 function parseOptionalInt(raw: string | null): number | undefined {
   if (raw == null || raw === '') return undefined;
   const n = Number(raw);
@@ -29,8 +33,9 @@ function parseOptionalInt(raw: string | null): number | undefined {
  */
 export function EventsCatalogHero({
   cityNameOverride,
+  initialCityName,
   basePath = '/events',
-}: { cityNameOverride?: string; basePath?: string }) {
+}: { cityNameOverride?: string; initialCityName?: string | null; basePath?: string }) {
   const searchParams = useSearchParams();
   const selectedCity = useSelectedCityOptional();
 
@@ -54,7 +59,10 @@ export function EventsCatalogHero({
   }, [searchParams]);
 
   const cityReady = selectedCity?.cityReady ?? true;
-  const cityName = cityNameOverride || (
+  // SelectedCityProvider may finish its layout effects before this boundary hydrates.
+  // Keep the heading tied to the SSR scope until the first matching browser render.
+  const hydrating = useSyncExternalStore(subscribeHydration, clientHydrationSnapshot, serverHydrationSnapshot);
+  const liveCityName = cityNameOverride || (
     cityReady && (filterValues.city || (selectedCity && selectedCity.cityValue !== 'all'))
       ? selectedCity?.selectedDestination?.name ||
         (selectedCity?.cityLabel !== 'Все города' ? selectedCity?.cityLabel : null) ||
@@ -62,6 +70,7 @@ export function EventsCatalogHero({
         null
       : null);
 
+  const cityName = hydrating && initialCityName !== undefined ? initialCityName : liveCityName;
   const dateLabel = useMemo(() => catalogActiveDateHeadingLabel(filterValues), [filterValues]);
 
   const { title, subtitle, filtered } = useMemo(

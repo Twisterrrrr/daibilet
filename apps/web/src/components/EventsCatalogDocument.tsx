@@ -17,7 +17,7 @@ import {
 } from '@/lib/structured-data';
 import { catalogQueryCacheKey, parseCatalogPageQuery } from '@/server/catalog-query';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
-import { catalogCityQueryValue } from '@/lib/selected-city';
+import { catalogCityQueryValue, matchDestination } from '@/lib/selected-city';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 
 export type EventsCatalogSearchParams = Record<string, string | string[] | undefined>;
@@ -25,6 +25,7 @@ export type EventsCatalogSearchParams = Record<string, string | string[] | undef
 // Render the requested scope, never seed a filtered page from the national feed.
 export async function EventsCatalogDocument({ queryParams }: { queryParams?: EventsCatalogSearchParams }) {
   let initialQueryKey = '';
+  let initialCityName: string | null | undefined = queryParams ? null : undefined;
   let initialCatalog: Awaited<ReturnType<typeof getCachedCatalog>> | null = null;
 
   try {
@@ -35,6 +36,7 @@ export async function EventsCatalogDocument({ queryParams }: { queryParams?: Eve
     } else if (city) {
       const { destinations } = await getCachedDestinations();
       pageQuery.city = catalogCityQueryValue(destinations, city);
+      initialCityName = matchDestination(destinations, city)?.name ?? null;
     }
     initialQueryKey = catalogQueryCacheKey(pageQuery);
     const raw = await getCachedCatalog(pageQuery);
@@ -62,7 +64,7 @@ export async function EventsCatalogDocument({ queryParams }: { queryParams?: Eve
       <Suspense
         fallback={<EventsCatalogSsrHero />}
       >
-        <EventsCatalogHero />
+        <EventsCatalogHero initialCityName={initialCityName} />
       </Suspense>
       {/* Mobile: minimal gap hero → search; keep air on sm+. */}
       <div className="container-page pt-2 pb-5 sm:py-6 lg:py-8">
