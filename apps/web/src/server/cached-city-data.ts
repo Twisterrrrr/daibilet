@@ -5,6 +5,7 @@ import type { PublicCityPageDto } from '@daibilet/contracts/public';
 import type { BlogCardDto } from '@/lib/blog-utils';
 import { CITY_PAGE_CACHE_TAG, PUBLIC_PAGE_REVALIDATE } from '@/server/cache-config';
 import { fetchPublicApiJson } from '@/server/public-api-client';
+import { isPublicApiTemporaryError, PublicApiTemporaryError } from './public-api-temporary-error';
 
 export { CITY_PAGE_CACHE_TAG };
 
@@ -67,10 +68,12 @@ export async function getCachedPublicCityDto(slug: string) {
           // Cold city DTO (SPB) can exceed 5s after API restart; align with venue hub.
           timeoutMs: 8_000,
           notFoundAsNull: true,
+          classifyTemporaryError: true,
           revalidateSeconds: PUBLIC_PAGE_REVALIDATE,
         },
       );
-      if (!payload?.city) throw new CityDtoMissError(key);
+      if (payload == null) throw new CityDtoMissError(key);
+      if (!payload.city) throw new Error('Malformed public city payload');
       return payload;
     },
     ['public-city-dto-v7-isr-fetch', key],
@@ -105,9 +108,14 @@ export async function loadCityDto(slug: string): Promise<CityDtoLoad> {
     const cached = await getCachedPublicCityDto(key);
     if (cached?.city) return { kind: 'ok', payload: cached };
     return { kind: 'miss' };
-  } catch {
-    return { kind: 'unavailable' };
+  } catch (error) {
+    if (isPublicApiTemporaryError(error)) return { kind: 'unavailable' };
+    throw error;
   }
+}
+
+export function failCityUnavailable(): never {
+  throw new PublicApiTemporaryError(undefined);
 }
 
 /** @deprecated Use loadCityDto — null conflated miss with transient errors. */

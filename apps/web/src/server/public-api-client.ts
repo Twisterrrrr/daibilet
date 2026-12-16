@@ -1,4 +1,5 @@
 import '@/lib/env';
+import { PublicApiTemporaryError } from './public-api-temporary-error';
 
 const DEFAULT_TIMEOUT_MS = Number(process.env.DAIBILET_PUBLIC_API_TIMEOUT_MS || 3_000);
 
@@ -138,6 +139,8 @@ export async function fetchPublicApiJson<T>(
      * (digest DYNAMIC_SERVER_USAGE / app-static-to-dynamic-error).
      */
     revalidateSeconds?: number;
+    /** Keep a distinct transient status for callers with an HTTP adapter. */
+    classifyTemporaryError?: boolean;
   } = {},
 ): Promise<T> {
   const timeoutMs = Math.max(250, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -164,11 +167,19 @@ export async function fetchPublicApiJson<T>(
           ? { next: { revalidate: revalidateSeconds } }
           : { cache: 'no-store' as const }),
         signal: AbortSignal.timeout(timeoutMs),
+      }).catch((error: unknown) => {
+        if (!isProductionBuildPhase() && options.classifyTemporaryError &&
+            (isTimeoutError(error) || isUnavailableError(error))) throw new PublicApiTemporaryError(error);
+        throw error;
       });
 
       if (options.notFoundAsNull && response.status === 404) return null as T;
       if (!response.ok) {
-        throw new Error(`Public API ${apiPath} failed: HTTP ${response.status}`);
+        const error = new Error(`Public API ${apiPath} failed: HTTP ${response.status}`);
+        if (options.classifyTemporaryError && [502, 503, 504].includes(response.status)) {
+          throw new PublicApiTemporaryError(error);
+        }
+        throw error;
       }
 
       const payload = (await response.json()) as T;
