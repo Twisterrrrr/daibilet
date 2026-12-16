@@ -15,7 +15,7 @@ export function selectPreparedEventImages(
     const small = entry.variants?.['320'];
     const large = entry.variants?.['640'];
     if (typeof small !== 'string' || typeof large !== 'string') continue;
-    if (!/^\/images\/events\/prepared\/[a-f0-9]{64}-320\.webp$/.test(small)) continue;
+    if (!/^\/(?:images\/events\/prepared|_next\/static\/daibilet-event-previews)\/[a-f0-9]{64}-320\.webp$/.test(small)) continue;
     if (large !== small.replace(/-320\.webp$/, '-640.webp')) continue;
     result[source] = { small, large };
   }

@@ -20,3 +20,9 @@ test('absent, cross-origin or mismatched images fall back to existing card behav
   a.deepEqual(selectPreparedEventImages({ 'event-a': { ...valid, variants: { 320: 'https://example.test/x.webp', 640: large } } }, [item]), {});
   a.deepEqual(selectPreparedEventImages({ 'event-a': { ...valid, variants: { 320: small, 640: large.replace(key,'b'.repeat(64)) } } }, [item]), {});
 });
+
+test('packaged Web artifact may serve exact immutable assets from its static directory', () => {
+  const s = '/_next/static/daibilet-event-previews/' + key + '-320.webp';
+  const l = '/_next/static/daibilet-event-previews/' + key + '-640.webp';
+  a.deepEqual(selectPreparedEventImages({ 'event-a': { ...valid, variants: { 320: s, 640: l } } }, [item]), { [source]: { small: s, large: l } });
+});

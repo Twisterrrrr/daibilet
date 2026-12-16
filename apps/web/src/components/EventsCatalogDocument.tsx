@@ -1,4 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { PreparedEventImagesProvider } from '@/components/PreparedEventImages.client';
 import { selectPreparedEventImages } from '@/lib/prepared-event-preview';
 import { resolveEventCardPrimaryImage } from '@/lib/event-card-image';
@@ -50,7 +51,7 @@ export async function EventsCatalogDocument({ queryParams }: { queryParams?: Eve
     initialCatalog = null;
   }
 
-  const imagesPath = process.env.DAIBILET_EVENT_PREVIEW_MANIFEST;
+  const imagesPath = process.env.DAIBILET_EVENT_PREVIEW_MANIFEST ?? resolve(process.cwd(), process.env.DAIBILET_NEXT_DIST_DIR || '.next', 'daibilet-event-previews.json');
   const firstCards = selectEventsCatalogSsrItems(initialCatalog?.items ?? []);
   let imageManifest: unknown;
   if (imagesPath && firstCards.length) {
