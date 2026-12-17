@@ -1,7 +1,7 @@
 import type { PublicSessionDto } from '@daibilet/contracts/public';
 import { venueTemplate } from '@/lib/venue-kind-mapping';
 
-type EventRouteSource = Pick<PublicSessionDto, 'id' | 'slug' | 'sourceSlug' | 'eventPageSlug' | 'title'>;
+type EventRouteSource = Pick<PublicSessionDto, 'id' | 'slug' | 'sourceSlug' | 'eventPageSlug' | 'eventPagePublishedSlug' | 'eventPageIndexableSlug' | 'title'>;
 type CityRouteSource = { slug?: string | null; sourceSlug?: string | null; name: string; type?: string | null };
 type VenueRouteSource = { id: string; slug?: string | null; name: string; type?: string | null };
 
@@ -38,7 +38,7 @@ export function eventHref(event: EventRouteSource): string {
 }
 
 export function eventSlug(event: EventRouteSource): string {
-  const stablePageSlug = normalizeSlug(event.eventPageSlug);
+  const stablePageSlug = normalizeSlug(event.eventPagePublishedSlug || event.eventPageIndexableSlug);
   if (stablePageSlug && !isOpaqueId(stablePageSlug)) return stablePageSlug;
   const explicitSlug = normalizeSlug(event.slug);
   if (explicitSlug && !isOpaqueId(explicitSlug)) return explicitSlug;
@@ -46,6 +46,12 @@ export function eventSlug(event: EventRouteSource): string {
   if (sourceSlug && !isOpaqueId(sourceSlug)) return sourceSlug;
   const titleSlug = normalizeSlug(event.title) || 'event';
   return `${titleSlug}-${normalizeSlug(event.id) || event.id}`;
+}
+
+export function eventSitemapSlug(event: EventRouteSource): string | null {
+  if (event.eventPageIndexableSlug) return event.eventPageIndexableSlug;
+  if (event.eventPagePublishedSlug) return null;
+  return eventSlug(event);
 }
 
 export function cityHref(city: CityRouteSource): string {

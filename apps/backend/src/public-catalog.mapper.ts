@@ -697,7 +697,7 @@ function dedupeCatalogSlotsByClock<T extends { startsAt: string; eventId?: strin
   return out;
 }
 
-function publicSlug(value?: string | null): string {
+export function publicSlug(value?: string | null): string {
   const letters: Record<string, string> = {
     а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y',
     к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f',
