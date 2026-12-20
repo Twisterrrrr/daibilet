@@ -77,6 +77,15 @@ describe('Places SSR reuse', () => {
 });
 
 describe('opt-in strict Places city requests', () => {
+  it('reuses a complete exact-city SSR page 2, without reusing it for page 1 or a legacy feed', () => {
+    const exact: VenueCatalogFeedQuery = { city: 'moskva', geoScope: 'city', page: 2, limit: 24 };
+    const second = { page: 2, limit: 24, total: 48, venues: [{ id: 'second' }] as VenueCatalogFeedPage['venues'] };
+    const key = venueCatalogCacheKey(exact);
+    assert.equal(canReuseInitialVenueCatalogPage(second, key, exact), true);
+    assert.equal(canReuseInitialVenueCatalogPage(second, key, { ...exact, page: 1 }), false);
+    assert.equal(canReuseInitialVenueCatalogPage(second, key, { ...exact, geoScope: undefined }), false);
+  });
+
   it('keeps the exact city cutoff when sorting, filtering or requesting the next page', () => {
     const strict: VenueCatalogFeedQuery = { city: 'moskva', geoScope: 'city', page: 2, family: 'institution', sort: 'asc', q: 'museum', limit: 24 };
     const params = buildVenueCatalogSearchParams(strict);

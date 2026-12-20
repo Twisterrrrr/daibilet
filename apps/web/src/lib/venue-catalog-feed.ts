@@ -161,7 +161,7 @@ export function canReuseInitialVenueCatalogPage(
 ): boolean {
   const reusableEmpty = confirmedEmpty && page.total === 0 && page.venues.length === 0;
   return (
-    page.page === 1 &&
+    page.page === (query.geoScope === 'city' ? query.page || 1 : 1) &&
     page.limit === (query.limit || VENUE_CATALOG_PAGE_SIZE) &&
     (page.venues.length > 0 || reusableEmpty) &&
     (!page.countsPending || allowPendingCounts || reusableEmpty) &&
