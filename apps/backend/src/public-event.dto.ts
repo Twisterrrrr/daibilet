@@ -1,3 +1,4 @@
+import { createPublicEventDtoCache } from './public-event-dto-cache.js';
 import type { Prisma } from '@daibilet/db';
 import { prisma } from '@daibilet/db';
 import { join } from '@daibilet/db/sql';
@@ -56,8 +57,6 @@ import {
 } from './public-event-pagination.js';
 
 const MIN_DISPLAY_PRICE_RUB = 100;
-const PUBLIC_EVENT_CACHE_MS = 5 * 60 * 1000;
-const PUBLIC_EVENT_CACHE_SWEEP_MS = 30 * 1000;
 
 const eventInclude = {
   primaryCity: { include: { region: true } },
@@ -98,11 +97,6 @@ type EventRecord = Prisma.EventGetPayload<{ include: typeof eventInclude }>;
 type SessionRecord = Prisma.EventSessionGetPayload<{ include: typeof sessionInclude }>;
 type OfferRecord = Prisma.EventOfferGetPayload<{ include: typeof offerInclude }>;
 
-interface CachedEventPage {
-  expiresAt: number;
-  payload: PublicEventPageDto | null;
-}
-
 interface EventIdentity {
   sourceCode: string | null;
   sourceName: string | null;
@@ -120,26 +114,7 @@ interface MappedOffer extends PublicOfferDto {
 type PublicEventSession = PublicEventPageDto['sessions'][number];
 type RequestedSessionContext = NonNullable<PublicEventPageDto['requestedSessionContext']>;
 
-const eventCache = new Map<string, CachedEventPage>();
-const eventBuilds = new Map<string, Promise<PublicEventPageDto | null>>();
-let eventCacheSweepTimer: ReturnType<typeof setInterval> | undefined;
-
-function stopPublicEventCacheSweep(): void {
-  clearInterval(eventCacheSweepTimer);
-  eventCacheSweepTimer = undefined;
-}
-
-function ensurePublicEventCacheSweep(): void {
-  if (eventCacheSweepTimer) return;
-  eventCacheSweepTimer = setInterval(() => {
-    const now = Date.now();
-    for (const [key, cached] of eventCache) {
-      if (cached.expiresAt <= now) eventCache.delete(key);
-    }
-    if (eventCache.size === 0) stopPublicEventCacheSweep();
-  }, PUBLIC_EVENT_CACHE_SWEEP_MS);
-  eventCacheSweepTimer.unref();
-}
+const eventDtoCache = createPublicEventDtoCache<PublicEventPageDto | null>();
 
 type PublicTourPeer = NonNullable<PublicEventPageDto['peerEvents']>[number];
 
@@ -334,9 +309,7 @@ async function loadStableEventPage(where: 'slug' | 'eventId', value: string): Pr
 }
 
 export function clearPublicEventDtoCache(): void {
-  eventCache.clear();
-  eventBuilds.clear();
-  stopPublicEventCacheSweep();
+  eventDtoCache.clear();
 }
 
 export async function buildPublicEventDto(
@@ -346,27 +319,7 @@ export async function buildPublicEventDto(
 ): Promise<PublicEventPageDto | null> {
   const pagination = normalizePublicEventPagination(paginationInput);
   const key = `${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
-  const now = Date.now();
-  const cached = eventCache.get(key);
-  if (!forceRefresh && cached && cached.expiresAt > now) return cached.payload;
-  const activeBuild = eventBuilds.get(key);
-  if (!forceRefresh && activeBuild) return activeBuild;
-
-  if (forceRefresh) eventCache.delete(key);
-  const build: Promise<PublicEventPageDto | null> = loadPublicEventDto(eventSlugOrId, true, undefined, pagination).then((payload) => {
-    // A refresh or invalidation can replace this build before it settles.
-    if (eventBuilds.get(key) === build) {
-      eventCache.set(key, { expiresAt: Date.now() + PUBLIC_EVENT_CACHE_MS, payload });
-      ensurePublicEventCacheSweep();
-    }
-    return payload;
-  });
-  eventBuilds.set(key, build);
-  try {
-    return await build;
-  } finally {
-    if (eventBuilds.get(key) === build) eventBuilds.delete(key);
-  }
+  return eventDtoCache.read(key, () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination), forceRefresh);
 }
 
 async function loadPublicEventDto(
