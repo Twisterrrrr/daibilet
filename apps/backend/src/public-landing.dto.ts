@@ -77,9 +77,8 @@ export async function buildPublicLandingPageDto(
   const generation = cacheGeneration;
   const build = Promise.resolve().then(async () => {
     const managed = await buildPublicLandingPageManaged(db, landingSlug, cityArg);
-    const payload = managed?.sessions?.length
-      ? (managed as PublicLandingPageDto)
-      : ((await buildPublicLandingPage(db, landingSlug, cityArg)) as PublicLandingPageDto | null);
+    // An empty managed landing is authoritative (for example, all matches were manually excluded).
+    const payload = (managed ?? await buildPublicLandingPage(db, landingSlug, cityArg)) as PublicLandingPageDto | null;
     if (generation === cacheGeneration) pageCache.set(cacheKey, { expiresAt: Date.now() + PUBLIC_LANDING_CACHE_MS, payload });
     return payload;
   }).finally(() => {
