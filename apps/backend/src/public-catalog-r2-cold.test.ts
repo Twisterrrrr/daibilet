@@ -90,7 +90,7 @@ test('controlled failure is 503/no-store with a stable public body on typed and 
     let cache = '';
     let result = '';
     await send({
-      writeHead(value: number, headers: Record<string, string>) { status = value; cache = headers['cache-control']; },
+      writeHead(value: number, headers: Record<string, string>) { status = value; cache = headers['cache-control'] ?? ''; },
       end(body: string) { result = body; },
     });
     assert.equal(status, 503);
