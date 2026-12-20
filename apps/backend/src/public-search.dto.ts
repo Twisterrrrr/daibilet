@@ -1,4 +1,6 @@
 import { prisma } from '@daibilet/db';
+import { empty, raw, sql } from '@daibilet/db/sql';
+import { ACTIVE_SESSION_SQL, PUBLIC_SALES_BLOCKED_STATUS_SQL } from './catalog-availability.js';
 import { publicVenueSlug } from './public-venue-read.js';
 import { matchSearchGeoHits } from './search-geo.js';
 import { expandSearchQuery } from './search-synonyms.js';
@@ -195,7 +197,7 @@ export async function buildPublicSearchDto(
     }),
   ]);
   const events = collapsePublicSearchEventRows(
-    (await attachEventPageSlugs(eventRows)).filter((row) => Boolean(row.eventPageSlug)),
+    await attachEventPageSlugs(eventRows),
     6,
   );
 
@@ -294,7 +296,7 @@ export async function buildPublicSearchResultsDto(
     const eventCandidateLimit = type === 'all' ? 80 : Math.min(take * 4, 400);
     const eventRows = await searchEventsTrgm(primary, like, city || '', eventCandidateLimit);
     const events = collapsePublicSearchEventRows(
-      (await attachEventPageSlugs(eventRows)).filter((row) => Boolean(row.eventPageSlug)),
+      await attachEventPageSlugs(eventRows),
       take,
     );
     const eventItems: PublicSearchItem[] = events.map((row) => ({
@@ -385,7 +387,7 @@ async function attachEventPageSlugs<T extends TrgmRow>(rows: T[]): Promise<T[]> 
     query: async (query, params) => ({
       rows: await prisma.$queryRawUnsafe<Array<{ eventId: string; slug: string }>>(query, ...params),
     }),
-  });
+  }, { publishedOnly: true });
   return rows.map((row) => ({ ...row, eventPageSlug: slugByEventId.get(row.id) ?? null }));
 }
 
@@ -399,198 +401,56 @@ async function searchEventsTrgm(
   cityFilter: string,
   limit: number,
 ): Promise<TrgmRow[]> {
-  try {
-    if (cityFilter && cityFilter !== 'all') {
-      const cityLike = `%${cityFilter}%`;
-      return await prisma.$queryRaw<TrgmRow[]>`
-        select
-          e.id,
-          e.slug,
-          e.title,
-          e."imageUrl" as "imageUrl",
-          c.title as city,
-          v.title as venue,
-          greatest(
-            similarity(lower(e.title), ${term}),
-            case when lower(e.title) like ${like} then 0.45 else 0 end
-          )::float8 as score
-        from "Event" e
-        left join "City" c on c.id = e."primaryCityId"
-        left join "Venue" v on v.id = e."venueId"
-        where e.status not in ('HIDDEN', 'DRAFT')
-          and exists (
-            select 1
-            from "EventSession" s
-            where s."eventId" = e.id
-              and (
-                e.kind = 'OPEN_DATE'
-                or lower(coalesce(s."sourceStatus", '')) in ('open_date', 'widget')
-                or s."startsAt" >= now() - interval '15 minutes'
-                or (
-                  s."startsAt" < now()
-                  and s."endsAt" is not null
-                  and s."endsAt" >= now()
-                  and s."endsAt" - s."startsAt" <= interval '36 hours'
-                )
-              )
-          )
-          and (
-            lower(e.title) % ${term}
-            or lower(e.title) like ${like}
-          )
-          and (
-            lower(coalesce(c.title, '')) = ${cityFilter}
-            or lower(coalesce(c.slug, '')) = ${cityFilter}
-            or lower(coalesce(c.title, '')) like ${cityLike}
-          )
-        order by score desc, e.title asc
-        limit ${limit}
-      `;
-    }
 
-    return await prisma.$queryRaw<TrgmRow[]>`
-      select
-        e.id,
-        e.slug,
-        e.title,
-        e."imageUrl" as "imageUrl",
-        c.title as city,
-        v.title as venue,
-        greatest(
-          similarity(lower(e.title), ${term}),
-          case when lower(e.title) like ${like} then 0.45 else 0 end
-        )::float8 as score
-      from "Event" e
-      left join "City" c on c.id = e."primaryCityId"
-      left join "Venue" v on v.id = e."venueId"
-      where e.status not in ('HIDDEN', 'DRAFT')
-        and exists (
-          select 1
-          from "EventSession" s
-          where s."eventId" = e.id
-            and (
-              e.kind = 'OPEN_DATE'
-              or lower(coalesce(s."sourceStatus", '')) in ('open_date', 'widget')
-              or s."startsAt" >= now() - interval '15 minutes'
-              or (
-                s."startsAt" < now()
-                and s."endsAt" is not null
-                and s."endsAt" >= now()
-                and s."endsAt" - s."startsAt" <= interval '36 hours'
-              )
+  const city = cityFilter && cityFilter !== 'all'
+    ? sql`and (lower(c.title) like ${'%'+cityFilter+'%'} or lower(c.slug) = ${cityFilter})`
+    : empty;
+  const hasTicketscloudWidget = Boolean(process.env.TICKETSCLOUD_WIDGET_TOKEN || process.env.TC_WIDGET_TOKEN);
+  const query = (useTrgm: boolean) => prisma.$queryRaw<TrgmRow[]>(sql`
+    select e.id, e.slug, e.title, e."imageUrl", c.title as city, v.title as venue,
+      ${useTrgm ? sql`greatest(similarity(lower(e.title), ${term}),
+        case when lower(e.title) like ${like} then 0.45 else 0 end)` : sql`0.4`}::float8 as score
+    from "Event" e
+    left join "City" c on c.id = e."primaryCityId"
+    left join "Venue" v on v.id = e."venueId"
+    where e.status not in ('HIDDEN', 'DRAFT')
+      and lower(coalesce(e."sourceStatus", '')) not in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)})
+      and (e.kind <> 'OPEN_DATE' or e."openDateValidTo" is null or e."openDateValidTo" >= now())
+      and exists (
+        select 1 from "EventSession" session
+        where session."eventId" = e.id
+          and (
+            ${raw(ACTIVE_SESSION_SQL)}
+            or (
+              session."isActive" is not false and session."cancelledAt" is null
+              and lower(coalesce(session."sourceStatus", '')) not in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)})
+              and (e.kind = 'OPEN_DATE' or lower(coalesce(session."sourceStatus", '')) in ('open_date', 'widget'))
             )
+          )
+      )
+      and (
+        exists (
+          select 1 from "EventOffer" o where o."eventId" = e.id and o.active is not false
+            and (nullif(trim(o."widgetUrl"), '') is not null or nullif(trim(o."deeplinkUrl"), '') is not null)
         )
-        and (
-          lower(e.title) % ${term}
-          or lower(e.title) like ${like}
+        or exists (
+          select 1 from "EventSourceLink" link join "Source" source on source.id = link."sourceId"
+          where link."eventId" = e.id
+            and (source.code::text = 'TEPLOHOD' and link."externalId" ~ '^(tep-)?[0-9]+$'
+              or ${hasTicketscloudWidget} and source.code::text = 'TICKETSCLOUD' and nullif(trim(link."externalId"), '') is not null)
         )
-      order by score desc, e.title asc
-      limit ${limit}
-    `;
+      )
+      and (lower(e.title) like ${like} ${useTrgm ? sql`or lower(e.title) % ${term}` : empty})
+      ${city}
+    order by score desc, e.title asc, e.id asc
+    limit ${limit}
+  `);
+  try {
+    return await query(true);
   } catch {
-    // Extension missing / index lag - ILIKE fallback.
-    return searchEventsIlikeFallback(like, cityFilter, limit);
+    // An installation without pg_trgm still uses the same public availability gate.
+    return query(false);
   }
-}
-
-async function searchEventsIlikeFallback(
-  like: string,
-  cityFilter: string,
-  limit: number,
-): Promise<TrgmRow[]> {
-  const now = new Date();
-  const grace = new Date(now.getTime() - 15 * 60 * 1000);
-  const rows = await prisma.event.findMany({
-    where: {
-      status: { notIn: ['HIDDEN', 'DRAFT'] },
-      title: { contains: like.replace(/%/g, ''), mode: 'insensitive' },
-      OR: [
-        { kind: 'OPEN_DATE' },
-        {
-          sessions: {
-            some: {
-              OR: [
-                { sourceStatus: { equals: 'open_date', mode: 'insensitive' } },
-                { sourceStatus: { equals: 'widget', mode: 'insensitive' } },
-                { startsAt: { gte: grace } },
-                {
-                  AND: [
-                    { startsAt: { lt: now } },
-                    { endsAt: { gte: now } },
-                  ],
-                },
-              ],
-            },
-          },
-        },
-      ],
-      ...(cityFilter && cityFilter !== 'all'
-        ? {
-            primaryCity: {
-              OR: [
-                { title: { equals: cityFilter, mode: 'insensitive' } },
-                { slug: { equals: cityFilter, mode: 'insensitive' } },
-                { title: { contains: cityFilter, mode: 'insensitive' } },
-              ],
-            },
-          }
-        : {}),
-    },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      imageUrl: true,
-      kind: true,
-      primaryCity: { select: { title: true } },
-      venue: { select: { title: true, editorialTitle: true } },
-      sessions: {
-        select: { startsAt: true, endsAt: true, sourceStatus: true },
-        take: 8,
-      },
-    },
-    take: Math.max(limit * 3, 12),
-    orderBy: { title: 'asc' },
-  });
-  const saleable = rows.filter((row: {
-    kind: string;
-    sessions: Array<{ startsAt: Date | null; endsAt: Date | null; sourceStatus: string | null }>;
-  }) => {
-    if (String(row.kind).toUpperCase() === 'OPEN_DATE') return true;
-    return row.sessions.some((session) => {
-      const status = String(session.sourceStatus || '').toLowerCase();
-      if (status === 'open_date' || status === 'widget') return true;
-      const startsAt = session.startsAt ? session.startsAt.getTime() : NaN;
-      const endsAt = session.endsAt ? session.endsAt.getTime() : NaN;
-      if (Number.isFinite(startsAt) && startsAt >= grace.getTime()) return true;
-      if (
-        Number.isFinite(startsAt) &&
-        Number.isFinite(endsAt) &&
-        startsAt < now.getTime() &&
-        endsAt >= now.getTime() &&
-        endsAt - startsAt <= 36 * 60 * 60 * 1000
-      ) {
-        return true;
-      }
-      return false;
-    });
-  });
-  return saleable.slice(0, limit).map((row: {
-    id: string;
-    slug: string;
-    title: string;
-    imageUrl: string | null;
-    primaryCity: { title: string } | null;
-    venue: { title: string; editorialTitle: string | null } | null;
-  }) => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    score: 0.4,
-    city: row.primaryCity?.title ?? null,
-    venue: row.venue?.editorialTitle || row.venue?.title || null,
-    imageUrl: row.imageUrl,
-  }));
 }
 
 async function searchVenuesTrgm(

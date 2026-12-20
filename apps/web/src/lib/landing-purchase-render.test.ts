@@ -23,12 +23,25 @@ test('dated slot from a sibling Event links to the PDP instead of buying for rep
   const html = renderPurchaseButton({
     id: 'evt_0123456789abcdef01234567',
     eventPageSlug: 'river-cruise',
+    eventPagePublishedSlug: 'river-cruise',
     purchaseProvider: 'TICKETSCLOUD',
     purchaseUrl: 'https://ticketscloud.com/v1/widgets/common?token=jwt&event=0123456789abcdef01234567',
     upcomingSlots: [{ eventId: 'different-source-event', startsAt: '2027-01-06T11:00:00Z' }],
   }, true);
   assert.match(html, /href="\/events\/river-cruise"/);
   assert.doesNotMatch(html, /data-tc-event|ticketscloud\.com/);
+});
+
+test('dated sibling slot never links to an unconfirmed EventPage slug', () => {
+  const html = renderPurchaseButton({
+    id: 'evt_0123456789abcdef01234567',
+    eventPageSlug: 'draft-river-cruise',
+    purchaseProvider: 'TICKETSCLOUD',
+    purchaseUrl: 'https://ticketscloud.com/v1/widgets/common?token=jwt&event=0123456789abcdef01234567',
+    upcomingSlots: [{ eventId: 'different-source-event', startsAt: '2027-01-06T11:00:00Z' }],
+  }, true);
+  assert.match(html, /href="\/events\/event-evt-0123456789abcdef01234567"/);
+  assert.doesNotMatch(html, /draft-river-cruise|data-tc-event|ticketscloud\.com/);
 });
 
 test('collection TC CTA uses Ticketscloud and never emits a Daibilet checkout link', () => {

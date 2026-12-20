@@ -54,6 +54,8 @@ export interface PublicSessionDto extends PurchaseFields {
   id: string;
   slug?: string | null;
   eventPageSlug?: string | null;
+  eventPagePublishedSlug?: string | null;
+  eventPageIndexableSlug?: string | null;
   sourceSlug?: string | null;
   groupKey?: string | null;
   groupEventIds?: string[];
@@ -273,6 +275,8 @@ export interface PublicEventPageDto extends ApiEnvelope {
     seoTitle?: string | null;
     seoDescription?: string | null;
   } | null;
+  /** Published association inferred for SEO without replacing the source purchase context. */
+  publishedEventPageAliasSlug?: string | null;
   eventPageRoute?: {
     slug: string;
     status: string;
