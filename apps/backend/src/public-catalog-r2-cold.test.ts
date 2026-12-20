@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
+import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
 import { createValidatedHandler } from './validated-handler.js';
 
 const dto = readFileSync(new URL('./dto.js', import.meta.url), 'utf8');
@@ -86,7 +87,7 @@ test('actual catalog routes return 503/no-store rather than reading/caching a st
     : 'const warmPublicCachesLight = null;';
   const { handle, warmLight } = vm.runInNewContext(
     [routes, send, cache, fallback, warm, '({ handle: handleRequest, warmLight: warmPublicCachesLight })'].join('\n'), {
-    URL, PublicCatalogUnavailableError, activeCorsRequest: null, db: {},
+    URL, PublicCatalogUnavailableError, PublicReadCacheBusyError, activeCorsRequest: null, db: {},
     isProtectedPath: () => false, buildCorsHeaders: () => ({}), routeNeedsCredentials: () => false,
     publicResponseCache: entries, publicResponseCacheBuilds: new Map(), PUBLIC_RESPONSE_CACHE_MS: 10000,
     PUBLIC_HTTP_CACHE_CONTROL: 'public, max-age=60', trimPublicResponseCache() {},
