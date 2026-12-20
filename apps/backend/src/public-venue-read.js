@@ -168,13 +168,20 @@ async function resolvePublicVenueCityScope(cityFilter) {
 }
 
 /** Places opt-in: use exact city foreign keys; no name/address/prefix SQL expansion. */
+// Existing candidate has a Moscow FK, but its verified address is Orlovo, Moscow Oblast.
+// Keep its Events/PDP unchanged; remove this explicit exception when the geo data is corrected.
+const STRICT_MOSCOW_PLACES_EXCLUDED_ID = 'venue_6a61db992378f1120cf08183';
+
 export function resolveExactPlacesCityScopeFromRows(cityFilter, rows) {
   const key = canonicalCitySlug(cityFilter);
   const cityIds = rows
     .filter((row) => canonicalCitySlug(row.slug) === key)
     .map((row) => row.id);
   return key && cityIds.length
-    ? { key: `places-exact:${key}`, cityIds, cityNames: [], slugPrefixes: [], exactCity: true }
+    ? {
+        key: `places-exact:${key}`, cityIds, cityNames: [], slugPrefixes: [], exactCity: true,
+        ...(key === canonicalCitySlug('moskva') ? { excludedVenueIds: [STRICT_MOSCOW_PLACES_EXCLUDED_ID] } : {}),
+      }
     : null;
 }
 

@@ -23,6 +23,7 @@ import {
   scoreRelatedVenueCandidate,
   venueTextKeysFuzzyMatch,
 } from './public-venue-read.js';
+import { buildVenueCityScopeWhere } from './public-venue-lean.js';
 
 test('exact Places scope excludes folded locations and cannot guess an unknown city', () => {
   const rows = [
@@ -34,6 +35,17 @@ test('exact Places scope excludes folded locations and cannot guess an unknown c
   assert.deepEqual(scoped?.cityNames, []);
   assert.deepEqual(scoped?.slugPrefixes, []);
   assert.equal(scoped?.exactCity, true);
+  assert.ok(scoped);
+  assert.deepEqual(buildVenueCityScopeWhere(scoped), {
+    cityId: { in: ['moscow-real'] },
+    id: { notIn: ['venue_6a61db992378f1120cf08183'] },
+  });
+  const other = resolveExactPlacesCityScopeFromRows('zelenograd', rows);
+  assert.ok(other);
+  assert.deepEqual(buildVenueCityScopeWhere(other), { cityId: { in: ['zelenograd'] } });
+  const ordinary = resolvePublicVenueCityScopeFromRows('moskva', rows);
+  assert.ok(ordinary);
+  assert.notDeepEqual(buildVenueCityScopeWhere(ordinary), buildVenueCityScopeWhere(scoped));
   assert.equal(resolveExactPlacesCityScopeFromRows('unknown', rows), null);
 });
 
