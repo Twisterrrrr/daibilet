@@ -272,8 +272,14 @@ type StableEventPageRecord = {
 async function loadStableEventPage(where: 'slug' | 'eventId', value: string): Promise<StableEventPageRecord | null> {
   try {
     const condition = where === 'slug' ? 'lower(page.slug) = lower($1)' : 'link."eventId" = $1';
+    // Keep the import archive in editorial storage, not in the public Node DTO.
     const result = await prisma.$queryRawUnsafe<StableEventPageRecord[]>(`
-      SELECT page.id, page.slug, page.title, page.summary, page."heroImageUrl", page.content, page."seoH1", page."seoTitle", page."seoDescription",
+      SELECT page.id, page.slug, page.title, page.summary, page."heroImageUrl",
+        CASE
+          WHEN jsonb_typeof(page.content::jsonb) = 'object' THEN page.content::jsonb - 'sourceArchive'
+          ELSE page.content::jsonb
+        END AS content,
+        page."seoH1", page."seoTitle", page."seoDescription",
         page.status, page."isIndexable", page."publishedAt", link."eventId",
         ARRAY(
           SELECT page_link."eventId" FROM "EventPageEvent" page_link
