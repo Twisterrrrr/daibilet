@@ -217,3 +217,56 @@ test('EventPage batch append rejects duplicate IDs and batches above 5,000', asy
     /1-5000 Event ids/,
   );
 });
+
+import { collectPublishedEventPageRevalidatePaths, revalidatePublishedEventPage } from './revalidate-next-blog.js';
+
+test('published EventPage includes concrete routes only, excludes candidates and preserves the canonical first', () => {
+  const out = collectPublishedEventPageRevalidatePaths({
+    slug: 'main', canonicalPath: '/events/main',
+    routes: [
+      { kind: 'CURRENT', path: '/events/current' },
+      { kind: 'HISTORICAL', path: '/events/архив' },
+      { kind: 'HISTORICAL', path: '/events/' + encodeURIComponent('архив') },
+      { kind: 'CANDIDATE', path: '/events/unverified' },
+      { kind: 'HISTORICAL', path: '/events/%2E%2E' },
+      { kind: 'HISTORICAL', path: '/events/more%2Fpath' },
+      { kind: 'HISTORICAL', path: 'https://outside.example/events/invalid' },
+      { kind: 'HISTORICAL', path: '/events/old?widget=1' },
+      { kind: 'HISTORICAL', path: '/places/unrelated' },
+    ],
+  });
+  assert.deepEqual(out, { paths: ['/events/main', '/events/current', '/events/' + encodeURIComponent('архив')], omitted: 0 });
+});
+
+test('publishing prioritizes canonical URLs and bounds the alias batch', () => {
+  const routes = Array.from({ length: 50 }, (_, i) => ({ kind: 'HISTORICAL', path: '/events/old-' + i }));
+  const out = collectPublishedEventPageRevalidatePaths({ slug: 'main', canonicalPath: '/events/alternate-current', routes });
+  assert.deepEqual(out.paths.slice(0, 2), ['/events/main', '/events/alternate-current']);
+  assert.equal(out.paths.length, 40);
+  assert.equal(out.omitted, 12);
+});
+
+test('published EventPage dispatches one precise existing revalidation request and skips alias IndexNow', async (t) => {
+  const key = 'DAIBILET_NEXT_REVALIDATE_SECRET';
+  const saved = process.env[key];
+  process.env[key] = 'local-unit-only';
+  t.after(() => { if (saved === undefined) delete process.env[key]; else process.env[key] = saved; });
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(init.body);
+    assert.deepEqual(body, {
+      paths: ['/events', '/events/main', '/events/old'],
+      tags: ['catalog-page', 'event-page:main', 'event-page:old'],
+      skipIndexNow: true,
+    });
+    assert.equal(init.method, 'POST');
+    return Response.json({ ok: true });
+  });
+  const response = await revalidatePublishedEventPage({
+    slug: 'main', routes: [{ kind: 'HISTORICAL', path: '/events/old' }],
+  });
+  assert.equal(response.ok, true);
+  assert.equal(fetch.mock.callCount(), 1);
+  const skipped = await revalidatePublishedEventPage({ canonicalPath: '//outside.example/events/not-ours' });
+  assert.equal(skipped.reason, 'missing_public_event_paths');
+  assert.equal(fetch.mock.callCount(), 1);
+});
