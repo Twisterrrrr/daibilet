@@ -38,7 +38,14 @@ test('only the originating unfinished city 500 is reclassified; no shared status
       ['/cities/a?mode=missing',404,false],
       ['/cities/a?mode=warm',200,false],
       ['/cities/a?mode=later',200,false],
-      ['/events/a?mode=other',500,false],
+      ['/events/a?mode=other',503,true],
+      ['/events/a?mode=missing',404,false],
+      ['/events/a?mode=warm',200,false],
+      ['/events/a?mode=mixed',500,false],
+      ['/events/a?mode=later',200,false],
+      ['/events?mode=other',500,false],
+      ['/events/a/extra?mode=other',500,false],
+      ['/event2/a?mode=other',500,false],
      ] as const).map(async ([uri,status,noStore]) => {
       const r = await fetch(root + uri);
       assert.equal(r.status,status,uri);
@@ -47,7 +54,7 @@ test('only the originating unfinished city 500 is reclassified; no shared status
       await r.arrayBuffer();
       return r.status;
     }));
-    assert.equal(data.length,7);
+    assert.equal(data.length,14);
   } finally {
     await new Promise<void>((resolve,reject) => server.close(err=>err?reject(err):resolve()));
   }

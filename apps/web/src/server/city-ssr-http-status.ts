@@ -15,7 +15,7 @@ export function registerCitySsrHttpStatus() {
   subscribe('http.server.request.start', message => {
     const { request, response } = message as { request: IncomingMessage; response: ServerResponse };
     if ((request.method !== 'GET' && request.method !== 'HEAD') ||
-        !/^\/cities\/[^/?#]+\/?(?:\?|$)/.test(request.url ?? '')) return;
+        !/^\/(?:cities|events)\/[^/?#]+\/?(?:\?|$)/.test(request.url ?? '')) return;
     const state: State = { response, temporary: false, unexpected: false };
     requests.set(request.headers, state);
     const originalWriteHead = response.writeHead;

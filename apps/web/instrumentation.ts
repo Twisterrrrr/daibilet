@@ -13,7 +13,7 @@ const shared = globalThis as typeof globalThis & { [notify]?: (error: unknown, h
 export const onRequestError: Instrumentation.onRequestError = (error, request, context) => {
   if (process.env.NEXT_RUNTIME !== 'nodejs' ||
       context.routerKind !== 'App Router' || context.routeType !== 'render' ||
-      !['/cities/[slug]', '/cities/[slug]/page'].includes(context.routePath) ||
+      !['/cities/[slug]', '/cities/[slug]/page', '/events/[slug]', '/events/[slug]/page'].includes(context.routePath) ||
       context.revalidateReason === 'on-demand') return;
   shared[notify]?.(error, request.headers);
 };
