@@ -2607,6 +2607,28 @@ export async function markVenueSitemapCanonicalSlugs(pageItems, db, hubRows = []
   });
 }
 
+// Archive replay: one public Comedy Hub Club PDP resolves to the canonical ID and
+// currently serves the linked events of both exact Moscow records. This is only a
+// list presentation exception: leave venue data, event relations and URLs intact.
+const MOSCOW_COMEDY_CANONICAL_ID = 'venue_61e58a9a7322baa944268c94';
+const MOSCOW_COMEDY_ALIAS_ID = 'venue_699498e3853d81471e1819b3';
+const MOSCOW_COMEDY_CANONICAL_PATH = '/venues/comedy-hub-club';
+
+export function collapseKnownMoscowPlacesCards(rows) {
+  const isExpectedCard = (row, id) =>
+    row.id === id && row.template === 'institution' &&
+    row.slug === 'comedy-hub-club' && row.canonicalPath === MOSCOW_COMEDY_CANONICAL_PATH;
+  const canonical = rows.findIndex((row) => isExpectedCard(row, MOSCOW_COMEDY_CANONICAL_ID));
+  const alias = rows.findIndex((row) => isExpectedCard(row, MOSCOW_COMEDY_ALIAS_ID));
+  // Filtered queries may contain only one of the two. Do not remove that result.
+  if (canonical < 0 || alias < 0) return rows;
+  const first = Math.min(canonical, alias);
+  const second = Math.max(canonical, alias);
+  // Keep the first ranked slot and use the real canonical card without summing
+  // the separate event counts. All other places retain their relative order.
+  return rows.flatMap((row, index) => index === first ? [rows[canonical]] : index === second ? [] : [row]);
+}
+
 export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchParams(), options = {}) {
   const mode = String(searchParams.get('mode') || 'list').trim().toLowerCase();
   const isPins = mode === 'pins';
@@ -2813,12 +2835,20 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     // Do not render a stale duplicate PDP alias as a second venue card.
     .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
   const { filtered, cityUniverse, typeUniverse, scaleUniverse } = applyListFilters(mapped);
-  const sorted = sortVenueCatalogItems(filtered, sortMode);
+  const collapseExactMoscowCards =
+    exactPlacesCity && useCityScopedBuild && mode === 'list' &&
+    canonicalCitySlug(cityFilter) === canonicalCitySlug('moskva');
+  const ranked = sortVenueCatalogItems(filtered, sortMode);
+  const sorted = collapseExactMoscowCards ? collapseKnownMoscowPlacesCards(ranked) : ranked;
   // For a scoped caller the city control is a separate directory, not national facets.
   const scopedCityUniverse = explicitCityScope ? typeUniverse : useCityScopedBuild
     ? await getPublicVenueCityFacetUniverse()
     : cityUniverse;
-  const facetSource = { cityUniverse: scopedCityUniverse, typeUniverse, scaleUniverse };
+  const facetSource = collapseExactMoscowCards ? {
+    cityUniverse: collapseKnownMoscowPlacesCards(scopedCityUniverse),
+    typeUniverse: collapseKnownMoscowPlacesCards(typeUniverse),
+    scaleUniverse: collapseKnownMoscowPlacesCards(scaleUniverse),
+  } : { cityUniverse: scopedCityUniverse, typeUniverse, scaleUniverse };
 
   if (isPins) {
     const pins = sorted.filter(hasValidVenueCatalogCoords);

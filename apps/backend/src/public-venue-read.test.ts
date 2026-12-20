@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildPublicVenueCityRows,
   clearPublicVenueReadCache,
+  collapseKnownMoscowPlacesCards,
   filterSessionsToVenueCity,
   isPublicVenueHub,
   lookupVenueCatalogSessionsForTest,
@@ -47,6 +48,19 @@ test('exact Places scope excludes folded locations and cannot guess an unknown c
   assert.ok(ordinary);
   assert.notDeepEqual(buildVenueCityScopeWhere(ordinary), buildVenueCityScopeWhere(scoped));
   assert.equal(resolveExactPlacesCityScopeFromRows('unknown', rows), null);
+});
+
+test('verified shared Moscow PDP takes one rank slot and keeps canonical rather than added counts', () => {
+  const alias = { id: 'venue_699498e3853d81471e1819b3', slug: 'comedy-hub-club', template: 'institution', canonicalPath: '/venues/comedy-hub-club', events: 33 };
+  const canonical = { ...alias, id: 'venue_61e58a9a7322baa944268c94', events: 27 };
+  const other = { ...alias, id: 'unverified', events: 99 };
+  const ranked = [other, alias, { ...other, id: 'next' }, canonical];
+  assert.deepEqual(collapseKnownMoscowPlacesCards(ranked), [other, canonical, ranked[2]]);
+  assert.equal(collapseKnownMoscowPlacesCards(ranked)[1].events, 27);
+  assert.deepEqual(collapseKnownMoscowPlacesCards([canonical, other, alias]), [canonical, other]);
+  for (const unchanged of [[other, alias], [other, canonical], [canonical, { ...alias, canonicalPath: '/venues/distinct' }]]) {
+    assert.deepEqual(collapseKnownMoscowPlacesCards(unchanged), unchanged);
+  }
 });
 
 test('place type filtering prefers reviewed taxonomy and supports exact club subtype', () => {
