@@ -14,9 +14,16 @@ const deferred = <T,>() => {
 
 test('canonical key reflects the actual resolver and preserves all response-shaping switches', () => {
   const source = readFileSync(new URL('./public-venue-read.js', import.meta.url), 'utf8');
-  const body = source.split('export async function buildPublicVenuesCatalog(')[1]
-    .split('export async function buildPublicVenueEventCounts(')[0];
-  const consumed = [...new Set([...body.matchAll(/searchParams\.get\('([^']+)'\)/g)].map(x => x[1]))];
+  const start = source.indexOf('export async function buildPublicVenuesCatalog(');
+  const end = source.indexOf('export async function buildPublicVenueEventCounts(', start);
+  assert.ok(start >= 0 && end > start);
+  const body = source.slice(start, end);
+  const consumed = new Set<string>();
+  for (const match of body.matchAll(/searchParams\.get\('([^']+)'\)/g)) {
+    const name = match[1];
+    assert.ok(name);
+    consumed.add(name);
+  }
   for (const name of consumed) assert.notEqual(key(name + '=test'), key(''), name);
   assert.equal(key('city=+MOSKVA+&mode=PINs&junk=x&city=other'), key('mode=pins&city=moskva'));
   const distinct = [
@@ -78,8 +85,10 @@ test('canonical singleflight forwards pin arguments and blocks superseded or inv
   const forcedJoined = cache.read(params(request), true);
   await Promise.resolve();
   assert.deepEqual(inputs, [[request, false], [request, true]]);
+  assert.ok(loads[1]);
   loads[1].resolve('new pin payload');
   assert.deepEqual(await Promise.all([forced, forcedJoined]), ['new pin payload', 'new pin payload']);
+  assert.ok(loads[0]);
   loads[0].resolve('superseded');
   assert.ok((await notOwned).every(v => v.status === 'rejected' && v.reason.statusCode === 503));
   assert.equal(await cache.read(params(request)), 'new pin payload');
@@ -90,8 +99,10 @@ test('canonical singleflight forwards pin arguments and blocks superseded or inv
   cache.clear();
   const newer = cache.read(params('city=spb'));
   await Promise.resolve();
+  assert.ok(loads[3]);
   loads[3].resolve('current generation');
   assert.equal(await newer, 'current generation');
+  assert.ok(loads[2]);
   loads[2].resolve('discard previous generation');
   await obsolete;
   assert.equal(await cache.read(params('city=spb')), 'current generation');
