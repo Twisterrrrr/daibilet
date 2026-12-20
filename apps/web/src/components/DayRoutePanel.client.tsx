@@ -3537,6 +3537,7 @@ function DayRoutePanelInner() {
                 setHeaderCityChangeOpen(false);
               }}
               allLabel="Город"
+              showAllOption={false}
               variant="hero"
               className="w-full"
             />

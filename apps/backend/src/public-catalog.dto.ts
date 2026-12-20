@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
 import { prisma } from '@daibilet/db';
 import { join, raw, sql } from '@daibilet/db/sql';
@@ -228,14 +229,21 @@ function adoptCatalogCache(next: {
   builtAt: number;
   snapshotVersion?: 1 | 2 | 3;
   indexes?: PublicCatalogDiskIndexes;
-}): PublicSessionDto[] {
+}, onTimings?: (prepareMs: number, publishMs: number) => void): PublicSessionDto[] {
+  const start = onTimings ? performance.now() : 0;
   const sessions = next.sessions.map((session) => {
     const editorialGroupImage = resolveEditorialEventGroupImage(session.groupKey);
     return editorialGroupImage && session.imageUrl !== editorialGroupImage
       ? { ...session, imageUrl: editorialGroupImage }
       : session;
   });
+  const prepared = onTimings ? performance.now() : 0;
+  // Prepare the inverse lookup at adoption, not on the first city HTTP request.
+  const byId = process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && next.indexes?.destinationIndex
+    ? new Map(sessions.map((session) => [String(session.id), session] as const))
+    : undefined;
   catalogCache = {
+    ...(byId ? { byId } : {}),
     expiresAt: next.expiresAt,
     staleUntil: next.staleUntil,
     sessions,
@@ -243,6 +251,7 @@ function adoptCatalogCache(next: {
     ...(next.snapshotVersion ? { snapshotVersion: next.snapshotVersion } : {}),
     ...(next.indexes ? { indexes: next.indexes } : {}),
   };
+  if (onTimings) onTimings(prepared - start, performance.now() - prepared);
   return sessions;
 }
 
@@ -391,9 +400,10 @@ function logStaleCatalogUsage(now: number, cache: CatalogCache): void {
 function resolveSessionsFromIdIndex(
   index: Record<string, string[]> | undefined,
   keys: string[],
+  preparedById?: ReadonlyMap<string, PublicSessionDto>,
 ): PublicSessionDto[] {
-  if (!catalogCache?.sessions?.length || !index || !keys.length) return [];
-  const byId = catalogSessionsById(catalogCache);
+  if (!index || !keys.length || (!preparedById && !catalogCache?.sessions?.length)) return [];
+  const byId = preparedById ?? catalogSessionsById(catalogCache!);
   const out: PublicSessionDto[] = [];
   const seen = new Set<string>();
   for (const rawKey of keys) {
@@ -426,6 +436,14 @@ export function resolveCatalogSessionsByVenueKeys(keys: string[]): PublicSession
  */
 export function resolveCatalogSessionsByDestinationKeys(keys: string[]): PublicSessionDto[] {
   return resolveSessionsFromIdIndex(catalogCache?.indexes?.destinationIndex, keys);
+}
+
+export function readPreparedCityCatalogIndex() {
+  const cache = catalogCache;
+  const index = cache?.indexes?.destinationIndex;
+  const byId = cache?.byId;
+  if (!cache || !index || !byId || Date.now() >= cache.staleUntil) return null;
+  return { identity: cache, resolve: (keys: string[]) => resolveSessionsFromIdIndex(index, keys, byId) };
 }
 
 /** Soft-timeout wrapper for request paths that must not wait on cold catalog promote/parse. */
@@ -461,6 +479,7 @@ export function clearPublicCatalogDtoCache(): void {
 export async function filterPublicCatalogSessionsByDateRange(
   sessions: PublicSessionDto[],
   range: { from?: string | null; to?: string | null },
+  matchSlot?: (session: PublicSessionDto, slot: CatalogDateRangeSlot) => boolean,
 ): Promise<PublicSessionDto[]> {
   if (!range.from && !range.to) return sessions;
   const candidateIds = new Set(sessions.map((session) => session.id));
@@ -478,14 +497,17 @@ export async function filterPublicCatalogSessionsByDateRange(
     range,
     async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to),
   );
-  return completeSessions
-    .filter((session) => slotsByGroup.has(session.id))
-    .map((session) => withDateRangePreviewSlots(session, slotsByGroup.get(session.id) || []));
+  // When a landing already matched editorial rules, preserve its candidate metadata.
+  return (matchSlot ? sessions : completeSessions).flatMap((session) => {
+    const slots = slotsByGroup.get(session.id) || [];
+    const eligible = matchSlot ? slots.filter((slot) => matchSlot(session, slot)) : slots;
+    return eligible.length ? [withDateRangePreviewSlots(session, eligible)] : [];
+  });
 }
 
-export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
-  // Base catalog cache omits heavy slot hydration; hydrate only the requested page.
-  let sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
+async function resolveCatalogSelection(query: PublicCatalogQuery) {
+  // Base catalog cache omits heavy slot hydration; hydrate only when ranking needs it.
+  const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
     (session) => !isPublicCatalogExcludedMuseumAdmission(session),
@@ -503,10 +525,31 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   const filtered = sourceSessions.filter((session) =>
     matchesCatalogQuery(session, query, { date: dateFilteredByDb }),
   );
+  return { byIds, sourceSessions, filtered };
+}
+
+function hydrateCatalogBeforeRanking(query: PublicCatalogQuery, filteredCount: number): boolean {
+  return Boolean(query.city) || filteredCount <= 600;
+}
+
+export async function buildPublicCatalogCountDto(query: PublicCatalogQuery): Promise<{ total: number }> {
+  const { filtered } = await resolveCatalogSelection(query);
+  const sortKey = query.sort || 'time';
+  // Most sorts only order/spread cards. Popular/random can change cardinality
+  // (and hydration can affect the dedup winner), so keep their exact ranking path.
+  if (!catalogSortDedupes(sortKey, query)) return { total: filtered.length };
+  const ranked = hydrateCatalogBeforeRanking(query, filtered.length)
+    ? await hydrateCatalogUpcomingSlots(filtered, LIST_SLOT_PREVIEW_LIMIT)
+    : filtered;
+  return { total: sortCatalogSessions(ranked, sortKey, query).length };
+}
+
+export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
+  const { byIds, sourceSessions, filtered } = await resolveCatalogSelection(query);
   const sortKey = query.sort || 'time';
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
-  const hydrateAllForSort = Boolean(query.city) || filtered.length <= 600;
+  const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
   const ranked = hydrateAllForSort
     ? await hydrateCatalogUpcomingSlots(filtered, LIST_SLOT_PREVIEW_LIMIT)
     : filtered;
@@ -609,7 +652,7 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
 
   catalogDiskPromotePromise = (async () => {
     try {
-      const loaded = await loadPublicCatalogDiskCacheWithStat(catalogDiskKnownMtimeMs);
+      const loaded = await loadPublicCatalogDiskCacheWithStat(catalogDiskKnownMtimeMs, isApiProcessDiagnosticsActive());
       if (loaded.status === 'missing') return;
       catalogDiskKnownMtimeMs = loaded.mtimeMs;
       if (loaded.status === 'unchanged') return;
@@ -626,7 +669,16 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
         builtAt: disk.builtAt,
         snapshotVersion: disk.version,
         ...(disk.indexes ? { indexes: disk.indexes } : {}),
-      });
+      }, loaded.timings ? (prepareMs, publishMs) => {
+        const after = process.memoryUsage();
+        console.info('[api-dto-adoption] ' + JSON.stringify({
+          ...loaded.timings,
+          atUtc: new Date().toISOString(), pid: process.pid,
+          revision: Number.isSafeInteger(disk.builtAt) && disk.builtAt > 0 ? String(disk.version) + ':' + disk.builtAt : null,
+          version: disk.version, mtimeMs: loaded.mtimeMs, prepareMs, publishMs,
+          after: { rss: after.rss, heapUsed: after.heapUsed },
+        }));
+      } : undefined);
     } catch (error) {
       console.error(
         `Failed to promote catalog from disk: ${error instanceof Error ? error.message : String(error)}`,
@@ -1638,6 +1690,14 @@ function isDepartingSoonSession(session: PublicSessionDto, now = Date.now()): bo
   return diffMs > 0 && diffMs <= 120 * 60 * 1000;
 }
 
+function catalogSortDedupes(
+  sort: NonNullable<PublicCatalogQuery['sort']>,
+  query: PublicCatalogQuery,
+): boolean {
+  return (sort === 'random' || sort === 'popular') &&
+    !String(query.q || '').trim() && !query.ids?.length;
+}
+
 function sortCatalogSessions(
   sessions: PublicSessionDto[],
   sort: NonNullable<PublicCatalogQuery['sort']>,
@@ -1652,9 +1712,7 @@ function sortCatalogSessions(
   }
 
   // Popular / random feed: hide same-cover + near-duplicate titles (search & price keep full set).
-  const isDefaultFeed = sort === 'random' || sort === 'popular';
-  const hasSearch = Boolean(String(query.q || '').trim());
-  if (isDefaultFeed && !hasSearch && !query.ids?.length) {
+  if (catalogSortDedupes(sort, query)) {
     result = dedupeCatalogNearDuplicates(result);
   }
 

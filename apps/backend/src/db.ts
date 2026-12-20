@@ -2,6 +2,9 @@ import pg from 'pg';
 import type { DbClient, QueryResult } from './types/db.js';
 
 interface PgPool {
+  readonly totalCount: number;
+  readonly idleCount: number;
+  readonly waitingCount: number;
   query<Row = Record<string, unknown>>(text: string, params?: readonly unknown[]): Promise<QueryResult<Row>>;
   connect(): Promise<PgClient>;
 }
@@ -30,6 +33,11 @@ export interface RecentEventRow {
 }
 
 let pool: PgPool | undefined;
+
+export function getLegacyPoolMetrics() {
+  if (!pool) return null;
+  return { total: pool.totalCount, idle: pool.idleCount, waiting: pool.waitingCount };
+}
 
 export function createDb(_rootDir?: string): DbClient {
   const { Pool } = pg;

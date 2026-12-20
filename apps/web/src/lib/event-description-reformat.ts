@@ -133,7 +133,7 @@ export function normalizeBulletLine(line: string): string | null {
 
 /**
  * Canonical section titles: single-line labels used by current provider feeds
- * and by the editorial canon (event-rewrite-seo-plan.md) plus the owner-requested
+ * and by the editorial canon (docs/event-rewrite-seo-plan.md) plus the owner-requested
  * blocks (Преимущества, Кому рекомендуется, Зачем стоит посетить, …).
  * Match is exact (case-insensitive, trailing punctuation stripped).
  */

@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { isPlaceType } from '@daibilet/contracts/place-pdp';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.ts';
 import { readFileSync } from 'node:fs';
@@ -90,6 +91,7 @@ import {
   LANDING_PAGE_SESSION_LIMIT,
   scopePublicCatalogSessions,
   selectLandingPageSessions,
+  selectLandingScheduleSessions,
 } from './public-landing-page-sessions.ts';
 import {
   canonicalSessionPierKey,
@@ -4787,15 +4789,35 @@ export async function buildPublicCityPage(db, citySlugOrId) {
   };
 }
 
-export async function buildPublicLandingPage(db, landingSlug, cityFilter = '') {
+async function selectDatedLandingSessions(sessions, rule, day, pinnedIds = new Set()) {
+  if (!sessions.length) return [];
+  const { filterPublicCatalogSessionsByDateRange } = await import('./public-catalog.dto.js');
+  const { isOpenDateCatalogSession } = await import('./public-catalog-date-filter.js');
+  const pinned = (session) => sessionGroupIds(session).some((id) => pinnedIds.has(id));
+  const dated = sessions.filter((session) => !isOpenDateCatalogSession(session));
+  const matched = dated.length ? await filterPublicCatalogSessionsByDateRange(dated, { from: day, to: day },
+    (session, slot) => rule.minStartsAtHour == null || pinned(session) ||
+      slotMatchesMinHour(slot.startsAt, rule.minStartsAtHour, rule.includeStartsAtHourUntil ?? 0,
+        session.timeZone || resolveSessionTimeZone(session))) : [];
+  const byId = new Map(matched.map((session) => [session.id, session]));
+  return sessions.flatMap((session) => {
+    if (isOpenDateCatalogSession(session)) return pinned(session) || sessionMatchesLandingSchedule(session, rule) ? [session] : [];
+    const projected = byId.get(session.id);
+    return projected ? [projected] : [];
+  });
+}
+
+/** @param {string | null} [scheduleDay] */
+export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', scheduleDay = null) {
   const rule = resolveLandingRuleBySlug(landingSlug);
   if (!rule) return null;
 
   const catalogSessions = await publicCatalogSessions(db);
-  const { matchedSessions, pageSessions, matchCount } = selectLandingPageSessions(
-    filterSessionsForLandingRule(catalogSessions.filter((session) => !isPublicCatalogExcludedMuseumAdmission(session)), rule),
-    cityFilter,
-  );
+  const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session));
+  const landingRows = scheduleDay
+    ? await selectDatedLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), rule, scheduleDay)
+    : filterSessionsForLandingRule(scoped, rule);
+  const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   // Lean SSR: city-scoped first, then card budget - avoid national top-N starving city URLs.
   const sessions = pageSessions.map((session) => toPublicCatalogListItem(session));
   const prices = matchedSessions
@@ -4836,7 +4858,8 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '') {
   };
 }
 
-export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter = '') {
+/** @param {string | null} [scheduleDay] */
+export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter = '', scheduleDay = null) {
   const rule = resolveLandingRuleBySlug(landingSlug);
   if (!rule) return null;
 
@@ -4882,20 +4905,21 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   const pinnedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'PINNED').map((row) => row.eventId));
   const excludedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'EXCLUDED').map((row) => row.eventId));
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
-  const ruleMatchedSessions = catalogSessions
-    .filter((session) => {
-      // Global catalog exclusions win over PINNED, including stale cache reads.
-      if (isPublicCatalogExcludedMuseumAdmission(session)) return false;
-      const ids = sessionGroupIds(session);
-      if (ids.some((id) => excludedIds.has(id))) return false;
-      if (ids.some((id) => pinnedIds.has(id))) return true;
-      return matchesLandingRule(session, rule) && sessionMatchesLandingSchedule(session, rule);
-    })
-    .map((session) => {
+  const candidates = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => {
+    // Global catalog exclusions win over PINNED, including stale cache reads.
+    if (isPublicCatalogExcludedMuseumAdmission(session)) return false;
+    const ids = sessionGroupIds(session);
+    if (ids.some((id) => excludedIds.has(id))) return false;
+    if (ids.some((id) => pinnedIds.has(id))) return true;
+    return matchesLandingRule(session, rule) && (Boolean(scheduleDay) || sessionMatchesLandingSchedule(session, rule));
+  });
+  const landingRows = scheduleDay
+    ? await selectDatedLandingSessions(candidates, rule, scheduleDay, pinnedIds)
+    : candidates.map((session) => {
       const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
       return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
     });
-  const { matchedSessions, pageSessions, matchCount } = selectLandingPageSessions(ruleMatchedSessions, cityFilter);
+  const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   const sessions = pageSessions.map((session) => {
       const base = {
         ...session,
@@ -7092,6 +7116,8 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
   let slugIndex;
   let catalogFacets;
   let builtAt;
+  let indexTiming;
+  const measure = isApiProcessDiagnosticsActive();
 
   if (sameBlob && prev?.destinationIndex && prev?.venueIndex && prev?.slugIndex && prev?.catalogFacets) {
     destinationIndex = prev.destinationIndex;
@@ -7111,7 +7137,9 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
         indexState.builtAt > 0 &&
         (indexState.snapshotVersion === 2 || indexState.snapshotVersion === 3)
       ) {
+        const tick = measure ? performance.now() : 0;
         hydrated = hydratePublicCatalogLegacyIndexes(rows, indexState.indexes);
+        if (measure) indexTiming = { mode: 'hydrate', durationMs: performance.now() - tick };
       }
     } catch {
       hydrated = null;
@@ -7129,7 +7157,9 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
     } else {
       // Yield between heavy index maps so health/HTTP can run mid-adopt.
       await yieldEventLoop();
+      const tick = measure ? performance.now() : 0;
       const rebuilt = buildPublicCatalogLegacyIndexes(rows);
+      if (measure) indexTiming = { mode: 'rebuild', durationMs: performance.now() - tick };
       destinationIndex = rebuilt.destinationIndex;
       await yieldEventLoop();
       venueIndex = rebuilt.venueIndex;
@@ -7151,6 +7181,14 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
     catalogFacets,
     builtAt,
   };
+  if (indexTiming) {
+    const revision = indexState && [1, 2, 3].includes(indexState.snapshotVersion)
+      && Number.isSafeInteger(indexState.builtAt) && indexState.builtAt > 0
+      ? String(indexState.snapshotVersion) + ':' + indexState.builtAt : null;
+    console.info('[api-dto-index] ' + JSON.stringify({
+      atUtc: new Date().toISOString(), pid: process.pid, revision, ...indexTiming,
+    }));
+  }
 }
 
 /** Emergency fallback only (INC.504.5): prefer public-catalog.dto / child / disk. */

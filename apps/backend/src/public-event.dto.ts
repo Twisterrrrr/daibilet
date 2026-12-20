@@ -1735,23 +1735,26 @@ async function loadRelatedSessionsFromDb(
         },
       },
     },
-    include: {
-      primaryCity: { include: { region: true } },
-      venue: true,
-      category: true,
-      primarySubcategory: true,
-      subcategories: { include: { subcategory: true } },
-      tags: { include: { tag: true } },
-      override: true,
+    select: {
+      id: true, slug: true, title: true, primaryCityId: true, venueId: true,
+      ageLimit: true, kind: true, priceFromRub: true, ticketsVacant: true, imageUrl: true,
+      primaryCity: { select: { title: true, slug: true, isDestination: true, region: { select: { title: true } } } },
+      venue: { select: { slug: true, editorialTitle: true, title: true, kind: true, heroImageUrl: true } },
+      category: { select: { title: true } },
+      primarySubcategory: { select: { title: true } },
+      subcategories: { select: { subcategory: { select: { title: true } } } },
+      tags: { select: { tag: { select: { title: true } } } },
+      override: { select: { title: true, mergeGroupKey: true, imageUrl: true } },
       sessions: {
         where: {
           OR: [{ startsAt: { gte: now } }, { endsAt: { gte: now } }],
         },
-        orderBy: { startsAt: 'asc' },
+        select: { startsAt: true, priceFromRub: true, ticketsVacant: true },
+        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
         take: 1,
       },
     },
-    orderBy: { updatedAt: 'desc' },
+    orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
     take: candidateTake,
   });
 

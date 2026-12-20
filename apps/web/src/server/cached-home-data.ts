@@ -102,6 +102,7 @@ export const getHomeCoverFingerprints = unstable_cache(
       const catalog = await getHomeCatalog();
       const map = await resolveCoverContentFingerprints(
         (catalog.items ?? []).map((item) => item.imageUrl),
+        { concurrency: 4, budgetMs: 650 },
       );
       return Object.fromEntries(map);
     } catch (error) {
