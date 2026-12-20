@@ -8,6 +8,7 @@ import type { PublicCityPageDto } from '@daibilet/contracts/public';
 export function CityPageViewEditorial({
   slug,
   initialPayload,
+  seasonMonth,
   faqItems = [],
   seoText = null,
   hubArticles = null,
@@ -15,6 +16,7 @@ export function CityPageViewEditorial({
 }: {
   slug: string;
   initialPayload: PublicCityPageDto | null;
+  seasonMonth: number;
   faqItems?: CityFaqItem[];
   seoText?: string | null;
   hubArticles?: CityHubArticlesBuckets | null;
@@ -24,6 +26,7 @@ export function CityPageViewEditorial({
     <CityPageView
       slug={slug}
       initialPayload={initialPayload}
+      seasonMonth={seasonMonth}
       faqItems={faqItems}
       seoText={seoText}
       hubArticles={hubArticles}
