@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, unlink, rmdir } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { once } from 'node:events';
 import path from 'node:path';
@@ -73,5 +73,6 @@ try {
   console.log('PASS: real HTTP handler and web paginator, cold 503, generation rollover rejects mixed pages, retry returns 251 fresh pins, zero legacy calls');
 } finally {
   await new Promise(resolve=>server.close(resolve));
-  await rm(dir,{recursive:true,force:true});
+  await unlink(path.join(dir, 'pins.json')).catch(error => { if (error.code !== 'ENOENT') throw error; });
+  await rmdir(dir);
 }
