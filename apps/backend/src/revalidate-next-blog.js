@@ -88,9 +88,9 @@ export async function revalidatePublishedEventPage(page, reason = 'event page pu
   const { paths, omitted } = collectPublishedEventPageRevalidatePaths(page);
   if (omitted) console.warn('[revalidate-next] EventPage alias cap exceeded:', { omitted, reason });
   if (!paths.length) return { ok: false, skipped: true, reason: 'missing_public_event_paths' };
-  // Keep catalog refresh, but do not globally drop other EventPage routes or notify aliases to IndexNow.
-  const tags = ['catalog-page', ...paths.map((path) => 'event-page:' + decodeURIComponent(path.slice('/events/'.length)))];
-  return revalidateNextPaths({ paths: ['/events', ...paths], tags, reason, skipIndexNow: true });
+  // The ordinary publisher notification for /events remains unchanged. Do not notify aliases to IndexNow.
+  const tags = paths.map((path) => 'event-page:' + decodeURIComponent(path.slice('/events/'.length)));
+  return revalidateNextPaths({ paths, tags, reason, skipIndexNow: true });
 }
 
 /** Revalidate changed published EventPages and notify IndexNow only for indexable ones. */
