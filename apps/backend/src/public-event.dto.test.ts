@@ -6,6 +6,7 @@ import { prisma } from '@daibilet/db';
 import { buildPublicEventPage, loadPublicEventSessionPage } from './dto.js';
 import { CERTIFIED_PUBLIC_EVENT_SCHEDULE_SQL } from './public-event-schedule-read.js';
 import { PUBLIC_SALES_BLOCKED_STATUSES } from './catalog-availability.js';
+import { readPublishedEventPageForEvent } from './event-pages.js';
 
 import {
   buildTepEventIdFromTrailingToken,
@@ -118,11 +119,25 @@ test('EventPage session paging returns the 65th and later slots', async () => {
   }
 });
 
-test('active EventPage builder keeps and serves the 100th linked Event record', async () => {
+test('active EventPage keeps the 100th linked Event and never returns its source archive', async () => {
   const pageId = `page-group-${randomUUID()}`;
   const pageSlug = `${pageId}`;
   const eventIds = Array.from({ length: 100 }, (_, index) => `${pageId}-event-${String(index + 1).padStart(3, '0')}`);
   const startsAt = Date.now() + 10 * 24 * 60 * 60 * 1000;
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const legacyDb = { query: (text: string, params: unknown[]) => pool.query(text, params) };
+  const publicContent = {
+    summary: 'Published summary',
+    sections: [{ id: 'about', kind: 'about', title: 'About', body: 'Published text' }],
+    gallery: [{ url: 'https://example.com/published.jpg', alt: 'Published photo' }],
+    facts: [{ label: 'Duration', value: '60 minutes' }],
+    sources: [{ title: 'Public source', url: 'https://example.com/' }],
+    conversion: { mode: 'ticket', primaryAction: 'book' },
+    activeEditorialText: { status: 'ACTIVE_EDITORIAL_REWRITE' },
+    editorExtension: { keep: true },
+  };
+  const sourceArchive = { sources: [{ body: 'Internal archive fixture; never sent publicly' }] };
+  const storedContent = { ...publicContent, sourceArchive };
 
   try {
     await prisma.event.createMany({
@@ -157,6 +172,7 @@ test('active EventPage builder keeps and serves the 100th linked Event record', 
         id: pageId,
         slug: pageSlug,
         title: 'Pagination group fixture',
+        content: storedContent,
         status: 'READY',
         isIndexable: true,
         publishedAt: new Date(),
@@ -176,12 +192,20 @@ test('active EventPage builder keeps and serves the 100th linked Event record', 
     assert.equal(hundredthEventPage?.event.groupEventIds?.[99], eventIds[99]);
     assert.equal(hundredthEventPage?.sessions[0]?.id, `${eventIds[99]}-session`);
     assert.equal(hundredthEventPage?.event.sessionCount, 100);
+
+    assert.deepEqual(thirteenthEventPage?.eventPage?.content, publicContent);
+    assert.deepEqual(hundredthEventPage?.eventPage?.content, publicContent);
+    const legacyPage = await readPublishedEventPageForEvent(legacyDb, eventIds[0]!);
+    assert.deepEqual(legacyPage?.content, publicContent);
+    const storedPage = await prisma.eventPage.findUnique({ where: { id: pageId }, select: { content: true } });
+    assert.deepEqual(storedPage?.content, storedContent);
   } finally {
     clearPublicEventDtoCache();
     await prisma.eventPage.deleteMany({ where: { id: pageId } });
     await prisma.eventOffer.deleteMany({ where: { eventId: { in: eventIds } } });
     await prisma.eventSession.deleteMany({ where: { eventId: { in: eventIds } } });
     await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+    await pool.end();
     await prisma.$disconnect();
   }
 });
