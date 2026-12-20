@@ -86,12 +86,17 @@ export function HeaderSearch({
     }
 
     window.clearTimeout(debounceRef.current ?? undefined);
+    const controller = new AbortController();
     debounceRef.current = window.setTimeout(async () => {
       try {
         if (placesSection) {
-          const params = new URLSearchParams({ q: normalized, limit: '8' });
-          if (cityFilter && cityFilter !== 'all') params.set('city', cityFilter);
-          const response = await fetch(`/api/public/venues?${params.toString()}`);
+          if (!cityFilter || cityFilter === 'all') {
+            setItems([]);
+            setResultsOpen(false);
+            return;
+          }
+          const params = new URLSearchParams({ q: normalized, limit: '8', city: cityFilter, geoScope: 'city', mode: 'suggest' });
+          const response = await fetch(`/api/public/venues?${params.toString()}`, { signal: controller.signal });
           if (!response.ok) return;
           const page = mapVenueCatalogFeedPage(await response.json());
           const mapped: SearchItem[] = page.venues.map((venue) => {
@@ -126,6 +131,7 @@ export function HeaderSearch({
         setResultsOpen(merged.length > 0);
         setActiveIndex(-1);
       } catch {
+        if (controller.signal.aborted) return;
         const fallback = mergeHeaderSearchItems(normalized, []);
         setItems(fallback);
         setResultsOpen(fallback.length > 0);
@@ -134,6 +140,7 @@ export function HeaderSearch({
     }, 220);
 
     return () => {
+      controller.abort();
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
   }, [cityFilter, query, placesSection]);

@@ -234,6 +234,8 @@ export async function fetchLeanPublicVenueRows(
   options: {
     leanText?: boolean;
     q?: string;
+    autocomplete?: boolean;
+    pierCandidatesOnly?: boolean;
     skipEventCounts?: boolean;
     cityScope?: PublicVenueCityScope;
   } = {},
@@ -244,6 +246,14 @@ export async function fetchLeanPublicVenueRows(
   const cityScopeWhere = options.cityScope ? buildVenueCityScopeWhere(options.cityScope) : null;
   const andWhere: Prisma.VenueWhereInput[] = [];
   if (cityScopeWhere) andWhere.push(cityScopeWhere);
+  if (options.pierCandidatesOnly) {
+    const pierTerms = ['причал','пристан','дебаркадер','набережная'];
+    andWhere.push({ OR: [
+      { kind: 'PIER' },
+      ...pierTerms.flatMap((term) => (['title','editorialTitle'] as const).map((field) =>
+        ({ [field]: { contains: term, mode: 'insensitive' as const } }))),
+    ] });
+  }
   const where: Prisma.VenueWhereInput = {
     pageStatus: { not: 'HIDDEN' },
   };
@@ -268,10 +278,12 @@ export async function fetchLeanPublicVenueRows(
       where,
       select: venueListSelect,
       // Shell keeps _count order for «по афише» ranking; distinct products fill later.
-      orderBy: [{ events: { _count: 'desc' } }, { title: 'asc' }, { id: 'asc' }],
+      orderBy: options.autocomplete
+        ? [{ title: 'asc' }, { id: 'asc' }]
+        : [{ events: { _count: 'desc' } }, { title: 'asc' }, { id: 'asc' }],
       take,
     }),
-    q
+    q || options.pierCandidatesOnly
       ? Promise.resolve([] as VenueListRecord[])
       : prisma.venue.findMany({
           where: {
@@ -298,7 +310,7 @@ export async function fetchLeanPublicVenueRows(
   // merge-group candidates after the city predicate so canonical event counts
   // and row selection match the global hub. The catalog city filter is applied
   // later, after public-city inference and merge normalization.
-  const mergeGroupTitles = options.cityScope && !q
+  const mergeGroupTitles = options.cityScope && !q && !options.pierCandidatesOnly
     ? [...new Set([...rows, ...contentRows]
         .flatMap((row) => [row.title, row.editorialTitle])
         .map((title) => String(title || '').trim())
@@ -426,32 +438,33 @@ export async function fetchVenueEventFacetCounts(venueIds: string[]): Promise<Ve
 
   for (const batch of chunkIds(ids)) {
     const rows = await prisma.$queryRaw<Array<{ venueId: string; waterEvents: number; busEvents: number }>>`
-      select
-        e."venueId" as "venueId",
-        count(*) filter (
-          where
-            coalesce(cat.title, '') ~* 'водн|речн|теплоход|катер'
+      with candidates as materialized (
+        select e.id, e."venueId", e.title, e."categoryId", e."primarySubcategoryId"
+        from "Event" e
+        where e."venueId" in (${join(batch)})
+          and e.status not in ('HIDDEN', 'DRAFT')
+      ), active_tep as (
+        select distinct o."eventId"
+        from "EventOffer" o
+        join candidates c on c.id = o."eventId"
+        where o.active = true and o."sourceCode"::text = 'TEPLOHOD'
+      ), grouped as (
+        select c."venueId", c.title, c."categoryId", c."primarySubcategoryId",
+               count(*) as n, count(t."eventId") as tep
+        from candidates c
+        left join active_tep t on t."eventId" = c.id
+        group by c."venueId", c.title, c."categoryId", c."primarySubcategoryId"
+      )
+      select e."venueId",
+        sum(case when (coalesce(cat.title, '') ~* 'водн|речн|теплоход|катер'
             or coalesce(sub.title, '') ~* 'водн|речн|теплоход|катер'
-            or coalesce(e.title, '') ~* 'теплоход|катер|яхт|корабл|судн|лодк|речн|река|канал|круиз|развод.*мост|мост.*развод|прогулк'
-            or exists (
-              select 1
-              from "EventOffer" o
-              where o."eventId" = e.id
-                and o.active = true
-                and o."sourceCode"::text = 'TEPLOHOD'
-            )
-        )::int as "waterEvents",
-        count(*) filter (
-          where
-            coalesce(cat.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур'
+            or coalesce(e.title, '') ~* 'теплоход|катер|яхт|корабл|судн|лодк|речн|река|канал|круиз|развод.*мост|мост.*развод|прогулк') then e.n else e.tep end)::int as "waterEvents",
+        sum(case when (coalesce(cat.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур'
             or coalesce(sub.title, '') ~* 'автобус|hop.?on|hop.?off|city.?tour'
-            or coalesce(e.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур|двухэтажн|садись.?руляй'
-        )::int as "busEvents"
-      from "Event" e
+            or coalesce(e.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур|двухэтажн|садись.?руляй') then e.n else 0 end)::int as "busEvents"
+      from grouped e
       left join "Category" cat on cat.id = e."categoryId"
       left join "Subcategory" sub on sub.id = e."primarySubcategoryId"
-      where e."venueId" in (${join(batch)})
-        and e.status not in ('HIDDEN', 'DRAFT')
       group by e."venueId"
     `;
 
