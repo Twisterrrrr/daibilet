@@ -449,7 +449,7 @@ function destinationSortGroup(name: string, type: DestinationType): string {
   return groups[name] || `90-${type}-${name}`;
 }
 
-function canonicalCitySlug(value?: string | null): string {
+export function canonicalCitySlug(value?: string | null): string {
   const slug = publicCitySlug(value) || String(value || '').trim().toLowerCase();
   return CITY_SLUG_CANONICAL[slug] || slug;
 }
