@@ -69,3 +69,24 @@ test('an older build cannot remove a replacement that is still pending', async (
   replacement.resolve('fresh');
   assert.deepEqual(await Promise.all([refresh, joined]), ['fresh', 'fresh']);
 });
+
+test('an in-flight miss can be shared but a later publication is visible immediately', async () => {
+  const cache = createPublicEventDtoCache<string | null>(() => 120_000);
+  const pending = deferred<string | null>();
+  const miss = cache.read('page:0:2', () => pending.promise);
+  const joinedMiss = cache.read('page:0:2', unexpectedLoad);
+  pending.resolve(null);
+  assert.deepEqual(await Promise.all([miss, joinedMiss]), [null, null]);
+  assert.equal(await cache.read('page:0:2', async () => 'published'), 'published');
+  assert.equal(await cache.read('page:0:2', unexpectedLoad), 'published');
+});
+
+test('a stale miss cannot overwrite or remove a newer positive entry', async () => {
+  const cache = createPublicEventDtoCache<string | null>(() => 120_000);
+  const stale = deferred<string | null>();
+  const concurrent = cache.read('page:0:2', () => stale.promise);
+  assert.equal(await cache.read('page:0:2', async () => 'published', true), 'published');
+  stale.resolve(null);
+  assert.equal(await concurrent, null);
+  assert.equal(await cache.read('page:0:2', unexpectedLoad), 'published');
+});
