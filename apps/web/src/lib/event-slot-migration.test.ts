@@ -63,12 +63,18 @@ test('review binds one requested path; no-upcoming evergreen or reviewed archive
   assert.equal(resolveReviewedEventSlotMigration(slug,review({kind:'retain'},true,'archived'),ready,'ENDED')?.kind,'retain');
 });
 
-test('complete frozen mode never infers noindex for a new independent slot from linked READY',()=>{
-  const input = {requestedSlug:slug,fallbackPath,eventCanonicalPath:fallbackPath,
-    publishedEventPage:{slug:'unrelated-ready'},eventPageRoute:{...ready,isIndexable:false},availability:'AVAILABLE'};
-  assert.equal(resolveEventPageUrlPolicy(input).noindex,true);
-  assert.equal(resolveEventPageUrlPolicy({...input,frozenSlotBaseline:true}).noindex,false);
-  assert.equal(resolveEventPageUrlPolicy({...input,frozenSlotBaseline:true}).canonicalPath,fallbackPath);
-  assert.equal(resolveEventPageUrlPolicy({...input,frozenSlotBaseline:true,availability:'ENDED'}).noindex,true);
-  assert.equal(resolveEventPageUrlPolicy({...input,frozenSlotBaseline:true,reviewedSlotMigration:review({kind:'retain'},true)}).noindex,true);
+test('missing legacy-slot provenance never widens the previous indexability policy',()=>{
+  const input = {requestedSlug:slug,fallbackPath,eventCanonicalPath:fallbackPath,availability:'AVAILABLE'};
+  for (const target of [null, {...ready,published:false}, ready, {...ready, isIndexable:false}]) {
+    const previous = resolveEventPageUrlPolicy({...input,eventPageRoute:target});
+    assert.deepEqual(resolveEventPageUrlPolicy({...input,eventPageRoute:target,reviewedSlotMigration:undefined}),previous);
+    if (target?.published) {
+      assert.equal(previous.noindex,true);
+      assert.equal(previous.canonicalPath,fallbackPath);
+    }
+    const retained = resolveEventPageUrlPolicy({...input,eventPageRoute:target,
+      reviewedSlotMigration:review({kind:'retain'},true)});
+    assert.equal(retained.noindex,true);
+    assert.equal(retained.canonicalPath,fallbackPath);
+  }
 });

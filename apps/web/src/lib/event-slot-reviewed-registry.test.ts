@@ -1,3 +1,4 @@
+import { resolveEventPageUrlPolicy } from './event-page-url-policy';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { activateEventSeoBaseline, applyRetainedEventSitemap, buildRetainedEventSeoIndex, findRetainedEventSeo, type RetainedEventSeoRecord } from './event-slot-reviewed-registry';
@@ -37,4 +38,28 @@ test('frozen mode accepts independent exact coverage only and survives repeated 
   }
   assert.deepEqual([...activateEventSeoBaseline(config).retained], [...activateEventSeoBaseline(config).retained]);
   assert.equal(activateEventSeoBaseline(config).frozen,true);
+});
+
+test('OFF and Frozen keep metadata and event-sitemap unchanged on a missing legacy slot', () => {
+  const absent = '/events/old-existing-slot';
+  const unrelated = saved('other-reviewed-slot',false);
+  const original = [{url:absent,lastmod:'2026-12-18T00:00:00Z'},{url:'/events/sibling',lastmod:'unchanged'}];
+  const off = activateEventSeoBaseline({mode:'off'});
+  const frozen = activateEventSeoBaseline({mode:'frozen',manifestId:'accepted',inventorySha256:'a'.repeat(64),
+    expectedSourcePaths:[unrelated.sourcePath],records:[unrelated]});
+  const observe = (state: ReturnType<typeof activateEventSeoBaseline>, published: boolean, entries: typeof original) => {
+    const record=findRetainedEventSeo('old-existing-slot',state.retained);
+    const policy=resolveEventPageUrlPolicy({requestedSlug:'old-existing-slot',fallbackPath:absent,eventCanonicalPath:absent,
+      eventPageRoute:{slug:'linked-ready',published,isIndexable:true},availability:'AVAILABLE',
+      reviewedSlotMigration:record?.review});
+    return {policy, sitemap:applyRetainedEventSitemap(entries,x=>x.url,
+      ()=>assert.fail('missing or closed entries are not materialized'),state.retained)};
+  };
+  for (const entries of [original,original.slice(1)]) {
+    for (const published of [false,true,false,true]) {
+      assert.deepEqual(observe(off,published,entries),observe(frozen,published,entries));
+      assert.deepEqual(observe(frozen,published,entries).sitemap,entries);
+      if(published) assert.equal(observe(frozen,true,entries).policy.noindex,true);
+    }
+  }
 });

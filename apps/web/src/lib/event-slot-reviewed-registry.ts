@@ -49,9 +49,9 @@ export function activateEventSeoBaseline(baseline: EventSeoBaseline) {
 }
 const ACTIVE_BASELINE = activateEventSeoBaseline(EVENT_SEO_BASELINE);
 const index = ACTIVE_BASELINE.retained;
-export const isEventSeoBaselineFrozen = () => ACTIVE_BASELINE.frozen;
 
-export const findRetainedEventSeo = (slug: string) => index.get('/events/' + encodeURIComponent(slug));
+export const findRetainedEventSeo = (slug: string, retained: ReadonlyMap<string, RetainedEventSeoRecord> = index) =>
+  retained.get('/events/' + encodeURIComponent(slug));
 export function applyRetainedEventSitemap<T>(entries: T[], toPath: (entry: T) => string,
   materialize: (record: RetainedEventSeoRecord) => T,
   reviewed: ReadonlyMap<string, RetainedEventSeoRecord> = index): T[] {
