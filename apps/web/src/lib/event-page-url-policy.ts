@@ -19,6 +19,7 @@ export function resolveEventPageUrlPolicy(input: {
   publishedEventPage?: PublishedEventPage;
   availability?: string | null;
   reviewedSlotMigration?: ReviewedEventSlotMigration | null;
+  frozenSlotBaseline?: boolean;
 }) {
   const routeSlug = input.eventPageRoute?.published
     ? String(input.eventPageRoute.slug || '').trim()
@@ -35,6 +36,10 @@ export function resolveEventPageUrlPolicy(input: {
   const reviewed = resolveReviewedEventSlotMigration(input.requestedSlug, input.reviewedSlotMigration, input.eventPageRoute, input.availability);
   const reviewedMetadata = reviewed?.kind === 'retain' || reviewed?.kind === 'canonical' ? reviewed : null;
   const ended = input.availability === 'ENDED' || input.availability === 'NO_UPCOMING';
+  const ownProductPath = '/events/' + encodeURIComponent(input.requestedSlug);
+  const newUnreviewedProduct = input.frozenSlotBaseline === true && !reviewedMetadata &&
+    isLegacySlotAlias && input.fallbackPath === ownProductPath &&
+    (!input.eventCanonicalPath || input.eventCanonicalPath === ownProductPath);
 
   return {
     canonicalPath: reviewedMetadata?.canonicalPath ?? (isLegacySlotAlias
@@ -45,10 +50,10 @@ export function resolveEventPageUrlPolicy(input: {
     // Legacy event slots stay available to visitors but leave the index with a
     // self-canonical. A historical EventPage path is a different case: it
     // serves the stable page at the old path and canonicalizes to that page.
-    noindex: reviewedMetadata?.noindex ?? (
+    noindex: reviewedMetadata?.noindex ?? (newUnreviewedProduct ? ended : (
       isLegacySlotAlias ||
       Boolean(input.eventPageRoute?.published && !input.eventPageRoute.isIndexable) ||
       hasUnpublishedCandidate ||
-      (!stableSlug && ended)),
+      (!stableSlug && ended))),
   };
 }

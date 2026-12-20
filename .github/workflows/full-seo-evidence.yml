@@ -1,0 +1,50 @@
+name: Full SEO evidence gate
+
+# Reusable from an accepted isolated staging producer in the SAME workflow run.
+# No automatic deployment or PR-job trigger; no staging producer is configured here.
+on:
+  workflow_call:
+    inputs:
+      isolated-evidence-artifact:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  full-seo-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.isolated-evidence-artifact }}
+          path: seo-staging-evidence
+      - name: Require full authoritative snapshots (never synthetic)
+        shell: bash
+        run: |
+          set -euo pipefail
+          check() {
+            node scripts/seo-full-catalog/seo-snapshot-validate.mjs "$@" | tee -a full-seo-result.jsonl | jq -e '.status == "PASS"' > /dev/null
+          }
+          base=seo-staging-evidence
+          for file in universe migration-universe before publication text republish unpublish dto-epoch web-restart migration allowlist rollback; do
+            test -s "$base/$file.json"
+          done
+          check publication "$base/universe.json" "$base/before.json" "$base/publication.json"
+          check text "$base/universe.json" "$base/before.json" "$base/text.json"
+          check publication "$base/universe.json" "$base/before.json" "$base/republish.json"
+          check publication "$base/universe.json" "$base/before.json" "$base/unpublish.json"
+          check dto-epoch "$base/universe.json" "$base/before.json" "$base/dto-epoch.json"
+          check web-restart "$base/universe.json" "$base/before.json" "$base/web-restart.json"
+          check migration "$base/migration-universe.json" "$base/before.json" "$base/migration.json" "$base/allowlist.json" "$base/rollback.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-seo-result
+          path: full-seo-result.jsonl
+          if-no-files-found: ignore

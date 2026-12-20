@@ -6,12 +6,9 @@ export type RetainedEventSeoRecord = {
   sitemap: { member: boolean; lastmod: string | null };
 };
 
-// Durable baseline data, reviewed in its own exact-path pilot PR. Intentionally empty.
-// Never populate this from request input, the current DTO, or the rewrite job.
-export const REVIEWED_EVENT_SLOT_RETENTIONS: readonly RetainedEventSeoRecord[] = [];
 
 export function buildRetainedEventSeoIndex(records: readonly RetainedEventSeoRecord[]) {
-  if (records.length > 20) throw new Error('Event SEO pilot may contain at most 20 reviewed paths');
+  if (records.length > 70_000) throw new Error('Retained Event SEO baseline exceeds hard limit');
   const result = new Map<string, RetainedEventSeoRecord>();
   for (const r of records) {
     const slug = r.review.previous.slug;
@@ -27,7 +24,32 @@ export function buildRetainedEventSeoIndex(records: readonly RetainedEventSeoRec
   }
   return result;
 }
-const index = buildRetainedEventSeoIndex(REVIEWED_EVENT_SLOT_RETENTIONS);
+
+// Separate the reviewed migration allowlist (small) from the complete frozen
+// legacy-slot baseline (possibly large). A full-catalog offline gate must attest
+// the independent universe; this startup check fails closed on internal gaps.
+export type EventSeoBaseline =
+  | { mode: 'off' }
+  | { mode: 'frozen'; manifestId: string; inventorySha256: string;
+      expectedSourcePaths: readonly string[]; records: readonly RetainedEventSeoRecord[] };
+export const EVENT_SEO_BASELINE: EventSeoBaseline = { mode: 'off' };
+
+export function activateEventSeoBaseline(baseline: EventSeoBaseline) {
+  if (baseline.mode === 'off') return { frozen: false, retained: buildRetainedEventSeoIndex([]) };
+  if (!baseline.manifestId.trim() || !/^[a-f0-9]{64}$/.test(baseline.inventorySha256)) {
+    throw new Error('Frozen Event SEO requires an independently verified inventory manifest');
+  }
+  const retained = buildRetainedEventSeoIndex(baseline.records);
+  const paths = new Set(baseline.expectedSourcePaths);
+  if (!paths.size || paths.size !== baseline.expectedSourcePaths.length ||
+      paths.size !== retained.size || [...paths].some((path) => !retained.has(path))) {
+    throw new Error('Frozen Event SEO baseline does not cover its whole declared legacy-slot inventory');
+  }
+  return { frozen: true, retained };
+}
+const ACTIVE_BASELINE = activateEventSeoBaseline(EVENT_SEO_BASELINE);
+const index = ACTIVE_BASELINE.retained;
+export const isEventSeoBaselineFrozen = () => ACTIVE_BASELINE.frozen;
 
 export const findRetainedEventSeo = (slug: string) => index.get('/events/' + encodeURIComponent(slug));
 export function applyRetainedEventSitemap<T>(entries: T[], toPath: (entry: T) => string,

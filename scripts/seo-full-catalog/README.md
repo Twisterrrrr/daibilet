@@ -1,0 +1,33 @@
+# DAIBILET full-catalog SEO drift gate
+
+This is an offline, read-only validator. It makes no network calls and performs no redirects, reindexing, release or rollback. It validates three independently collected inventories/captures, not site availability. A unit-test or synthetic demo is not production or staging acceptance.
+
+## Run
+
+```sh
+node --test seo-snapshot-validate.test.mjs
+node seo-snapshot-validate.mjs publication universe.json before.json after.json
+node seo-snapshot-validate.mjs text universe.json before.json after.json
+node seo-snapshot-validate.mjs dto-epoch universe.json before.json after.json
+node seo-snapshot-validate.mjs web-restart universe.json before.json after.json
+node seo-snapshot-validate.mjs migration universe.json before.json after.json allowlist.json rollback.json
+```
+
+Use Node 22. Exit 0 + JSON `status:PASS` is a comparison result, meaningful as a release gate only for verified full-staging inputs. Any invalid/incomplete case is exit 1 + `status:FAIL`. With `--synthetic`, the universe must explicitly be synthetic and success is `TEST_ONLY`, never `PASS`. Do not use screenshots, sitemap-only inspection, self-enumerated crawls, mock rows, sampled URLs, or a report copied between phases as release proof.
+
+## Source and capture contract
+
+* `universe.json`: `schema:"daibilet-seo-universe/v1"`, `fixtureId`, `inputSha256` (same authoritative backup/input-manifest SHA256 for all phases), `kind:"full-catalog"`, `origin` (HTTPS origin), `enumeration:{method:"authoritative-public-registry",independentOfCaptures:true,complete:true,scope:"full-public-catalog"}`, `before` and `after` as exact absolute URL arrays. Enumerate from read models/route registries independently of HTTP capture and sitemap: all public entity routes, preserved historical aliases, deliberate 404/410 records if registered, allowed filter variants and query strings, every public family. Neither HTTP crawl results nor sitemap membership define the universe. Independently prove and retain per-family counts and fixed source digest in CI. A URL not reported by the site may still be required by the inventory and must be captured to establish its observed status.
+* A capture: `{schema:"daibilet-seo-snapshot/v1",fixtureId,inputSha256,captureId,rows:[...]}`. Each phase has a distinct capture ID and identical fixed input digest. Capture exactly one row per universe URL, passing request URLs before redirects, not pre-normalized path aliases. At every phase counter-check expected families against stored authoritative registry and capture all responses, including negatives. Do not retry until you hide a 5xx; incomplete chains or transient HTTP failures fail closed.
+* A row requires exact fields: `url,entityId,http,canonical,target,robots,sitemaps,internalLinks,migrationDecision,purchase`. `http` is a nonempty chain of `{url,status,location}` hops (absolute normalized HTTPS URLs, terminal `location:null`); terminal statuses are 200, 404, 410. `target` is terminal redirect URL, or null if direct. `canonical` is absolute same-origin HTTPS URL or null if absent. Target and canonical are separate. Preserve entity ownership exactly (for removed historical routes, use their prior stable entity key, not a fabricated target).
+* `robots`: `{meta:[],xRobotsTag:[],effective:{default:{crawl,index,follow},googlebot:{crawl,index,follow},yandex:{crawl,index,follow}}}`. The two arrays preserve observed rules separately; values are individual directives or a scope's directive list (e.g. `"yandex: noindex, nofollow"`); split separate scopes into distinct entries. Effective booleans must come from audited crawler/HTML/header/robots.txt processing, not guessed when evidence is missing. The validator also rejects basic contradictory observed rules. A matching historical both-noindex observation on an explicitly approved changed row gives a diagnostic warning only; it authorizes no action.
+* `sitemaps`: complete set of exact source sitemap URLs that list this URL. `internalLinks`: set of distinct owned HTTP(S) destinations rendered in the audited document, represented as exact absolute HTTPS hrefs including queries. No dropping arbitrary query parameters. Order inside these sets is ignored. `migrationDecision` is one of `keep,redirect,gone,hold`. Copy rendered document text separately if useful; copy changes are allowed only with zero drift in these protected SEO/purchase fields.
+* `purchase`: complete observed checkout identities (or explicit empty when absence verified). Each entry is `{provider,eventId,physicalSessionId,tariffId,widgetId,endpoint,params}`; tariff may be explicitly null. Endpoint is HTTPS without credentials/query. Parameters are an array of exact name/value tuples; sorting is normalized but duplicates are preserved, so a missing, new or different parameter fails. Stable identities are fingerprinted with SHA256; do not collect secrets, ephemeral checkout cookies, credentials, or any payment attempt. An approved stable extraction policy must be fixed before A/B; never silently omit meaningful fields. Provider labels are case-insensitive. Fingerprint equality proves captured metadata equivalence, not purchase completion.
+
+## Migration allowlist and rollback
+
+Only the migration mode accepts `{schema:"daibilet-seo-migration/v1",fixtureId,changes:[{url,fields,reason,before,after}]}`. Each URL is exact and appears only once. `fields` must exactly name changed protected fields; `reason` documents the owner-reviewed decision. Before/after are literal complete protected row snapshots excluding `url`, so both old values and final outcomes are pinned. Use null for absent inventory membership and `fields:["presence"]` for an explicitly justified addition/removal. No wildcard, case/URL matching, ignored named fields or implicit imports. Reconcile changed import/source data to a new pinned fixture before comparing, never pretend differing input hashes are the same run. Rollback is a separately collected full capture and must exactly match original baseline and original universe.
+
+## CI integration boundary
+
+A job may run the tests immediately, but label that step unit-only. The full stage must generate independent inventory + fixed source input and capture artifacts, call the CLI without `--synthetic`, and require zero exit and `PASS`; missing artifacts, extraction errors, absent families or incomplete coverage must fail the stage. The validator cannot attest that a supplied file was truly independently produced; CI must establish source provenance, preserve evidence and never let callers fabricate `full-catalog` metadata. No live crawler or capture producer is included here.

@@ -95,6 +95,9 @@ jobs:
           pnpm backend:test:ts
           node --test apps/backend/src/editorial-text.test.js scripts/tc-import-resilience.test.cjs scripts/build-active-rewrites-register.test.mjs
 
+      - name: SEO full-catalog validator self-test (not release evidence)
+        run: node --test scripts/seo-full-catalog/seo-snapshot-validate.test.mjs
+
       - name: Web lib unit tests (CI allowlist)
         run: pnpm web:test:ci
 
