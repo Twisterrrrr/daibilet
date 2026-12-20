@@ -78,13 +78,25 @@ const eventInclude = {
   },
 } as const satisfies Prisma.EventInclude;
 
-const sessionInclude = {
+// The public DTO only reads the winning provider link and these slot fields.
+const sessionSelect = {
+  id: true,
+  eventId: true,
+  externalId: true,
+  isActive: true,
+  cancelledAt: true,
+  sourceStatus: true,
+  startsAt: true,
+  endsAt: true,
+  priceFromRub: true,
+  ticketsVacant: true,
   providerLinks: {
     where: { entityKind: 'SESSION' },
-    include: { source: true },
     orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+    take: 1,
+    select: { externalId: true, externalParentId: true, source: { select: { code: true } } },
   },
-} as const satisfies Prisma.EventSessionInclude;
+} as const satisfies Prisma.EventSessionSelect;
 
 const offerInclude = {
   providerLinks: {
@@ -95,7 +107,7 @@ const offerInclude = {
 } as const satisfies Prisma.EventOfferInclude;
 
 type EventRecord = Prisma.EventGetPayload<{ include: typeof eventInclude }>;
-type SessionRecord = Prisma.EventSessionGetPayload<{ include: typeof sessionInclude }>;
+type SessionRecord = Prisma.EventSessionGetPayload<{ select: typeof sessionSelect }>;
 type OfferRecord = Prisma.EventOfferGetPayload<{ include: typeof offerInclude }>;
 
 interface EventIdentity {
@@ -419,7 +431,7 @@ async function loadPublicEventDto(
           { startsAt: { gte: now } },
         ],
       },
-      include: sessionInclude,
+      select: sessionSelect,
       orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
     }).then((rows) =>
       rows.filter((session) => {
@@ -734,10 +746,17 @@ async function loadPublicEventDto(
     .sort((a, b) => String(a.startsAt || '').localeCompare(String(b.startsAt || ''), 'en') || a.city.localeCompare(b.city, 'ru'))
     .filter((peer, index, peers) => peers.findIndex((candidate) => candidate.citySlug === peer.citySlug) === index)
     .slice(0, 30);
-  const priceValues = [event.priceFrom, ...allSessions.map((session) => session.priceFrom)]
-    .filter((value): value is number => Number.isFinite(value) && Number(value) >= MIN_DISPLAY_PRICE_RUB);
-  const vacantValues = allSessions.map((session) => session.vacant)
-    .filter((value): value is number => Number.isFinite(value));
+  let statsPriceFrom = displayPriceFrom(event.priceFrom);
+  let statsVacant: number | null = null;
+  for (const session of allSessions) {
+    const { priceFrom: slotPrice, vacant } = session;
+    if (typeof slotPrice === 'number' && Number.isFinite(slotPrice) && slotPrice >= MIN_DISPLAY_PRICE_RUB) {
+      statsPriceFrom = statsPriceFrom == null ? slotPrice : Math.min(statsPriceFrom, slotPrice);
+    }
+    if (typeof vacant === 'number' && Number.isFinite(vacant)) {
+      statsVacant = (statsVacant ?? 0) + vacant;
+    }
+  }
 
   const scheduleSource = sessionRows[0] || allSessions[0];
   const scheduleSourceStatus = scheduleSource && 'sourceStatus' in scheduleSource
@@ -820,8 +839,8 @@ async function loadPublicEventDto(
     })),
     stats: {
       sessions: allSessions.length,
-      priceFrom: priceValues.length ? Math.min(...priceValues) : null,
-      vacant: vacantValues.length ? vacantValues.reduce((sum, value) => sum + value, 0) : null,
+      priceFrom: statsPriceFrom,
+      vacant: statsVacant,
     },
   };
 }
@@ -1677,9 +1696,12 @@ function buildTicketPrices(
       sortOrder: offer.sortOrder ?? null,
     });
   }
-  const offerPrices = new Set(rows.map((row) => row.priceRub));
+  const recordedPrices = new Set(rows.map((row) => row.priceRub));
   for (const session of sessions) {
-    if (!Number.isFinite(session.priceFrom) || Number(session.priceFrom) < MIN_DISPLAY_PRICE_RUB || offerPrices.has(Number(session.priceFrom))) continue;
+    const price = session.priceFrom;
+    if (typeof price !== 'number' || !Number.isFinite(price) || price < MIN_DISPLAY_PRICE_RUB || recordedPrices.has(price)) continue;
+    // All session price rows share a label; keep the first row at a given price.
+    recordedPrices.add(price);
     rows.push({
       key: `session:${session.id || session.priceFrom}:${session.priceFrom}`,
       title: 'Билет на отдельные сеансы',
