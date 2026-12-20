@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
-import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX, splitNewYearScheduleSlots } from '@daibilet/contracts/catalog';
+import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX, canonicalNewYearScheduleMetadata, NEW_YEAR_SCHEDULE_LEAN_ENCODING, splitNewYearScheduleSlots, type NewYearScheduleLeanPiece } from '@daibilet/contracts/catalog';
 import { assertLandingScheduleGeneration, buildLandingScheduleGeneration, LandingScheduleLimitExceeded, selectCalendarPhysicalExternalId } from './landing-preview-schedule.js';
 import { prisma } from '@daibilet/db';
 import { join, raw, sql } from '@daibilet/db/sql';
@@ -664,16 +665,45 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   const limit = clampNumber(query.limit, 1, CATALOG_PAGE_SIZE_MAX, defaultLimit);
   // Public transport fragments never carry >96 slots, even a dense 45-day
   // group. The SQL result/result-memory hard budget is still independently bounded.
+  const leanSchedule = calendarPreview && query.scheduleEncoding === NEW_YEAR_SCHEDULE_LEAN_ENCODING;
   const scheduleFragments = calendarPreview ? sorted.flatMap((session) => {
     const parts = splitNewYearScheduleSlots(session.upcomingSlots || []);
+    const metadataDigest = leanSchedule
+      ? createHash('sha256').update(canonicalNewYearScheduleMetadata(toPublicCatalogListItem(session))).digest('hex')
+      : '';
     return parts.map((slots, index) => ({
-      session: { ...session, upcomingSlots: slots }, index, count: parts.length,
+      session: { ...session, upcomingSlots: slots }, index, count: parts.length, metadataDigest,
     }));
   }) : null;
   const projectFragment = (fragment: NonNullable<typeof scheduleFragments>[number]) => ({
     ...toPublicSchedulePreviewItem(fragment.session),
     ...(fragment.count > 1 ? { scheduleFragment: { index: fragment.index, count: fragment.count } } : {}),
   });
+  const projectLeanFragment = (fragment: NonNullable<typeof scheduleFragments>[number]): NewYearScheduleLeanPiece => {
+    const { session, metadataDigest, index, count } = fragment;
+    const purchaseUrls: string[] = [];
+    const purchaseRefs = new Map<string, number>();
+    const upcomingSlots = (session.upcomingSlots || []).map((slot) => {
+      const { id, eventId, startsAt, dateLabel, timeLabel, purchaseUrl } = slot;
+      let purchaseRef: number | null = null;
+      if (purchaseUrl) {
+        purchaseRef = purchaseRefs.get(purchaseUrl) ?? purchaseUrls.length;
+        if (purchaseRef === purchaseUrls.length) {
+          purchaseRefs.set(purchaseUrl, purchaseRef);
+          purchaseUrls.push(purchaseUrl);
+        }
+      }
+      const vacant = 'vacant' in slot && typeof slot.vacant === 'number' ? slot.vacant : null;
+      return { ...(id ? { id } : {}), ...(eventId ? { eventId } : {}), startsAt, dateLabel, timeLabel, vacant, purchaseRef };
+    });
+    return {
+      id: session.id, metadataDigest, ...(count > 1 ? { scheduleFragment: { index, count } } : {}),
+      startsAt: session.startsAt, dateLabel: session.dateLabel, timeLabel: session.timeLabel, timeBucket: session.timeBucket,
+      timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
+      ...(session.sessionCount != null ? { sessionCount: session.sessionCount } : {}),
+      purchaseUrls, upcomingSlots,
+    };
+  };
   const total = scheduleFragments?.length ?? sorted.length;
   const maxOffset = total > 0 ? Math.floor((total - 1) / limit) * limit : 0;
   // Prefer explicit offset; otherwise map `page` (catalog UI «Показать ещё»).
@@ -686,17 +716,20 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   const offset = Math.min(rawOffset, maxOffset);
   const pageRows = sorted.slice(offset, offset + limit);
   const items = scheduleFragments
-    ? scheduleFragments.slice(offset, offset + limit).map(projectFragment)
+    ? leanSchedule ? [] : scheduleFragments.slice(offset, offset + limit).map(projectFragment)
     : orderHydratedCatalogPage(hydrateAllForSort ? pageRows : await hydrateCatalogUpcomingSlots(pageRows, LIST_SLOT_PREVIEW_LIMIT), sortKey)
         .map(toPublicCatalogListItem);
   // Facets are conditional: each dimension counts against sibling filters (not the full catalog).
   const facets = buildConditionalCatalogFacets(sourceSessions, query);
   let scheduleWindow: PublicCatalogDto['scheduleWindow'];
+  let scheduleRows: NewYearScheduleLeanPiece[] | undefined;
   if (scheduleFragments && query.from && query.to) {
     const window = { from: query.from, to: query.to };
-    const generation = buildLandingScheduleGeneration(window, limit, scheduleFragments, facets, projectFragment);
+    // For lean projections the hash includes immutable card digests plus mutable slot/owner fields.
+    const generation = buildLandingScheduleGeneration(window, limit, scheduleFragments, facets, leanSchedule ? projectLeanFragment : projectFragment);
     assertLandingScheduleGeneration(rawOffset, query.scheduleGeneration, generation);
-    scheduleWindow = { ...window, generation, groups: sorted.length };
+    scheduleWindow = { ...window, generation, groups: sorted.length, ...(leanSchedule ? { encoding: NEW_YEAR_SCHEDULE_LEAN_ENCODING } : {}) };
+    if (leanSchedule) scheduleRows = scheduleFragments.slice(offset, offset + limit).map(projectLeanFragment);
   }
 
   return {
@@ -704,10 +737,11 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
     total,
     offset,
     limit,
-    hasMore: offset + items.length < total,
+    hasMore: offset + (scheduleRows?.length ?? items.length) < total,
     items,
     facets,
     ...(scheduleWindow ? { scheduleWindow } : {}),
+    ...(scheduleRows ? { scheduleRows } : {}),
   };
 }
 

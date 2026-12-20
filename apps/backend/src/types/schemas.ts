@@ -35,6 +35,7 @@ export const publicCatalogQuerySchema = paginationQuerySchema.extend({
   landing: optionalString,
   landingSchedule: optionalFlag,
   scheduleGeneration: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  scheduleEncoding: z.literal('lean-v1').optional(),
   /** Comma / repeated: hide sessions tagged with these landing slugs (e.g. standup,river-cruises). */
   excludeLanding: csvIdList,
   date: optionalString,

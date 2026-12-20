@@ -17,8 +17,42 @@ export const NEW_YEAR_SCHEDULE_LAST_DAY = '2027-01-14';
 export const NEW_YEAR_SCHEDULE_SLOT_CAP = 96;
 
 export type NewYearScheduleWindow = { from: string; to: string };
-export type NewYearScheduleGeneration = NewYearScheduleWindow & { generation: string; groups: number };
+export const NEW_YEAR_SCHEDULE_LEAN_ENCODING = 'lean-v1' as const;
+export type NewYearScheduleGeneration = NewYearScheduleWindow & {
+  generation: string; groups: number; encoding?: typeof NEW_YEAR_SCHEDULE_LEAN_ENCODING;
+};
 export type NewYearScheduleFragment = { index: number; count: number };
+
+export type NewYearScheduleLeanPiece = {
+  id: string;
+  metadataDigest: string;
+  scheduleFragment?: NewYearScheduleFragment;
+  startsAt: string | null;
+  dateLabel: string;
+  timeLabel: string;
+  timeBucket: string;
+  timeZone: string;
+  sessionCount?: number;
+  purchaseUrls: string[];
+  upcomingSlots: Array<{
+    id?: string; eventId?: string; startsAt: string | null; dateLabel: string; timeLabel: string;
+    vacant: number | null; purchaseRef: number | null;
+  }>;
+};
+const NEW_YEAR_SCHEDULE_MUTABLE_KEYS = new Set([
+  'startsAt', 'dateLabel', 'timeLabel', 'timeBucket', 'timeZone', 'upcomingSlots',
+  'purchaseUrl', 'widgetUrl', 'deeplinkUrl', 'sessionCount', 'scheduleFragment',
+]);
+
+/** Canonical immutable fields shared by the normal compact catalog and selected-date projection. */
+export function canonicalNewYearScheduleMetadata(row: object): string {
+  return JSON.stringify(
+    Object.fromEntries(Object.entries(row).filter(([key]) => !NEW_YEAR_SCHEDULE_MUTABLE_KEYS.has(key))),
+    (_key: string, value: unknown) => value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+      : value,
+  );
+}
 
 export function splitNewYearScheduleSlots<T>(slots: readonly T[]): T[][] {
   const fragments: T[][] = [];

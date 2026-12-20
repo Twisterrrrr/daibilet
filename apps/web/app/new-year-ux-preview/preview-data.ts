@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { unstable_cache } from 'next/cache';
-import { NEW_YEAR_SCHEDULE_SLOT_CAP, isNewYearScheduleGeneration, resolveNewYearScheduleWindow,
-  type NewYearScheduleFragment, type NewYearScheduleGeneration, type NewYearScheduleWindow } from '@daibilet/contracts/catalog';
+import { canonicalNewYearScheduleMetadata, NEW_YEAR_SCHEDULE_LEAN_ENCODING, NEW_YEAR_SCHEDULE_SLOT_CAP,
+  isNewYearScheduleGeneration, resolveNewYearScheduleWindow, type NewYearScheduleFragment,
+  type NewYearScheduleGeneration, type NewYearScheduleLeanPiece, type NewYearScheduleWindow } from '@daibilet/contracts/catalog';
 import { fetchPublicApiJson, isProductionBuildPhase } from '@/server/public-api-client';
 import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
@@ -79,7 +81,7 @@ export type PreviewFilters = {
   offset?: number;
 };
 
-type EventsResponse = { generatedAt?: string; total?: number; limit?: number; offset?: number; hasMore?: boolean; items?: PreviewEvent[]; scheduleWindow?: NewYearScheduleGeneration };
+type EventsResponse = { generatedAt?: string; total?: number; limit?: number; offset?: number; hasMore?: boolean; items?: PreviewEvent[]; scheduleRows?: NewYearScheduleLeanPiece[]; scheduleWindow?: NewYearScheduleGeneration };
 const PAGE_SIZE = 30;
 const FIRST_SEASON_DATE = '2026-12-01';
 const LAST_SEASON_DATE = '2027-01-14';
@@ -494,7 +496,8 @@ async function fetchCatalogPage(landingSlug: string, offset: number, window: New
 
   const page = await fetchPublicApiJson<EventsResponse | null>('/api/public/events', {
     searchParams: { landing: landingSlug, limit: 200, offset,
-      ...(window ? { ...window, landingSchedule: '1', scheduleGeneration: generation } : {}) },
+      ...(window ? { ...window, landingSchedule: '1', scheduleGeneration: generation,
+        scheduleEncoding: NEW_YEAR_SCHEDULE_LEAN_ENCODING } : {}) },
     timeoutMs: window ? 5_000 : 60_000,
     ...(window ? {} : { revalidateSeconds: 300 }),
     // The generic CI build has no API process. In that build only, render an
@@ -507,6 +510,7 @@ async function fetchCatalogPage(landingSlug: string, offset: number, window: New
   if (window && (
     page?.scheduleWindow?.from !== window.from || page.scheduleWindow.to !== window.to ||
     !isNewYearScheduleGeneration(page.scheduleWindow.generation) || !Number.isSafeInteger(page.scheduleWindow.groups) ||
+    page.scheduleWindow.encoding !== NEW_YEAR_SCHEDULE_LEAN_ENCODING || !Array.isArray(page.scheduleRows) ||
     (generation != null && page.scheduleWindow.generation !== generation) || page.offset !== offset
   )) {
     throw new Error('Authoritative New Year schedule unavailable');
@@ -527,12 +531,16 @@ const fetchCachedCatalogPage = (landingSlug: string, offset: number, window: New
 )();
 
 export class NewYearPreviewGenerationChanged extends Error {}
-async function fetchCatalogSnapshot(landingSlug: string, window: NewYearScheduleWindow | null = null, expectedGeneration?: string): Promise<PreviewCatalogSnapshot> {
+export class NewYearPreviewMetadataChanged extends Error {}
+async function fetchCatalogSnapshot(
+  landingSlug: string, window: NewYearScheduleWindow | null = null, expectedGeneration?: string,
+  compact?: Promise<PreviewCatalogSnapshot>,
+): Promise<PreviewCatalogSnapshot> {
   const first = window ? await fetchCatalogPage(landingSlug, 0, window) : await fetchCachedCatalogPage(landingSlug, 0, null);
   if (!first) return EMPTY_CATALOG_SNAPSHOT;
   if (expectedGeneration && first.scheduleWindow?.generation !== expectedGeneration) throw new NewYearPreviewGenerationChanged();
   const events = first.items || [];
-  const total = Number(first.total) || events.length;
+  const total = Number(first.total) || (window ? first.scheduleRows!.length : events.length);
   const pageSize = Number(first.limit) || 200;
   const offsets = Array.from(
     { length: Math.max(0, Math.ceil(total / pageSize) - 1) },
@@ -549,12 +557,51 @@ async function fetchCatalogSnapshot(landingSlug: string, window: NewYearSchedule
     remainingPages.push(next);
   }
   if (remainingPages.some((page) => !page)) return EMPTY_CATALOG_SNAPSHOT;
+  if (window) {
+    const groups = first.scheduleWindow!.groups;
+    const pieces = first.scheduleRows!.concat(...remainingPages.map((page) => page!.scheduleRows!));
+    if (pieces.length !== total || !compact) throw new Error('Incomplete authoritative schedule fragments');
+    const reconstructed = reconstructCalendarMetadata(pieces, (await compact).events);
+    return { events: mergeCalendarFragments(reconstructed, groups), total: groups,
+      generatedAt: first.generatedAt || null, scheduleGeneration: first.scheduleWindow!.generation };
+  }
   events.push(...remainingPages.flatMap((page) => page?.items || []));
-  const logicalGroups = window ? first.scheduleWindow!.groups : total;
-  if (window && events.length !== total) throw new Error('Incomplete authoritative schedule fragments');
-  return { events: window ? mergeCalendarFragments(events, logicalGroups) : events,
-    total: logicalGroups, generatedAt: first.generatedAt || null,
-    ...(window ? { scheduleGeneration: first.scheduleWindow!.generation } : {}) };
+  return { events, total, generatedAt: first.generatedAt || null };
+}
+
+function reconstructCalendarMetadata(pieces: NewYearScheduleLeanPiece[], compact: PreviewEvent[]): PreviewEvent[] {
+  const metadata = new Map<string, PreviewEvent>();
+  const duplicates = new Set<string>();
+  for (const event of compact) {
+    if (metadata.has(event.id)) duplicates.add(event.id);
+    metadata.set(event.id, event);
+  }
+  const digests = new Map<string, string>();
+  return pieces.map((piece) => {
+    const base = metadata.get(piece.id);
+    if (!base || duplicates.has(piece.id)) throw new NewYearPreviewMetadataChanged();
+    let digest = digests.get(piece.id);
+    if (!digest) {
+      digest = createHash('sha256').update(canonicalNewYearScheduleMetadata(base)).digest('hex');
+      digests.set(piece.id, digest);
+    }
+    if (piece.metadataDigest !== digest) throw new NewYearPreviewMetadataChanged();
+    const upcomingSlots = piece.upcomingSlots.map(({ purchaseRef, ...slot }) => {
+      if (purchaseRef != null && (!Number.isSafeInteger(purchaseRef) || purchaseRef < 0 ||
+        purchaseRef >= piece.purchaseUrls.length || typeof piece.purchaseUrls[purchaseRef] !== 'string')) {
+        throw new Error('Malformed authoritative purchase reference');
+      }
+      return { ...slot, purchaseUrl: purchaseRef == null ? null : piece.purchaseUrls[purchaseRef]! };
+    });
+    const { upcomingSlots: _slots, sessionCount: _count, ...immutableBase } = base;
+    return {
+      ...immutableBase, startsAt: piece.startsAt, timeZone: piece.timeZone,
+      dateLabel: piece.dateLabel, timeLabel: piece.timeLabel, timeBucket: piece.timeBucket,
+      purchaseUrl: null, widgetUrl: null, deeplinkUrl: null, upcomingSlots,
+      ...(piece.sessionCount != null ? { sessionCount: piece.sessionCount } : {}),
+      ...(piece.scheduleFragment ? { scheduleFragment: piece.scheduleFragment } : {}),
+    };
+  });
 }
 
 function mergeCalendarFragments(events: PreviewEvent[], expectedGroups: number): PreviewEvent[] {
@@ -590,9 +637,10 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
   const window = landingSlug === 'new-year' ? resolveNewYearScheduleWindow(filters) : null;
   if (!window) return projectThematicPreview(landingSlug, filters, await fetchCatalogSnapshot(landingSlug));
   if ((filters.offset || 0) > 0 && !expectedGeneration) throw new NewYearPreviewGenerationChanged();
+  const compactPromise = fetchCatalogSnapshot(landingSlug);
   const [snapshot, compact] = await Promise.all([
-    fetchCatalogSnapshot(landingSlug, window, expectedGeneration),
-    fetchCatalogSnapshot(landingSlug),
+    fetchCatalogSnapshot(landingSlug, window, expectedGeneration, compactPromise),
+    compactPromise,
   ]);
   const undated = projectThematicPreview(landingSlug, { ...filters, date: 'all', dateFrom: undefined, dateTo: undefined }, compact);
   return projectThematicPreview(landingSlug, filters, snapshot, {

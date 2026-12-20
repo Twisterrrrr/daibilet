@@ -55,7 +55,7 @@ export function createPublicCatalogRouteHandler(
 
     const refresh = context.searchParams.get('refresh') === '1';
     const query = parseSearchParams(publicCatalogQuerySchema, context.searchParams);
-    const scheduleKeys = new Set(['landing', 'landingSchedule', 'limit', 'offset', 'from', 'to', 'scheduleGeneration']);
+    const scheduleKeys = new Set(['landing', 'landingSchedule', 'limit', 'offset', 'from', 'to', 'scheduleGeneration', 'scheduleEncoding']);
     if (query.landingSchedule === 1 && (
       query.landing !== 'new-year' || !isNewYearScheduleDay(query.from) ||
       !isNewYearScheduleDay(query.to) || query.from > query.to ||

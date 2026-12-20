@@ -51,3 +51,14 @@ test('dense group is transported in ordered fragments without raising the physic
   assert.deepEqual(parts.map(x=>x.length),[96,96,9]);
   assert.deepEqual(parts.flat(),rows);
 });
+
+test('canonical metadata ignores mutable schedule fields and order, but never immutable display data',async()=>{
+  const {canonicalNewYearScheduleMetadata}=await import('../../../packages/contracts/src/catalog.ts');
+  const first={ id:'display-id',title:'real title',description:'real body',imageUrl:'/good',rating:{value:4,count:16},
+    startsAt:'2026-12-22',upcomingSlots:[{id:'preview-only'}],purchaseUrl:'https://example.invalid/representative' };
+  const same={ rating:{count:16,value:4}, imageUrl:'/good',description:'real body',title:'real title',id:'display-id',
+    startsAt:'2026-12-24',upcomingSlots:[{id:'authoritative'}],purchaseUrl:null,sessionCount:24 };
+  assert.equal(canonicalNewYearScheduleMetadata(first),canonicalNewYearScheduleMetadata(same));
+  assert.notEqual(canonicalNewYearScheduleMetadata(first),canonicalNewYearScheduleMetadata({...same,imageUrl:'/stale'}));
+  assert.notEqual(canonicalNewYearScheduleMetadata(first),canonicalNewYearScheduleMetadata({...same,title:'stale title'}));
+});

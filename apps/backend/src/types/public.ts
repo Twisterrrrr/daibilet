@@ -1,3 +1,4 @@
+import type { NewYearScheduleGeneration, NewYearScheduleLeanPiece } from '@daibilet/contracts/catalog';
 import type {
   ApiEnvelope,
   DateTimeSlot,
@@ -143,7 +144,8 @@ export interface PublicCatalogListItemDto extends PurchaseFields {
 }
 
 export interface PublicCatalogDto extends ApiEnvelope {
-  scheduleWindow?: { from: string; to: string; generation: string; groups: number };
+  scheduleWindow?: NewYearScheduleGeneration;
+  scheduleRows?: NewYearScheduleLeanPiece[];
   items: PublicCatalogListItemDto[];
   sessions?: PublicCatalogListItemDto[];
   total: number;
