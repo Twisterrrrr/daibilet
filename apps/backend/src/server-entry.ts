@@ -20,7 +20,7 @@ import { buildPublicCatalogCountDto, buildPublicCatalogDto, clearPublicCatalogDt
 import { buildPublicArticlePageDto, buildPublicArticlesListDto, clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { createPublicArticlesRouteHandler } from './public-articles-handler.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
-import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache } from './public-city.dto.js';
+import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache, warmPreparedCityHubSources } from './public-city.dto.js';
 import { createPublicCityRouteHandler } from './public-city-handler.js';
 import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dto.js';
 import { createPublicEventRouteHandler } from './public-event-handler.js';
@@ -73,7 +73,11 @@ registerPublicCacheWarmer(async () => warmPublicHomeLandingDtos());
 registerPublicCacheWarmer(createPublicReadStackWarmer({
   flags: { ...publicFlags, city: true, venue: true },
   buildCatalog: () => buildPublicCatalogDto(parseSearchParams(publicCatalogQuerySchema, new URLSearchParams())),
-  buildDestinations: buildPublicDestinationsDto,
+  buildDestinations: async () => {
+    const payload = await buildPublicDestinationsDto();
+    await warmPreparedCityHubSources();
+    return payload;
+  },
   buildVenues: () => buildPublicVenuesDto(new URLSearchParams()),
 }));
 registerPublicCitySocialPreviewBuilder((_db: unknown, slug: string) => buildPublicCityDto(slug));

@@ -1,4 +1,5 @@
 import { sendPublicJson } from './http.js';
+import { CitySnapshotUnavailable } from './public-city-readiness.js';
 import { matchPath, type RouteContext } from './routing.js';
 import type { PublicCityPageDto } from './types/public.js';
 import type { PublicDestinationsDto } from './public-city.dto.js';
@@ -21,7 +22,15 @@ export function createPublicCityRouteHandler(
     }
     const match = matchPath(context.pathname, /^\/api\/public\/cities\/([^/]+)$/);
     if (!match?.[0]) return false;
-    const city = await deps.buildCity(match[0], forceRefresh);
+    let city: PublicCityPageDto | null;
+    try {
+      city = await deps.buildCity(match[0], forceRefresh);
+    } catch (error) {
+      if (!(error instanceof CitySnapshotUnavailable)) throw error;
+      sendPublicJson(context.response, { error: 'city_snapshot_unavailable' },
+        { statusCode: 503, cacheControl: 'no-store' });
+      return true;
+    }
     if (!city) {
       // Never 200+null: web generateMetadata treats thrown cache-miss as HTTP 500.
       sendPublicJson(context.response, { error: 'not_found' }, { statusCode: 404 });

@@ -1,0 +1,24 @@
+--- a/apps/backend/src/public-catalog.dto.ts
++++ b/apps/backend/src/public-catalog.dto.ts
+@@ -638,7 +638,20 @@
+   try {
+     const fd = await fs.promises.open(tmp, 'wx', 0o600);
+     try {
+-      await fd.writeFile(JSON.stringify({...row, epoch:row.epoch.toString()}));
++      await fd.writeFile('{"epoch":' + JSON.stringify(row.epoch.toString()) + ',"dto":"', 'utf8');
++      const chunkSize = 128 * 1024;
++      for (let offset = 0; offset < row.dto.length;) {
++        let end = Math.min(offset + chunkSize, row.dto.length);
++        // Never split a valid UTF-16 pair across separately escaped chunks.
++        const high = row.dto.charCodeAt(end - 1);
++        const low = row.dto.charCodeAt(end);
++        if (end < row.dto.length && high >= 0xd800 && high <= 0xdbff
++            && low >= 0xdc00 && low <= 0xdfff) end--;
++        const escaped = JSON.stringify(row.dto.slice(offset, end));
++        await fd.writeFile(escaped.slice(1, -1), 'utf8');
++        offset = end;
++      }
++      await fd.writeFile('","checksum":' + JSON.stringify(row.checksum) + '}', 'utf8');
+       await fd.sync();
+     } finally { await fd.close(); }
+     await fs.promises.rename(tmp, target);

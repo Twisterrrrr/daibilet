@@ -116,3 +116,27 @@ test('production entrypoint owns city routes without legacy API cache builders',
   assert.match(entrypoint, /registerPublicCitySocialPreviewBuilder\(\(_db: unknown, slug: string\) => buildPublicCityDto\(slug\)\)/);
   assert.doesNotMatch(legacyDto, /publicDestinationsCache/);
 });
+
+test('cold prepared hub sends no-store 503, while a true miss is still 404', async () => {
+  const { CitySnapshotUnavailable } = await import('./public-city-readiness.js');
+  let phase = 'cold';
+  const handler = createPublicCityRouteHandler({
+    buildDestinations: async () => { throw new Error('city requests must not call global destinations'); },
+    buildCity: async () => {
+      if (phase === 'cold') throw new CitySnapshotUnavailable();
+      if (phase === 'broken') throw new Error('unexpected');
+      return null;
+    },
+  });
+  const cold = makeContext('/api/public/cities/moskva');
+  assert.equal(await handler(cold.context as never), true);
+  assert.equal(cold.result.statusCode, 503);
+  assert.equal(cold.result.headers?.['cache-control'], 'no-store');
+  assert.deepEqual(JSON.parse(cold.result.body!), { error: 'city_snapshot_unavailable' });
+  phase = 'ready';
+  const unknown = makeContext('/api/public/cities/no-such-city');
+  await handler(unknown.context as never);
+  assert.equal(unknown.result.statusCode, 404);
+  phase = 'broken';
+  await assert.rejects(async () => handler(cold.context as never), /unexpected/);
+});

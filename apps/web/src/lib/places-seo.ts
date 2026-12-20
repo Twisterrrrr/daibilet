@@ -22,6 +22,17 @@ export type PlacesListingSeoInput = {
   category?: string | null;
 };
 
+/** Next rewrites inject family on the server, but the browser sees the public path. */
+export function resolvePlacesBrowserFamily(
+  pathname: string,
+  familyQuery: string | null,
+): 'all' | 'institution' | 'location' {
+  const route = pathname.replace(/\/$/, '');
+  if (route === '/places/institution') return 'institution';
+  if (route === '/places/location') return 'location';
+  return normalizePlacesFamily(familyQuery) || 'all';
+}
+
 export function normalizePlacesFamily(
   raw?: string | null,
 ): 'institution' | 'location' | '' {
