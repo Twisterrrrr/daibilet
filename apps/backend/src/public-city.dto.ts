@@ -3,6 +3,7 @@ import type { PublishedDestinationPdpDto } from '@daibilet/contracts/city-pdp';
 import { readPublishedDestinationPdp } from './destination-pdp-policy.js';
 import {
   publicVenueHubRows,
+  readReadyPublicVenueHubRows,
   resolvePublicVenuesForSessions,
   publicPublishedVenuesByCityId,
   mergeCityPageVenues,
@@ -189,21 +190,27 @@ function scheduleCityPageRebuild(
     const requestedSlug = String(citySlugOrId || '').toLowerCase();
     const legacyDb = getLegacyDb();
     const catalogStartedAt = Date.now();
-    const catalogPromise = forceRefresh
-      ? getPublicCatalogSessions(true, { hydrateSlots: false })
-      : getPublicCatalogSessionsSoft(CITY_SECONDARY_TIMEOUT_MS, { hydrateSlots: false }).then(
-          (rows) => rows || [],
-        );
+    const indexedFirst = !forceRefresh && process.env.DAIBILET_CITY_SCOPE_FIRST === '1';
+    const indexKeys = [citySlugOrId, requestedSlug].filter(Boolean);
+    const initialScope = indexedFirst ? resolveCatalogSessionsByDestinationKeys(indexKeys) : [];
+    const catalogPromise = initialScope.length
+      ? Promise.resolve([] as PublicSessionDto[])
+      : forceRefresh
+        ? getPublicCatalogSessions(true, { hydrateSlots: false })
+        : getPublicCatalogSessionsSoft(CITY_SECONDARY_TIMEOUT_MS, { hydrateSlots: false }).then(
+            (rows) => rows || [],
+          );
     const [catalogSessions, venueHubRows] = await Promise.all([
       catalogPromise,
-      withTimeout(publicVenueHubRows(legacyDb, 500), CITY_SECONDARY_TIMEOUT_MS, [], 'venue-hubs'),
+      indexedFirst
+        ? Promise.resolve(readReadyPublicVenueHubRows(500))
+        : withTimeout(publicVenueHubRows(legacyDb, 500), CITY_SECONDARY_TIMEOUT_MS, [], 'venue-hubs'),
     ]);
     cityPerfMark('catalog+venues-hub', catalogStartedAt, {
       sessions: catalogSessions.length,
       venueHubs: venueHubRows.length,
     });
-    const indexKeys = [citySlugOrId, requestedSlug].filter(Boolean);
-    const indexed = resolveCatalogSessionsByDestinationKeys(indexKeys);
+    const indexed = initialScope.length ? initialScope : resolveCatalogSessionsByDestinationKeys(indexKeys);
     const matchedSessions = (
       indexed.length
         ? indexed
@@ -316,11 +323,12 @@ function scheduleCityPageRebuild(
         sourceSlug: destination.sourceSlug,
       });
       if (regionHub) {
-        const regionSessions = lookupDestinationCatalogSessions(
+        const regionScope = indexedFirst ? resolveCatalogSessionsByDestinationKeys([regionHub.regionSlug]) : [];
+        const regionSessions = (regionScope.length ? regionScope : lookupDestinationCatalogSessions(
           regionHub.regionSlug,
           regionHub.regionSlug,
           catalogSessions,
-        ) as PublicSessionDto[];
+        )) as PublicSessionDto[];
         regionNearby = buildCityRegionNearby({
           cityName: destination.name,
           citySlug: destination.slug,

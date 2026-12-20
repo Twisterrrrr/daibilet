@@ -1353,6 +1353,11 @@ function findSoftVenueHubRows(take, options = {}) {
   return null;
 }
 
+// Read a ready venue hub, if any. This path must never schedule a rebuild.
+export function readReadyPublicVenueHubRows(take = 500, options = {}) {
+  return findSoftVenueHubRows(take, options)?.cached?.rows || [];
+}
+
 export async function publicVenueHubRows(db, limit = 500, options = {}) {
   const now = Date.now();
   const take = Math.max(1, Math.min(Number(limit) || 500, 10000));
