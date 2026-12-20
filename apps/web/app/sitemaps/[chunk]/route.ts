@@ -1,4 +1,5 @@
 import '@/lib/env';
+import { preparedSitemapResponse } from '@/lib/prepared-sitemap-pair';
 import {
   SITEMAP_CHUNKS,
   SITEMAP_RESPONSE_HEADERS,
@@ -29,6 +30,14 @@ export async function GET(
   const chunk = normalizeSitemapChunkParam(rawChunk);
   if (!chunk) {
     return new Response('Not Found', { status: 404 });
+  }
+
+  // An explicitly supplied read-only bundle directory enables prepared mode.
+  // Its absence preserves legacy serving and is the release-time rollback switch.
+  const bundleDir = process.env.DAIBILET_PREPARED_SITEMAP_DIR;
+  if (bundleDir !== undefined && (chunk === 'events' || chunk === 'landings')) {
+    return preparedSitemapResponse(bundleDir, process.env.DAIBILET_PREPARED_SITEMAP_SCOPE ?? '',
+      chunk, sitemapResponseHeaders(chunk), chunk === 'events' ? 300 : 900);
   }
 
   try {

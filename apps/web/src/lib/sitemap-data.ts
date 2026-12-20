@@ -1,3 +1,4 @@
+import type { SitemapReceipt } from './prepared-sitemap-pair';
 import type { PublicCatalogDto, PublicVenueDto, PublicVenuePageDto } from '@daibilet/contracts/public';
 import { prisma } from '@daibilet/db';
 
@@ -276,7 +277,7 @@ export async function buildStaticSitemapEntries(): Promise<SitemapEntry[]> {
   ];
 }
 
-export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
+export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]): Promise<SitemapEntry[]> {
   const seen = new Set<string>();
   const entries: SitemapEntry[] = [];
   const limit = 200;
@@ -292,6 +293,7 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
   const freshnessPayload = await fetchPublicApiJson<{ freshness: Record<string, string> }>(
     '/api/public/events/freshness', { timeoutMs: 10_000 },
   ).catch((error: unknown) => {
+    if (proof) throw error;
     console.error(
       '[sitemap] event freshness API failed; event lastmod will be omitted',
       error,
@@ -299,6 +301,11 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     return { freshness: {} as Record<string, string> };
   });
   const freshness = freshnessPayload.freshness;
+  if (proof && (!freshness || typeof freshness !== "object" || Array.isArray(freshness)
+    || Object.keys(freshness).length !== proof.freshness || Object.values(freshness).some(x => typeof x !== "string" || !Number.isFinite(Date.parse(x))))) {
+    throw new Error("Sitemap freshness source count or timestamps did not match receipt");
+  }
+  const itemIds = new Set<string>();
   if (Object.keys(freshness).length === 0) {
     console.warn('[sitemap] event freshness API returned 0 rows; event lastmod will be omitted');
   }
@@ -307,6 +314,18 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     const page = await fetchPublicApiJson<PublicCatalogDto>('/api/public/events', {
       searchParams: { limit, offset }, timeoutMs: 30_000,
     });
+    if (proof) {
+      const expectedLength = Math.min(limit, Math.max(0, proof.catalogItems - offset));
+      if (proof.catalogItems >= MAX_EVENTS || !Array.isArray(page.items) || page.total !== proof.catalogItems
+        || page.offset !== offset || page.limit !== limit || page.items.length !== expectedLength
+        || page.hasMore !== (offset + expectedLength < proof.catalogItems)) {
+        throw new Error("Incomplete sitemap catalog pagination");
+      }
+      for (const row of page.items) {
+        if (!row.id || itemIds.has(row.id)) throw new Error("Repeated sitemap catalog item");
+        itemIds.add(row.id);
+      }
+    }
     for (const event of page.items || []) {
       if (entries.length >= MAX_EVENTS) break;
       const slug = event.eventPageIndexableSlug || event.slug || event.id;
@@ -318,6 +337,8 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     }
     if (!page.hasMore || !page.items?.length || entries.length >= MAX_EVENTS) break;
   }
+
+  if (proof && itemIds.size !== proof.catalogItems) throw new Error("Sitemap catalog count mismatch");
 
   // Some rewritten EventPages are intentionally not the representative row of
   // a grouped catalog card (for example, a specific dated product in a series).
@@ -335,8 +356,10 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
       select: { slug: true, updatedAt: true, publishedAt: true },
       orderBy: { slug: 'asc' },
     });
+    if (proof && pages.length !== proof.eventPages) throw new Error("Sitemap EventPage count mismatch");
     for (const page of pages) {
       const slug = String(page.slug || '').trim();
+      if (proof && (!slug || entries.length >= MAX_EVENTS)) throw new Error("Sitemap EventPage safety limit or invalid slug");
       if (!slug || seen.has(slug) || entries.length >= MAX_EVENTS) continue;
       seen.add(slug);
       entries.push(
@@ -349,6 +372,7 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
       );
     }
   } catch (error) {
+    if (proof) throw error;
     console.error('[sitemap] indexable EventPage lookup failed', error);
   }
 
@@ -553,8 +577,13 @@ export async function buildVenuesSitemapEntries(): Promise<SitemapEntry[]> {
   return verifiedEntries;
 }
 
-export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
+export async function buildLandingsSitemapEntries(proof?: SitemapReceipt["counts"]): Promise<SitemapEntry[]> {
   const paths = new Set<string>();
+  let landingChecks = 0;
+  const fetchLanding = async (slug: string, city?: string) => {
+    landingChecks += 1;
+    return fetchLandingPageDto(slug, city, { strictSource: Boolean(proof) });
+  };
   const cities = listingSitemapCitySlugs();
 
   for (const slug of Object.keys(LANDING_CATEGORY_PATH_BY_SLUG)) {
@@ -572,7 +601,7 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
       isLandingCityAllowed(slug, 'kazan')
     ) {
       try {
-        const payload = await fetchLandingPageDto(slug);
+        const payload = await fetchLanding(slug);
         if (payload?.landing) {
           const finalized = finalizeLandingPayload(payload, slug);
           const seoCity = resolveLandingBoundCitySlug(slug);
@@ -584,7 +613,8 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
             paths.add(landingCategoryHref(slug));
           }
         }
-      } catch {
+      } catch (error) {
+      if (proof) throw error;
         // A failed catalog read must not add a URL that the page cannot validate.
       }
     }
@@ -594,7 +624,7 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
       try {
         // Match the page metadata query: a national top-48 payload can undercount
         // city-specific offers after filtering and omit indexable city URLs.
-        const payload = await fetchLandingPageDto(slug, city);
+        const payload = await fetchLanding(slug, city);
         if (!payload?.landing) continue;
         const finalized = finalizeLandingPayload(payload, slug, city);
         const offers = finalized.stats?.events ?? 0;
@@ -606,7 +636,8 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
           continue;
         }
         paths.add(landingCategoryHref(slug, city));
-      } catch {
+      } catch (error) {
+      if (proof) throw error;
         // DB unavailable at build - skip city variant rather than ship thin URL.
       }
     }
@@ -616,7 +647,7 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
     const city = DEFAULT_CITY_BY_LANDING_SLUG[slug];
     if (!cityPathSegment(city)) continue;
     try {
-      const payload = await fetchLandingPageDto(slug, city);
+      const payload = await fetchLanding(slug, city);
       if (!payload?.landing) continue;
       const finalized = finalizeLandingPayload(payload, slug, city);
       const offers = finalized.stats?.events ?? 0;
@@ -627,11 +658,13 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
       })) {
         paths.add(landingCategoryHref(slug, city));
       }
-    } catch {
+    } catch (error) {
+      if (proof) throw error;
       // Do not emit a URL whose metadata/indexability could not be confirmed.
     }
   }
 
+  if (proof && landingChecks !== proof.landingChecks) throw new Error("Sitemap landing scope count mismatch");
   return [...paths].map((path) => entry(path.replace(/\/$/, '') || '/', 'weekly', 0.65));
 }
 

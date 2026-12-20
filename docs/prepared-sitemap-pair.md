@@ -1,0 +1,19 @@
+# Prepared events + landings sitemap pair (draft; default OFF)
+
+Scope: Web base `1ed50f3c13c8a9cc1e95b57ca961cbe953bdc136`. Only /sitemaps/events.xml and /sitemaps/landings.xml (including existing aliases) opt in. Other maps and SEO policy stay unchanged. Do not deploy or set the feature environment from this draft.
+
+## Producer and reader contract
+
+- In a network-isolated worker with a frozen, read-only PostgreSQL/API fixture, invoke `build-prepared-sitemap-pair.ts build <absolute bundle-dir> <routing scope> <absolute receipt>` via the Web package tsx. The tool requires explicit offline opt-in, loopback API/DB with explicit ports and DB default read-only. Do not run through a production forwarding tunnel. No timer or systemd config is added.
+- The receipt is issued independently of this producer: scope, monotonic sequence, validFrom/validUntil UTC epoch milliseconds, 64-hex revisions for R2, Freshness, EventPage, landings and calendar, and independently derived counts for catalogItems, freshness keys, eligible explicit eventPages rows and logical landingChecks. Scope is the accepted identifier for the renderer/routing/SEO inputs, not just an opaque generation counter. Update the receipt when lastmod, editorial state or season changes even if R2 stays the same. The receipt must describe the immutable inputs that the worker actually reads. A JSON file read twice is not proof of freeze against a lying or mutable source; production authority/wiring is outside this PR and must be proved separately.
+- The producer aborts on source errors, mismatched counts, truncated/duplicate catalog pages, invalid Freshness and sensitive limits. The pair is validated and stored in one uniquely named directory, then activated with one atomic pointer rename. Existing bundles are not mutated. Publisher operations are serialized by an exclusive lock directory. Readers need only read permission; only the authorized publisher may write to this filesystem. SHA-256 binds byte identity, not publisher identity.
+- With explicit `DAIBILET_PREPARED_SITEMAP_DIR` and `DAIBILET_PREPARED_SITEMAP_SCOPE`, request handling reads the pointer and verifies both immutable members, even when only one is requested. Corrupt or expired current generation falls back to an eligible previous pair; absence of an eligible pair is 503/no-store, never a request-triggered build. Shared-cache TTL is bounded by the remaining lease. Without the opt-in directory the existing handler is unchanged; this is the deploy rollback switch.
+- The offline `rollback <absolute bundle-dir> <routing scope>` command reselects an eligible previous pair without lowering the monotonic watermark. Retention and stale-lock maintenance are manual/explicit for the draft. A shared filesystem, durable rename semantics, publisher permissions and edge cache behavior require acceptance before enablement.
+
+## Release blockers
+
+1. An independently authenticated, complete receipt for a current accepted snapshot, with producer routes bound to that snapshot. No use of archived or fixture-only receipts on MSK.
+2. Exact candidate Next + nginx + read-only PG/API parity on identical input: compare URL and lastmod, routing policy, content type, cache TTL and 503/no-store; run real source negative cases (landing plus aliases, Freshness failure/empty, EventPage SQL failure, early catalog pagination). Test concurrent cold pair requests, zero API/SQL in prepared serving, restore/restart, expired reserve and edge cache.
+3. Acceptance and separately authorized release. This branch does not change systemd, GitHub deploy workflows, timers, R2, #162, indexing rules, redirects, or production.
+
+Observed source: the legacy two-map overlap on an archive made 179 internal calls / ~38 MB and added 365–386 MiB to peak API PSS. This establishes a memory mechanism in isolation, not the cause of any specific production SIGKILL or swap incident.

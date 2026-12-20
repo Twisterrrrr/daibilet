@@ -32,7 +32,7 @@ function filterSessionsByLandingEventWindow(
 export async function fetchLandingPageDto(
   slug: string,
   citySlug?: string | null,
-  options: { revalidateSeconds?: number } = {},
+  options: { revalidateSeconds?: number; strictSource?: boolean } = {},
 ): Promise<PublicLandingPageDto | null> {
   for (const candidate of landingFetchCandidates(slug)) {
     try {
@@ -45,6 +45,9 @@ export async function fetchLandingPageDto(
           revalidateSeconds: options.revalidateSeconds,
         },
       );
+      if (options.strictSource && payload !== null && (!payload.landing || !Array.isArray(payload.sessions))) {
+        throw new Error("Invalid landing response while preparing sitemap");
+      }
       if (!payload?.landing) continue;
       if (candidate === slug) return payload;
       return {
@@ -52,6 +55,7 @@ export async function fetchLandingPageDto(
         landing: { ...payload.landing, slug },
       };
     } catch (error) {
+      if (options.strictSource) throw error;
       console.warn(`[landing-page] soft-fail candidate=${candidate} during fetch:`, error);
     }
   }

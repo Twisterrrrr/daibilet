@@ -79,3 +79,4 @@ src/lib/catalog-new-year-quick-filter.test.ts
 src/lib/thematic-preview.test.ts
 src/lib/home-showcase-sections.test.ts
 src/lib/owner-pack-ux.test.ts
+src/lib/prepared-sitemap-pair.test.ts
