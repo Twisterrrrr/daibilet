@@ -18,6 +18,8 @@ export type LandingEventWindow = {
   singleDay: boolean;
 };
 
+type MonthDay = { month: number; day: number };
+
 function startOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
