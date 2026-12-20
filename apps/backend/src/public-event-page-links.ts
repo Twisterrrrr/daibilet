@@ -31,6 +31,7 @@ export function normalizeEventPageProductTitle(value: unknown): string {
 export async function resolveEventPageSlugsForEventIds(
   eventIds: string[],
   db: QueryClient,
+  { publishedOnly = false }: { publishedOnly?: boolean } = {},
 ): Promise<Map<string, string>> {
   const ids = [...new Set(eventIds.map((id) => String(id || '').trim()).filter(Boolean))];
   if (!ids.length) return new Map();
@@ -41,6 +42,7 @@ export async function resolveEventPageSlugsForEventIds(
         requested_event."venueId" AS "venueId",
         event_override."mergeGroupKey" AS "mergeGroupKey",
         direct_page.id AS "directPageId", direct_page.slug AS "directPageSlug",
+        (direct_page.status = 'READY' AND direct_page."publishedAt" IS NOT NULL) AS "directPagePublished",
         tc_meta."sourceId", tc_meta."metaExternalId", tc_meta."metaCount",
         provider_identity."organizerId", provider_identity."sellerId"
       FROM "Event" requested_event
@@ -71,8 +73,16 @@ export async function resolveEventPageSlugsForEventIds(
     `, [ids]);
 
     const eventPageByEventId = new Map<string, string>();
+    const publishedSlugs = new Set<string>();
+    // Resolve identity before excluding drafts: filtering early makes some ambiguous groups look unique.
+    const result = () => publishedOnly
+      ? new Map([...eventPageByEventId].filter(([, slug]) => publishedSlugs.has(slug)))
+      : eventPageByEventId;
     for (const row of directResult.rows) {
-      if (row.directPageId && row.directPageSlug) eventPageByEventId.set(String(row.eventId), String(row.directPageSlug));
+      if (!row.directPageId || !row.directPageSlug) continue;
+      const slug = String(row.directPageSlug);
+      eventPageByEventId.set(String(row.eventId), slug);
+      if (row.directPagePublished === true) publishedSlugs.add(slug);
     }
 
     const mergeGroups = new Map<string, { mergeGroupKey: string; cityId: string | null; venueId: string | null; eventIds: string[] }>();
@@ -94,7 +104,8 @@ export async function resolveEventPageSlugsForEventIds(
             "groupKey" text, "mergeGroupKey" text, "cityId" text, "venueId" text
           )
         )
-        SELECT groups."groupKey", page.id AS "pageId", page.slug
+        SELECT groups."groupKey", page.id AS "pageId", page.slug,
+          (page.status = 'READY' AND page."publishedAt" IS NOT NULL) AS "pagePublished"
         FROM requested_groups groups
         JOIN "Event" linked_event
           ON linked_event."primaryCityId" IS NOT DISTINCT FROM groups."cityId"
@@ -111,6 +122,7 @@ export async function resolveEventPageSlugsForEventIds(
         if (!row.pageId || !row.slug) continue;
         const pages = pagesByMergeGroup.get(groupKey) || new Map<string, string>();
         pages.set(String(row.pageId), String(row.slug));
+        if (row.pagePublished === true) publishedSlugs.add(String(row.slug));
         pagesByMergeGroup.set(groupKey, pages);
       }
       for (const [groupKey, group] of mergeGroups) {
@@ -149,7 +161,7 @@ export async function resolveEventPageSlugsForEventIds(
       group.requestedEventIds.push(String(row.eventId));
       groupsByKey.set(key, group);
     }
-    if (!groupsByKey.size) return eventPageByEventId;
+    if (!groupsByKey.size) return result();
 
     const candidateResult = await db.query(`
       WITH requested_groups AS (
@@ -159,6 +171,7 @@ export async function resolveEventPageSlugsForEventIds(
       )
       SELECT groups."groupKey", sibling_event.id AS "memberEventId", sibling_event.title,
         sibling_event."venueId", page.id AS "pageId", page.slug, sibling_event.status,
+        (page.status = 'READY' AND page."publishedAt" IS NOT NULL) AS "pagePublished",
         provider_identity."organizerId", provider_identity."sellerId",
         EXISTS (
           SELECT 1 FROM "EventOffer" offer
@@ -220,6 +233,7 @@ export async function resolveEventPageSlugsForEventIds(
       if (!row.pageId || !row.slug) continue;
       const pages = pagesByGroup.get(groupKey) || new Map<string, string>();
       pages.set(String(row.pageId), String(row.slug));
+      if (row.pagePublished === true) publishedSlugs.add(String(row.slug));
       pagesByGroup.set(groupKey, pages);
     }
 
@@ -237,7 +251,7 @@ export async function resolveEventPageSlugsForEventIds(
       if (!slug) continue;
       for (const eventId of group.requestedEventIds) eventPageByEventId.set(eventId, slug);
     }
-    return eventPageByEventId;
+    return result();
   } catch {
     // EventPage migrations may be absent during a rolling deploy.
     return new Map();
@@ -287,7 +301,7 @@ export async function rewriteArticleEventLinks(content: string, db: QueryClient)
     return source;
   }
 
-  const eventPageSlugById = await resolveEventPageSlugsForEventIds(rows.map((row) => row.id), db);
+  const eventPageSlugById = await resolveEventPageSlugsForEventIds(rows.map((row) => row.id), db, { publishedOnly: true });
 
   const pageBySlug = new Map(rows.map((row) => [
     String(row.slug || '').toLowerCase(),
@@ -299,6 +313,7 @@ export async function rewriteArticleEventLinks(content: string, db: QueryClient)
   const pageById = new Map(rows.map((row) => [row.id, eventPageSlugById.get(row.id)]));
 
   return source.replace(EVENT_LINK_PATTERN, (url, capturedSlug: string) => {
+    if (url.split('#', 1)[0]?.includes('?')) return url;
     const path = url.replace(/^https?:\/\/(?:www\.)?daibilet\.ru/iu, '');
     const pathOnly = (path.split(/[?#]/u, 1)[0] || '').toLowerCase();
     const decodedSlug = decodeSlug(String(capturedSlug || '').split(/[?#]/u, 1)[0] || '').toLowerCase();

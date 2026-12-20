@@ -39,6 +39,7 @@ import {
 import { formatReviewDisplayName } from './review-display.js';
 import { spreadCatalogSessionsByCoverImage } from './public-catalog-spread.js';
 import { pickRelatedSessions } from './event-related.js';
+import { resolveEventPageSlugsForEventIds } from './public-event-page-links.js';
 import { formatPublicEventTitle } from './event-title-normalize.ts';
 import type {
   PublicEventDto,
@@ -761,9 +762,18 @@ async function loadPublicEventDto(
     return null;
   }
 
+  const publishedEventPageAliasSlug = !stablePage && (
+    requestedEvent.override?.mergeGroupKey || requestedEvent.sourceLinks.some((link) => link.metaExternalId)
+  ) ? (await resolveEventPageSlugsForEventIds([requestedEvent.id], {
+    query: async (query, params) => ({
+      rows: await prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(query, ...params),
+    }),
+  }, { publishedOnly: true })).get(requestedEvent.id) : undefined;
+
   return {
     generatedAt: new Date().toISOString(),
     event,
+    ...(publishedEventPageAliasSlug ? { publishedEventPageAliasSlug } : {}),
     rating: ratingSummary,
     reviews,
     ...(program.length ? { program } : {}),

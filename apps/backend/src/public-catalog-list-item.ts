@@ -33,6 +33,7 @@ export function toPublicCatalogListItem(session: PublicSessionDto): PublicCatalo
 
   if (session.slug != null) item.slug = session.slug;
   if (session.eventPageSlug != null) item.eventPageSlug = session.eventPageSlug;
+  if (session.eventPagePublishedSlug != null) item.eventPagePublishedSlug = session.eventPagePublishedSlug;
   if (session.eventPageIndexableSlug != null) item.eventPageIndexableSlug = session.eventPageIndexableSlug;
   if (session.groupKey != null) item.groupKey = session.groupKey;
   if (session.groupEventIds?.length) item.groupEventIds = session.groupEventIds.slice(0, 12);
@@ -98,6 +99,7 @@ export function toPublicHomeCardSession(session: PublicSessionDto): PublicCatalo
     })),
     ...(base.slug != null ? { slug: base.slug } : {}),
     ...(base.eventPageSlug != null ? { eventPageSlug: base.eventPageSlug } : {}),
+    ...(base.eventPagePublishedSlug != null ? { eventPagePublishedSlug: base.eventPagePublishedSlug } : {}),
     ...(base.eventPageIndexableSlug != null ? { eventPageIndexableSlug: base.eventPageIndexableSlug } : {}),
     ...(base.citySlug != null ? { citySlug: base.citySlug } : {}),
     ...(base.venueSlug != null ? { venueSlug: base.venueSlug } : {}),
