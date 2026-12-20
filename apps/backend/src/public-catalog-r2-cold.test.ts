@@ -65,36 +65,75 @@ test('previous accepted sessions survive a failing canonical refresh; R2 off ret
   assert.deepEqual(legacy.counts(), { calls: 1, inline: 1 });
 });
 
-test('controlled failure is 503/no-store with a stable public body on typed and legacy boundaries', async () => {
+test('actual catalog routes return 503/no-store rather than reading/caching a static fallback', async () => {
   const server = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
-  const start = server.indexOf('if (error instanceof PublicCatalogUnavailableError)');
-  assert.ok(start > 0);
-  const end = server.indexOf('    sendJson(\n', start);
-  assert.ok(end > start);
-  const branch = vm.runInNewContext(`(error, response, sendJson) => { ${server.slice(start, end)} }`, {
-    PublicCatalogUnavailableError,
-  });
-  const base = server.indexOf('function sendJson(');
-  assert.ok(base > 0);
-  const sendLegacy = vm.runInNewContext('(' + server.slice(base, server.indexOf('function sendPublicJson(', base)).trim() + ')', {
-    activeCorsRequest: null, buildCorsHeaders: () => ({}), routeNeedsCredentials: () => false,
+  const extract = (start: string, next: string) => {
+    const a = server.indexOf(start);
+    const b = server.indexOf(next, a + start.length);
+    assert.ok(a > 0 && b > a, start);
+    return server.slice(a, b);
+  };
+  const hasStaticFallback = server.includes('async function withDataFallback(');
+  const routes = extract('export async function handleRequest(', 'export function startServer(').replace('export ', '');
+  const send = extract('function sendJson(', 'function sendEmpty(');
+  const cache = extract('async function withPublicResponseCache(', 'function trimPublicResponseCache(');
+  const fallback = hasStaticFallback ? extract('async function withDataFallback(', 'async function withPublicResponseCache(') : '';
+  let fallbackReads = 0;
+  let failure: Error = new PublicCatalogUnavailableError();
+  const entries = new Map();
+  const warm = hasStaticFallback
+    ? extract('export async function warmPublicCachesLight(', 'export function invalidatePublicCaches(').replace('export ', '')
+    : 'const warmPublicCachesLight = null;';
+  const { handle, warmLight } = vm.runInNewContext(
+    [routes, send, cache, fallback, warm, '({ handle: handleRequest, warmLight: warmPublicCachesLight })'].join('\n'), {
+    URL, PublicCatalogUnavailableError, activeCorsRequest: null, db: {},
+    isProtectedPath: () => false, buildCorsHeaders: () => ({}), routeNeedsCredentials: () => false,
+    publicResponseCache: entries, publicResponseCacheBuilds: new Map(), PUBLIC_RESPONSE_CACHE_MS: 10000,
+    PUBLIC_HTTP_CACHE_CONTROL: 'public, max-age=60', trimPublicResponseCache() {},
+    canonicalSearchParams: (params: URLSearchParams) => params.toString(), clearPublicDataCaches() {},
+    buildCatalogSessions: async () => { throw failure; },
+    buildPublicDestinations: async () => ({}), buildPublicHomePreview: async () => ({}),
+    buildPublicStats: async () => ({}), warmPublicCatalogCache: async () => ({}),
+    readWindowData: async () => { fallbackReads++; return { sessions: ['static-fixture'] }; },
+    filterSessions: (rows: string[]) => ({ sessions: rows }),
+    console: { warn() {} },
   });
   const liveTyped = createValidatedHandler(async () => {}, {
     routeHandlers: [async () => { throw new PublicCatalogUnavailableError(); }],
   });
-  for (const send of [
-    (response: any) => branch(new PublicCatalogUnavailableError(), response, sendLegacy),
-    (response: any) => liveTyped({ method: 'GET', url: '/api/public/catalog', headers: { host: 'localhost' } } as any, response),
-  ]) {
+  async function run(handler: typeof liveTyped, url: string) {
     let status = 0;
-    let cache = '';
-    let result = '';
-    await send({
-      writeHead(value: number, headers: Record<string, string>) { status = value; cache = headers['cache-control'] ?? ''; },
-      end(body: string) { result = body; },
-    });
-    assert.equal(status, 503);
-    assert.equal(cache, 'no-store');
-    assert.equal(result, '{"error":"public_catalog_unavailable"}');
+    let cacheHeader = '';
+    let body = '';
+    await handler({ method: 'GET', url, headers: { host: 'localhost' } } as any, {
+      writeHead(value: number, headers: Record<string, string>) {
+        status = value;
+        cacheHeader = headers['cache-control'] ?? '';
+      },
+      end(value: string) { body = value; },
+    } as any);
+    return { status, cacheHeader, body };
+  }
+  const refused = { status: 503, cacheHeader: 'no-store', body: '{"error":"public_catalog_unavailable"}' };
+  assert.deepEqual(await run(liveTyped, '/api/public/events'), refused);
+  assert.deepEqual(await run(handle, '/api/catalog/sessions'), refused);
+  if (hasStaticFallback) {
+    assert.deepEqual(await run(handle, '/api/public/events?limit=2'), refused);
+    assert.deepEqual(await run(handle, '/api/public/events?limit=2&refresh=1'), refused);
+    assert.equal(await warmLight('test cold pointer'), null);
+    assert.deepEqual(await run(handle, '/api/public/events?limit=50'), refused);
+  }
+  assert.equal(fallbackReads, 0);
+  assert.equal(entries.size, 0);
+
+  failure = new Error('ordinary legacy failure');
+  const legacy = await run(handle, '/api/catalog/sessions');
+  if (hasStaticFallback) {
+    assert.equal(legacy.status, 200);
+    assert.deepEqual(JSON.parse(legacy.body), { sessions: ['static-fixture'] });
+    assert.equal(fallbackReads, 1);
+  } else {
+    assert.equal(legacy.status, 500);
+    assert.equal(fallbackReads, 0);
   }
 });
