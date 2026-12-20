@@ -84,11 +84,12 @@ export function sessionMatchesCatalogDayRange(
   session: PublicSessionDto,
   from?: string,
   to?: string,
+  matchesDay: typeof matchesCatalogDayRange = matchesCatalogDayRange,
 ): boolean {
   if (!from && !to) return true;
   if (isOpenDateCatalogSession(session)) return false;
   return catalogSessionStartCandidates(session).some((startsAt) =>
-    matchesCatalogDayRange(startsAt, from, to, session.timeZone || 'Europe/Moscow'),
+    matchesDay(startsAt, from, to, session.timeZone || 'Europe/Moscow'),
   );
 }
 
@@ -115,6 +116,7 @@ export async function findCatalogGroupsWithDateRangeSlots(
   groups: CatalogDateRangeGroup[],
   range: { from?: string | null; to?: string | null },
   loadSlots: (eventIds: string[]) => Promise<CatalogDateRangeSlot[]>,
+  matchesDay: typeof matchesCatalogDayRange = matchesCatalogDayRange,
 ): Promise<Map<string, CatalogDateRangeSlot[]>> {
   const from = range.from || undefined;
   const to = range.to || undefined;
@@ -135,7 +137,7 @@ export async function findCatalogGroupsWithDateRangeSlots(
   for (const slot of slots) {
     const startsAt = slot.startsAt instanceof Date ? slot.startsAt.toISOString() : slot.startsAt;
     for (const group of eventToGroups.get(slot.eventId) || []) {
-      if (!matchesCatalogDayRange(startsAt, from, to, group.timeZone || 'Europe/Moscow')) continue;
+      if (!matchesDay(startsAt, from, to, group.timeZone || 'Europe/Moscow')) continue;
       const groupSlots = result.get(group.id) || [];
       groupSlots.push(slot);
       result.set(group.id, groupSlots);

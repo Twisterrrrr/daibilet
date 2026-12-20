@@ -52,3 +52,16 @@ test('old date matcher still loads primary and group members without the opt-in 
     assert.deepEqual(ids,['member','primary']); return [];
   });
 });
+
+test('opt-in cached calendar labels, local dates and time buckets equal existing Intl semantics', async () => {
+  const { matchesCachedLandingScheduleDay, cachedLandingScheduleTimeBucket } =
+    await import('../../../apps/backend/src/landing-preview-clock.ts');
+  const { timeBucket } = await import('../../../apps/backend/src/public-datetime.ts');
+  for (const zone of ['Europe/Moscow','Europe/Kaliningrad','Asia/Vladivostok','Asia/Yakutsk','UTC','America/New_York']) {
+    for (const start of ['2026-12-23T13:59:00Z','2026-12-23T14:00:00Z','2026-12-23T20:59:00Z','2026-12-23T21:00:00Z',
+      '2026-12-24T08:20:44Z','2026-12-24T12:10:00Z','2026-12-24T16:05:23Z','invalid']) {
+      assert.equal(matchesCachedLandingScheduleDay(start,'2026-12-24','2026-12-24',zone),matchesCatalogDayRange(start,'2026-12-24','2026-12-24',zone));
+      assert.equal(cachedLandingScheduleTimeBucket(start,zone),timeBucket(start,zone));
+    }
+  }
+});

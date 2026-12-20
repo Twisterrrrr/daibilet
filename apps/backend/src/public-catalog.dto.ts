@@ -1,3 +1,4 @@
+import { cachedLandingScheduleTimeBucket, matchesCachedLandingScheduleDay } from './landing-preview-clock.js';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -93,7 +94,7 @@ function withDateRangePreviewSlots(
       endsAt: normalizeStartsAt(row.endsAt),
       dateLabel: formatDate(startsAt, timeZone),
       timeLabel: formatTime(startsAt, timeZone),
-      timeBucket: timeBucket(startsAt, timeZone),
+      timeBucket: calendarPreview ? cachedLandingScheduleTimeBucket(startsAt, timeZone) : timeBucket(startsAt, timeZone),
       timeZone,
       ...(calendarPreview
         ? { vacant: row.vacant ?? null, purchaseUrl: row.verifiedCalendarPurchaseUrl ?? null }
@@ -581,6 +582,7 @@ export async function filterPublicCatalogSessionsByDateRange(
         return { ...row, verifiedCalendarPurchaseUrl };
       });
     },
+    calendarPreview ? matchesCachedLandingScheduleDay : undefined,
   );
   // When a landing already matched editorial rules, preserve its candidate metadata.
   return (matchSlot ? sessions : completeSessions).flatMap((session) => {
@@ -1762,7 +1764,8 @@ function matchesCatalogQuery(
   if (!ignore.age && query.ageMax != null && query.ageMax >= 0 && !matchesCatalogAgeLimit(session, query.ageMax)) {
     return false;
   }
-  if (!ignore.date && !sessionMatchesCatalogDayRange(session, query.from, query.to)) return false;
+  if (!ignore.date && !sessionMatchesCatalogDayRange(session, query.from, query.to,
+    query.landingSchedule === 1 ? matchesCachedLandingScheduleDay : undefined)) return false;
 
   if (ignore.q) return true;
   const search = query.q?.trim().toLowerCase();
