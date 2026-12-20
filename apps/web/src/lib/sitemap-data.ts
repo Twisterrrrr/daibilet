@@ -1,3 +1,4 @@
+import { applyRetainedEventSitemap } from './event-slot-reviewed-registry';
 import type { PublicCatalogDto, PublicVenueDto, PublicVenuePageDto } from '@daibilet/contracts/public';
 import { prisma } from '@daibilet/db';
 
@@ -352,7 +353,11 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     console.error('[sitemap] indexable EventPage lookup failed', error);
   }
 
-  return entries;
+  return applyRetainedEventSitemap(entries, (item) => new URL(item.url).pathname,
+    (record) => {
+      if (lookupEventRedirect(record.sourcePath)) throw new Error('Retained Event URL conflicts with redirect map');
+      return entry(record.sourcePath, 'daily', 0.7, record.sitemap.lastmod);
+    });
 }
 
 export async function buildCitiesSitemapEntries(): Promise<SitemapEntry[]> {

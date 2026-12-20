@@ -19,6 +19,7 @@ import {
 import { stripSessionDateLines } from '@/lib/event-description-session-lines';
 import { eventHref } from '@/lib/routes';
 import { resolveEventPageUrlPolicy } from '@/lib/event-page-url-policy';
+import { findRetainedEventSeo } from '@/lib/event-slot-reviewed-registry';
 import { getTicketPriceRange } from '@/lib/event-page-utils';
 import { pageTitle, buildShareMetadata } from '@/lib/seo-meta';
 import { resolveSsrOgImage } from '@/server/og-image';
@@ -105,6 +106,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const linkedEventPage = loaded.payload.eventPage;
     const urlPolicy = resolveEventPageUrlPolicy({
       requestedSlug: decodedSlug,
+      reviewedSlotMigration: findRetainedEventSeo(decodedSlug)?.review,
       eventCanonicalPath: event.canonicalPath,
       fallbackPath: eventHref(event),
       eventPageRoute: stableRoute,

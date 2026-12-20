@@ -30,7 +30,7 @@ export type EventSlotMigrationDecision =
   | { kind:'redirect-301'; location:string }
   | { kind:'gone'; status:404 | 410 };
 
-const safeEventPath = (p: string) => /^\/events\/[^/\\?#\s]+$/u.test(p) && !/%(?:2f|5c|0a|0d)/iu.test(p) && !/\/\.{1,2}$/u.test(p);
+export const isReviewedEventPath = (p: string) => /^\/events\/[^/\\?#\s]+$/u.test(p) && !/%(?:2f|5c|0a|0d)/iu.test(p) && !/\/\.{1,2}$/u.test(p);
 const equalOffer = (a: OfferSlotIdentity, b: OfferSlotIdentity) => {
   const keys = ['eventId','offerId','provider','physicalSlotId','widgetId','startsAt','currency'] as const;
   return keys.every((k) => Boolean(a[k]) && a[k] === b[k]) &&
@@ -46,7 +46,7 @@ export function resolveReviewedEventSlotMigration(
   availability?: string | null,
 ): EventSlotMigrationDecision | null {
   if (!review?.reviewId.trim() || review.previous.slug !== requestedSlug ||
-      !safeEventPath(review.previous.canonicalPath)) return null;
+      !isReviewedEventPath(review.previous.canonicalPath)) return null;
   const retain = (): EventSlotMigrationDecision => ({
     kind:'retain', canonicalPath:review.previous.canonicalPath, noindex:review.previous.noindex,
   });
@@ -59,7 +59,7 @@ export function resolveReviewedEventSlotMigration(
   if (!target?.published || !target.isIndexable || target.historicalAlias ||
       target.slug === requestedSlug || !equalOffer(d.oldOffer,d.targetOffer)) return retain();
   const targetBase = '/events/' + encodeURIComponent(target.slug);
-  if (!safeEventPath(targetBase)) return retain();
+  if (!isReviewedEventPath(targetBase)) return retain();
   // Slot selection must be explicit. Never strip, rewrite or widen the reviewed slot.
   // The buyer-flow adapter must prove this exact URL selects the recorded slot/tariff.
   // A query copied from a prior URL or guessed here is not proof.

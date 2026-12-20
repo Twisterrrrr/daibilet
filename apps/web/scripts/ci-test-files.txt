@@ -85,3 +85,4 @@ src/lib/event-page-client-props.test.ts
 
 src/lib/event-page-url-policy.test.ts
 src/lib/event-slot-migration.test.ts
+src/lib/event-slot-reviewed-registry.test.ts
