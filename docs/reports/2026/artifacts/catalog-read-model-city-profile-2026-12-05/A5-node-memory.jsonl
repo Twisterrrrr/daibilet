@@ -1,0 +1,4 @@
+(node:11) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"mode":"baseline","sessionCount":3852,"rss":162496512,"heapTotal":93716480,"heapUsed":75713328,"external":7772956,"arrayBuffers":16623,"cpu":{"user":386600,"system":169137}}
+{"mode":"baseline","phase":"after-gc","sessionCount":3852,"rss":125767680,"heapTotal":41250816,"heapUsed":38983520,"external":7773012,"arrayBuffers":16639,"cpu":{"user":411451,"system":189267}}
