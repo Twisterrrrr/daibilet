@@ -12,6 +12,7 @@ import '@/lib/env';
 import { buildCityFaqItems, buildCitySeoText } from '@/lib/city-faq';
 import { resolveCityInfo } from '@/lib/cityInfo';
 import { pickCityHubArticles } from '@/lib/city-hub-articles';
+import { cityHeroSeasonMonth } from '@/lib/city-hub-config';
 import { resolveCityHubTemplate } from '@/lib/city-hub-template';
 import {
   buildCityHubSeoDescription,
@@ -205,6 +206,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
  */
 export default async function CityPage({ params }: PageProps) {
   const pageStartedAt = Date.now();
+  // SSR and the first client render use the same month, even at midnight.
   const { slug } = await params;
   let decodedSlug = slug;
   try {
@@ -329,6 +331,7 @@ export default async function CityPage({ params }: PageProps) {
           <View
             slug={decodedSlug}
             initialPayload={payload}
+            seasonMonth={cityHeroSeasonMonth(new Date(pageStartedAt))}
             faqItems={faqItems}
             seoText={seoText}
             hubArticles={hubArticles}
