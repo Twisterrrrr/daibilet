@@ -40,13 +40,25 @@ import { resolveProjectRoot } from './project-root.js';
 import { resolvePlaceSlugAlias } from './place-slug-aliases.js';
 import { publicVenueEditorialFlags } from './public-venue-editorial-flags.js';
 import { readReadyPdpDocument } from './pdp-documents.js';
+import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
 
 const PUBLIC_CATALOG_CACHE_MS = 5 * 60 * 1000;
 /** Soft TTL: serve expired hub while single-flight rebuild runs (INC.504 venues hang). */
-const PUBLIC_VENUE_HUB_STALE_MS = Number(process.env.PUBLIC_VENUE_HUB_STALE_MS || 30 * 60 * 1000);
+const HUB_DEFAULT_STALE_MS = 30 * 60 * 1000;
+const requestedHubStaleMs = Number(process.env.PUBLIC_VENUE_HUB_STALE_MS || HUB_DEFAULT_STALE_MS);
+const PUBLIC_VENUE_HUB_STALE_MS = Number.isFinite(requestedHubStaleMs)
+  ? Math.max(PUBLIC_CATALOG_CACHE_MS, Math.min(requestedHubStaleMs, HUB_DEFAULT_STALE_MS))
+  : HUB_DEFAULT_STALE_MS;
+const MAX_HUB_KEYS = 8;
+const MAX_HUB_BUILDS = 4;
+const MAX_CITY_BUILDS = 12;
+const SOFT_CLEAR_HUB_KEYS = new Set(['500:hub', '500:all', '10000:all', '10000:all:shell']);
+const SOFT_CLEAR_MS = 30_000;
+let venueReadGeneration = 0;
+let activeHubBuilds = 0;
+let activeCityBuilds = 0;
 const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 
-let publicVenueHubCache = null;
 /** @type {Map<string, { cacheKey: string, expiresAt: number, staleUntil: number, rows: any[], shell?: boolean }>} */
 const publicVenueHubCaches = new Map();
 let publicVenueCatalogLists = null;
@@ -69,24 +81,31 @@ export function setPublicVenueCatalogSessionsProvider(fn) {
 }
 
 export function clearPublicVenueReadCache() {
-  // Soft-invalidate: keep last hub for SWR so /locations|/venues never await 20s cold rebuild.
+  venueReadGeneration += 1;
+  const now = Date.now();
+  // Keep only routine snapshots briefly for SWR; no arbitrary key survives clear.
   for (const [key, cached] of publicVenueHubCaches) {
-    if (cached?.rows?.length) {
-      publicVenueHubCaches.set(key, { ...cached, expiresAt: 0 });
+    if (SOFT_CLEAR_HUB_KEYS.has(key) && cached?.rows?.length && cached.staleUntil > now) {
+      publicVenueHubCaches.set(key, { ...cached, expiresAt: 0, staleUntil: Math.min(cached.staleUntil, now + SOFT_CLEAR_MS) });
     } else {
       publicVenueHubCaches.delete(key);
     }
   }
-  publicVenueHubCache = null;
+  publicVenueHubBuilds.clear();
+  publicVenueCityBuilds.clear();
+  venueEventCountsCache.clear();
   publicVenueCityReferences = null;
   publicVenueCityReferencesExpiresAt = 0;
   publicVenueCityReferencesGeneration += 1;
   publicVenueCityReferencesBuild = null;
   publicVenueCityFacetCache = null;
   publicVenueCityFacetBuild = null;
-  publicVenueCityBuilds.clear();
-  if (publicVenueCatalogLists?.institution || publicVenueCatalogLists?.location) {
-    publicVenueCatalogLists = { ...publicVenueCatalogLists, expiresAt: 0 };
+  if (publicVenueCatalogLists?.staleUntil > now) {
+    publicVenueCatalogLists = {
+      ...publicVenueCatalogLists,
+      expiresAt: 0,
+      staleUntil: Math.min(publicVenueCatalogLists.staleUntil, now + SOFT_CLEAR_MS),
+    };
   } else {
     publicVenueCatalogLists = null;
   }
@@ -188,20 +207,8 @@ async function getPublicVenueCityFacetUniverse() {
 }
 
 export async function warmPublicVenueCatalogCache(db) {
-  // Full eligible hub (not take 500) so chips/totals match live catalog.
-  const rows = await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, { requireEvents: false });
-  const now = Date.now();
-  publicVenueCatalogLists = {
-    expiresAt: now + PUBLIC_CATALOG_CACHE_MS,
-    staleUntil: now + PUBLIC_VENUE_HUB_STALE_MS,
-    institution: [],
-    location: [],
-  };
-  for (const row of rows) {
-    const item = mapPublicVenueListItem(row);
-    if (item.template === 'institution') publicVenueCatalogLists.institution.push(item);
-    else publicVenueCatalogLists.location.push(item);
-  }
+  // Hub rebuild owns list timestamps; a stale hit must never extend their deadline.
+  await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, { requireEvents: false });
 }
 
 export function warmVenueCatalogList(family) {
@@ -209,7 +216,10 @@ export function warmVenueCatalogList(family) {
   const now = Date.now();
   if (publicVenueCatalogLists.expiresAt <= now) {
     // Past soft TTL still OK for callers that only need a hint; hard miss after staleUntil.
-    if (now > (publicVenueCatalogLists.staleUntil || 0)) return null;
+    if (now >= (publicVenueCatalogLists.staleUntil || 0)) {
+      publicVenueCatalogLists = null;
+      return null;
+    }
   }
   if (family === 'institution') return publicVenueCatalogLists.institution;
   if (family === 'location') return publicVenueCatalogLists.location;
@@ -1292,20 +1302,50 @@ export function buildPublicVenueCityRows(take, options, cityScope, buildRows = r
   ]);
   const inflight = publicVenueCityBuilds.get(key);
   if (inflight) return inflight;
-  const build = buildRows(take, { ...options, cityScope })
-    .finally(() => {
+  if (activeCityBuilds >= MAX_CITY_BUILDS) return Promise.reject(venueReadBusy());
+  activeCityBuilds += 1;
+  let work;
+  try {
+    work = buildRows(take, { ...options, cityScope });
+  } catch (error) {
+    activeCityBuilds -= 1;
+    throw error;
+  }
+  const build = work.finally(() => {
+      activeCityBuilds -= 1;
       if (publicVenueCityBuilds.get(key) === build) publicVenueCityBuilds.delete(key);
     });
   publicVenueCityBuilds.set(key, build);
   return build;
 }
 
+function venueReadBusy() {
+  return new PublicReadCacheBusyError('public_places_busy');
+}
+
+function trimVenueHubCaches(now = Date.now()) {
+  for (const [key, entry] of publicVenueHubCaches) {
+    if (entry.staleUntil <= now) publicVenueHubCaches.delete(key);
+  }
+  if (publicVenueCatalogLists?.staleUntil <= now) publicVenueCatalogLists = null;
+}
+
+function refreshPublicVenueHubInBackground(cacheKey, take, options) {
+  void schedulePublicVenueHubRebuild(cacheKey, take, options).catch((error) => {
+    if (error?.message !== 'public_places_busy') console.warn('Public Places hub refresh failed', error);
+  });
+}
+
 function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
   const inflight = publicVenueHubBuilds.get(cacheKey);
   if (inflight) return inflight;
 
-  const build = rebuildPublicVenueHubRows(take, options)
+  if (activeHubBuilds >= MAX_HUB_BUILDS) return Promise.reject(venueReadBusy());
+  const generation = venueReadGeneration;
+  activeHubBuilds += 1;
+  const build = Promise.resolve().then(() => rebuildPublicVenueHubRows(take, options))
     .then((merged) => {
+      if (generation !== venueReadGeneration) return merged;
       const builtAt = Date.now();
       const entry = {
         cacheKey,
@@ -1317,10 +1357,12 @@ function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
           ? createCityVenueProjection(merged, canonicalVenueProjectionKeys)
           : null,
       };
+      trimVenueHubCaches(builtAt);
+      publicVenueHubCaches.delete(cacheKey);
       publicVenueHubCaches.set(cacheKey, entry);
-      publicVenueHubCache = entry;
-      // Keep family lists in sync with full hub (requireEvents:false path used by /locations).
-      if (!options.shell && (options.requireEvents === false || !publicVenueCatalogLists)) {
+      if (publicVenueHubCaches.size > MAX_HUB_KEYS) publicVenueHubCaches.delete(publicVenueHubCaches.keys().next().value);
+      // Only the complete full hub can populate family lists.
+      if (take === VENUE_CATALOG_HUB_MAX && !options.shell && options.requireEvents === false) {
         publicVenueCatalogLists = {
           expiresAt: builtAt + PUBLIC_CATALOG_CACHE_MS,
           staleUntil: builtAt + PUBLIC_VENUE_HUB_STALE_MS,
@@ -1336,6 +1378,7 @@ function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
       return merged;
     })
     .finally(() => {
+      activeHubBuilds -= 1;
       if (publicVenueHubBuilds.get(cacheKey) === build) publicVenueHubBuilds.delete(cacheKey);
     });
 
@@ -1352,6 +1395,7 @@ function venueHubCacheBaseKey(take, options = {}) {
  * Shell may reuse full OR shell; full must not reuse shell (events would be 0).
  */
 function findSoftVenueHubRows(take, options = {}) {
+  trimVenueHubCaches();
   const base = venueHubCacheBaseKey(take, options);
   const shell = options.shell === true;
   const keys = shell ? [base, `${base}:shell`] : [base];
@@ -1379,6 +1423,7 @@ export function readPreparedCityVenueScope(take = 500) {
 
 export async function publicVenueHubRows(db, limit = 500, options = {}) {
   const now = Date.now();
+  trimVenueHubCaches(now);
   const take = Math.max(1, Math.min(Number(limit) || 500, 10000));
   const shell = options.shell === true;
   const baseKey = venueHubCacheBaseKey(take, options);
@@ -1397,12 +1442,10 @@ export async function publicVenueHubRows(db, limit = 500, options = {}) {
     }
   }
 
-  // Forever soft-SWR: any previous eligible hub beats a 15-30s cold rebuild on the request path.
-  // Critical for /venues «Показать ещё»: Next ISR can paint page-1 while API hub is empty after
-  // restart - but once shell/full exists (even soft-expired), page-2 must not wait on lean SQL.
+  // Serve a previous eligible hub only inside its hard stale deadline.
   const soft = findSoftVenueHubRows(take, options);
   if (!options.forceFresh && soft?.cached?.rows?.length) {
-    void schedulePublicVenueHubRebuild(cacheKey, take, options);
+    refreshPublicVenueHubInBackground(cacheKey, take, options);
     return soft.cached.rows;
   }
 
@@ -2820,8 +2863,12 @@ const VENUE_EVENT_COUNTS_CACHE_MS = 60_000;
 
 export async function buildPublicVenueEventCounts(venueIds = []) {
   const ids = [...new Set((venueIds || []).map((id) => String(id || '').trim()).filter(Boolean))].slice(0, 100);
-  const sortedKey = ids.slice().sort().join(',');
+  const sortedKey = ids.length ? JSON.stringify(ids.slice().sort()) : '';
+  const generation = venueReadGeneration;
   const now = Date.now();
+  for (const [key, entry] of venueEventCountsCache) {
+    if (entry.expiresAt <= now) venueEventCountsCache.delete(key);
+  }
   if (sortedKey) {
     const hit = venueEventCountsCache.get(sortedKey);
     if (hit && hit.expiresAt > now) {
@@ -2841,7 +2888,7 @@ export async function buildPublicVenueEventCounts(venueIds = []) {
     stopCounts[id] = Number(value) || 0;
   }
   const generatedAt = new Date().toISOString();
-  if (sortedKey) {
+  if (sortedKey && generation === venueReadGeneration) {
     venueEventCountsCache.set(sortedKey, {
       expiresAt: now + VENUE_EVENT_COUNTS_CACHE_MS,
       generatedAt,
@@ -3442,7 +3489,7 @@ export async function publicVenuesForHome(db, sessions, limit = 36) {
     findSoftVenueHubRows(hubTake, hubOptions) ||
     findSoftVenueHubRows(VENUE_CATALOG_HUB_MAX, { requireEvents: false });
   if (softHub?.cached?.rows?.length) {
-    void schedulePublicVenueHubRebuild(hubKey, hubTake, hubOptions);
+    refreshPublicVenueHubInBackground(hubKey, hubTake, hubOptions);
     const fromHub = publicVenuesForSessionsFromHub(sessions, softHub.cached.rows, take);
     if (fromHub.length >= Math.min(12, take)) return fromHub.slice(0, take);
     if (fromHub.length) return fromHub;
@@ -3450,7 +3497,7 @@ export async function publicVenuesForHome(db, sessions, limit = 36) {
   }
 
   // Cold: do not block home on lean hub rebuild; warm in background for /venues.
-  void schedulePublicVenueHubRebuild(hubKey, hubTake, hubOptions);
+  refreshPublicVenueHubInBackground(hubKey, hubTake, hubOptions);
 
   const { activeCounts, waterCounts, busCounts, heroImageFallbacks, nextSessionStartsAt } =
     buildActiveVenueEventCounts(sessions);

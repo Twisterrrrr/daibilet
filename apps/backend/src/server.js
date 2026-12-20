@@ -5,6 +5,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
+import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createDb, getLegacyPoolMetrics } from './db.js';
@@ -1194,6 +1195,10 @@ export async function handleRequest(request, response) {
 
     sendJson(response, { error: 'not_found', path: url.pathname }, 404);
   } catch (error) {
+    if (error instanceof PublicReadCacheBusyError) {
+      sendJson(response, { error: error.message }, 503);
+      return;
+    }
     if (error instanceof PublicCatalogUnavailableError) {
       sendJson(response, { error: 'public_catalog_unavailable' }, 503);
       return;
