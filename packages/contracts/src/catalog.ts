@@ -17,6 +17,20 @@ export const NEW_YEAR_SCHEDULE_LAST_DAY = '2027-01-14';
 export const NEW_YEAR_SCHEDULE_SLOT_CAP = 96;
 
 export type NewYearScheduleWindow = { from: string; to: string };
+export type NewYearScheduleGeneration = NewYearScheduleWindow & { generation: string; groups: number };
+export type NewYearScheduleFragment = { index: number; count: number };
+
+export function splitNewYearScheduleSlots<T>(slots: readonly T[]): T[][] {
+  const fragments: T[][] = [];
+  for (let i = 0; i < slots.length; i += NEW_YEAR_SCHEDULE_SLOT_CAP) {
+    fragments.push(slots.slice(i, i + NEW_YEAR_SCHEDULE_SLOT_CAP));
+  }
+  return fragments.length ? fragments : [[]];
+}
+
+export function isNewYearScheduleGeneration(value?: string): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+}
 
 export function isNewYearScheduleDay(value?: string): value is string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||

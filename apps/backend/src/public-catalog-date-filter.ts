@@ -101,6 +101,7 @@ export interface CatalogDateRangeGroup {
 }
 
 export interface CatalogDateRangeSlot {
+  verifiedCalendarPurchaseUrl?: string | null;
   eventId: string;
   startsAt: string | Date;
   id?: string;

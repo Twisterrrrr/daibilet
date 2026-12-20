@@ -1,4 +1,5 @@
-import { buildThematicPreviewData, buildThematicPreviewIndex, type PreviewFilters } from '../../new-year-ux-preview/preview-data';
+import { buildThematicPreviewData, buildThematicPreviewIndex, NewYearPreviewGenerationChanged, type PreviewFilters } from '../../new-year-ux-preview/preview-data';
+import { isNewYearScheduleGeneration } from '@daibilet/contracts/catalog';
 import { InvalidNewYearPreviewQuery, parseNewYearPreviewQuery, parseThematicPreviewQuery } from '@/lib/new-year-preview-query';
 import type { PreviewTheme } from '../../new-year-ux-preview/preview-format';
 
@@ -29,11 +30,18 @@ export async function GET(request: Request) {
     }
     return Response.json({ error: 'invalid_preview_query' }, { status: 400 });
   }
+  const generation = params.get('scheduleGeneration') ?? undefined;
+  if (params.getAll('scheduleGeneration').length > 1 || (generation != null && !isNewYearScheduleGeneration(generation))) {
+    return Response.json({ error: 'invalid_schedule_generation' }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  }
   try {
-    return Response.json(await buildThematicPreviewData(theme, filters), {
+    return Response.json(await buildThematicPreviewData(theme, filters, generation), {
       headers: { 'Cache-Control': 'no-store' },
     });
   } catch (error) {
+    if (error instanceof NewYearPreviewGenerationChanged) {
+      return Response.json({ error: 'preview_schedule_generation_mismatch' }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
+    }
     console.error('[new-year-ux-preview] catalog data request failed', {
       city: filters.city,
       region: filters.region,

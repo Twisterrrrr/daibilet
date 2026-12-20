@@ -5,7 +5,7 @@ import type { PublicCatalogDto } from './types/public.js';
 import type { TypedRouteHandler } from './validated-handler.js';
 import { parseSearchParams, RequestValidationError } from './validation.js';
 import { isNewYearScheduleDay } from '@daibilet/contracts/catalog';
-import { LandingScheduleLimitExceeded } from './landing-preview-schedule.js';
+import { LandingScheduleGenerationMismatch, LandingScheduleLimitExceeded } from './landing-preview-schedule.js';
 
 // Keep the v1 selector bounded to the current static sitemap cohort. Updating
 // Web's priority/pilot city list requires a coordinated API contract change.
@@ -55,10 +55,11 @@ export function createPublicCatalogRouteHandler(
 
     const refresh = context.searchParams.get('refresh') === '1';
     const query = parseSearchParams(publicCatalogQuerySchema, context.searchParams);
+    const scheduleKeys = new Set(['landing', 'landingSchedule', 'limit', 'offset', 'from', 'to', 'scheduleGeneration']);
     if (query.landingSchedule === 1 && (
       query.landing !== 'new-year' || !isNewYearScheduleDay(query.from) ||
       !isNewYearScheduleDay(query.to) || query.from > query.to ||
-      refresh || query.date || query.ids?.length
+      Array.from(context.searchParams).some(([key]) => !scheduleKeys.has(key) || context.searchParams.getAll(key).length !== 1)
     )) {
       throw new RequestValidationError([{ path: 'landingSchedule', message: 'Expected a bounded New Year calendar window' }]);
     }
@@ -67,6 +68,10 @@ export function createPublicCatalogRouteHandler(
     try {
       payload = await deps.buildPublicCatalog(query);
     } catch (error) {
+      if (query.landingSchedule === 1 && error instanceof LandingScheduleGenerationMismatch) {
+        sendPublicJson(context.response, { error: 'landing_schedule_generation_mismatch' }, { statusCode: 503, cacheControl: 'no-store' });
+        return true;
+      }
       if (query.landingSchedule !== 1 || !(error instanceof LandingScheduleLimitExceeded)) throw error;
       sendPublicJson(context.response, { error: 'landing_schedule_budget_exceeded' }, { statusCode: 503, cacheControl: 'no-store' });
       return true;

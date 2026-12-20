@@ -43,6 +43,7 @@ type PreviewData = {
   limit: number;
   hasMore: boolean;
   generatedAt: string | null;
+  scheduleGeneration?: string;
   priceFrom: number | null;
   facets: { cities: Facet[]; regions: Facet[]; dates: Facet[]; prices: Facet[]; formats: Facet[]; ages: Facet[]; lowStock: number; priceRange: { min: number; max: number } };
 };
@@ -194,7 +195,7 @@ function previewSlotPurchaseUrls(event: PreviewEvent, slot: NonNullable<PreviewE
   const slotUrls = [slot.purchaseUrl, ...(slot.purchaseUrls || [])]
     .map(safeExternalUrl)
     .filter((url): url is string => Boolean(url));
-  const candidates = slotUrls.length ? slotUrls : [event.widgetUrl]
+  const candidates = slotUrls.length || event.authoritativeCalendar ? slotUrls : [event.widgetUrl]
     .map(safeExternalUrl)
     .filter((url): url is string => Boolean(url));
   return [...new Set(candidates)];
@@ -204,7 +205,10 @@ function PreviewPurchaseButton({ event, className, label = 'Купить' }: { e
   const purchaseUrl = event.widgetUrl || event.purchaseUrl || event.upcomingSlots?.[0]?.purchaseUrl || null;
   if (event.purchaseReady === false) return <span>Билеты уточняются</span>;
 
-  const teplohod = getTeplohodWidgetIdsFromSession(event);
+  // Generic card adapters prefer a grouped event id; authoritative calendar
+  // slots must instead use the physical identity verified by the API URL.
+  const providerTarget = event.authoritativeCalendar ? { purchaseUrl, purchaseProvider: event.purchaseProvider } : event;
+  const teplohod = getTeplohodWidgetIdsFromSession(providerTarget);
   const teplohodCheckoutUrl = resolveTeplohodCheckoutUrl({
     purchaseUrl,
     tepEventId: teplohod?.tepEventId,
@@ -219,7 +223,7 @@ function PreviewPurchaseButton({ event, className, label = 'Купить' }: { e
     />;
   }
 
-  const tcEventId = extractTcEventIdFromSession(event);
+  const tcEventId = extractTcEventIdFromSession(providerTarget);
   const tcPurchaseUrl = normalizeTcPurchaseUrl(purchaseUrl);
   if (tcEventId && tcPurchaseUrl) {
     return <TcWidgetButton tcEventId={tcEventId} purchaseUrl={tcPurchaseUrl} label={label} className={className} />;
@@ -704,13 +708,22 @@ export function NewYearUxPreview({
     try {
       const params = new URLSearchParams(filterQuery);
       params.set('offset', String(pageData.nextOffset ?? pageData.items.length));
+      const expectedGeneration = data?.scheduleGeneration;
+      if (expectedGeneration) params.set('scheduleGeneration', expectedGeneration);
       const endpoint = `/api/new-year-ux-preview?${seasonal ? '' : `theme=${theme}&`}`;
       const response = await fetch(`${endpoint}${params.toString()}`, { cache: 'no-store', signal: controller.signal });
+      if (response.status === 409 && expectedGeneration) {
+        if (!controller.signal.aborted && requestId === loadMoreRequestId.current) {
+          setLoadedFilterQuery('');
+          setRetryToken((value) => value + 1);
+        }
+        return;
+      }
       if (!response.ok) throw new Error('pagination request failed');
       const next = await response.json() as PreviewData;
       if (controller.signal.aborted || requestId !== loadMoreRequestId.current || loadedFilterQuery !== filterQuery) return;
       setData((current) => {
-        if (!current || loadedFilterQuery !== filterQuery) return current;
+        if (!current || loadedFilterQuery !== filterQuery || current.scheduleGeneration !== next.scheduleGeneration) return current;
         return { ...next, items: appendUniqueNewYearPreviewEvents(current.items, next.items) };
       });
     } catch (error) {
@@ -723,7 +736,7 @@ export function NewYearUxPreview({
         loadMoreController.current = null;
       }
     }
-  }, [pageData, filterQuery, loadedFilterQuery, loading, loadingMore, localCatalogIndex, seasonal, theme]);
+  }, [pageData, filterQuery, loadedFilterQuery, loading, loadingMore, localCatalogIndex, seasonal, theme, data?.scheduleGeneration]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 639px)');

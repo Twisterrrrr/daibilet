@@ -143,6 +143,7 @@ export interface PublicCatalogListItemDto extends PurchaseFields {
 }
 
 export interface PublicCatalogDto extends ApiEnvelope {
+  scheduleWindow?: { from: string; to: string; generation: string; groups: number };
   items: PublicCatalogListItemDto[];
   sessions?: PublicCatalogListItemDto[];
   total: number;
