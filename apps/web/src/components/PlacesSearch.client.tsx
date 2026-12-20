@@ -69,7 +69,7 @@ export function PlacesSearch({
 
   useEffect(() => {
     const normalized = query.trim();
-    if (normalized.length < 2) {
+    if (normalized.length < 2 || !city) {
       setItems([]);
       setOpen(false);
       setActiveIndex(-1);
@@ -77,23 +77,25 @@ export function PlacesSearch({
     }
 
     window.clearTimeout(debounceRef.current ?? undefined);
+    const controller = new AbortController();
     debounceRef.current = window.setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ q: normalized, limit: '8' });
-        if (city) params.set('city', city);
-        const response = await fetch(`/api/public/venues?${params.toString()}`);
+        const params = new URLSearchParams({ q: normalized, limit: '8', city, geoScope: 'city', mode: 'suggest' });
+        const response = await fetch(`/api/public/venues?${params.toString()}`, { signal: controller.signal });
         if (!response.ok) return;
         const page = mapVenueCatalogFeedPage(await response.json());
         setItems(page.venues);
         setOpen(page.venues.length > 0);
         setActiveIndex(-1);
       } catch {
+        if (controller.signal.aborted) return;
         setItems([]);
         setOpen(false);
       }
     }, 220);
 
     return () => {
+      controller.abort();
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
   }, [query, city]);

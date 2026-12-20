@@ -205,6 +205,7 @@ export function HomeHero({
             value={destination}
             onChange={setDestination}
             allLabel="Город"
+            showAllOption={false}
             variant="hero"
           />
           <div className="relative">

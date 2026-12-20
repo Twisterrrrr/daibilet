@@ -25,6 +25,19 @@ export interface CatalogFilterValues {
   page?: number;
 }
 
+export const NEW_YEAR_CATALOG_LANDING = 'new-year';
+
+export function setNewYearCatalogFilter(values: CatalogFilterValues, enabled: boolean): CatalogFilterValues {
+  if (!enabled && values.landing !== NEW_YEAR_CATALOG_LANDING) return values;
+  const excluded = normalizeExcludeLandingParam(values.excludeLanding).filter((slug) => slug !== NEW_YEAR_CATALOG_LANDING);
+  return {
+    ...values,
+    landing: enabled ? NEW_YEAR_CATALOG_LANDING : undefined,
+    excludeLanding: enabled ? excluded.length ? excluded : undefined : values.excludeLanding,
+    page: undefined,
+  };
+}
+
 export function normalizeExcludeLandingParam(raw?: string[] | string | null): string[] {
   if (raw == null || raw === '') return [];
   const parts = Array.isArray(raw)

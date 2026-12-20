@@ -1,6 +1,8 @@
 import { unstable_cache } from 'next/cache';
 
 import '@/lib/env';
+import type { PublicCityPageDto } from '@daibilet/contracts/public';
+import { makeBlogCityRequest } from '@/server/blog-city-request';
 import { resolveBlogHotMinPrices } from '@/lib/blog-hot-prices';
 import { resolveBlogSidebarPromoMap } from '@/lib/blog-sidebar-promo.server';
 import type { BlogSidebarPromoDto } from '@/lib/blog-sidebar-promo';
@@ -97,9 +99,15 @@ async function loadBlogPageData(): Promise<BlogPageData> {
   const { featured, hot } = splitBlogListingHero(posts);
   const promoPosts = [featured, ...hot].filter(Boolean) as BlogCardDto[];
 
+  const loadCity = makeBlogCityRequest((slug) =>
+    fetchPublicApiJson<PublicCityPageDto | null>(`/api/public/cities/${encodeURIComponent(slug)}`, {
+      timeoutMs: 3_000,
+      notFoundAsNull: true,
+    }),
+  );
   const [hotMinPrices, afishaPromos] = await Promise.all([
-    resolveBlogHotMinPrices(hot).catch(() => ({} as Record<string, number>)),
-    resolveBlogSidebarPromoMap(promoPosts).catch(() => ({} as Record<string, BlogSidebarPromoDto>)),
+    resolveBlogHotMinPrices(hot, loadCity).catch(() => ({} as Record<string, number>)),
+    resolveBlogSidebarPromoMap(promoPosts, loadCity).catch(() => ({} as Record<string, BlogSidebarPromoDto>)),
   ]);
 
   return { posts, hotMinPrices, afishaPromos };

@@ -135,6 +135,35 @@ export function venueCatalogDefaultQueryKey(family: VenueCatalogFamily | 'all'):
   });
 }
 
+// Distinguish an authoritative zero-result city page from SSR's timeout sentinel.
+export function isConfirmedEmptyVenueCatalogPayload(
+  payload: PublicVenuesDto | null | undefined,
+): boolean {
+  return Boolean(payload?.page === 1 &&
+    Array.isArray(payload.venues) && payload.venues.length === 0 &&
+    payload.total === 0 && payload.stats?.venues === 0 &&
+    payload.hasMore === false && payload.nextCursor === null);
+}
+
+/** Only reuse an SSR result representing the same requested first-page list. */
+export function canReuseInitialVenueCatalogPage(
+  page: Pick<VenueCatalogFeedPage, 'venues' | 'page' | 'limit' | 'total' | 'countsPending'>,
+  initialQueryKey: string,
+  query: VenueCatalogFeedQuery,
+  allowPendingCounts = false,
+  confirmedEmpty = false,
+): boolean {
+  const reusableEmpty = confirmedEmpty && page.total === 0 && page.venues.length === 0;
+  return (
+    page.page === 1 &&
+    page.limit === (query.limit || VENUE_CATALOG_PAGE_SIZE) &&
+    (page.venues.length > 0 || reusableEmpty) &&
+    (!page.countsPending || allowPendingCounts || reusableEmpty) &&
+    initialQueryKey !== '' &&
+    venueCatalogCacheKey(query) === initialQueryKey
+  );
+}
+
 export function mapVenueCatalogFeedPage(payload: PublicVenuesDto | null | undefined): VenueCatalogFeedPage {
   const countsPending = Boolean(payload?.countsPending);
   const venues = (payload?.venues ?? []).map((item) => {
@@ -232,13 +261,37 @@ export function applyVenueCatalogEventCounts(
 export async function fetchVenueCatalogPins(
   query: Omit<VenueCatalogFeedQuery, 'cursor' | 'limit' | 'page'>,
   init?: RequestInit,
+  source: 'legacy' | 'prepared' = 'legacy',
 ): Promise<VenueCatalogMapPin[]> {
-  const params = buildVenueCatalogSearchParams({ ...query, limit: 10000, page: 1 });
-  params.set('mode', 'pins');
-  const response = await fetch(`/api/public/venues?${params.toString()}`, init);
-  if (!response.ok) return [];
-  const payload = (await response.json()) as PublicVenuesDto;
-  return (payload.pins ?? [])
+  const city = query.city?.trim();
+  if (!city || city === 'all') return [];
+  const seen = new Map<string, NonNullable<PublicVenuesDto['pins']>[number]>();
+  let snapshot: string | undefined;
+  for (let page = 1; page <= 20; page++) {
+    const params = buildVenueCatalogSearchParams({ ...query, city, limit: 250, page });
+    params.set('mode', 'pins');
+    params.set('geoScope', 'city');
+    if (source === 'prepared') {
+      params.set('pinSource', 'prepared');
+      if (snapshot) params.set('snapshot', snapshot);
+    }
+    const response = await fetch(`/api/public/venues?${params.toString()}`, init);
+    if (!response.ok) {
+      if (source === 'prepared') throw new Error('map_snapshot_unavailable');
+      break;
+    }
+    const payload = (await response.json()) as PublicVenuesDto & { snapshot?: string };
+    if (source === 'prepared') {
+      if (!payload.snapshot || (snapshot && payload.snapshot !== snapshot)) {
+        throw new Error('map_snapshot_unavailable');
+      }
+      snapshot = payload.snapshot;
+    }
+    const before = seen.size;
+    for (const pin of payload.pins ?? []) seen.set(String(pin.id), pin);
+    if (!payload.hasMore || seen.size === before) break;
+  }
+  return [...seen.values()]
     .map((pin) => ({
       id: String(pin.id),
       slug: String(pin.slug || pin.id),

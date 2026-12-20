@@ -244,7 +244,12 @@ function adoptCatalogCache(next: {
     };
   });
   const prepared = onTimings ? performance.now() : 0;
+  // Prepare the inverse lookup at adoption, not on the first city HTTP request.
+  const byId = process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && next.indexes?.destinationIndex
+    ? new Map(sessions.map((session) => [String(session.id), session] as const))
+    : undefined;
   catalogCache = {
+    ...(byId ? { byId } : {}),
     expiresAt: next.expiresAt,
     staleUntil: next.staleUntil,
     sessions,
@@ -401,9 +406,10 @@ function logStaleCatalogUsage(now: number, cache: CatalogCache): void {
 function resolveSessionsFromIdIndex(
   index: Record<string, string[]> | undefined,
   keys: string[],
+  preparedById?: ReadonlyMap<string, PublicSessionDto>,
 ): PublicSessionDto[] {
-  if (!catalogCache?.sessions?.length || !index || !keys.length) return [];
-  const byId = catalogSessionsById(catalogCache);
+  if (!index || !keys.length || (!preparedById && !catalogCache?.sessions?.length)) return [];
+  const byId = preparedById ?? catalogSessionsById(catalogCache!);
   const out: PublicSessionDto[] = [];
   const seen = new Set<string>();
   for (const rawKey of keys) {
@@ -436,6 +442,14 @@ export function resolveCatalogSessionsByVenueKeys(keys: string[]): PublicSession
  */
 export function resolveCatalogSessionsByDestinationKeys(keys: string[]): PublicSessionDto[] {
   return resolveSessionsFromIdIndex(catalogCache?.indexes?.destinationIndex, keys);
+}
+
+export function readPreparedCityCatalogIndex() {
+  const cache = catalogCache;
+  const index = cache?.indexes?.destinationIndex;
+  const byId = cache?.byId;
+  if (!cache || !index || !byId || Date.now() >= cache.staleUntil) return null;
+  return { identity: cache, resolve: (keys: string[]) => resolveSessionsFromIdIndex(index, keys, byId) };
 }
 
 /** Soft-timeout wrapper for request paths that must not wait on cold catalog promote/parse. */

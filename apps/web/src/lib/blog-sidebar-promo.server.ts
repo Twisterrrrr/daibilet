@@ -15,6 +15,11 @@ import {
  */
 export async function resolveBlogSidebarPromoMap(
   posts: BlogCardDto[],
+  loadCity: (slug: string) => Promise<PublicCityPageDto | null> = (slug) =>
+    fetchPublicApiJson<PublicCityPageDto | null>(`/api/public/cities/${encodeURIComponent(slug)}`, {
+      timeoutMs: 3_000,
+      notFoundAsNull: true,
+    }),
 ): Promise<Record<string, BlogSidebarPromoDto>> {
   const result: Record<string, BlogSidebarPromoDto> = {};
   const slugs = collectBlogSidebarPromoCitySlugs(posts);
@@ -22,10 +27,7 @@ export async function resolveBlogSidebarPromoMap(
   await Promise.all(
     slugs.map(async (slug) => {
       try {
-        const page = await fetchPublicApiJson<PublicCityPageDto | null>(
-          `/api/public/cities/${encodeURIComponent(slug)}`,
-          { timeoutMs: 3_000, notFoundAsNull: true },
-        );
+        const page = await loadCity(slug);
         if (!page) return;
         const promo = buildBlogSidebarPromoFromCityPage(page);
         if (!promo) return;
