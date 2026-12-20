@@ -29,7 +29,7 @@ export function createPublicEventRouteHandler(
     );
     if (!payload) {
       // Never 200+null: web generateMetadata treats thrown cache-miss as HTTP 500.
-      sendPublicJson(context.response, { error: 'not_found' }, { statusCode: 404 });
+      sendPublicJson(context.response, { error: 'not_found' }, { statusCode: 404, cacheControl: 'no-store' });
       return true;
     }
     sendPublicJson(context.response, payload);

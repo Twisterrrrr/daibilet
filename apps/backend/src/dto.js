@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { isPlaceType } from '@daibilet/contracts/place-pdp';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.ts';
@@ -7029,7 +7030,10 @@ export async function publicCatalogSessions(db, forceRefresh = false) {
   // INC.504.4 / INC.504.5: serve ANY previous sessions immediately; refresh only via
   // canonical public-catalog.dto (child/disk/single-flight) - never a second SQL rebuild.
   if (cached?.sessions?.length) {
-    void schedulePublicCatalogRebuild(db, now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
+    const refresh = schedulePublicCatalogRebuild(db, now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
+    // The R2 request already has usable data; the scheduler logs any refresh failure.
+    if (process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1') void refresh.catch(() => {});
+    else void refresh;
     return cached.sessions;
   }
 
@@ -7081,6 +7085,11 @@ async function loadCanonicalPublicCatalogSessions(db, reason) {
         `Canonical catalog load failed (${reason}), serving stale legacy cache (${stale.length} sessions): ${detail}`,
       );
       return { rows: stale, indexState: null };
+    }
+
+    if (process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1') {
+      // Never rebuild via inline SQL when the committed snapshot is the authority.
+      throw new PublicCatalogUnavailableError();
     }
 
     const now = Date.now();

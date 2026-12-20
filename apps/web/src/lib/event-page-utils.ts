@@ -19,6 +19,9 @@ export {
   splitDescriptionParagraphs,
 };
 
+type EventTicketPriceInput = Pick<PublicEventPageDto, 'event' | 'stats' | 'sessions' | 'offers' | 'ticketPrices' | 'purchaseOptions'>;
+type EventTicketCategoryInput = Pick<PublicEventPageDto, 'event' | 'offers' | 'ticketPrices'>;
+
 const MIN_DISPLAY_PRICE_RUB = 100;
 
 /**
@@ -100,7 +103,7 @@ function rangeFromExactPrices(values: number[]): TicketPriceRange | null {
   return { min: Math.min(...values), max: Math.max(...values) };
 }
 
-export function getTicketPriceRange(payload: PublicEventPageDto): TicketPriceRange | null {
+export function getTicketPriceRange(payload: EventTicketPriceInput): TicketPriceRange | null {
   const exactValues: number[] = [];
 
   if (Array.isArray(payload.ticketPrices) && payload.ticketPrices.length) {
@@ -160,7 +163,7 @@ export function formatHeroBuyButtonPrice(range: TicketPriceRange): string {
 }
 
 /** Highest valid oldPrice above the current min - for strikethrough when discount exists. */
-export function getTicketOldPrice(payload: PublicEventPageDto, range?: TicketPriceRange | null): number | null {
+export function getTicketOldPrice(payload: EventTicketPriceInput, range?: TicketPriceRange | null): number | null {
   const min = range?.min ?? getTicketPriceRange(payload)?.min;
   if (min == null) return null;
   let best: number | null = null;
@@ -324,7 +327,7 @@ function parseTicketCategory(item: { title: string; description?: string | null;
   return { name, description };
 }
 
-function collectRawTicketPrices(payload: PublicEventPageDto): RawTicketPrice[] {
+function collectRawTicketPrices(payload: EventTicketCategoryInput): RawTicketPrice[] {
   if (Array.isArray(payload.ticketPrices) && payload.ticketPrices.length) {
     return payload.ticketPrices
       .filter((price) => typeof price.priceRub === 'number' && price.priceRub >= MIN_DISPLAY_PRICE_RUB)
@@ -362,7 +365,7 @@ function ticketCategoryGroupKey(name: string, description: string | null): strin
   return `${name}|${description || ''}`.toLowerCase().replace(/\s+/g, ' ');
 }
 
-export function buildGroupedTicketCategories(payload: PublicEventPageDto): TicketCategoryRow[] {
+export function buildGroupedTicketCategories(payload: EventTicketCategoryInput): TicketCategoryRow[] {
   const order: string[] = [];
   const groupSortOrder = new Map<string, number>();
   const groups = new Map<string, TicketCategoryRow>();
