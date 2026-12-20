@@ -108,7 +108,7 @@ test('an event published after a 404 is immediately visible and only the success
       response: {
         writeHead: (value: number, headers: Record<string, string>) => {
           status = value;
-          cacheControl = headers['cache-control'];
+          cacheControl = headers['cache-control'] ?? '';
         },
         end: (value: string) => { body = value; },
       },
