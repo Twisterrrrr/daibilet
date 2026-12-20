@@ -22,6 +22,7 @@
     "./order": "./src/order.ts",
     "./public": "./src/public.ts",
     "./catalog": "./src/catalog.ts",
+    "./seasonal-landing-window": "./src/seasonal-landing-window.ts",
     "./schemas": {
       "types": "./src/schemas.ts",
       "default": "./src/schemas.ts"

@@ -1,3 +1,4 @@
+import { resolvePhysicalSeasonalDateRange, type PhysicalSeasonalLanding } from '@daibilet/contracts/seasonal-landing-window';
 import { canonicalLandingSlug } from '@/lib/landing-constants';
 import { SITE_TIME_ZONE } from '@/lib/datetime';
 
@@ -16,8 +17,6 @@ export type LandingEventWindow = {
   /** True when the window is a single calendar day. */
   singleDay: boolean;
 };
-
-type MonthDay = { month: number; day: number };
 
 function startOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -49,17 +48,27 @@ function formatRuRangeLabel(start: Date, end: Date, timeZone = SITE_TIME_ZONE): 
   return `${formatRuDayMonth(start, timeZone)} - ${formatRuDayMonth(end, timeZone)}`;
 }
 
-/** First Saturday of September (Moscow City Day convention). */
+function rangeLocalDate(isoDay: string): Date {
+  const [year, month, day] = isoDay.split('-').map(Number);
+  return atLocalDay(year!, month! - 1, day!);
+}
+
+function asHolidayWindow(slug: PhysicalSeasonalLanding, reference: Date): LandingEventWindow {
+  const range = resolvePhysicalSeasonalDateRange(slug, reference);
+  const start = rangeLocalDate(range.from);
+  const end = rangeLocalDate(range.to);
+  return {
+    start,
+    end,
+    label: formatRuRangeLabel(start, end),
+    ...(range.peak ? { titleLabel: formatRuDayMonth(rangeLocalDate(range.peak)) } : {}),
+    singleDay: range.from === range.to,
+  };
+}
+
+/** First Saturday of September, keeping the current Friday–Sunday cycle through Sunday. */
 export function resolveMoscowCityDaySaturday(from = new Date()): Date {
-  const year = from.getFullYear();
-  const candidates = [year, year + 1].map((y) => {
-    const first = atLocalDay(y, 8, 1);
-    const dow = first.getDay(); // 0 Sun … 6 Sat
-    const delta = (6 - dow + 7) % 7;
-    return atLocalDay(y, 8, 1 + delta);
-  });
-  const today = startOfLocalDay(from).getTime();
-  return candidates.find((d) => startOfLocalDay(d).getTime() >= today) || candidates[candidates.length - 1]!;
+  return rangeLocalDate(resolvePhysicalSeasonalDateRange('moscow-city-day', from).peak!);
 }
 
 /**
@@ -103,17 +112,7 @@ export function resolveNewYearEventWindow(from = new Date()): LandingEventWindow
 }
 
 export function resolveSaluteMay9Window(from = new Date()): LandingEventWindow {
-  const thisYear = atLocalDay(from.getFullYear(), 4, 9);
-  const start =
-    startOfLocalDay(from).getTime() <= thisYear.getTime()
-      ? thisYear
-      : atLocalDay(from.getFullYear() + 1, 4, 9);
-  return {
-    start,
-    end: start,
-    label: formatRuDayMonth(start),
-    singleDay: true,
-  };
+  return asHolidayWindow('salute-9-may', from);
 }
 
 /** Valentine: 14 Feb ± 5 days → 9–19 Feb. */
@@ -140,67 +139,21 @@ export function resolveValentineWindow(from = new Date()): LandingEventWindow {
   };
 }
 
-/** Moscow City Day: first Saturday of September ±1 day (Fri–Sun festival). */
+/** Calendar window used by both the public API's holiday schedule and the page. */
 export function resolveMoscowCityDayWindow(from = new Date()): LandingEventWindow {
-  const saturday = resolveMoscowCityDaySaturday(from);
-  const start = atLocalDay(saturday.getFullYear(), saturday.getMonth(), saturday.getDate() - 1);
-  const end = atLocalDay(saturday.getFullYear(), saturday.getMonth(), saturday.getDate() + 1);
-  return {
-    start,
-    end,
-    label: formatRuRangeLabel(start, end),
-    titleLabel: formatRuDayMonth(saturday),
-    singleDay: false,
-  };
+  return asHolidayWindow('moscow-city-day', from);
 }
 
-/** Graduation season: June 1–30. */
 export function resolveGraduationWindow(from = new Date()): LandingEventWindow {
-  const y = from.getFullYear();
-  const thisStart = atLocalDay(y, 5, 1);
-  const thisEnd = atLocalDay(y, 5, 30);
-  const today = startOfLocalDay(from).getTime();
-  if (today <= thisEnd.getTime()) return { start: thisStart, end: thisEnd, label: 'июнь', singleDay: false };
-  const start = atLocalDay(y + 1, 5, 1);
-  const end = atLocalDay(y + 1, 5, 30);
-  return { start, end, label: 'июнь', singleDay: false };
+  return { ...asHolidayWindow('graduation', from), label: 'июнь' };
 }
 
-/** International Women's Day: March 1–8. */
 export function resolveWomensDayWindow(from = new Date()): LandingEventWindow {
-  const y = from.getFullYear();
-  const thisStart = atLocalDay(y, 2, 1);
-  const thisEnd = atLocalDay(y, 2, 8);
-  const today = startOfLocalDay(from).getTime();
-  if (today <= thisEnd.getTime()) return { start: thisStart, end: thisEnd, label: formatRuRangeLabel(thisStart, thisEnd), singleDay: false };
-  const start = atLocalDay(y + 1, 2, 1);
-  const end = atLocalDay(y + 1, 2, 8);
-  return { start, end, label: formatRuRangeLabel(start, end), singleDay: false };
+  return asHolidayWindow('international-womens-day', from);
 }
-
-/**
- * Maslenitsa: 7 weeks before Orthodox Easter (Mon before Ash Wed).
- * Fixed dates for 2026–2030; falls back to Feb 24–Mar 2 estimate.
- */
-const MASLENITSA_DATES: Record<number, { start: MonthDay; end: MonthDay }> = {
-  2026: { start: { month: 1, day: 16 }, end: { month: 1, day: 22 } },
-  2027: { start: { month: 2, day: 1 }, end: { month: 2, day: 7 } },
-  2028: { start: { month: 1, day: 21 }, end: { month: 1, day: 27 } },
-  2029: { start: { month: 1, day: 6 }, end: { month: 1, day: 12 } },
-  2030: { start: { month: 1, day: 26 }, end: { month: 1, day: 31 } },
-};
 
 export function resolveMaslenitsaWindow(from = new Date()): LandingEventWindow {
-  const y = from.getFullYear();
-  const known = MASLENITSA_DATES[y] || MASLENITSA_DATES[y + 1];
-  if (known) {
-    const start = atLocalDay(y, known.start.month, known.start.day);
-    const end = atLocalDay(y, known.end.month, known.end.day);
-    return { start, end, label: formatRuRangeLabel(start, end), singleDay: false };
-  }
-  const start = atLocalDay(y, 1, 24);
-  const end = atLocalDay(y, 1, 31);
-  return { start, end, label: 'Масленица', singleDay: false };
+  return asHolidayWindow('maslenitsa', from);
 }
 
 function slugKey(slug: string): string {
