@@ -12,7 +12,7 @@
 node_modules/
 **/node_modules/
 
-# Archived legacy Vite images; only textual provenance stays in Git.
+# Keep local archived Vite image copies out of Git after app retirement.
 apps/public/public/images/**/*.jpg
 apps/public/public/images/**/*.jpeg
 apps/public/public/images/**/*.png
@@ -60,6 +60,15 @@ scripts/analyze-seed-thin.*
 # Generated supplier snapshots and local SQL dumps
 data/ticketscloud/*.json
 data/db/*.sql
+
+# EventPage editorial runtime outputs. Full-text batches and generated registry
+# snapshots stay outside public Git; the builder recreates them from production.
+/data/ticketscloud/editorial/rewrite-register.json
+/data/ticketscloud/editorial/rewrite-queue.csv
+/data/ticketscloud/editorial/snapshots/
+/data/ticketscloud/editorial/batches/
+/data/ticketscloud/editorial/work/
+/data/ticketscloud/editorial/.rewrite-register.lock
 
 # OS/editor noise
 .DS_Store

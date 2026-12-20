@@ -1,5 +1,7 @@
 # SPBBOATS extraction for Next.js + Prisma
 
+> Историческое исследование от 2026-07; public frontend now lives in `apps/web`. Не использовать как текущую карту runtime.
+
 Дата: 2026-07-10.
 
 Этот документ фиксирует повторный аудит `D:\coding\SPBBOATS` после решения идти в full-stack monorepo на Next.js + Prisma.

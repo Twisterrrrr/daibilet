@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sharp = createRequire(path.join(root, 'apps/web/package.json'))('sharp');
-const venuesRoot = path.join(root, 'apps/public/public/images/venues');
+const venuesRoot = path.join(root, 'apps/web/public/images/venues');
 const THRESH = Number(process.env.AHASH_MAX || 2);
 const only = process.argv.slice(2);
 

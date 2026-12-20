@@ -10,7 +10,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { revalidateNextHome } from '../apps/backend/src/revalidate-next-home.js';
 
@@ -106,7 +106,10 @@ function rebuildCatalogDtoDisk(warmReason) {
     path.join(rootDir, 'node_modules', '.bin', tsxName),
     path.join(rootDir, 'apps', 'web', 'node_modules', '.bin', tsxName),
   ].find((candidate) => existsSync(candidate));
-  const lock = process.env.DAIBILET_CATALOG_REBUILD_LOCK || '/var/lock/daibilet-catalog-dto.lock';
+  const snapshotPath = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE
+    || path.join(rootDir, 'var', 'cache', 'public-catalog-dto.json');
+  const lock = process.env.DAIBILET_CATALOG_REBUILD_LOCK || `${snapshotPath}.lock`;
+  mkdirSync(path.dirname(lock), { recursive: true });
 
   if (!tsxBin) {
     return { ok: false, status: 127, stderr: 'tsx not found under apps/backend, root, or apps/web node_modules' };
@@ -124,6 +127,7 @@ function rebuildCatalogDtoDisk(warmReason) {
     env: {
       ...process.env,
       DAIBILET_CATALOG_REBUILD_MODE: 'inline',
+      DAIBILET_CATALOG_REBUILD_LOCKED: useFlock ? '1' : '',
       DAIBILET_WEB_PORT: '',
       NEXT_RUNTIME: '',
     },

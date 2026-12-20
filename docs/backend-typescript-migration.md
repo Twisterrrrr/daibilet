@@ -1,4 +1,6 @@
-# Backend TypeScript migration
+# Backend TypeScript migration (historical checkpoint)
+
+> Исторический документ миграции 2026-06. Текущий public frontend — `apps/web`; Vite prototype удалён, API остаётся в `apps/backend`.
 
 Дата старта: 2026-06-24.
 
@@ -9,7 +11,6 @@
 Остаемся в текущей монорепе:
 
 - `apps/backend` - API, sync orchestration, DTO/read models;
-- `apps/public` - public frontend;
 - `apps/admin` - admin frontend;
 - `packages/db` - Prisma schema and migrations.
 
@@ -300,7 +301,7 @@ Prisma public event detail, 2026-07-01:
 - билетные категории и цены читаются из offer-уровня, цены ниже 100 рублей не попадают в публичную витрину;
 - единый `provider-purchase.ts` использует identity сеанса для Ticketscloud и parent event identity для Teplohod;
 - импортированное описание очищается от HTML, SEO override и ссылки на город/площадку сохраняют текущий public contract;
-- новый route `GET /api/public/events/:slug` включается флагом `DAIBILET_TS_PUBLIC_EVENT=1`, legacy path остается fallback для контролируемого rollout;
+- `GET /api/public/events/:slug` и event social preview обслуживаются typed builder без legacy route fallback; legacy builder сохраняется только как oracle для parity-проверки;
 - время `TIMESTAMP WITHOUT TIME ZONE` приводится из московского wall time к UTC в `public-datetime.ts`;
 - event parity прошел для Ticketscloud, Teplohod с расписанием и Teplohod с открытой датой; catalog parity сохранился для 445 карточек и 916 session identities.
 
@@ -317,10 +318,10 @@ Prisma public city read-model, 2026-07-01:
 - небольшие города сохраняют текущий routing в область, включая страницу `Московская область`, а canonical aliases `moscow -> moskva` и `saint-petersburg -> sankt-peterburg` работают на typed route;
 - площадки городской страницы читаются через Prisma отдельно от будущего каталога площадок; их raw event count сохранен для parity с legacy;
 - SEO-поля из `City` имеют приоритет, при их отсутствии DTO строит безопасный title, description и canonical path;
-- route включается независимо через `DAIBILET_TS_PUBLIC_CITY=1`, общий invalidator сбрасывает catalog, event и city caches;
+- с 2026-12 City / Destinations обслуживаются только typed handlers без legacy API fallback; общий invalidator сбрасывает catalog, event и city caches;
 - city parity совпал с legacy для полного каталога направлений, Москвы и Московской области; live HTTP smoke подтвердил 154 события и 24 площадки Москвы, 2 события и 1 площадку области.
 
-Остаточный performance-риск: первый typed `/api/public/destinations` ждет холодную сборку общего catalog read-model около 5 секунд. После прогрева city detail строится примерно за 120 ms. Перед включением флага по умолчанию нужно либо прогревать typed catalog при startup, либо материализовать легкий destination summary.
+Исторический performance-риск (замер 2026-07-01): первый typed `/api/public/destinations` ждал холодную сборку общего catalog read-model около 5 секунд; после прогрева city detail строился примерно за 120 ms. Сейчас City / Destinations route работает без feature flag; перед rollout необходимо подтвердить актуальный cold-start профиль. Существующий typed read-stack warmer прогревает catalog, venues и destinations при prewarm/post-sync.
 
 Prisma public venue read-model, 2026-07-01:
 
@@ -329,7 +330,7 @@ Prisma public venue read-model, 2026-07-01:
 - detail сохраняет текущую семантику модерации: `HIDDEN` недоступен, `CANDIDATE` и `NONE` пока открываются, а `pageStatus` явно возвращается клиенту;
 - расписание площадки строится из общего Prisma catalog read-model, related venues читаются отдельным Prisma-запросом по городу;
 - ручные SEO-поля имеют приоритет, для пустых `seoH1`, title, description и canonical path создаются безопасные fallback-значения;
-- route включается независимо через `DAIBILET_TS_PUBLIC_VENUE=1`, venue cache подключен к общему invalidator;
+- каталог, detail, event-counts, map-tip и venue social preview обслуживаются typed route handlers; legacy venue detail/cache удалены, typed DTO cache подключен к общему invalidator;
 - venue parity прошел для `CANDIDATE` и простой локации `NONE`; live HTTP smoke подтвердил 189 площадок, detail 33 ms после catalog warmup и warm cache около 7 ms.
 
 Новый backend-каталог площадок готов, но отдельный public route `/venues` еще нужно подключить в React после стабилизации backend read path. До массовой индексации администратор должен перевести готовые страницы из `CANDIDATE` в `PUBLISHED`.

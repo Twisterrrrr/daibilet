@@ -34,15 +34,16 @@ test('home page remains shared ISR and does not vary server output by request co
   assert.match(content, /const ssrCitySlug = null/);
 });
 
-test('city hub soft-unavailable returns a soft 200 (no dynamic-rendering APIs on ISR)', () => {
+test('city hub transient API failure rejects ISR rendering without a cacheable placeholder', () => {
   const source = fs.readFileSync(path.join(WEB_ROOT, 'app/cities/[slug]/page.tsx'), 'utf8');
   assert.match(source, /export const revalidate\s*=\s*300/);
   assert.match(source, /kind === 'unavailable'/);
-  assert.match(source, /CityUnavailablePage/);
+  assert.match(source, /if \(loaded\.kind === 'unavailable'\) \{\s*throw new Error\('City page data is temporarily unavailable'\);\s*\}/);
+  assert.doesNotMatch(source, /CityUnavailablePage/);
   assert.equal(
     /await\s+connection\s*\(|\b(?:noStore|unstable_noStore)\s*\(/.test(source),
     false,
-    'city hub unavailable path must not call await connection()/noStore() — DYNAMIC_SERVER_USAGE becomes HTTP 500 on ISR',
+    'city hub error handling must not opt the ISR route into dynamic rendering',
   );
 });
 

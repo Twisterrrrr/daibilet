@@ -409,6 +409,10 @@ test('applies canonical subcategory rules and Moscow-time schedule', () => {
   }).includes('bridges-night'), true);
   assert.equal(matchingLandingSlugs({
     ...nightCandidate,
+    startsAt: '2026-07-10T21:30:00.000Z', // 00:30 next day in Moscow.
+  }).includes('bridges-night'), true);
+  assert.equal(matchingLandingSlugs({
+    ...nightCandidate,
     startsAt: '2026-07-10T12:00:00.000Z',
   }).includes('bridges-night'), false);
 

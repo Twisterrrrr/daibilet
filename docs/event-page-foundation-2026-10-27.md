@@ -186,6 +186,17 @@ This closes stable page provisioning and route resolution. It does not change
 canonical tags, robots policy for legacy slot URLs, sitemap membership, or
 redirects. Blog href updates require a confirmed EventPage mapping for each
 target; historical/past Events remain excluded from the current-sale batch.
+
+### Editorial import route contract
+
+Content-only editorial imports target unpublished `DRAFT`, `noindex` EventPages.
+Their canonical slug must have an owned `EventPageRoute` with `kind=CANDIDATE`.
+The importer also rejects a route claimed by another page, a non-canonical
+candidate route, and any conflicting `CURRENT` route. It preserves the route
+kind and owner while writing only content revisions. A dry-run runs in a
+PostgreSQL `SERIALIZABLE, READ ONLY` transaction and performs no row locking or
+writes. The rewrite registry uses the same SQL route contract and excludes
+pages that cannot satisfy the importer's draft/indexability/route preconditions.
 Keep the 78 unresolved historical URLs and all existing legacy fallback
 behavior unchanged until the owner-reviewed URL map is ready.
 

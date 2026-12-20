@@ -1,5 +1,7 @@
 # Legacy public inventory
 
+> Инвентарь описывает состояние до удаления Vite prototype 05.12.2026. `apps/public` больше нет в рабочем дереве; не использовать это описание как runtime/deploy инструкцию.
+
 Дата: 2026-06-20.
 
 Источник: `Twisterrrrr/daibilet_tickets`, ветки `main` и `staging`. Для запуска новой версии используем старый public как библиотеку проверенных UX-шаблонов, но не переносим тяжелый checkout, supplier-flow и финансовый контур.

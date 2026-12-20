@@ -117,6 +117,19 @@ export type VenueEventCounts = {
   future: number;
 };
 
+export type PublicVenueCityScope = {
+  cityIds: string[];
+  cityNames: string[];
+  slugPrefixes: string[];
+};
+
+/** Small reference list used to resolve legacy/public city aliases before venue reads. */
+export async function fetchPublicVenueCityReferences(): Promise<Array<{ id: string; title: string; slug: string }>> {
+  return prisma.city.findMany({
+    select: { id: true, title: true, slug: true },
+  });
+}
+
 /**
  * Count logical products per venue (not EventSession rows / dated TC twins).
  * Prefer EventOverride.mergeGroupKey, else normalized title.
@@ -132,37 +145,37 @@ export async function fetchVenueDistinctEventCounts(
   const ids = [...new Set((venueIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
   if (!ids.length) return counts;
 
-  const titleExpr = sqlNormalizedEventTitle(`coalesce(nullif(trim(o.title), ''), e.title)`);
+  const titleExpr = sqlNormalizedEventTitle('raw_title');
   for (const batch of chunkIds(ids)) {
     const placeholders = batch.map((_, i) => `$${i + 1}`).join(', ');
     const distinctRows = await prisma.$queryRawUnsafe<Array<{ venueId: string; events: number }>>(
       `
-        select
-          e."venueId" as "venueId",
-          count(distinct coalesce(
-            nullif(trim(o."mergeGroupKey"), ''),
-            nullif(${titleExpr}, ''),
-            e.id
-          ))::int as events,
-          -- Future-only variant. Same grouping key, but only events that still
-          -- have an upcoming session. The all-time count above is kept on purpose:
-          -- several consumers sort and count by it. Indexability
-          -- (sitemap-data.ts + VenuePages.tsx) must use the future one, because a
-          -- venue whose only event happened months ago must not stay indexable.
-          count(distinct coalesce(
-            nullif(trim(o."mergeGroupKey"), ''),
-            nullif(${titleExpr}, ''),
-            e.id
-          )) filter (where exists (
-            select 1 from "EventSession" s
-            where s."eventId" = e.id
-              and s."startsAt" >= now() - interval '15 minutes'
-          ))::int as "futureSessionCount"
-        from "Event" e
-        left join "EventOverride" o on o."eventId" = e.id
-        where e."venueId" in (${placeholders})
-          and e.status not in ('HIDDEN', 'DRAFT')
-        group by e."venueId"
+        WITH scoped AS MATERIALIZED (
+          SELECT e."venueId", e.id,
+            NULLIF(TRIM(o."mergeGroupKey"), '') AS merge_key,
+            COALESCE(NULLIF(TRIM(o.title), ''), e.title) AS raw_title
+          FROM "Event" e
+          LEFT JOIN "EventOverride" o ON o."eventId" = e.id
+          WHERE e."venueId" IN (${placeholders}) AND e.status NOT IN ('HIDDEN', 'DRAFT')
+        ), future_events AS MATERIALIZED (
+          SELECT DISTINCT f."eventId"
+          FROM "EventSession" f JOIN scoped x ON x.id=f."eventId"
+          WHERE f."startsAt" >= now() - interval '15 minutes'
+        ), keys AS MATERIALIZED (
+          SELECT DISTINCT raw_title FROM scoped WHERE merge_key IS NULL
+        ), normalized AS MATERIALIZED (
+          SELECT raw_title, NULLIF(${titleExpr}, '') AS normalized_title FROM keys
+        ), logical_products AS (
+          SELECT s."venueId", COALESCE(s.merge_key,n.normalized_title,s.id) AS logical_key,
+            BOOL_OR(f."eventId" IS NOT NULL) AS future
+          FROM scoped s
+          LEFT JOIN normalized n ON s.merge_key IS NULL AND n.raw_title=s.raw_title
+          LEFT JOIN future_events f ON f."eventId"=s.id
+          GROUP BY 1, 2
+        )
+        SELECT "venueId", COUNT(*)::int AS events,
+          COUNT(*) FILTER(WHERE future)::int AS "futureSessionCount"
+        FROM logical_products GROUP BY "venueId"
       `,
       ...batch,
     );
@@ -218,22 +231,43 @@ export async function fetchVenueStopEventCounts(
  */
 export async function fetchLeanPublicVenueRows(
   limit = VENUE_LEAN_HUB_MAX,
-  options: { leanText?: boolean; q?: string; skipEventCounts?: boolean } = {},
+  options: {
+    leanText?: boolean;
+    q?: string;
+    autocomplete?: boolean;
+    pierCandidatesOnly?: boolean;
+    skipEventCounts?: boolean;
+    cityScope?: PublicVenueCityScope;
+  } = {},
 ): Promise<LeanPublicVenueRow[]> {
   const take = Math.max(1, Math.min(Number(limit) || VENUE_LEAN_HUB_MAX, VENUE_LEAN_HUB_MAX));
   const q = String(options.q || '').trim();
   const skipEventCounts = options.skipEventCounts === true;
+  const cityScopeWhere = options.cityScope ? buildVenueCityScopeWhere(options.cityScope) : null;
+  const andWhere: Prisma.VenueWhereInput[] = [];
+  if (cityScopeWhere) andWhere.push(cityScopeWhere);
+  if (options.pierCandidatesOnly) {
+    const pierTerms = ['причал','пристан','дебаркадер','набережная'];
+    andWhere.push({ OR: [
+      { kind: 'PIER' },
+      ...pierTerms.flatMap((term) => (['title','editorialTitle'] as const).map((field) =>
+        ({ [field]: { contains: term, mode: 'insensitive' as const } }))),
+    ] });
+  }
   const where: Prisma.VenueWhereInput = {
     pageStatus: { not: 'HIDDEN' },
   };
   if (q) {
-    where.OR = [
-      { title: { contains: q, mode: 'insensitive' } },
-      { editorialTitle: { contains: q, mode: 'insensitive' } },
-      { address: { contains: q, mode: 'insensitive' } },
-      { city: { is: { title: { contains: q, mode: 'insensitive' } } } },
-    ];
+    andWhere.push({
+      OR: [
+        { title: { contains: q, mode: 'insensitive' } },
+        { editorialTitle: { contains: q, mode: 'insensitive' } },
+        { address: { contains: q, mode: 'insensitive' } },
+        { city: { is: { title: { contains: q, mode: 'insensitive' } } } },
+      ],
+    });
   }
+  if (andWhere.length) where.AND = andWhere;
 
   const contentKinds = [...CONTENT_PLACE_DB_KINDS] as VenueKind[];
   // Full editorial set (SPB/KGD must-see etc.). Former A→Z take:400 dropped
@@ -244,30 +278,64 @@ export async function fetchLeanPublicVenueRows(
       where,
       select: venueListSelect,
       // Shell keeps _count order for «по афише» ranking; distinct products fill later.
-      orderBy: [{ events: { _count: 'desc' } }, { title: 'asc' }],
+      orderBy: options.autocomplete
+        ? [{ title: 'asc' }, { id: 'asc' }]
+        : [{ events: { _count: 'desc' } }, { title: 'asc' }, { id: 'asc' }],
       take,
     }),
-    q
+    q || options.pierCandidatesOnly
       ? Promise.resolve([] as VenueListRecord[])
       : prisma.venue.findMany({
           where: {
             pageStatus: { in: ['PUBLISHED', 'CANDIDATE'] },
             kind: { in: contentKinds },
-            OR: [
-              { shortDescription: { not: null } },
-              { hookFact: { not: null } },
-              { description: { not: null } },
+            AND: [
+              ...(cityScopeWhere ? [cityScopeWhere] : []),
+              {
+                OR: [
+                  { shortDescription: { not: null } },
+                  { hookFact: { not: null } },
+                  { description: { not: null } },
+                ],
+              },
             ],
           },
           select: venueListSelect,
-          orderBy: [{ title: 'asc' }],
+          orderBy: [{ title: 'asc' }, { id: 'asc' }],
           take: contentTake,
         }),
   ]);
 
+  // City IDs can be stale on duplicate supplier/editorial rows. Pull exact-title
+  // merge-group candidates after the city predicate so canonical event counts
+  // and row selection match the global hub. The catalog city filter is applied
+  // later, after public-city inference and merge normalization.
+  const mergeGroupTitles = options.cityScope && !q && !options.pierCandidatesOnly
+    ? [...new Set([...rows, ...contentRows]
+        .flatMap((row) => [row.title, row.editorialTitle])
+        .map((title) => String(title || '').trim())
+        .filter(Boolean))]
+    : [];
+  const mergeGroupRows = mergeGroupTitles.length
+    ? await prisma.venue.findMany({
+        where: {
+          pageStatus: { not: 'HIDDEN' },
+          OR: [
+            { title: { in: mergeGroupTitles } },
+            { editorialTitle: { in: mergeGroupTitles } },
+          ],
+        },
+        select: venueListSelect,
+        take,
+      })
+    : [];
+
   const byId = new Map<string, VenueListRecord>();
   for (const row of rows as VenueListRecord[]) byId.set(row.id, row);
   for (const row of contentRows as VenueListRecord[]) {
+    if (!byId.has(row.id)) byId.set(row.id, row);
+  }
+  for (const row of mergeGroupRows as VenueListRecord[]) {
     if (!byId.has(row.id)) byId.set(row.id, row);
   }
 
@@ -291,6 +359,20 @@ export async function fetchLeanPublicVenueRows(
       stopCounts.get(row.id) || 0,
     ),
   );
+}
+
+function buildVenueCityScopeWhere(scope: PublicVenueCityScope): Prisma.VenueWhereInput {
+  const clauses: Prisma.VenueWhereInput[] = [];
+  if (scope.cityIds.length) clauses.push({ cityId: { in: scope.cityIds } });
+  for (const prefix of scope.slugPrefixes) {
+    clauses.push({ slug: { startsWith: prefix, mode: 'insensitive' } });
+  }
+  for (const name of scope.cityNames) {
+    for (const field of ['title', 'editorialTitle', 'address'] as const) {
+      clauses.push({ [field]: { contains: name, mode: 'insensitive' } });
+    }
+  }
+  return { OR: clauses };
 }
 
 function mapLeanVenueRow(
@@ -356,32 +438,33 @@ export async function fetchVenueEventFacetCounts(venueIds: string[]): Promise<Ve
 
   for (const batch of chunkIds(ids)) {
     const rows = await prisma.$queryRaw<Array<{ venueId: string; waterEvents: number; busEvents: number }>>`
-      select
-        e."venueId" as "venueId",
-        count(*) filter (
-          where
-            coalesce(cat.title, '') ~* 'водн|речн|теплоход|катер'
+      with candidates as materialized (
+        select e.id, e."venueId", e.title, e."categoryId", e."primarySubcategoryId"
+        from "Event" e
+        where e."venueId" in (${join(batch)})
+          and e.status not in ('HIDDEN', 'DRAFT')
+      ), active_tep as (
+        select distinct o."eventId"
+        from "EventOffer" o
+        join candidates c on c.id = o."eventId"
+        where o.active = true and o."sourceCode"::text = 'TEPLOHOD'
+      ), grouped as (
+        select c."venueId", c.title, c."categoryId", c."primarySubcategoryId",
+               count(*) as n, count(t."eventId") as tep
+        from candidates c
+        left join active_tep t on t."eventId" = c.id
+        group by c."venueId", c.title, c."categoryId", c."primarySubcategoryId"
+      )
+      select e."venueId",
+        sum(case when (coalesce(cat.title, '') ~* 'водн|речн|теплоход|катер'
             or coalesce(sub.title, '') ~* 'водн|речн|теплоход|катер'
-            or coalesce(e.title, '') ~* 'теплоход|катер|яхт|корабл|судн|лодк|речн|река|канал|круиз|развод.*мост|мост.*развод|прогулк'
-            or exists (
-              select 1
-              from "EventOffer" o
-              where o."eventId" = e.id
-                and o.active = true
-                and o."sourceCode"::text = 'TEPLOHOD'
-            )
-        )::int as "waterEvents",
-        count(*) filter (
-          where
-            coalesce(cat.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур'
+            or coalesce(e.title, '') ~* 'теплоход|катер|яхт|корабл|судн|лодк|речн|река|канал|круиз|развод.*мост|мост.*развод|прогулк') then e.n else e.tep end)::int as "waterEvents",
+        sum(case when (coalesce(cat.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур'
             or coalesce(sub.title, '') ~* 'автобус|hop.?on|hop.?off|city.?tour'
-            or coalesce(e.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур|двухэтажн|садись.?руляй'
-        )::int as "busEvents"
-      from "Event" e
+            or coalesce(e.title, '') ~* 'автобус|hop.?on|hop.?off|city.?sightseeing|сити.?тур|двухэтажн|садись.?руляй') then e.n else 0 end)::int as "busEvents"
+      from grouped e
       left join "Category" cat on cat.id = e."categoryId"
       left join "Subcategory" sub on sub.id = e."primarySubcategoryId"
-      where e."venueId" in (${join(batch)})
-        and e.status not in ('HIDDEN', 'DRAFT')
       group by e."venueId"
     `;
 

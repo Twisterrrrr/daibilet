@@ -164,4 +164,4 @@ venueParkingInfo?: string | null;
 - CV.5 discounts
 - Массовый backfill logistics
 - **Унификация OSM → Yandex на полных venue pages** (deferred)
-- Vite `apps/public` parity (deprecated после F3)
+- Vite prototype parity was retired with `apps/public` on 2026-12-05

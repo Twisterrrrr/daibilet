@@ -803,7 +803,7 @@ GPT **не** генерирует файлы изображений. Cover и in
 
 ## UI: inline-фото (без подписи в интерфейсе)
 
-Рендер: `BlogArticleContent` → `BlogFigure` (`apps/web` и `apps/public`).
+Рендер: `BlogArticleContent` → `BlogFigure` в `apps/web`.
 
 - Текст из `alt` в shortcode `[image … alt="…"]` **не показывается** под фото в UI (ни по умолчанию, ни при hover).
 - На `<img>` / `SafeImage`: `alt` + `title` для screen readers, SEO и нативного tooltip при наведении на само изображение.

@@ -16,22 +16,35 @@ import { buildAdminOrdersListDto } from './admin-orders.dto.js';
 import { createAdminAuthConfig } from './auth.js';
 import { readBackendEnv } from './env.js';
 import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTicket } from './dto.js';
-import { buildPublicCatalogDto, clearPublicCatalogDtoCache, getPublicCatalogSessions } from './public-catalog.dto.js';
-import { clearPublicArticlesDtoCache } from './public-articles.dto.js';
+import { buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
+import { buildPublicArticlePageDto, buildPublicArticlesListDto, clearPublicArticlesDtoCache } from './public-articles.dto.js';
+import { createPublicArticlesRouteHandler } from './public-articles-handler.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
-import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache } from './public-city.dto.js';
+import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache, warmPreparedCityHubSources } from './public-city.dto.js';
 import { createPublicCityRouteHandler } from './public-city-handler.js';
 import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dto.js';
 import { createPublicEventRouteHandler } from './public-event-handler.js';
+import { buildPublicSearchDto, buildPublicSearchResultsDto } from './public-search.dto.js';
+import { createPublicSearchRouteHandler } from './public-search-handler.js';
+import { buildPublicHomeDto, buildPublicHomePreviewDto, clearPublicHomeDtoCache, warmPublicHomeLandingDtos } from './public-home.dto.js';
+import { createPublicHomeLandingRouteHandler } from './public-home-landing-handler.js';
+import { buildPublicLandingPageDto, buildPublicLandingsCatalogDto, clearPublicLandingDtoCache } from './public-landing.dto.js';
 import { buildPublicVenueDto, buildPublicVenuesDto, buildPublicVenueEventCountsDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
 import { createPublicVenueRouteHandler } from './public-venue-handler.js';
+import { loadVenueMapTip } from './public-venue-map-tip.js';
 import { createPublicReadStackWarmer } from './public-warmup.js';
+import { publicCatalogQuerySchema } from './types/schemas.js';
+import { parseSearchParams } from './validation.js';
 import {
   db,
   handleRequest,
   invalidatePublicCaches,
   registerPublicCacheInvalidator,
   registerPublicCacheWarmer,
+  registerPublicCitySocialPreviewBuilder,
+  registerPublicEventSocialPreviewBuilder,
+  registerPublicVenueSocialPreviewBuilder,
+  registerPublicArticleSocialPreviewBuilder,
   startServer,
 } from './server.js';
 import { createAdminReviewsRouteHandler, createPublicReviewsRouteHandler } from './reviews-handler.js';
@@ -42,9 +55,6 @@ const host = '127.0.0.1';
 const adminAuth = createAdminAuthConfig(env);
 const publicFlags = {
   catalog: env.DAIBILET_TS_PUBLIC_CATALOG === '1',
-  city: env.DAIBILET_TS_PUBLIC_CITY === '1',
-  event: env.DAIBILET_TS_PUBLIC_EVENT === '1',
-  venue: env.DAIBILET_TS_PUBLIC_VENUE === '1',
 };
 const adminFlags = {
   events: env.DAIBILET_TS_ADMIN_EVENTS === '1',
@@ -56,13 +66,24 @@ registerPublicCacheInvalidator(() => {
   clearPublicEventDtoCache();
   clearPublicVenueDtoCache();
   clearPublicArticlesDtoCache();
+  clearPublicHomeDtoCache();
+  clearPublicLandingDtoCache();
 });
+registerPublicCacheWarmer(async () => warmPublicHomeLandingDtos());
 registerPublicCacheWarmer(createPublicReadStackWarmer({
-  flags: publicFlags,
-  getCatalogSessions: getPublicCatalogSessions,
-  buildDestinations: buildPublicDestinationsDto,
-  buildVenues: () => buildPublicVenuesDto(new URLSearchParams({ family: 'institution', limit: '500' })),
+  flags: { ...publicFlags, city: true, venue: true },
+  buildCatalog: () => buildPublicCatalogDto(parseSearchParams(publicCatalogQuerySchema, new URLSearchParams())),
+  buildDestinations: async () => {
+    const payload = await buildPublicDestinationsDto();
+    await warmPreparedCityHubSources();
+    return payload;
+  },
+  buildVenues: () => buildPublicVenuesDto(new URLSearchParams()),
 }));
+registerPublicCitySocialPreviewBuilder((_db: unknown, slug: string) => buildPublicCityDto(slug));
+registerPublicEventSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicEventDto(slug));
+registerPublicVenueSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicVenueDto(slug));
+registerPublicArticleSocialPreviewBuilder((_db: unknown, slug: string) => buildPublicArticlePageDto(slug));
 const server = startServer({
   host,
   port: env.PORT,
@@ -71,23 +92,37 @@ const server = startServer({
     adminAuth,
     routeHandlers: [
       createPublicCatalogRouteHandler({
-        enabled: publicFlags.catalog,
         buildPublicCatalog: buildPublicCatalogDto,
+        invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
       }),
       createPublicCityRouteHandler({
-        enabled: publicFlags.city,
         buildDestinations: buildPublicDestinationsDto,
         buildCity: buildPublicCityDto,
       }),
       createPublicEventRouteHandler({
-        enabled: publicFlags.event,
         buildPublicEvent: buildPublicEventDto,
       }),
+      createPublicSearchRouteHandler({
+        buildSearch: buildPublicSearchDto,
+        buildResults: buildPublicSearchResultsDto,
+      }),
+      createPublicHomeLandingRouteHandler({
+        buildHome: buildPublicHomeDto,
+        buildHomePreview: buildPublicHomePreviewDto,
+        buildLanding: buildPublicLandingPageDto,
+        buildLandingsCatalog: buildPublicLandingsCatalogDto,
+        invalidateCaches: invalidatePublicCaches,
+      }),
+      createPublicArticlesRouteHandler({
+        buildArticlesList: buildPublicArticlesListDto,
+        buildArticlePage: buildPublicArticlePageDto,
+      }),
       createPublicVenueRouteHandler({
-        enabled: publicFlags.venue,
         buildVenues: buildPublicVenuesDto,
         buildVenue: buildPublicVenueDto,
         buildVenueEventCounts: buildPublicVenueEventCountsDto,
+        buildVenueMapTip: loadVenueMapTip,
+        invalidatePublicVenues: () => invalidatePublicCaches('public venues refresh'),
       }),
       createAdminOrdersReadRouteHandler({
         enabled: adminFlags.orders,

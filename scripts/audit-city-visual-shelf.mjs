@@ -12,8 +12,7 @@ import { fileURLToPath } from 'url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lib = path.join(root, 'apps/web/src/lib');
-const venuesRoot = path.join(root, 'apps/public/public/images/venues');
-const mapPath = path.join(root, 'apps/public/public', 'apps/public'); // noop guard
+const venuesRoot = path.join(root, 'apps/web/public/images/venues');
 const sharp = createRequire(path.join(root, 'apps/web/package.json'))('sharp');
 const THRESH = Number(process.env.AHASH_MAX || 2);
 const SHELF_N = Number(process.env.SHELF_N || 12);

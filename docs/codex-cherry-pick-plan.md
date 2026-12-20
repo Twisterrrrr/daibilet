@@ -1,5 +1,7 @@
 # Cherry-pick plan: Codex → feat/next-monorepo
 
+> Исторический план от 2026-07. Ссылки на `apps/public` отражают старую веточную структуру, не текущий проект.
+
 **Статус:** 🔄 slice 1–4 landed (2026-07-10); `db:deploy` pending  
 **Источник:** `origin/codex/phase2-foundation` @ `229ad3b`  
 **Цель:** Phase 2 schema + event change requests + admin contracts **без** Codex Next/proxy

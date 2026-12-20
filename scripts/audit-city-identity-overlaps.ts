@@ -7,7 +7,7 @@ import { cityIdentitySlides } from '../apps/web/src/lib/city-hub-local-flavor.ts
 import { resolveVenueHeroImage } from '../apps/web/src/lib/city-place-images.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const publicDir = path.join(repo, 'apps/public/public');
+const publicDir = path.join(repo, 'apps/web/public');
 const threshold = Number(process.env.AHASH_MAX || 3);
 const hashCache = new Map<string, Promise<bigint | null>>();
 

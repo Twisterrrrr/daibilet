@@ -180,7 +180,7 @@ git restore --source=HEAD --staged --worktree -- apps/web/next-env.d.ts
 git checkout --detach "$DEPLOY_SHA"
 test "$(git rev-parse HEAD)" = "$DEPLOY_SHA"
 # Restore tracked Next venue images from this release. The persistent nginx
-# image root is checked separately and is never hydrated from legacy apps/public.
+# image root is checked separately and is never hydrated from a legacy frontend tree.
 git restore --source="$DEPLOY_SHA" --staged --worktree -- apps/web/public/images/venues
 ensure_public_assets_deploy
 

@@ -19,6 +19,7 @@ const rootDir = path.resolve(__dirname, "..");
 loadRootEnv(rootDir);
 
 const { fetchNormalizedCatalog } = require("./lib/tc-catalog-fetch");
+const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
 
 main().catch((error) => {
   console.error(error);
@@ -91,6 +92,23 @@ async function runIdsSync(options) {
     providerMetadata,
     skipMissingFromCatalog: true,
   });
+
+  scheduleEditorialRegistryRefresh(rootDir, `Ticketscloud id sync (${requestedIds.length})`);
+  if (importStats.partial) {
+    process.exitCode = 1;
+    console.error(JSON.stringify({
+      ok: false,
+      mode: "ids-upsert-partial",
+      source: TICKETSCLOUD_SOURCE_ID,
+      requestedIds,
+      missingIds,
+      fetched: catalog.length,
+      elapsedMs: Date.now() - startedAt,
+      import: importStats,
+      events: preview,
+    }, null, 2));
+    return;
+  }
 
   const sessionArchive = spawnSync(process.execPath, [path.join(rootDir, "scripts", "archive-past-tc-sessions.js"), "--apply"], {
     cwd: rootDir,

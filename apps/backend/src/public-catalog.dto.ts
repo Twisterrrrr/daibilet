@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
 import { prisma } from '@daibilet/db';
 import { join, raw, sql } from '@daibilet/db/sql';
@@ -25,6 +26,7 @@ import {
   sessionHasCoverImage,
 } from './public-catalog-grouping.js';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
+import { withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import {
   mapGroupedPublicSession,
@@ -49,6 +51,7 @@ import { providerForSource } from './provider-purchase.js';
 import { resolveEventPageSlugsForEventIds } from './public-event-page-links.ts';
 import { resolveProjectRoot } from './project-root.js';
 import { resolveEditorialEventGroupImage } from './event-cover-images.js';
+import { serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.js';
 import type { PublicCatalogMappingRow } from './public-catalog.mapper.js';
 import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
@@ -191,10 +194,16 @@ interface CatalogCache {
   sessions: PublicSessionDto[];
   builtAt?: number;
   snapshotVersion?: 1 | 2 | 3;
-  /** Disk v2 id-pointer indexes (venue/destination/slug). Kept in memory so PDP/city avoid full scans. */
+  /** Disk v2/v3 id-pointer indexes (venue/destination/slug), kept in memory to avoid full scans. */
   indexes?: PublicCatalogDiskIndexes;
   /** Lazy session.id → row map for index hydration. */
   byId?: Map<string, PublicSessionDto>;
+}
+
+export interface PublicCatalogLegacyIndexState {
+  builtAt: number;
+  snapshotVersion: 1 | 2 | 3 | undefined;
+  indexes: PublicCatalogDiskIndexes | undefined;
 }
 
 let catalogCache: CatalogCache | null = null;
@@ -220,14 +229,21 @@ function adoptCatalogCache(next: {
   builtAt: number;
   snapshotVersion?: 1 | 2 | 3;
   indexes?: PublicCatalogDiskIndexes;
-}): PublicSessionDto[] {
+}, onTimings?: (prepareMs: number, publishMs: number) => void): PublicSessionDto[] {
+  const start = onTimings ? performance.now() : 0;
   const sessions = next.sessions.map((session) => {
     const editorialGroupImage = resolveEditorialEventGroupImage(session.groupKey);
     return editorialGroupImage && session.imageUrl !== editorialGroupImage
       ? { ...session, imageUrl: editorialGroupImage }
       : session;
   });
+  const prepared = onTimings ? performance.now() : 0;
+  // Prepare the inverse lookup at adoption, not on the first city HTTP request.
+  const byId = process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && next.indexes?.destinationIndex
+    ? new Map(sessions.map((session) => [String(session.id), session] as const))
+    : undefined;
   catalogCache = {
+    ...(byId ? { byId } : {}),
     expiresAt: next.expiresAt,
     staleUntil: next.staleUntil,
     sessions,
@@ -235,6 +251,7 @@ function adoptCatalogCache(next: {
     ...(next.snapshotVersion ? { snapshotVersion: next.snapshotVersion } : {}),
     ...(next.indexes ? { indexes: next.indexes } : {}),
   };
+  if (onTimings) onTimings(prepared - start, performance.now() - prepared);
   return sessions;
 }
 
@@ -383,9 +400,10 @@ function logStaleCatalogUsage(now: number, cache: CatalogCache): void {
 function resolveSessionsFromIdIndex(
   index: Record<string, string[]> | undefined,
   keys: string[],
+  preparedById?: ReadonlyMap<string, PublicSessionDto>,
 ): PublicSessionDto[] {
-  if (!catalogCache?.sessions?.length || !index || !keys.length) return [];
-  const byId = catalogSessionsById(catalogCache);
+  if (!index || !keys.length || (!preparedById && !catalogCache?.sessions?.length)) return [];
+  const byId = preparedById ?? catalogSessionsById(catalogCache!);
   const out: PublicSessionDto[] = [];
   const seen = new Set<string>();
   for (const rawKey of keys) {
@@ -418,6 +436,14 @@ export function resolveCatalogSessionsByVenueKeys(keys: string[]): PublicSession
  */
 export function resolveCatalogSessionsByDestinationKeys(keys: string[]): PublicSessionDto[] {
   return resolveSessionsFromIdIndex(catalogCache?.indexes?.destinationIndex, keys);
+}
+
+export function readPreparedCityCatalogIndex() {
+  const cache = catalogCache;
+  const index = cache?.indexes?.destinationIndex;
+  const byId = cache?.byId;
+  if (!cache || !index || !byId || Date.now() >= cache.staleUntil) return null;
+  return { identity: cache, resolve: (keys: string[]) => resolveSessionsFromIdIndex(index, keys, byId) };
 }
 
 /** Soft-timeout wrapper for request paths that must not wait on cold catalog promote/parse. */
@@ -580,16 +606,28 @@ export async function getPublicCatalogSessions(
   return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
 }
 
+/** Return index metadata only for the exact session array currently in cache. */
+export function getPublicCatalogLegacyIndexState(
+  sessions: PublicSessionDto[],
+): PublicCatalogLegacyIndexState | null {
+  if (!catalogCache || catalogCache.sessions !== sessions) return null;
+  return {
+    builtAt: catalogCache.builtAt || 0,
+    snapshotVersion: catalogCache.snapshotVersion,
+    indexes: catalogCache.indexes,
+  };
+}
+
 /**
  * Async disk -> memory Soft-SWR promote with atomic pointer swap.
- * Stat-gated: unchanged mtime skips readFile + JSON.parse of v1/v2 snapshot.
+ * Stat-gated: unchanged mtime skips readFile + JSON.parse of v1/v2/v3 snapshot.
  */
 async function promoteDiskCacheIfNewerAsync(): Promise<void> {
   if (catalogDiskPromotePromise) return catalogDiskPromotePromise;
 
   catalogDiskPromotePromise = (async () => {
     try {
-      const loaded = await loadPublicCatalogDiskCacheWithStat(catalogDiskKnownMtimeMs);
+      const loaded = await loadPublicCatalogDiskCacheWithStat(catalogDiskKnownMtimeMs, isApiProcessDiagnosticsActive());
       if (loaded.status === 'missing') return;
       catalogDiskKnownMtimeMs = loaded.mtimeMs;
       if (loaded.status === 'unchanged') return;
@@ -606,7 +644,16 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
         builtAt: disk.builtAt,
         snapshotVersion: disk.version,
         ...(disk.indexes ? { indexes: disk.indexes } : {}),
-      });
+      }, loaded.timings ? (prepareMs, publishMs) => {
+        const after = process.memoryUsage();
+        console.info('[api-dto-adoption] ' + JSON.stringify({
+          ...loaded.timings,
+          atUtc: new Date().toISOString(), pid: process.pid,
+          revision: Number.isSafeInteger(disk.builtAt) && disk.builtAt > 0 ? String(disk.version) + ':' + disk.builtAt : null,
+          version: disk.version, mtimeMs: loaded.mtimeMs, prepareMs, publishMs,
+          after: { rss: after.rss, heapUsed: after.heapUsed },
+        }));
+      } : undefined);
     } catch (error) {
       console.error(
         `Failed to promote catalog from disk: ${error instanceof Error ? error.message : String(error)}`,
@@ -726,6 +773,7 @@ function spawnCatalogRebuildChild(reason: string): void {
         ...process.env,
         // Child must build inline in its own process, not spawn another child.
         DAIBILET_CATALOG_REBUILD_MODE: 'inline',
+        DAIBILET_CATALOG_REBUILD_LOCKED: process.platform === 'win32' ? '' : '1',
         // Avoid inheriting web-port heuristic if parent is Next.
         DAIBILET_WEB_PORT: '',
         NEXT_RUNTIME: '',
@@ -763,7 +811,7 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
   if (catalogBuildPromise) return catalogBuildPromise;
 
   let totalProbe: RebuildStageProbe | null = null;
-  catalogBuildPromise = (async () => {
+  catalogBuildPromise = withPublicCatalogRebuildLock(async () => {
     const startedAt = Date.now();
     activeCatalogRebuildRunId = process.env.DAIBILET_CATALOG_REBUILD_RUN_ID || `${process.pid}-${startedAt}`;
     const runId = activeCatalogRebuildRunId;
@@ -822,12 +870,7 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       try {
         indexes = await measureRebuildStage(
           'serialize_indexes',
-          async () => {
-            const dto = await import('./dto.js');
-            return typeof dto.serializePublicCatalogLegacyIndexes === 'function'
-              ? dto.serializePublicCatalogLegacyIndexes(sessionsWithEventPages)
-              : undefined;
-          },
+          async () => serializePublicCatalogLegacyIndexes(sessionsWithEventPages),
           (value) => ({ hasIndexes: Boolean(value) }),
         );
       } catch (error) {
@@ -881,11 +924,9 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       });
       return sessionsWithEventPages;
     } finally {
-      catalogBuildPromise = null;
       activeCatalogRebuildRunId = null;
     }
-  })().catch((error) => {
-    catalogBuildPromise = null;
+  }).catch((error) => {
     totalProbe?.('error', {
       reason,
       errorName: error instanceof Error ? error.name : 'UnknownError',
@@ -897,6 +938,8 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       `Public catalog DTO cache rebuild failed (${reason}): ${error instanceof Error ? error.message : String(error)}`,
     );
     throw error;
+  }).finally(() => {
+    catalogBuildPromise = null;
   });
 
   return catalogBuildPromise;

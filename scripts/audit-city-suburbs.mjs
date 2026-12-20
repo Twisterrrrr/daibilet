@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const lib = path.join(root, 'apps/web/src/lib');
-const publicRoot = path.join(root, 'apps/public/public');
+const publicRoot = path.join(root, 'apps/web/public');
 const checkProd = process.argv.includes('--prod');
 const PROD = 'https://daibilet.ru';
 

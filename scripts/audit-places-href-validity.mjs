@@ -58,7 +58,6 @@ function collectHubLinks() {
     }
   };
   walk(path.join(rootDir, 'apps/web/src/lib'));
-  walk(path.join(rootDir, 'apps/public/src/lib'));
 
   const links = [];
   const seen = new Set();

@@ -7,6 +7,20 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-05 — Remove the frozen Vite public prototype
+
+**Decision:** Keep `apps/web` as the only public frontend and remove the
+unbuilt Vite prototype in a separate reviewable PR after removing runtime and
+asset build dependencies. Preserve `/api/public/*` backend contracts and image
+provenance, but never serve prototype data if current catalog data is
+unavailable. A catalog outage must fail with an error response or use the
+explicitly supported last-known-good DTO snapshot, never demo data.
+
+**Status:** Prototype API fallback removed in PR #100. The separate removal
+branch preserves image-source manifests under `docs/image-sources/legacy-public/`;
+full build/test/CI review is pending. No production deployment is part of this
+decision.
+
 ## 2026-11-24 — Dynamic landing sitemap rollout
 
 **Decision:** Introduce an internal provider → shared indexability filter → canonical-path renderer for landing sitemap entries. Pilot it through `/sitemaps/landings-v2.xml` with New Year only; derive its city and region candidates from the live New Year catalogue facets and resolve counts through the same loader as the public page. Remove the New Year family from the legacy `landings.xml` while the pilot is active, so the sitemap index never lists duplicate URLs. Do not migrate other landing families until their provider and indexability rules are reviewed. After live verification, move the generator behind the existing `landings.xml` URL and retire the temporary `landings-v2.xml` endpoint.
@@ -571,3 +585,26 @@ venue display, and deployment migration step are live. Venue
 `venue_6af1cb64a7280ee86d0f6959` now has editorial title
 `Цирк-шапито «Даймонд»`; its imported title and address remain unchanged. The
 public API and event page were checked after the update.
+
+## 2026-12-03 — Ticketscloud import row isolation and editorial source hash
+
+**Decision:** Validate normalized Ticketscloud catalog rows before writing and
+isolate row-level payload/normalization errors with savepoints inside the
+existing catalog transaction. PostgreSQL and constraint errors remain fatal.
+When some rows are rejected, retain successful rows for retry, mark the sync
+run `FAILED`, record rejected source IDs in its stats, and skip full-snapshot
+missing-row reconciliation/deactivation. Do not change EventPage identity or
+automatically merge products as part of this importer hardening.
+
+Use a canonical editorial source hash over effective title, description and
+age limit. Exclude prices and schedule/availability so routine offer updates do
+not enqueue editorial review. Continue accepting description-only hashes from
+existing rewrite batches during transition. Schedule the existing editorial
+registry refresh after successful normalization; the registry/export remain
+owned by the existing workflow.
+
+**Status:** Implemented on `codex/product-registry-targeted-20261203`. Historical
+unversioned approved hashes compare as v1 description-only; new batches and
+accepted revisions record v2. PostgreSQL savepoint and editorial import
+regressions run only on disposable databases. No production sync, SEO
+migration, or deploy was run.

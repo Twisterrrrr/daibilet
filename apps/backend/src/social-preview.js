@@ -188,23 +188,20 @@ export function renderSocialPreviewHtml(meta, { redirectPath } = {}) {
 export async function buildSocialPreviewForPath(db, pathname, builders) {
   const path = String(pathname || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
   const {
-    buildPublicVenuePage,
-    buildPublicEventPage,
+    buildPublicVenue,
+    buildPublicEvent,
     buildPublicArticlePage,
     buildPublicCityPage,
-    publicVenueSlug,
-    publicVenuePageTemplate,
   } = builders;
 
   let venueMatch = path.match(/^\/(venues|locations)\/([^/]+)$/);
   if (venueMatch) {
     const slug = decodeURIComponent(venueMatch[2]);
-    const payload = await buildPublicVenuePage(db, slug);
+    if (typeof buildPublicVenue !== 'function') return null;
+    const payload = await buildPublicVenue(db, slug);
     if (!payload?.venue) return null;
     const venue = payload.venue;
-    const basePath = publicVenuePageTemplate(venue.type) === 'location' ? '/locations' : '/venues';
-    const canonicalSlug = publicVenueSlug(venue.slug, venue.name || venue.title, venue.id);
-    const canonicalPath = venue.canonicalPath || `${basePath}/${canonicalSlug}`;
+    const canonicalPath = venue.canonicalPath || path;
     return {
       title: resolveVenueShareTitle(venue),
       description:
@@ -221,7 +218,8 @@ export async function buildSocialPreviewForPath(db, pathname, builders) {
   const eventMatch = path.match(/^\/events\/([^/]+)$/);
   if (eventMatch) {
     const slug = decodeURIComponent(eventMatch[1]);
-    const payload = await buildPublicEventPage(db, slug);
+    if (typeof buildPublicEvent !== 'function') return null;
+    const payload = await buildPublicEvent(db, slug);
     if (!payload?.event) return null;
     const event = payload.event;
     const canonicalPath = event.canonicalPath || `/events/${event.slug}`;
@@ -237,6 +235,7 @@ export async function buildSocialPreviewForPath(db, pathname, builders) {
   const blogMatch = path.match(/^\/blog\/([^/]+)$/);
   if (blogMatch) {
     const slug = decodeURIComponent(blogMatch[1]);
+    if (typeof buildPublicArticlePage !== 'function') return null;
     const payload = await buildPublicArticlePage(db, slug);
     const article = payload?.article;
     if (!article) return null;

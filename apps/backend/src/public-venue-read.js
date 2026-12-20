@@ -3,6 +3,7 @@
  * Extracted from dto.js (F5.3b). Legacy dto.js re-exports the public API.
  */
 import { readFileSync } from 'node:fs';
+import { createCityVenueProjection } from './city-venue-projection.js';
 import { indexabilityDecision } from '@daibilet/contracts/common';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,7 @@ import {
 import { formatPublicEventTitle } from './event-title-normalize.ts';
 import {
   applyVenueEventFacetCounts,
+  fetchPublicVenueCityReferences,
   fetchLeanPublicVenueRows,
   fetchVenueDistinctEventCounts,
   fetchVenueEventFacetCounts,
@@ -50,6 +52,14 @@ const publicVenueHubCaches = new Map();
 let publicVenueCatalogLists = null;
 /** @type {Map<string, Promise<any[]>>} */
 const publicVenueHubBuilds = new Map();
+/** Cold city reads are single-flight but are deliberately not retained as another hub cache. */
+const publicVenueCityBuilds = new Map();
+let publicVenueCityReferences = null;
+let publicVenueCityReferencesExpiresAt = 0;
+let publicVenueCityReferencesBuild = null;
+let publicVenueCityReferencesGeneration = 0;
+let publicVenueCityFacetCache = null;
+let publicVenueCityFacetBuild = null;
 
 /** Optional override for catalog sessions (tests / legacy inject). */
 let catalogSessionsProvider = null;
@@ -68,11 +78,113 @@ export function clearPublicVenueReadCache() {
     }
   }
   publicVenueHubCache = null;
+  publicVenueCityReferences = null;
+  publicVenueCityReferencesExpiresAt = 0;
+  publicVenueCityReferencesGeneration += 1;
+  publicVenueCityReferencesBuild = null;
+  publicVenueCityFacetCache = null;
+  publicVenueCityFacetBuild = null;
+  publicVenueCityBuilds.clear();
   if (publicVenueCatalogLists?.institution || publicVenueCatalogLists?.location) {
     publicVenueCatalogLists = { ...publicVenueCatalogLists, expiresAt: 0 };
   } else {
     publicVenueCatalogLists = null;
   }
+}
+
+const PUBLIC_VENUE_CITY_REFERENCES_TTL_MS = 5 * 60 * 1000;
+
+async function getPublicVenueCityReferences() {
+  const now = Date.now();
+  if (publicVenueCityReferences && publicVenueCityReferencesExpiresAt > now) {
+    return publicVenueCityReferences;
+  }
+  if (publicVenueCityReferencesBuild) return publicVenueCityReferencesBuild;
+  const generation = publicVenueCityReferencesGeneration;
+  const build = fetchPublicVenueCityReferences()
+    .then((rows) => {
+      if (publicVenueCityReferencesGeneration === generation) {
+        publicVenueCityReferences = rows;
+        publicVenueCityReferencesExpiresAt = Date.now() + PUBLIC_VENUE_CITY_REFERENCES_TTL_MS;
+      }
+      return rows;
+    })
+    .finally(() => {
+      if (publicVenueCityReferencesBuild === build) publicVenueCityReferencesBuild = null;
+    });
+  publicVenueCityReferencesBuild = build;
+  return build;
+}
+
+/** Resolve a canonical public city filter to DB ids while retaining alias/prefix fallbacks. */
+export function resolvePublicVenueCityScopeFromRows(cityFilterRaw, cityRows) {
+  const cityFilter = String(cityFilterRaw || '').trim().toLowerCase();
+  const filterCanon = canonicalCitySlug(cityFilter);
+  if (!cityFilter || !filterCanon || !Array.isArray(cityRows)) return null;
+  const matches = cityRows.filter((city) =>
+    canonicalCitySlug(city?.title || '') === filterCanon ||
+    canonicalCitySlug(city?.slug || '') === filterCanon,
+  );
+  if (!matches.length) return null;
+  const matchingCityNames = new Set(matches.map((city) => String(city?.title || '').trim()).filter(Boolean));
+  // Keep cities that the existing public resolver folds into a parent city
+  // (for example, Зеленоград -> Москва). Final row filtering remains authoritative.
+  for (const city of cityRows) {
+    const title = String(city?.title || '').trim();
+    if (title && canonicalCitySlug(routeCityToPublicDisplayName(title)) === filterCanon) {
+      matchingCityNames.add(title);
+    }
+  }
+  const scopedCities = cityRows.filter((city) => matchingCityNames.has(String(city?.title || '').trim()));
+  return {
+    key: filterCanon,
+    cityIds: [...new Set(scopedCities.map((city) => String(city.id || '').trim()).filter(Boolean))],
+    cityNames: [...matchingCityNames],
+    slugPrefixes: [...new Set([cityFilter, filterCanon].filter(Boolean))],
+  };
+}
+
+async function resolvePublicVenueCityScope(cityFilter) {
+  return resolvePublicVenueCityScopeFromRows(cityFilter, await getPublicVenueCityReferences());
+}
+
+async function getPublicVenueCityFacetUniverse() {
+  const now = Date.now();
+  if (publicVenueCityFacetCache && publicVenueCityFacetCache.expiresAt > now) {
+    return publicVenueCityFacetCache.rows;
+  }
+  if (publicVenueCityFacetBuild) return publicVenueCityFacetBuild;
+  const generation = publicVenueCityReferencesGeneration;
+  const build = fetchLeanPublicVenueRows(VENUE_CATALOG_HUB_MAX, { leanText: false, skipEventCounts: true })
+    .then(async (rows) => {
+      const facetCandidateIds = rows
+        .filter((row) => row.kind === 'MEETING_POINT' || !isPublicVenueHub(row, { requireEvents: false }))
+        .map((row) => row.id);
+      const facets = await fetchVenueEventFacetCounts(facetCandidateIds);
+      const eligibleRows = applyVenueEventFacetCounts(rows, facets).map((row) => {
+        const mapped = {
+          ...row,
+          name: formatPublicVenueTitle(row.editorialTitle || row.name || row.title),
+        };
+        mapped.city = resolvePublicVenueCity(mapped);
+        return applyPublicVenueNormalization(mapped);
+      }).filter((row) => isPublicVenueHub(row, { requireEvents: false }));
+      return mergePublicVenueHubRows(eligibleRows)
+        .map(mapPublicVenueListItem)
+        .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug))
+        .map((venue) => ({ city: venue.city }));
+    })
+    .then((rows) => {
+      if (publicVenueCityReferencesGeneration === generation) {
+        publicVenueCityFacetCache = { expiresAt: Date.now() + PUBLIC_VENUE_CITY_REFERENCES_TTL_MS, rows };
+      }
+      return rows;
+    })
+    .finally(() => {
+      if (publicVenueCityFacetBuild === build) publicVenueCityFacetBuild = null;
+    });
+  publicVenueCityFacetBuild = build;
+  return build;
 }
 
 export async function warmPublicVenueCatalogCache(db) {
@@ -1140,6 +1252,10 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
   const leanRows = await fetchLeanPublicVenueRows(take, {
     leanText: false,
     skipEventCounts: shell,
+    cityScope: options.cityScope,
+    q: options.suggestQuery,
+    autocomplete: Boolean(options.suggestQuery),
+    pierCandidatesOnly: options.pierCandidatesOnly === true,
   });
   const venueIds = leanRows.map((row) => row.id);
   const missingHeroIds = shell
@@ -1164,6 +1280,26 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
   return mergePublicVenueHubRows(enriched.filter((row) => isPublicVenueHub(row, options)));
 }
 
+export function buildPublicVenueCityRows(take, options, cityScope, buildRows = rebuildPublicVenueHubRows) {
+  const key = JSON.stringify([
+    cityScope.key,
+    Math.max(1, Number(take) || VENUE_CATALOG_HUB_MAX),
+    options?.requireEvents !== false,
+    options?.shell === true,
+    options?.forceFresh === true,
+    options?.suggestQuery || '',
+    options?.pierCandidatesOnly === true,
+  ]);
+  const inflight = publicVenueCityBuilds.get(key);
+  if (inflight) return inflight;
+  const build = buildRows(take, { ...options, cityScope })
+    .finally(() => {
+      if (publicVenueCityBuilds.get(key) === build) publicVenueCityBuilds.delete(key);
+    });
+  publicVenueCityBuilds.set(key, build);
+  return build;
+}
+
 function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
   const inflight = publicVenueHubBuilds.get(cacheKey);
   if (inflight) return inflight;
@@ -1177,6 +1313,9 @@ function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
         staleUntil: builtAt + PUBLIC_VENUE_HUB_STALE_MS,
         rows: merged,
         shell: options.shell === true,
+        scopeProjection: process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && take === 500 && !options.shell
+          ? createCityVenueProjection(merged, canonicalVenueProjectionKeys)
+          : null,
       };
       publicVenueHubCaches.set(cacheKey, entry);
       publicVenueHubCache = entry;
@@ -1221,6 +1360,21 @@ function findSoftVenueHubRows(take, options = {}) {
     if (cached?.rows?.length) return { key, cached };
   }
   return null;
+}
+
+// Read a ready venue hub, if any. This path must never schedule a rebuild.
+export function readPreparedCityVenueScope(take = 500) {
+  const entry = findSoftVenueHubRows(take)?.cached;
+  if (!entry?.scopeProjection || Date.now() >= entry.expiresAt) return null;
+  return {
+    identity: entry,
+    resolve(sessions) {
+      return entry.scopeProjection.select([
+        ...sessionVenueIds(sessions).map((id) => 'id:'+id),
+        ...[...sessionVenueSlugKeys(sessions)].map((slug) => 'slug:'+slug),
+      ]);
+    },
+  };
 }
 
 export async function publicVenueHubRows(db, limit = 500, options = {}) {
@@ -2391,6 +2545,9 @@ export async function markVenueSitemapCanonicalSlugs(pageItems, db, hubRows = []
 export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchParams(), options = {}) {
   const mode = String(searchParams.get('mode') || 'list').trim().toLowerCase();
   const isPins = mode === 'pins';
+  const explicitCityScope = searchParams.get('geoScope') === 'city';
+  const isSuggestions = explicitCityScope && mode === 'suggest';
+  const isPierLookup = explicitCityScope && mode === 'piers';
   const hasEventsRaw = String(
     searchParams.get('hasEvents') || searchParams.get('has_events') || '',
   )
@@ -2401,6 +2558,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   const sortNeedsCounts = sortMode !== 'asc' && sortMode !== 'desc';
   // hasEvents / «По событиям» need real event+STOP counts; shell zeros `events` and sorts as A-Я.
   const shellCounts =
+    !explicitCityScope &&
     !isPins &&
     !hasEventsFilter &&
     !sortNeedsCounts &&
@@ -2412,9 +2570,11 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     Number.isFinite(requestedLimit) && requestedLimit > VENUE_CATALOG_PAGE_MAX
       ? VENUE_CATALOG_DUMP_MAX
       : VENUE_CATALOG_PAGE_MAX;
-  const limit = isPins
-    ? clampNumber(searchParams.get('limit'), 1, VENUE_CATALOG_HUB_MAX, VENUE_CATALOG_HUB_MAX)
-    : clampNumber(searchParams.get('limit'), 1, listLimitMax, VENUE_CATALOG_PAGE_DEFAULT);
+  const scopedPinMax = 500;
+  const limit = isPierLookup ? clampNumber(searchParams.get('limit'), 1, 80, 80) : isPins
+    ? clampNumber(searchParams.get('limit'), 1, explicitCityScope ? scopedPinMax : VENUE_CATALOG_HUB_MAX,
+        explicitCityScope ? scopedPinMax : VENUE_CATALOG_HUB_MAX)
+    : clampNumber(searchParams.get('limit'), 1, isSuggestions ? 8 : listLimitMax, isSuggestions ? 8 : VENUE_CATALOG_PAGE_DEFAULT);
   const cursorRaw = String(searchParams.get('cursor') || '').trim();
   const pageIndex = clampNumber(searchParams.get('page'), 1, VENUE_CATALOG_PAGE_INDEX_MAX, 1);
   const query = String(searchParams.get('q') || '').trim().toLowerCase();
@@ -2479,12 +2639,12 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
       return {
         generatedAt: new Date().toISOString(),
         total: filteredItems.length,
-        pins: filteredItems.map(mapPublicVenuePinItem).filter(Boolean),
+        pins: (explicitCityScope ? pageItems : filteredItems).map(mapPublicVenuePinItem).filter(Boolean),
         venues: [],
         nextCursor: null,
-        hasMore: false,
+        hasMore: explicitCityScope && hasMore,
         limit,
-        page: 1,
+        page: explicitCityScope ? envelopePage : 1,
         stats: catalogStats,
       };
     }
@@ -2548,16 +2708,30 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   };
 
   // Do NOT short-circuit on warmVenueCatalogList: it was built from hub take(500)
-  // and pinned hero/chips at exactly 500. Always load full catalog hub + paginate.
-
-  // Full eligible hub for accurate total/stats; page size via ?page= or legacy cursor.
-  // requireEvents:false keeps 0-event editorial must-see in /locations and /venues.
-  // shellCounts: skip distinct product SQL on cold miss (progressive /venues city switch).
-  const rows = await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, {
+  // and pinned hero/chips at exactly 500. Always use the complete eligible set.
+  // On a true cold miss, city pages can build only that city's rows; the shared
+  // global hub cache remains authoritative whenever it already has warm/soft rows.
+  const reusableGlobalHub = !explicitCityScope && !options.freshHub &&
+    (findSoftVenueHubRows(VENUE_CATALOG_HUB_MAX, { requireEvents: false }) ||
+      publicVenueHubBuilds.has(venueHubCacheBaseKey(VENUE_CATALOG_HUB_MAX, { requireEvents: false })));
+  const mayResolveCity = cityFilter && (explicitCityScope
+    ? cityFilter !== 'all' && !options.freshHub && (!isSuggestions || (query.length >= 2 && query.length <= 120))
+    : !query && !familyFilter && !hasEventsFilter && !isPins && !options.freshHub && !reusableGlobalHub);
+  const cityScope = mayResolveCity ? await resolvePublicVenueCityScope(cityFilter) : null;
+  const useCityScopedBuild = Boolean(cityScope);
+  const hubOptions = {
     requireEvents: false,
     shell: shellCounts,
     forceFresh: options.freshHub === true,
-  });
+  };
+  // A city-scoped caller never falls back to a national build or a warm national cache.
+  const rows = useCityScopedBuild
+    ? await buildPublicVenueCityRows(isSuggestions ? limit * 3 : isPierLookup ? Math.min(240, limit * 3) : VENUE_CATALOG_HUB_MAX, {
+        ...hubOptions,
+        ...(isSuggestions ? { suggestQuery: query } : {}),
+        ...(isPierLookup ? { pierCandidatesOnly: true } : {}),
+      }, cityScope)
+    : explicitCityScope ? [] : await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, hubOptions);
   const fullWarm = publicVenueHubCaches.get(`${VENUE_CATALOG_HUB_MAX}:all`);
   // Warm full hub reused for shell request → counts already accurate (event≠slots).
   const servedFromFullHub = Boolean(fullWarm?.rows?.length && rows === fullWarm.rows);
@@ -2569,10 +2743,17 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
   const { filtered, cityUniverse, typeUniverse, scaleUniverse } = applyListFilters(mapped);
   const sorted = sortVenueCatalogItems(filtered, sortMode);
-  const facetSource = { cityUniverse, typeUniverse, scaleUniverse };
+  // For a scoped caller the city control is a separate directory, not national facets.
+  const scopedCityUniverse = explicitCityScope ? typeUniverse : useCityScopedBuild
+    ? await getPublicVenueCityFacetUniverse()
+    : cityUniverse;
+  const facetSource = { cityUniverse: scopedCityUniverse, typeUniverse, scaleUniverse };
 
   if (isPins) {
-    return buildEnvelope(sorted.filter(hasValidVenueCatalogCoords), [], null, false, facetSource, false, 1);
+    const pins = sorted.filter(hasValidVenueCatalogCoords);
+    const offset = explicitCityScope ? (pageIndex - 1) * limit : 0;
+    const visiblePins = explicitCityScope ? pins.slice(offset, offset + limit) : [];
+    return buildEnvelope(pins, visiblePins, null, offset + limit < pins.length, facetSource, false, pageIndex);
   }
 
   const { page, pageIndex: resolvedPage, hasMore, nextCursor } = paginateVenueCatalogItems(sorted, {
@@ -2583,14 +2764,18 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   let pageItems = countsPending
     ? page.map((item) => ({ ...item, events: 0, nextSlot: null }))
     : page;
-  if (!countsPending && !isPins && pageItems.length) {
+  if (!countsPending && !isPins && !isSuggestions && !isPierLookup && pageItems.length) {
     try {
       const catalog = await import('./public-catalog.dto.js');
-      const sessions = await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
-      if (sessions) {
+      const pageVenueIds = explicitCityScope ? pageItems.map((venue) => venue.id) : null;
+      const pageVenueSet = pageVenueIds ? new Set(pageVenueIds) : null;
+      const sessions = pageVenueIds
+        ? catalog.resolveCatalogSessionsByVenueKeys(pageVenueIds)
+        : await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
+      if (sessions?.length) {
         const nextByVenue = new Map();
         for (const session of sessions) {
-          if (!session.venueId || !session.startsAt) continue;
+          if (!session.venueId || !session.startsAt || (pageVenueSet && !pageVenueSet.has(session.venueId))) continue;
           const startsAt = Date.parse(session.startsAt);
           if (!Number.isFinite(startsAt) || startsAt < Date.now() - 15 * 60 * 1000) continue;
           const current = nextByVenue.get(session.venueId);
@@ -2612,7 +2797,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   }
   // The sitemap asks for the dump limit with a hard refresh. Detail may have no
   // public catalog sessions even when the legacy event count is positive.
-  if (options.freshHub === true && requestedLimit >= VENUE_CATALOG_HUB_MAX && !countsPending) {
+  if (!explicitCityScope && options.freshHub === true && requestedLimit >= VENUE_CATALOG_HUB_MAX && !countsPending) {
     const startedAt = Date.now();
     const catalog = await import('./public-catalog.dto.js');
     const sessions = await catalog.getPublicCatalogSessionsSoft(10_000, { hydrateSlots: false });
@@ -2846,6 +3031,12 @@ function sessionVenueSlugKeys(sessions) {
   );
 }
 
+function canonicalVenueProjectionKeys(row) {
+  const ids = row?.mergedVenueIds || (row?.id ? [row.id] : []);
+  const slug = normalizePublicVenueSlugKey(publicVenueSlug(row.slug, row.name || row.title, row.id));
+  return [...ids.map((id) => 'id:'+id), ...(slug ? ['slug:'+slug] : [])];
+}
+
 function hubRowMatchesSessionVenues(row, venueIds, venueSlugKeys) {
   const ids = row?.mergedVenueIds || (row?.id ? [row.id] : []);
   if (ids.some((id) => venueIds.has(id))) return true;
@@ -3059,7 +3250,19 @@ export function publicVenueRowMatchesCityFilter(row, cityFilterRaw) {
   const filterCanon = canonicalCitySlug(cityFilter);
   const rowCityCanon = canonicalCitySlug(row?.city || '');
   const rowSlugCanon = canonicalCitySlug(row?.citySlug || '');
-  if (filterCanon && (rowCityCanon === filterCanon || rowSlugCanon === filterCanon)) return true;
+  // Only trust explicit address locality markers here; the generic city-name
+  // inference also scans venue titles and can mistake a person's name for a city.
+  const explicitLocality = inferVenueLocalityLabel('', row?.address);
+  const explicitLocalityCanon = explicitLocality
+    ? canonicalCitySlug(routeCityToPublicDisplayName(explicitLocality))
+    : '';
+  const addressContradictsCity = Boolean(
+    filterCanon && explicitLocalityCanon && explicitLocalityCanon !== filterCanon,
+  );
+  // An explicit locality wins over both stale cityId/title and slug aliases.
+  if (addressContradictsCity) return false;
+  if (filterCanon && rowCityCanon === filterCanon) return true;
+  if (filterCanon && rowSlugCanon === filterCanon) return true;
   if (rowCityCanon === cityFilter || rowSlugCanon === cityFilter) return true;
   const cityName = String(row?.city || '').toLowerCase();
   if (cityName.includes(cityFilter)) return true;

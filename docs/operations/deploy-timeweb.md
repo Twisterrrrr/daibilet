@@ -3,6 +3,8 @@
 Дата: 2026-06-20.  
 **Исторический runbook** (ранний MVP на СПб). **Актуально 2026-08-07:** live catalog + web build = MSK `201.24.125.184` (`daibilet-msk`). SPB Intelligent Hoopoe `213.171.7.16` = **труп** (MIG.9.7) - см. [Project.md](../Project.md), [spb-finance-host.md](../spb-finance-host.md), `deploy/scripts/deploy-prod-next.sh`.
 
+> Не использовать команды legacy Vite из этого документа: приложение `apps/public` удалено. Актуальные production/staging процедуры собраны в [operations README](./README.md) и [Project.md](../Project.md); web runtime — только `apps/web`.
+
 Цель: поднять новый легкий MVP на сервере Timeweb Cloud без потери старой версии `daibilet.ru`.
 
 ## Известная инфраструктура (канон)

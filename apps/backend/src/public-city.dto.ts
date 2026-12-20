@@ -3,6 +3,7 @@ import type { PublishedDestinationPdpDto } from '@daibilet/contracts/city-pdp';
 import { readPublishedDestinationPdp } from './destination-pdp-policy.js';
 import {
   publicVenueHubRows,
+  readPreparedCityVenueScope,
   resolvePublicVenuesForSessions,
   publicPublishedVenuesByCityId,
   mergeCityPageVenues,
@@ -10,6 +11,7 @@ import {
 import {
   buildCityHubSeoTitle,
   buildPublicDestinationRowsFromSessions,
+  canonicalCitySlug,
   countDistinctSessionVenues,
   destinationPrepositional,
   lookupDestinationCatalogSessions,
@@ -18,7 +20,8 @@ import {
 } from './public-destination.js';
 import { buildPublicLandings } from './public-city-landings.js';
 import { createDb } from './db.js';
-import { getPublicCatalogSessions, getPublicCatalogSessionsSoft, resolveCatalogSessionsByDestinationKeys } from './public-catalog.dto.js';
+import { getPublicCatalogSessions, getPublicCatalogSessionsSoft, readPreparedCityCatalogIndex, resolveCatalogSessionsByDestinationKeys } from './public-catalog.dto.js';
+import { CitySnapshotUnavailable } from './public-city-readiness.js';
 import { toPublicCatalogListItem } from './public-catalog-list-item.js';
 import { pickCityHubFeedSessions } from './city-hub-session-rank.js';
 import { resolveProjectRoot } from './project-root.js';
@@ -81,6 +84,8 @@ interface CachedPayload<T> {
   expiresAt: number;
   staleUntil: number;
   payload: T;
+  source?: unknown;
+  venueSource?: unknown;
 }
 
 const pageCache = new Map<string, CachedPayload<PublicCityPageDto | null>>();
@@ -114,10 +119,12 @@ export async function buildPublicDestinationsDto(
   forceRefresh = false,
 ): Promise<PublicDestinationsDto> {
   const now = Date.now();
-  if (!forceRefresh && destinationsCache && destinationsCache.expiresAt > now) {
+  const source = readPreparedCityCatalogIndex()?.identity;
+  const matchesSource = destinationsCache?.source === source;
+  if (!forceRefresh && matchesSource && destinationsCache && destinationsCache.expiresAt > now) {
     return destinationsCache.payload;
   }
-  if (!forceRefresh && destinationsCache && now < destinationsCache.staleUntil) {
+  if (!forceRefresh && matchesSource && destinationsCache && now < destinationsCache.staleUntil) {
     void scheduleDestinationsRebuild(false);
     return destinationsCache.payload;
   }
@@ -134,6 +141,7 @@ function scheduleDestinationsRebuild(forceRefresh: boolean): Promise<PublicDesti
       : null;
   }
 
+  const source = readPreparedCityCatalogIndex()?.identity;
   const build = (forceRefresh
     ? getPublicCatalogSessions(true, { hydrateSlots: false })
     : getPublicCatalogSessionsSoft(CITY_SECONDARY_TIMEOUT_MS, { hydrateSlots: false })
@@ -149,6 +157,7 @@ function scheduleDestinationsRebuild(forceRefresh: boolean): Promise<PublicDesti
     };
     const builtAt = Date.now();
     destinationsCache = {
+      source: source === readPreparedCityCatalogIndex()?.identity ? source : undefined,
       expiresAt: builtAt + PUBLIC_CITY_CACHE_MS,
       staleUntil: builtAt + PUBLIC_CITY_STALE_MS,
       payload,
@@ -161,16 +170,32 @@ function scheduleDestinationsRebuild(forceRefresh: boolean): Promise<PublicDesti
   });
 }
 
+// Invoked by the startup/invalidation warmer, never by a city request.
+export async function warmPreparedCityHubSources() {
+  if (process.env.DAIBILET_CITY_SCOPE_FIRST === '1') {
+    await publicVenueHubRows(getLegacyDb(), 500);
+    await buildPublicDestinationsDto();
+  }
+}
+
 export async function buildPublicCityDto(
   citySlugOrId: string,
   forceRefresh = false,
 ): Promise<PublicCityPageDto | null> {
   const cacheKey = String(citySlugOrId || '').trim().toLowerCase();
   const now = Date.now();
-  const cached = pageCache.get(cacheKey);
+  const indexed = process.env.DAIBILET_CITY_SCOPE_FIRST === '1';
+  const source = indexed ? readPreparedCityCatalogIndex()?.identity : undefined;
+  if (indexed && !source) throw new CitySnapshotUnavailable();
+  const venueSource = indexed ? readPreparedCityVenueScope()?.identity : undefined;
+  if (indexed && !venueSource) throw new CitySnapshotUnavailable();
+  const entry = pageCache.get(cacheKey);
+  const cached = entry?.source === source && entry?.venueSource === venueSource ? entry : undefined;
   if (!forceRefresh && cached && cached.expiresAt > now) return cached.payload;
   if (!forceRefresh && cached && now < cached.staleUntil) {
-    void scheduleCityPageRebuild(cacheKey, citySlugOrId, false);
+    void scheduleCityPageRebuild(cacheKey, citySlugOrId, false).catch((err) => {
+      if (!(err instanceof CitySnapshotUnavailable)) console.error('[city-swr]', err);
+    });
     return cached.payload;
   }
   return scheduleCityPageRebuild(cacheKey, citySlugOrId, forceRefresh);
@@ -189,21 +214,47 @@ function scheduleCityPageRebuild(
     const requestedSlug = String(citySlugOrId || '').toLowerCase();
     const legacyDb = getLegacyDb();
     const catalogStartedAt = Date.now();
-    const catalogPromise = forceRefresh
-      ? getPublicCatalogSessions(true, { hydrateSlots: false })
-      : getPublicCatalogSessionsSoft(CITY_SECONDARY_TIMEOUT_MS, { hydrateSlots: false }).then(
-          (rows) => rows || [],
-        );
+    const indexedFirst = process.env.DAIBILET_CITY_SCOPE_FIRST === '1';
+    const prepared = indexedFirst ? readPreparedCityCatalogIndex() : null;
+    const venueScope = indexedFirst ? readPreparedCityVenueScope(500) : null;
+    const directory = destinationsCache;
+    if (indexedFirst && (!prepared || !venueScope || !directory ||
+        directory.source !== prepared.identity || directory.staleUntil <= Date.now())) {
+      throw new CitySnapshotUnavailable();
+    }
+    const acceptSource = () => {
+      if ((prepared && readPreparedCityCatalogIndex()?.identity !== prepared.identity) ||
+          (venueScope && readPreparedCityVenueScope()?.identity !== venueScope.identity)) {
+        throw new CitySnapshotUnavailable();
+      }
+    };
+    const indexKeys = [citySlugOrId, requestedSlug].filter(Boolean);
+    const directScope = prepared?.resolve(indexKeys) || [];
+    const canonicalSlug = canonicalCitySlug(requestedSlug);
+    // The legacy fallback canonicalizes aliases, e.g. "veliky" -> "velikiy".
+    // Filter only the canonical bucket with the legacy matcher, never the national array.
+    const initialScope = directScope.length || !prepared || !canonicalSlug || canonicalSlug === requestedSlug
+      ? directScope
+      : lookupDestinationCatalogSessions(citySlugOrId, requestedSlug, prepared.resolve([canonicalSlug]));
+    const catalogPromise = indexedFirst
+      ? Promise.resolve([] as PublicSessionDto[])
+      : forceRefresh
+        ? getPublicCatalogSessions(true, { hydrateSlots: false })
+        : getPublicCatalogSessionsSoft(CITY_SECONDARY_TIMEOUT_MS, { hydrateSlots: false }).then(
+            (rows) => rows || [],
+          );
     const [catalogSessions, venueHubRows] = await Promise.all([
       catalogPromise,
-      withTimeout(publicVenueHubRows(legacyDb, 500), CITY_SECONDARY_TIMEOUT_MS, [], 'venue-hubs'),
+      indexedFirst
+        ? Promise.resolve([])
+        : withTimeout(publicVenueHubRows(legacyDb, 500), CITY_SECONDARY_TIMEOUT_MS, [], 'venue-hubs'),
     ]);
     cityPerfMark('catalog+venues-hub', catalogStartedAt, {
       sessions: catalogSessions.length,
       venueHubs: venueHubRows.length,
+      indexedVenueScope: Boolean(venueScope),
     });
-    const indexKeys = [citySlugOrId, requestedSlug].filter(Boolean);
-    const indexed = resolveCatalogSessionsByDestinationKeys(indexKeys);
+    const indexed = indexedFirst ? initialScope : resolveCatalogSessionsByDestinationKeys(indexKeys);
     const matchedSessions = (
       indexed.length
         ? indexed
@@ -218,6 +269,10 @@ function scheduleCityPageRebuild(
         builtAt,
         buildStartedAt,
         catalogSessions,
+        readyDestinations: directory && prepared ? directory.payload.destinations : undefined,
+        source: prepared?.identity,
+        venueSource: venueScope?.identity,
+        acceptSource,
       });
       return emptyPage;
     }
@@ -231,6 +286,10 @@ function scheduleCityPageRebuild(
         builtAt,
         buildStartedAt,
         catalogSessions,
+        readyDestinations: directory && prepared ? directory.payload.destinations : undefined,
+        source: prepared?.identity,
+        venueSource: venueScope?.identity,
+        acceptSource,
       });
     }
     const destination = publicDestinationFromSession(seedSession);
@@ -238,11 +297,15 @@ function scheduleCityPageRebuild(
       matchedSessions,
       requestedSlug || citySlugOrId,
       CITY_SSR_SESSION_LIMIT,
-    ).map((session) => toPublicCatalogListItem(session));
+    ).map((session) => ({
+      ...toPublicCatalogListItem(session),
+      ...(session.venueId ? { venueId: session.venueId } : {}),
+    }));
     const mapStartedAt = Date.now();
     const [sessionVenues, cityRecord, contentVenues, regionRecord] = await Promise.all([
       withTimeout(
-        resolvePublicVenuesForSessions(legacyDb, matchedSessions, venueHubRows, 24),
+        resolvePublicVenuesForSessions(legacyDb, matchedSessions,
+          venueScope ? venueScope.resolve(matchedSessions) : venueHubRows, 24),
         CITY_SECONDARY_TIMEOUT_MS,
         [],
         'resolve-venues',
@@ -294,7 +357,7 @@ function scheduleCityPageRebuild(
     const pdpDocument = (isRegion ? regionRecord?.pdpDocument : cityRecord?.pdpDocument) || null;
     const publishedPdp = readPublishedDestinationPdp(pdpDocument);
     const destinations = isRegion
-      ? (await buildPublicDestinationsDto(forceRefresh)).destinations
+      ? (directory && prepared ? directory.payload.destinations : (await buildPublicDestinationsDto(forceRefresh)).destinations)
       : [];
     const regionEnrichment = isRegion
       ? buildRegionHubEnrichment({
@@ -313,11 +376,12 @@ function scheduleCityPageRebuild(
         sourceSlug: destination.sourceSlug,
       });
       if (regionHub) {
-        const regionSessions = lookupDestinationCatalogSessions(
+        const regionScope = prepared?.resolve([regionHub.regionSlug]) || [];
+        const regionSessions = (regionScope.length ? regionScope : lookupDestinationCatalogSessions(
           regionHub.regionSlug,
           regionHub.regionSlug,
           catalogSessions,
-        ) as PublicSessionDto[];
+        )) as PublicSessionDto[];
         regionNearby = buildCityRegionNearby({
           cityName: destination.name,
           citySlug: destination.slug,
@@ -338,9 +402,7 @@ function scheduleCityPageRebuild(
         slug: destination.slug,
         sourceSlug: destination.sourceSlug,
         name: destination.name,
-        title: isRegion
-          ? `${destination.name}: куда съездить и что посмотреть`
-          : destination.name,
+        title: destination.name,
         type: destination.type as DestinationType,
         isDestination: true,
         events: matchedSessions.length,
@@ -385,7 +447,10 @@ function scheduleCityPageRebuild(
         : {}),
       ...(regionNearby ? { regionNearby } : {}),
     };
+    acceptSource();
     pageCache.set(cacheKey, {
+      source: prepared?.identity,
+      venueSource: venueScope?.identity,
       expiresAt: builtAt + PUBLIC_CITY_CACHE_MS,
       staleUntil: builtAt + PUBLIC_CITY_STALE_MS,
       payload,
@@ -413,6 +478,10 @@ async function buildStandaloneCityPageWithoutSessions(args: {
   builtAt: number;
   buildStartedAt: number;
   catalogSessions: PublicSessionDto[];
+  readyDestinations: PublicDestinationDto[] | undefined;
+  source?: unknown;
+  venueSource?: unknown;
+  acceptSource: () => void;
 }): Promise<PublicCityPageDto | null> {
   const [cityRecord, regionRecord] = await Promise.all([
     withTimeout(
@@ -457,7 +526,10 @@ async function buildStandaloneCityPageWithoutSessions(args: {
     null;
   if (!standaloneName) {
     const payload = null;
+    args.acceptSource();
     pageCache.set(args.cacheKey, {
+      source: args.source,
+      venueSource: args.venueSource,
       expiresAt: args.builtAt + PUBLIC_CITY_CACHE_MS,
       staleUntil: args.builtAt + PUBLIC_CITY_STALE_MS,
       payload,
@@ -498,10 +570,10 @@ async function buildStandaloneCityPageWithoutSessions(args: {
         regionName: destination.name,
         regionSlug: destination.slug,
         sessions: [],
-        destinations: buildPublicDestinationRowsFromSessions(args.catalogSessions),
+        destinations: args.readyDestinations ?? buildPublicDestinationRowsFromSessions(args.catalogSessions),
       })
     : null;
-  const knownCityDestinations = buildPublicDestinationRowsFromSessions(args.catalogSessions);
+  const knownCityDestinations = args.readyDestinations ?? buildPublicDestinationRowsFromSessions(args.catalogSessions);
   const payload: PublicCityPageDto = {
     generatedAt: new Date().toISOString(),
     city: {
@@ -558,7 +630,10 @@ async function buildStandaloneCityPageWithoutSessions(args: {
         }
       : {}),
   };
+  args.acceptSource();
   pageCache.set(args.cacheKey, {
+    source: args.source,
+    venueSource: args.venueSource,
     expiresAt: args.builtAt + PUBLIC_CITY_CACHE_MS,
     staleUntil: args.builtAt + PUBLIC_CITY_STALE_MS,
     payload,

@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const hubPath = path.join(root, 'apps/web/src/lib/ryazan-hub.ts');
 const mapPath = path.join(root, 'apps/web/src/lib/city-place-images.ts');
 const regionPath = path.join(root, 'apps/web/src/lib/city-place-images-region-packs.ts');
-const venuesRoot = path.join(root, 'apps/public/public/images/venues');
+const venuesRoot = path.join(root, 'apps/web/public/images/venues');
 
 const hubSrc = fs.readFileSync(hubPath, 'utf8');
 const src = fs.readFileSync(mapPath, 'utf8') + '\n' + fs.readFileSync(regionPath, 'utf8');

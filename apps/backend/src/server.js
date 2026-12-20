@@ -6,7 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createDb } from './db.js';
+import { createDb, getLegacyPoolMetrics } from './db.js';
+import { getPrismaPoolMetrics } from '@daibilet/db';
 import {
   addAdminEventPageRoute,
   appendAdminEventPageEventsBatch,
@@ -61,31 +62,16 @@ import {
   buildAdminVenuesList,
   createAdminVenue,
   buildCatalogSessions,
-  sessionHasCoverImage,
-  spreadCatalogSessionsByCoverImage,
   buildPublicBuyerOrders,
   buildAccountPurchases,
   buildAccountOrderDetail,
   buildPublicCityPage,
-  buildPublicEventPage,
-  buildPublicLandingPage,
-  buildPublicLandingPageManaged,
-  buildPublicVenuePage,
-  buildPublicVenuesCatalog,
-  buildPublicHome,
-  buildPublicHomePreview,
-  buildPublicDestinations,
   buildPublicStats,
   buildPublicPromoBlocks,
-  buildPublicLandingsCatalog,
-  buildPublicArticlesList,
-  buildPublicArticlePage,
   buildAdminArticlesList,
   buildAdminArticleDetail,
   upsertAdminArticle,
   deleteAdminArticle,
-  publicVenueSlug,
-  publicVenuePageTemplate,
   clearPublicDataCaches,
   getDtoCacheSizes,
   warmPublicCatalogCache,
@@ -102,15 +88,12 @@ import {
   warmAdminGroupedEventsCache,
   invalidateAdminGroupedEventsCache,
 } from './dto.js';
-import { buildPublicSearchDto, buildPublicSearchResultsDto } from './public-search.dto.ts';
-import { loadVenueMapTip } from './public-venue-map-tip.ts';
 import { buildPublicEventFreshnessMap, publicEventFreshnessPayload } from './public-event-freshness.ts';
 import {
   buildSocialPreviewForPath,
   isSocialPreviewAgent,
   renderSocialPreviewHtml,
 } from './social-preview.js';
-import { clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { revalidateEventPageIndexabilityChanges, revalidateNextBlogArticle } from './revalidate-next-blog.js';
 import {
   assertAuthRateLimit,
@@ -128,6 +111,51 @@ import {
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(dirname, '..', '..', '..');
+let editorialRegistryRefreshTimer = null;
+let editorialRegistryRefreshChild = null;
+let editorialRegistryRefreshRequested = false;
+
+function scheduleEditorialRegistryRefresh(reason) {
+  let databaseName = '';
+  try {
+    const connectionString = process.env.EVENT_MAP_DATABASE_URL || process.env.DATABASE_URL || '';
+    databaseName = decodeURIComponent(new URL(connectionString).pathname.replace(/^\//u, ''));
+  } catch {
+    // Do not run a production-only export against a local baseline database.
+  }
+  if (databaseName !== 'daibilet') return;
+
+  editorialRegistryRefreshRequested = true;
+  if (editorialRegistryRefreshTimer) clearTimeout(editorialRegistryRefreshTimer);
+  editorialRegistryRefreshTimer = setTimeout(() => {
+    editorialRegistryRefreshTimer = null;
+    if (editorialRegistryRefreshChild) {
+      scheduleEditorialRegistryRefresh(reason);
+      return;
+    }
+    editorialRegistryRefreshRequested = false;
+    const script = path.join(rootDir, 'scripts', 'build-active-rewrites-register.mjs');
+    const child = spawn(process.execPath, [script], {
+      cwd: rootDir,
+      env: process.env,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    editorialRegistryRefreshChild = child;
+    child.once('error', (error) => {
+      console.warn(`[editorial-register] unable to start rebuild after ${reason}:`, error.message);
+      editorialRegistryRefreshChild = null;
+      if (editorialRegistryRefreshRequested) scheduleEditorialRegistryRefresh(reason);
+    });
+    child.once('close', (code) => {
+      if (code !== 0) console.warn(`[editorial-register] rebuild failed after ${reason}; run the generator manually`);
+      editorialRegistryRefreshChild = null;
+      if (editorialRegistryRefreshRequested) scheduleEditorialRegistryRefresh(reason);
+    });
+    child.unref();
+  }, 8000);
+  editorialRegistryRefreshTimer.unref?.();
+}
 loadRootEnv(rootDir);
 const port = Number(process.env.PORT || 4000);
 export const db = createDb(rootDir);
@@ -170,6 +198,10 @@ const publicResponseCacheBuilds = new Map();
 const publicCacheInvalidators = new Set();
 const publicCacheWarmers = new Set();
 let activeCorsRequest = null;
+let publicCitySocialPreviewBuilder = buildPublicCityPage;
+let publicEventSocialPreviewBuilder = null;
+let publicVenueSocialPreviewBuilder = null;
+let publicArticleSocialPreviewBuilder = null;
 
 function getAllowedOrigins() {
   const raw =
@@ -321,24 +353,6 @@ export async function handleRequest(request, response) {
       return;
     }
 
-    if (route === 'GET /api/public/home') {
-      if (url.searchParams.get('refresh') === '1') {
-        invalidatePublicCaches('public home refresh');
-        sendPublicJson(
-          response,
-          await withDataFallback(() => buildPublicHome(db), 'apps/public/data.js', 'PUBLIC_DATA'),
-        );
-        return;
-      }
-      sendPublicJson(
-        response,
-        await withPublicResponseCache('home', () =>
-          withDataFallback(() => buildPublicHome(db), 'apps/public/data.js', 'PUBLIC_DATA'),
-        ),
-      );
-      return;
-    }
-
     if (route === 'GET /api/public/stats') {
       if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public stats refresh');
       sendPublicJson(response, await withPublicResponseCache('stats', () => buildPublicStats(db)));
@@ -348,12 +362,10 @@ export async function handleRequest(request, response) {
     if (route === 'GET /api/public/social-preview') {
       const previewPath = String(url.searchParams.get('path') || '').trim();
       const meta = await buildSocialPreviewForPath(db, previewPath, {
-        buildPublicVenuePage,
-        buildPublicEventPage,
-        buildPublicArticlePage,
-        buildPublicCityPage,
-        publicVenueSlug,
-        publicVenuePageTemplate,
+        buildPublicVenue: publicVenueSocialPreviewBuilder,
+        buildPublicArticlePage: publicArticleSocialPreviewBuilder,
+        buildPublicCityPage: publicCitySocialPreviewBuilder,
+        buildPublicEvent: publicEventSocialPreviewBuilder,
       });
       const html = renderSocialPreviewHtml(meta || undefined, {
         redirectPath: meta?.redirectPath || meta?.url || previewPath,
@@ -367,102 +379,13 @@ export async function handleRequest(request, response) {
       return;
     }
 
-    if (route === 'GET /api/public/articles') {
-      const citySlug = url.searchParams.get('citySlug') || undefined;
-      const includeBroad = url.searchParams.get('includeBroad') === '1';
-      const limitRaw = Number(url.searchParams.get('limit') || 0);
-      const cacheKey = `articles:list:${citySlug || 'all'}:${includeBroad ? 1 : 0}:${limitRaw || 100}`;
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(cacheKey, () =>
-          buildPublicArticlesList(db, {
-            citySlug,
-            includeBroad,
-            limit: limitRaw > 0 ? limitRaw : undefined,
-          }),
-        ),
-      );
-      return;
-    }
-
-    const publicArticleMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/articles\/([^/]+)$/) : null;
-    if (publicArticleMatch) {
-      const articleSlug = decodeURIComponent(publicArticleMatch[1]);
-      const payload = await withPublicResponseCache(`articles:${articleSlug}`, () => buildPublicArticlePage(db, articleSlug));
-      sendPublicJson(response, payload || { error: 'article_not_found' }, payload ? 200 : 404);
-      return;
-    }
-
-    if (route === 'GET /api/public/destinations') {
-      if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public destinations refresh');
-      sendPublicJson(response, await withPublicResponseCache('destinations', () => buildPublicDestinations(db)));
-      return;
-    }
-
-    if (route === 'GET /api/public/venues') {
-      if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public venues refresh');
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(`venues:${canonicalSearchParams(url.searchParams)}`, () => buildPublicVenuesCatalog(db, url.searchParams)),
-      );
-      return;
-    }
-
-    if (route === 'GET /api/public/home/preview') {
-      if (url.searchParams.get('refresh') === '1') invalidatePublicCaches('public home preview refresh');
-      sendPublicJson(response, await withPublicResponseCache('home:preview', () => buildPublicHomePreview(db)));
-      return;
-    }
-
     if (route === 'GET /api/public/events/freshness') {
       sendPublicJson(response, publicEventFreshnessPayload(await buildPublicEventFreshnessMap()));
       return;
     }
 
-    if (route === 'GET /api/public/events') {
-      if (url.searchParams.get('refresh') === '1') {
-        publicResponseCache.clear();
-        clearPublicDataCaches();
-      }
-      const catalogCacheKey = `events:${canonicalSearchParams(url.searchParams, ['refresh'])}`;
-      const catalogPayload =
-        url.searchParams.get('refresh') === '1'
-          ? await withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams))
-          : await withPublicResponseCache(catalogCacheKey, () =>
-              withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams)),
-            );
-      if (url.searchParams.get('refresh') === '1') sendJson(response, catalogPayload);
-      else sendPublicJson(response, catalogPayload);
-      return;
-    }
-
-    if (route === 'GET /api/public/search') {
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(`search-trgm:${canonicalSearchParams(url.searchParams)}`, () =>
-          buildPublicSearchDto(url.searchParams),
-        ),
-      );
-      return;
-    }
-
-    if (route === 'GET /api/public/search/results') {
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(`search-results:${canonicalSearchParams(url.searchParams)}`, () =>
-          buildPublicSearchResultsDto(url.searchParams),
-        ),
-      );
-      return;
-    }
-
     if (route === 'GET /api/public/promo-blocks') {
       sendPublicJson(response, await withPublicResponseCache(`promo-blocks:${canonicalSearchParams(url.searchParams)}`, () => buildPublicPromoBlocks(db, url.searchParams)));
-      return;
-    }
-
-    if (route === 'GET /api/public/landings-catalog') {
-      sendPublicJson(response, await withPublicResponseCache(`landings-catalog:${canonicalSearchParams(url.searchParams)}`, () => buildPublicLandingsCatalog(db, url.searchParams)));
       return;
     }
 
@@ -588,65 +511,8 @@ export async function handleRequest(request, response) {
       return;
     }
 
-    if (route === 'GET /api/public/venues/map-tip') {
-      const tipId = String(url.searchParams.get('id') || url.searchParams.get('slug') || '').trim();
-      const tip = await loadVenueMapTip(tipId);
-      if (!tip) {
-        sendPublicJson(response, { error: 'not_found' }, { statusCode: 404 });
-        return;
-      }
-      sendPublicJson(response, { tip });
-      return;
-    }
-
-    const publicVenueMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/venues\/([^/]+)$/) : null;
-    if (publicVenueMatch) {
-      const venueSlug = decodeURIComponent(publicVenueMatch[1]);
-      const payload = await withPublicResponseCache(`venue:${venueSlug}`, () => buildPublicVenuePage(db, venueSlug));
-      sendPublicJson(response, payload || { error: 'venue_not_found' }, payload ? 200 : 404);
-      return;
-    }
-
-    const publicCityMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/cities\/([^/]+)$/) : null;
-    if (publicCityMatch) {
-      const citySlug = decodeURIComponent(publicCityMatch[1]);
-      const payload = await withPublicResponseCache(`city:${citySlug}`, () => buildPublicCityPage(db, citySlug));
-      // Never 200+null: web generateMetadata treats miss as HTTP 500.
-      sendPublicJson(response, payload || { error: 'city_not_found' }, payload ? 200 : 404);
-      return;
-    }
-
-    const publicLandingMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/landings\/([^/]+)$/) : null;
-    if (publicLandingMatch) {
-      const landingSlug = decodeURIComponent(publicLandingMatch[1]);
-      const cityFilter = String(url.searchParams.get('city') || '').trim().toLowerCase();
-      const cacheKey = cityFilter && cityFilter !== 'all' ? `landing:${landingSlug}:${cityFilter}` : `landing:${landingSlug}`;
-      sendPublicJson(
-        response,
-        await withPublicResponseCache(cacheKey, () => buildPublicLandingPageWithFallback(db, landingSlug, cityFilter)),
-      );
-      return;
-    }
-
-    const publicEventMatch = request.method === 'GET' ? url.pathname.match(/^\/api\/public\/events\/([^/]+)$/) : null;
-    if (publicEventMatch) {
-      const eventSlug = decodeURIComponent(publicEventMatch[1]);
-      const sessionsOffset = Number(url.searchParams.get('sessionsOffset') || 0);
-      const sessionsLimit = Number(url.searchParams.get('sessionsLimit') || 32);
-      const cacheKey = `event:${eventSlug}:sessions:${sessionsOffset}:${sessionsLimit}`;
-      const payload = await withPublicResponseCache(cacheKey, () =>
-        buildPublicEventPage(db, eventSlug, { sessionsOffset, sessionsLimit }),
-      );
-      // Catalog syncs happen in a separate process. Do not keep a 404/miss in
-      // this process cache: a newly imported EventPage must resolve immediately.
-      if (!payload) publicResponseCache.delete(cacheKey);
-      // Never 200+null: web generateMetadata treats miss as HTTP 500.
-      sendPublicJson(response, payload || { error: 'event_not_found' }, payload ? 200 : 404);
-      return;
-    }
-
     if (route === 'GET /api/admin/dashboard') {
-      sendJson(response, await withDataFallback(() => buildAdminDashboard(db), 'apps/admin/data.js', 'ADMIN_DATA'));
+      sendJson(response, await buildAdminDashboard(db));
       return;
     }
 
@@ -891,7 +757,10 @@ export async function handleRequest(request, response) {
     if (route === 'POST /api/admin/event-pages') {
       try {
         const result = await createAdminEventPage(db, await readJsonBody(request));
-        if (result) invalidatePublicCaches('event page links created');
+        if (result) {
+          invalidatePublicCaches('event page links created');
+          scheduleEditorialRegistryRefresh('EventPage created');
+        }
         sendJson(response, result, 201);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page';
@@ -911,7 +780,10 @@ export async function handleRequest(request, response) {
           decodeURIComponent(eventPageBatchAppendMatch[1]),
           await readJsonBody(request),
         );
-        if (result?.addedCount) invalidatePublicCaches('event page event batch appended');
+        if (result?.addedCount) {
+          invalidatePublicCaches('event page event batch appended');
+          scheduleEditorialRegistryRefresh('EventPage event links appended');
+        }
         sendJson(response, result || { error: 'event_page_not_found' }, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page_batch';
@@ -933,7 +805,10 @@ export async function handleRequest(request, response) {
           body?.sourcePageIds,
           body?.mergeGroupKey,
         );
-        if (result) invalidatePublicCaches('event pages consolidated');
+        if (result) {
+          invalidatePublicCaches('event pages consolidated');
+          scheduleEditorialRegistryRefresh('EventPages merged');
+        }
         sendJson(response, result || { error: 'event_page_not_found' }, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'event_page_merge_failed';
@@ -979,7 +854,10 @@ export async function handleRequest(request, response) {
       const id = decodeURIComponent(eventPageEventsMatch[1]);
       try {
         const result = await replaceAdminEventPageEvents(db, id, await readJsonBody(request));
-        if (result) invalidatePublicCaches('event page links updated');
+        if (result) {
+          invalidatePublicCaches('event page links updated');
+          scheduleEditorialRegistryRefresh('EventPage event links updated');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page_events';
@@ -1015,7 +893,10 @@ export async function handleRequest(request, response) {
       try {
         const body = await readJsonBody(request);
         const result = await moveAdminEventPageEvent(db, decodeURIComponent(eventPageMoveMatch[1]), body.eventId);
-        if (result) invalidatePublicCaches('event page links moved');
+        if (result) {
+          invalidatePublicCaches('event page links moved');
+          scheduleEditorialRegistryRefresh('EventPage event moved');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         sendJson(response, { error: error instanceof Error ? error.message : 'event_move_failed' }, 409);
@@ -1030,7 +911,10 @@ export async function handleRequest(request, response) {
       try {
         const body = await readJsonBody(request);
         const result = await splitAdminEventPageEvent(db, decodeURIComponent(eventPageSplitMatch[1]), body.eventId);
-        if (result) invalidatePublicCaches('event page links split');
+        if (result) {
+          invalidatePublicCaches('event page links split');
+          scheduleEditorialRegistryRefresh('EventPage event split');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         sendJson(response, { error: error instanceof Error ? error.message : 'event_split_failed' }, 409);
@@ -1060,7 +944,10 @@ export async function handleRequest(request, response) {
     if (eventPagePublishMatch) {
       try {
         const result = await publishAdminEventPage(db, decodeURIComponent(eventPagePublishMatch[1]));
-        if (result) invalidatePublicCaches('event page published');
+        if (result) {
+          invalidatePublicCaches('event page published');
+          scheduleEditorialRegistryRefresh('EventPage published');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'event_page_publish_failed';
@@ -1086,7 +973,10 @@ export async function handleRequest(request, response) {
         const result = request.method === 'GET'
           ? await getAdminEventPage(db, id)
           : await updateAdminEventPage(db, id, await readJsonBody(request));
-        if (request.method === 'PUT' && result) invalidatePublicCaches('event page content updated');
+        if (request.method === 'PUT' && result) {
+          invalidatePublicCaches('event page content updated');
+          scheduleEditorialRegistryRefresh('EventPage content imported or edited');
+        }
         sendJson(response, result, result ? 200 : 404);
       } catch (error) {
         const message = error instanceof Error ? error.message : 'invalid_event_page';
@@ -1286,7 +1176,7 @@ export async function handleRequest(request, response) {
     }
 
     if (route === 'GET /api/catalog/sessions') {
-      sendJson(response, await withDataFallback(() => buildCatalogSessions(db, url.searchParams), 'apps/public/data.js', 'PUBLIC_DATA', (payload) => filterSessions(payload.sessions || [], url.searchParams)));
+      sendJson(response, await buildCatalogSessions(db, url.searchParams));
       return;
     }
 
@@ -1322,7 +1212,12 @@ export function startServer(options = {}) {
     ? configuredDiagnosticsInterval
     : 60;
   if (isRuntimeDiagnosticsEnabled()) {
-    startRuntimeDiagnostics({ server, getCacheSizes: getDtoCacheSizes, intervalMs: diagnosticsIntervalSec * 1000 });
+    startRuntimeDiagnostics({
+      server,
+      getCacheSizes: getDtoCacheSizes,
+      getPoolMetrics: () => ({ legacy: getLegacyPoolMetrics(), prisma: getPrismaPoolMetrics() }),
+      intervalMs: diagnosticsIntervalSec * 1000,
+    });
   }
   const listen = () => server.listen(serverPort, host, () => {
     console.log(`Daibilet backend listening on http://${host}:${serverPort}`);
@@ -1507,47 +1402,19 @@ function scheduleStaleOrderArchive() {
   console.log('Stale cancelled-order archive enabled: every 6h, threshold 30d');
 }
 
-async function buildPublicLandingPageWithFallback(db, landingSlug, cityFilter = '') {
-  const city = String(cityFilter || '').trim().toLowerCase();
-  const cityArg = city && city !== 'all' ? city : '';
-  const managed = await buildPublicLandingPageManaged(db, landingSlug, cityArg);
-  if (managed) return managed;
-  return buildPublicLandingPage(db, landingSlug, cityArg);
-}
-
 export async function warmPublicCaches(reason) {
   const startedAt = Date.now();
   try {
-    const [[destinations, preview, stats], typed] = await Promise.all([
-      Promise.all([
-        buildPublicDestinations(db),
-        buildPublicHomePreview(db),
-        buildPublicStats(db),
-        warmPublicCatalogCache(db),
-      ]),
-      Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason)))),
+    const [stats] = await Promise.all([
+      buildPublicStats(db),
+      warmPublicCatalogCache(db),
     ]);
-    await Promise.all([
-      withPublicResponseCache('venues:family=institution&limit=36', () =>
-        buildPublicVenuesCatalog(db, new URLSearchParams({ family: 'institution', limit: '36' })),
-      ),
-      withPublicResponseCache('venues:family=location&limit=36', () =>
-        buildPublicVenuesCatalog(db, new URLSearchParams({ family: 'location', limit: '36' })),
-      ),
-      // Key SSR routes: top cities + landings after deploy/sync.
-      withPublicResponseCache('city:sankt-peterburg', () => buildPublicCityPage(db, 'sankt-peterburg').catch(() => null)),
-      withPublicResponseCache('city:moscow', () => buildPublicCityPage(db, 'moscow').catch(() => null)),
-      withPublicResponseCache('landing:river-cruises', () => buildPublicLandingPageWithFallback(db, 'river-cruises').catch(() => null)),
-      withPublicResponseCache('landing:bus-tours', () => buildPublicLandingPageWithFallback(db, 'bus-tours').catch(() => null)),
-      withPublicResponseCache('events:limit=50', () =>
-        buildCatalogSessions(db, new URLSearchParams({ limit: '50', sort: 'time' })).catch(() => null),
-      ),
-    ]);
+    const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     const elapsed = Date.now() - startedAt;
     const typedSummary = typed.filter(Boolean).map((item) =>
       `${item.events || 0} typed events in ${item.elapsedMs || elapsed}ms`).join(', ');
     console.log(
-      `Public cache warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms${typedSummary ? `; ${typedSummary}` : ''}`,
+      `Public cache warmed after ${reason}: ${stats?.stats?.events || 0} events in ${elapsed}ms${typedSummary ? `; ${typedSummary}` : ''}`,
     );
     // Keep admin Events/Dashboard/Landings cold-start off the critical switch path.
     void warmAdminGroupedEventsCache(db, `after:${reason}`).catch((error) => {
@@ -1564,18 +1431,14 @@ export async function warmPublicCaches(reason) {
 export async function warmPublicCachesLight(reason) {
   const startedAt = Date.now();
   try {
-    const [destinations, preview, stats] = await Promise.all([
-      buildPublicDestinations(db),
-      buildPublicHomePreview(db),
+    const [stats] = await Promise.all([
       buildPublicStats(db),
     ]);
     await warmPublicCatalogCache(db);
-    await withPublicResponseCache('events:limit=50', () =>
-      buildCatalogSessions(db, new URLSearchParams({ limit: '50', sort: 'time' })).catch(() => null),
-    );
+    const typed = await Promise.all([...publicCacheWarmers].map((warmer) => Promise.resolve().then(() => warmer(reason))));
     const elapsed = Date.now() - startedAt;
     console.log(
-      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || preview?.sessions?.length || 0} events, ${destinations?.destinations?.length || 0} destinations in ${elapsed}ms`,
+      `Public cache light-warmed after ${reason}: ${stats?.stats?.events || 0} events in ${elapsed}ms${typed.filter(Boolean).length ? `; ${typed.filter(Boolean).length} typed read stacks warmed` : ''}`,
     );
     return { elapsedMs: elapsed, mode: 'light' };
   } catch (error) {
@@ -1631,8 +1494,23 @@ export function registerPublicCacheWarmer(warmer) {
   return () => publicCacheWarmers.delete(warmer);
 }
 
+export function registerPublicCitySocialPreviewBuilder(builder) {
+  publicCitySocialPreviewBuilder = builder;
+}
+
+export function registerPublicEventSocialPreviewBuilder(builder) {
+  publicEventSocialPreviewBuilder = builder;
+}
+
+export function registerPublicVenueSocialPreviewBuilder(builder) {
+  publicVenueSocialPreviewBuilder = builder;
+}
+
+export function registerPublicArticleSocialPreviewBuilder(builder) {
+  publicArticleSocialPreviewBuilder = builder;
+}
+
 registerPublicCacheInvalidator((reason, options = {}) => {
-  clearPublicArticlesDtoCache();
   const reasonText = String(reason || '');
   const isEventUpdate = /event\s+(override|moderation|taxonomy|venue|change|page)/i.test(reasonText);
   // Admin city PATCH: always bust Next destinations Data Cache (TTL 86400), not only on warm.
@@ -1680,32 +1558,6 @@ async function readJson(relativePath) {
   return payload;
 }
 
-async function readWindowData(relativePath, variableName) {
-  const absolutePath = path.join(rootDir, relativePath);
-  const cached = jsonCache.get(absolutePath);
-  if (cached) return cached;
-
-  const source = await readFile(absolutePath, 'utf8');
-  const prefix = `window.${variableName} = `;
-  if (!source.startsWith(prefix)) {
-    throw new Error(`Unexpected data file format: ${relativePath}`);
-  }
-
-  const jsonText = source.slice(prefix.length).replace(/;\s*$/, '');
-  const payload = JSON.parse(jsonText);
-  jsonCache.set(absolutePath, payload);
-  return payload;
-}
-
-async function withDataFallback(factory, relativePath, variableName, fallbackMapper = (payload) => payload) {
-  try {
-    return await factory();
-  } catch (error) {
-    console.warn(`Falling back to ${relativePath}: ${error instanceof Error ? error.message : String(error)}`);
-    return fallbackMapper(await readWindowData(relativePath, variableName));
-  }
-}
-
 async function withPublicResponseCache(key, factory) {
   const now = Date.now();
   const cached = publicResponseCache.get(key);
@@ -1747,208 +1599,6 @@ async function readJsonBody(request) {
   }
   if (!chunks.length) return {};
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
-
-function filterSessions(sessions, searchParams) {
-  const limit = clampNumber(searchParams.get('limit'), 1, 300, 100);
-  const offset = clampNumber(searchParams.get('offset'), 0, 100000, 0);
-  const query = String(searchParams.get('q') || '').trim().toLowerCase();
-  const destination = searchParams.get('destination');
-  const city = searchParams.get('city');
-  const category = searchParams.get('category');
-  const landing = searchParams.get('landing');
-  const excludeLandingSet = new Set(
-    [
-      ...searchParams.getAll('excludeLanding'),
-      ...String(searchParams.get('excludeLanding') || '')
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ]
-      .map((slug) => String(slug || '').trim().toLowerCase())
-      .filter(Boolean),
-  );
-  const date = searchParams.get('date');
-  const sort = searchParams.get('sort') || 'time';
-  const maxPrice = Number(searchParams.get('maxPrice'));
-  const minPrice = Number(searchParams.get('minPrice'));
-  const dateFrom = String(searchParams.get('dateFrom') || '').trim();
-  const dateTo = String(searchParams.get('dateTo') || '').trim();
-  const ageMax = Number(searchParams.get('ageMax'));
-  const facets = buildFallbackFacets(sessions);
-
-  const rows = sessions.filter((session) => {
-    if (!sessionHasCoverImage(session)) return false;
-    if (destination && destination !== 'all' && session.destination !== destination) return false;
-    if (city && city !== 'all' && session.city !== city && session.destination !== city) return false;
-    if (category && category !== 'all' && session.category !== category && !(session.tags || []).includes(category)) return false;
-    if (landing && landing !== 'all' && !(session.landingSlugs || []).includes(landing)) return false;
-    if (excludeLandingSet.size) {
-      const sessionLandings = (session.landingSlugs || []).map((slug) =>
-        String(slug || '').trim().toLowerCase(),
-      );
-      if (sessionLandings.some((slug) => excludeLandingSet.has(slug))) return false;
-    }
-    if (dateFrom || dateTo) {
-      if (!matchesFallbackCatalogDateRange(session, dateFrom, dateTo)) return false;
-    } else if (date && date !== 'all' && !matchesSessionDate(session, date)) return false;
-    if (!matchesFallbackCatalogPrice(session, minPrice, maxPrice)) return false;
-    if (Number.isFinite(ageMax) && ageMax >= 0 && !matchesFallbackCatalogAgeLimit(session, ageMax)) return false;
-    if (!query) return true;
-    const haystack = [
-      session.title,
-      session.city,
-      session.destination,
-      session.venue,
-      session.category,
-      ...(session.tags || []),
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(query);
-  });
-
-  const sorted = sortPublicSessions(rows, sort);
-  const arranged =
-    sort === 'price' ||
-    sort === 'price_asc' ||
-    sort === 'price_desc' ||
-    sort === 'time' ||
-    sort === 'departing_soon'
-      ? sorted
-      : spreadCatalogSessionsByCoverImage(sorted);
-  return {
-    total: arranged.length,
-    offset,
-    limit,
-    items: arranged.slice(offset, offset + limit),
-    facets,
-  };
-}
-
-function buildFallbackFacets(sessions) {
-  return {
-    cities: countSessionValues(sessions.map((session) => session.city || session.destination)).map(([name, events]) => ({ name, events })),
-    categories: countSessionValues(sessions.map((session) => session.category)).map(([name, events]) => ({ name, events })),
-    tags: countSessionValues(sessions.flatMap((session) => session.tags || []))
-      .filter(([name]) => name.length <= 32)
-      .slice(0, 24)
-      .map(([name, events]) => ({ name, events })),
-    landings: countSessionValues(sessions.flatMap((session) => session.landingSlugs || []))
-      .map(([slug, events]) => ({ slug, title: humanizeSlug(slug), events })),
-    priceSteps: buildFallbackPriceSteps(sessions),
-  };
-}
-
-function sortPublicSessions(sessions, sort) {
-  const sorted = [...sessions];
-  if (sort === 'price' || sort === 'price_asc') {
-    return sorted.sort((a, b) => {
-      const aPrice = Number.isFinite(a.priceFrom) ? a.priceFrom : Number.POSITIVE_INFINITY;
-      const bPrice = Number.isFinite(b.priceFrom) ? b.priceFrom : Number.POSITIVE_INFINITY;
-      return aPrice - bPrice || comparePublicSessionTime(a, b);
-    });
-  }
-  if (sort === 'price_desc') {
-    return sorted.sort((a, b) => {
-      const aPrice = Number.isFinite(a.priceFrom) ? a.priceFrom : Number.POSITIVE_INFINITY;
-      const bPrice = Number.isFinite(b.priceFrom) ? b.priceFrom : Number.POSITIVE_INFINITY;
-      return bPrice - aPrice || comparePublicSessionTime(a, b);
-    });
-  }
-  if (sort === 'popular') {
-    return sorted.sort((a, b) => (b.sessionCount || 1) - (a.sessionCount || 1) || comparePublicSessionTime(a, b));
-  }
-  return sorted.sort(comparePublicSessionTime);
-}
-
-function comparePublicSessionTime(a, b) {
-  const aTime = a.startsAt ? new Date(a.startsAt).getTime() : Number.POSITIVE_INFINITY;
-  const bTime = b.startsAt ? new Date(b.startsAt).getTime() : Number.POSITIVE_INFINITY;
-  return aTime - bTime || String(a.title || '').localeCompare(String(b.title || ''), 'ru');
-}
-
-function countSessionValues(values) {
-  const counts = new Map();
-  for (const value of values) {
-    if (!value) continue;
-    counts.set(value, (counts.get(value) || 0) + 1);
-  }
-  return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'ru'));
-}
-
-function buildFallbackPriceSteps(sessions) {
-  const max = sessions
-    .map((session) => session.priceFrom)
-    .filter((price) => Number.isFinite(price) && price >= 100)
-    .sort((a, b) => a - b)
-    .at(-1);
-  const candidates = [500, 1000, 1500, 2000, 3000, 5000].filter((price) => Number.isFinite(max) && price <= max);
-  return candidates.length ? candidates : [1000, 2000, 3000];
-}
-
-function humanizeSlug(slug) {
-  return String(slug || '')
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
-function matchesFallbackCatalogAgeLimit(session, ageMax) {
-  const raw = session.ageLimit;
-  if (raw == null || raw === '') return true;
-  const match = String(raw).match(/\d+/);
-  if (!match) return true;
-  const limit = Number(match[0]);
-  return Number.isFinite(limit) ? limit <= ageMax : true;
-}
-
-function matchesFallbackCatalogDateRange(session, dateFrom, dateTo) {
-  const from = dateFrom ? startOfLocalDay(new Date(dateFrom)) : null;
-  const to = dateTo ? startOfLocalDay(new Date(dateTo)) : null;
-  if (!from && !to) return true;
-  const startsAt = new Date(session.startsAt);
-  if (!Number.isFinite(startsAt.getTime())) return true;
-  const eventDay = startOfLocalDay(startsAt);
-  if (from && eventDay < from) return false;
-  if (to && eventDay > to) return false;
-  return true;
-}
-
-function matchesFallbackCatalogPrice(session, minPrice, maxPrice) {
-  const price = session.priceFrom;
-  const min = Number(minPrice);
-  const max = Number(maxPrice);
-  const wantsFree = minPrice === 0 && maxPrice === 0;
-  if (wantsFree) return !Number.isFinite(price) || price <= 0;
-  if (Number.isFinite(min) && min > 0 && (!Number.isFinite(price) || price < min)) return false;
-  if (Number.isFinite(max) && max > 0 && (!Number.isFinite(price) || price > max)) return false;
-  return true;
-}
-
-function matchesSessionDate(session, dateFilter) {
-  const startsAt = new Date(session.startsAt);
-  if (!Number.isFinite(startsAt.getTime())) return dateFilter === 'all';
-
-  const today = startOfLocalDay(new Date());
-  const eventDay = startOfLocalDay(startsAt);
-  const diffDays = Math.round((eventDay.getTime() - today.getTime()) / 86400000);
-
-  if (dateFilter === 'today') return diffDays === 0;
-  if (dateFilter === 'tomorrow') return diffDays === 1;
-  if (dateFilter === 'weekend') {
-    const day = startsAt.getDay();
-    return day === 0 || day === 6;
-  }
-  if (dateFilter === 'evening') return session.timeBucket === 'evening' || session.timeBucket === 'night';
-
-  return true;
-}
-
-function startOfLocalDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
 function clampNumber(value, min, max, fallback) {

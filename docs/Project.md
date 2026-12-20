@@ -33,7 +33,7 @@ SPB `.16` **retired**.
 |-----------|--------|--------|
 | 1 | **F4 admin → Next** — перенос admin SPA в Next route group | ✅ F4.6; `/legacy` retired |
 | 2 | **Landing matching quality** — правила, аудит выдачи и актуальность событий всех посадок | активный |
-| 3 | **AI / статьи и city hubs** — редакционный контент и SEO-якоря; **Region Hub IA** для `type=region` ([region-hub-v1.md](./region-hub-v1.md), live tier [region-live-tier.md](./region-live-tier.md)); admin AI-рерайт описаний событий → `EventOverride` ([event-description-ai-rewrite.md](./event-description-ai-rewrite.md)) | поддерживающий поток |
+| 3 | **AI / статьи и city hubs** — редакционный контент и SEO-якоря; **Region Hub IA** для `type=region` ([region-hub-v1.md](./region-hub-v1.md), live tier [region-live-tier.md](./region-live-tier.md)); admin AI-рерайт описаний событий → `EventOverride` ([справочник рерайтов](./event-rewrite-seo-plan.md)) | поддерживающий поток |
 | — | **Finance contour / ЛК поставщиков** | ⚠️ продукт staged: **Stage 0 open-date Path A** (музей/арт; launch-blocker) → **Stage 1** events/sessions → Stage 2 full LK; supplier ≠ museum-only; канон [museum-contract-readiness.md](./museum-contract-readiness.md); host roles → `.159` ([spb-finance-host.md](./spb-finance-host.md)) |
 | — | **Реклама / paid** | ⚠️ отложена до готовности витрины (хабы + контент + базовый финконтур) |
 
@@ -157,7 +157,6 @@ apps/web          — Next 15: public SSR/ISR, Route Handlers, client widgets
 apps/backend      — legacy API + dto.js (sync/writes, admin API)
 apps/admin        — Vite SPA source (F4.6: not served; Next is admin runtime)
 apps/web/app/(admin)/admin — Next admin (канон на admin.daibilet.ru + /admin)
-apps/public       — Vite SPA (deprecated после F3)
 packages/db       — Prisma schema + client
 packages/contracts — Zod/types, catalog constants
 packages/config   — shared tsconfig/eslint
@@ -303,7 +302,7 @@ Cherry-pick из **`codex/phase2-foundation`**: schema, event change requests, a
 
 - **Node** ≥22.13, **pnpm** 11.7 workspaces
 - **Next 15**, React 19, Tailwind 3
-- **Images:** `next/image` + `sharp` (WebP/AVIF), `SafeImage` wrapper, `remotePatterns` для TC/TEP/S3 CDN. Listing sidecars (nginx `/images`, unoptimized): `/events` `-card.jpg` → `-thumb` → original; `/places` `-thumb` → `-card` → original; `/blog` listing `-card` → `-thumb` → `-og` → cover. Mass cut event covers: `pnpm images:cards:dry` locally, then owner on MSK `node scripts/compress-card-images.mjs events` (не коммитить тысячи sidecar). Blog listing sidecars: `node scripts/compress-card-images.mjs blog` (коммитить в apps/public). Missing sidecar = runtime fallback, не пустой placeholder.
+- **Images:** `next/image` + `sharp` (WebP/AVIF), `SafeImage` wrapper, `remotePatterns` для TC/TEP/S3 CDN. Listing sidecars (nginx `/images`, unoptimized): `/events` `-card.jpg` → `-thumb` → original; `/places` `-thumb` → `-card` → original; `/blog` listing `-card` → `-thumb` → `-og` → cover. Mass cut event covers: `pnpm images:cards:dry` locally, then owner on MSK `node scripts/compress-card-images.mjs events` (не коммитить тысячи sidecar). Blog listing sidecars: `node scripts/compress-card-images.mjs blog` (активная web-статика находится в `apps/web/public/images`). Missing sidecar = runtime fallback, не пустой placeholder.
 - **Catalog covers:** после TC/TEP import - `scripts/ensure-catalog-covers.js`: сначала CDN/event image на Venue, иначе unique generate (`/images/{events|venues}/generated/*`). City-placeholder не считается cover. Lean venue fallback принимает https и `/images/events|venues/*`.
 - **UI standards (sitewide minimalism; LOCKED 2026-08-10):**
   1. **One filter row on mobile** - категории / даты / теги = один горизонтальный swipe-rail (не стек selects + чипов).
@@ -391,7 +390,7 @@ Daily scan saleable public catalog texts (`title`/`description` + override) на
 
 ## Блог / контент-ops
 
-- Карточки: `apps/web/src/data/blog-posts.ts` (+ зеркало в `apps/public`).
+- Карточки: `apps/web/src/data/blog-posts.ts`.
 - Тексты: `content/blog/*.md` → `npm run blog:sync-bodies` → `blog-article-bodies.ts` (SSR fallback); прод-источник — `Article` через `npm run blog:upsert`.
 - ### CPU/RAM (prod MSK ~8Gi)
 - Deploy: один controlled restart на MSK (`deploy/scripts/deploy-prod-next.sh`) - не пачкой; не билдить на retired SPB.
