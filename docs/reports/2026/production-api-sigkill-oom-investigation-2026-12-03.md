@@ -556,3 +556,130 @@ API/catalog/PDP smoke, crawler health и рестарты.
 
 До снятия блокеров production release - **NO GO**. Изолированная локальная
 разработка Prompt 1 может продолжаться.
+
+## Диагностическая установка и первое двухчасовое наблюдение
+
+### Установка 03.12.2026
+
+PR #86 принят и влит merge-коммитом `76cff3ef49c7532bfcdc866a741a018044899893` после успешного CI и проверки mergeability. Точечная установка завершена 03.12.2026; подготовленный rollback backup `/root/daibilet-api-stability-backup/20261203T094432Z` проверен по SHA-256 до применения. Live `server.js` и `dto.js` изменены только проверенными diff из merge-коммита, без замены production-only изменений. После установки контрольные суммы совпали с Git:
+
+| Файл | SHA-256 |
+|---|---|
+| `apps/backend/src/server.js` | `e6cd6dca56a2a838197064f749fe649f3e3f594b96739fb05b2b192889fa96da` |
+| `apps/backend/src/dto.js` | `d19508d1ac9752b258b32117c8d56030fc846447ede91eafdbd4cbd7b689d27c` |
+| `apps/backend/src/runtime-diagnostics.js` | `3c87118327691618b78176bb4129de7622c4c6448cb9bcef6cd33eeb1c99d20c` |
+| `deploy/cron/api-healthcheck.sh` | `90d635b5d794f2aec2305aaeb3654d4bf39ac285ac43d7f457ff152901b8ef2f` |
+| `deploy/scripts/oom-watch.sh` | `8910c582de167f2fdbd77be12414ea49d1a5923402b2934e6458a9e1d00d6dc1` |
+
+Staging QA shell `142353` и его дочерний `curl` `142372` были повторно подтверждены по PPID, времени старта и команде; SIGTERM отправлен только дочернему `curl`, shell завершился сам. Staging API/web остановлены. API unit завершился только после своего штатного `TimeoutStopSec=90s`, когда systemd автоматически эскалировал остановку зависших процессов в SIGKILL; вручную SIGKILL к этим процессам не применялся. Сейчас `daibilet-api-staging.service` failed/inactive, `daibilet-web-staging.service` inactive, оба отключены от автозапуска. Staging PostgreSQL оставлен работающим и healthy. Таймер staging web disk maintenance временно остановлен и отключён на время 24-часового окна, чтобы исключить cache maintenance из наблюдения; после контрольного среза его следует вернуть.
+
+До остановки staging (09:49:55 UTC) host `MemAvailable` был около 2.95 GiB, swap занят примерно 2.00 GiB, memory PSI some/full avg10 около 58%/44%. После остановки staging API/web (около 09:52:40 UTC) `MemAvailable` вырос до 4.45 GiB, swap снизился примерно до 0.37 GiB, PSI some/full avg10 был около 11%/10%, а позднее упал до 0%. Поздние срезы за окно показывали 4.2-5.0 GiB доступной памяти, занятый swap около 0.39 GiB и нулевые memory PSI avg10. Страница swap-in/out не менялась большую часть окна; небольшие краткие изменения page-in были на уровне нескольких MiB, без устойчивого swap-out. Это отличает остаточно занятый swap от прежнего активного swapping.
+
+### Контролируемый рестарт и smoke
+
+В 10:02:27 UTC production API был один раз контролируемо перезапущен: systemd MainPID сменился с `707606` на `822006`; последующих неплановых рестартов не было (`NRestarts=0`). Production web и PostgreSQL не перезапускались. Проверены `/api/health` (200), публичный каталог `/api/public/events?limit=1` (200) и одна публичная event PDP (200). Node runtime diagnostics появились в журнале фактически используемого `server-entry.ts`; в логах только агрегированные безопасные route groups и числовые метрики.
+
+Не запускались общий web deploy, миграции, PR #84/#90 rollout, каталогный sync, принудительный DTO rebuild, cache purge, swapoff или изменение лимитов. DTO worker отработал штатные расписания; все проверенные циклы завершились успешно, без swap, с наблюдавшимися peak около 34-393 MiB. Production API/web и оба PostgreSQL продолжали штатно работать.
+
+### Наблюдение 10:05:12-12:05:12 UTC
+
+- В kernel journal и `oom-watch` за окно нет OOM или SIGKILL. Production API оставался на PID `822006`, `NRestarts=0`; systemd start time 10:02:27 UTC даёт uptime примерно 2 ч 3 мин к концу окна. Liveness heartbeat в 11:05 и 12:05 UTC успешны; recovery не запускался.
+- За окно Nginx access log содержит 4,543 запроса и 0 ответов 5xx; среди запросов с распознанным crawler User-Agent также 0 ответов 5xx. `crawler-monitor.log` за 10:06-11:06 и 11:06-12:06 UTC показывает `bot5xx=0`, `referenceErrors=0`; его периодический ряд покрывает окно со сдвигом в одну минуту.
+- API `memory.events` оставался `oom=0`, `oom_kill=0`, `max=0`; API cgroup PSI some/full avg10 был 0. Текущий RSS/cgroup API обычно возвращался к ~0.8-1.0 GiB, но повторялись короткие пики: process RSS до ~1.30 GB, heapUsed до ~0.61 GB, external около 9-10 MiB. Максимальный cgroup `memory.peak` за окно около 1.38 GiB. Во время отдельных пиков CPU API накапливал примерно 10-23 CPU-секунды за минутный интервал, event-loop p99 кратко достигал ~111 ms; после этого RSS снижался, без устойчивого монотонного роста.
+- Некоторые пики совпадали с обычными пачками публичных PDP/catalog запросов; диагностические route groups не содержат URL. Например, около 11:43 UTC было 59 PDP запросов за минуту, RSS около 1.30 GB, heap около 606 MiB и CPU ~14 секунд; позднее RSS быстро вернулся ниже 1 GB. Это временная корреляция, не доказательство конкретной причины.
+- Host memory PSI avg10 оставался 0, `MemAvailable` обычно 4.3-5.0 GiB. Swap оставался занят примерно на 0.39 GiB, устойчивых page-in/page-out потоков не было. API health в выборочных проверках возвращал 200, обычно за 2-8 ms; отдельные проверки во время коротких пиков достигали ~0.5-0.8 s и следующие сразу возвращались к миллисекундам.
+- Production web cgroup держался около `MemoryHigh=2200M` (текущий usage в некоторых срезах ~2.1-2.2 GiB). Его исторический счётчик `memory.events high` увеличился примерно с 126 до 667 между срезами, хотя текущий host PSI был 0; это требует отдельного наблюдения и не указывает на OOM.
+- Диагностическое поле `rss_kb` в `oom-watch` считывает RSS systemd `MainPID` (~60 MiB, launcher), а не дочерний Node PID; реальный Node RSS корректно присутствует в runtime diagnostics. Поэтому `rss_kb` из watch нельзя интерпретировать как RSS Node до исправления поля в отдельном follow-up. Cgroup current/peak остаются корректными.
+
+### Вывод по первой приёмке и следующие шаги
+
+Остановка staging дала значительное улучшение доступного host запаса и снижение занятости swap; это подтверждает, что постоянная совместная работа staging является существенным ресурсным конкурентом. Но поскольку staging и API не тестировались в прежнем пиковом инциденте под контролируемым A/B, это не доказывает, что staging вызвал прежние API OOM/SIGKILL. Непосредственная причина исторических API OOM остаётся неизвестной. Повторяющиеся API RSS/heap bursts коррелируют с обычным трафиком, но устойчивой утечки или конкретной операции пока не доказано.
+
+Двухчасовое окно не выявило OOM, SIGKILL, рестартов, memory pressure или HTTP 5xx, однако краткие повторные RSS/heap/CPU пики и частичные логи dedicated crawler monitor не дают закрыть все критерии длительной стабильности. **Production stability и release readiness остаются NO GO до 24-часового контроля и дальнейшего объяснения повторных пиков.** Следующий контрольный срез назначен на 04.12.2026 около 10:05 UTC; сверить kernel/systemd/API journals, Node diagnostics, cgroup/host PSI и swap counters, crawler monitor и штатные DTO циклы. После сбора контрольных данных снова включить `daibilet-web-staging-disk-maintenance.timer`; staging API/web оставить выключенными до явного QA-запроса.
+
+Rollback выполняется по сохранённому и SHA-256 проверенному backup в `/root/daibilet-api-stability-backup/20261203T094432Z`: восстановить только затронутые диагностические файлы через отдельные проверенные атомарные замены, затем сверить hashes и выполнить лишь согласованный restart API, если менялись runtime-файлы. Production web, БД, лимиты и staging PostgreSQL при rollback не менять.
+
+## Инцидент 04.12.2026 06:53 UTC: `/places/c/moskva`
+
+### Цепочка страницы и временная корреляция
+
+Исходник страницы `apps/web/app/places/c/[city]/page.tsx` разрешает город через
+`getCachedDestinations()`, затем получает список через
+`getCachedVenuesCatalog('all', { city, page, limit: 24, counts: false,
+retries: 1 })`. Поэтому возможны два API endpoint:
+
+| Endpoint | Роль | Настроенный предел / кэш | Наблюдение инцидента |
+|---|---|---|---|
+| `GET /api/public/destinations` | Сопоставить slug города из URL с destination | 3 s; Next `unstable_cache` TTL 24 h | В Next-журнале за две неудачные генерации нет записи о retry этого endpoint. Из-за кэша и отсутствия request-level trace нельзя доказать, что он вызывался именно при этих генерациях |
+| `GET /api/public/venues` с фиксированными параметрами страницы: `limit=24`, город, `counts=0` | Данные мест для страницы города | 3 s на попытку, один retry, 150 ms delay; Next cache TTL 600 s, API response cache 5 min | Next пишет retry в `06:54:18` и `06:54:28 UTC`; timeout ошибки и HTTP 500 страницы следуют в `06:54:21` и `06:54:31`. Две генерации страницы совпадают по времени с неуспешными попытками каталога |
+
+Для данного запроса `counts=false` добавляет `counts=0`, но не гарантирует быстрый
+shell: код backend оставляет `sort=events` по умолчанию, а `shellCounts` требует
+сортировку `asc`/`desc`. Следовательно, `buildPublicVenuesCatalog` выбирает полный
+hub. Фильтр города применяется уже после загрузки/обогащения общего набора мест.
+После restart in-memory hub и response caches были холодными; это делает cold hub
+rebuild правдоподобным объяснением, почему API не укладывался в web timeout, но
+само по себе не доказывает, что именно он вызвал задержки или memory peak.
+
+На холодном пути source выполняет две параллельные `prisma.venue.findMany`:
+основной список, упорядоченный по `_count.events`, и дополнительный набор
+редакционных content-place строк (до 10 000 каждая, с дедупликацией по id).
+Затем выполняются distinct event/future-session count SQL, STOP-event count SQL,
+water/bus facet SQL и запрос hero-image fallback. Три count/facet helper разбивают
+id на чанки по 400 и идут по чанкам последовательно внутри helper; hero fallback
+запускается параллельно с facets. Эти запросы для каталога можно проследить в
+`public-venue-lean.ts`. Это перечень запросов из статического пути, а не журнал
+фактически исполненных SQL именно для запроса в 06:54:18.
+
+Установленный формат API runtime diagnostics считает только агрегаты по
+фиксированным route groups раз в минуту. Он не сохраняет request latency,
+SQL-текст/длительность, HTTP response bytes, cache hit/miss или связь запроса со
+страницей. В 06:54:34 API sample содержит `api_venues=10`, RSS 363 MiB, heapUsed
+160 MiB, external 8.6 MiB, activeRequests 4, event-loop p99 156.6 ms и ELU 0.4282.
+Это доказывает активность venue endpoint в том же минутном интервале, но не
+позволяет выделить две запросные попытки или их аллокации.
+
+Nginx access log показывает только размер HTML страницы (body bytes), а не
+внутренний API JSON: городская страница вернула 500 с 11,405 bytes в `06:54:21`
+и `06:54:31`, затем 200 с 30,991 bytes в `06:54:38` (ещё одна 200 в `06:54:48`
+имела 31,008 bytes). Эти размеры не равны размеру API payload. У web fetch есть
+лимит 3 s на попытку: последовательность retry и timeout согласуется с примерно
+6.15 s максимального ожидания endpoint за две попытки, но точная длительность
+каждого HTTP/API/SQL этапа не записана.
+
+### Связь с зависанием API и границы вывода
+
+В `06:53:27 UTC` две liveness probes API получили curl timeout (TTFB 0); Node
+был в состоянии `D` и имел RSS около 1.83 GiB. Затем API был завершён healthcheck
+и поднят в `06:53:32`. Поэтому инцидент зависания и последующие ошибки страницы
+совпадают во времени с недоступностью API, но сам запрос `/places/c/moskva` не
+может быть установлен как причина предшествовавшего D-state: пользовательские
+ошибки этой страницы начались уже после restart.
+
+Перед kill Node samples показывали RSS примерно 1.3-1.8 GiB и heapUsed примерно
+440-815 MiB; external обычно был около 9-10 MiB и кратко около 24 MiB. Рост RSS
+сопровождался существенным ростом JS heap, но оставшийся RSS не объясняется
+external/arrayBuffers. Samples не связывают эти изменения с конкретным
+endpoint, SQL, GC или аллокацией. На первом API runtime sample после startup
+(06:54:34) память уже была заметно ниже. Следовательно, нет данных доказать
+повышенные аллокации именно при формировании `/places/c/moskva`.
+
+API request latency, SQL timings/rows, API JSON response sizes и allocation
+profiles исторически не собирались. Major-fault/reclaim counters также не были
+записаны в pre-kill snapshot и не восстанавливаются задним числом. Для
+следующего инцидента текущих минутных агрегатов недостаточно, чтобы назвать
+конкретный endpoint причиной. Следующий минимальный диагностический шаг должен
+добавлять ограниченные агрегаты по заранее заданным route names (count,
+latency buckets/max и response bytes), без URL/query/body/user data; SQL
+наблюдение ограничить duration/count по allowlisted operation names, без SQL
+текста/параметров. Сначала проверить стоимость и privacy-тестами локально; не
+снимать production heap snapshot и не менять mapper/SQL/DTO architecture без
+корреляционных данных.
+
+На последнем read-only срезе (`07:26:32 UTC`) API оставался active на PID
+`2003805`, NRestarts=1 (один restart в `06:53:32`), MemoryCurrent около
+1.63 GiB, cgroup memory PSI avg10 был 0, `memory.events` показывал
+`oom=0`, `oom_kill=0`; host имел около 3.97 GiB MemAvailable и занятый swap
+около 1.11 GiB. Это текущий срез, а не доказательство отсутствия кратких
+pressure эпизодов между измерениями. Новый OOM/SIGKILL после `06:53:27` и
+дополнительный restart в проверенных journal/cgroup записях не обнаружены.
