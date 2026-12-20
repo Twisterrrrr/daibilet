@@ -272,19 +272,30 @@ type StableEventPageRecord = {
 async function loadStableEventPage(where: 'slug' | 'eventId', value: string): Promise<StableEventPageRecord | null> {
   try {
     const condition = where === 'slug' ? 'lower(page.slug) = lower($1)' : 'link."eventId" = $1';
+    // Select the one linked row before touching the potentially large editorial JSON.
     const result = await prisma.$queryRawUnsafe<StableEventPageRecord[]>(`
-      SELECT page.id, page.slug, page.title, page.summary, page."heroImageUrl", page.content, page."seoH1", page."seoTitle", page."seoDescription",
-        page.status, page."isIndexable", page."publishedAt", link."eventId",
+      WITH selected_page AS MATERIALIZED (
+        SELECT page.id, link."eventId"
+        FROM "EventPage" page
+        JOIN "EventPageEvent" link ON link."eventPageId" = page.id
+        WHERE ${condition}
+        ORDER BY link.position, link."createdAt"
+        LIMIT 1
+      )
+      SELECT page.id, page.slug, page.title, page.summary, page."heroImageUrl",
+        CASE
+          WHEN jsonb_typeof(page.content::jsonb) = 'object' THEN page.content::jsonb - 'sourceArchive'
+          ELSE page.content::jsonb
+        END AS content,
+        page."seoH1", page."seoTitle", page."seoDescription",
+        page.status, page."isIndexable", page."publishedAt", selected_page."eventId",
         ARRAY(
           SELECT page_link."eventId" FROM "EventPageEvent" page_link
           WHERE page_link."eventPageId" = page.id
           ORDER BY page_link.position, page_link."createdAt", page_link."eventId"
         ) AS "eventIds"
-      FROM "EventPage" page
-      JOIN "EventPageEvent" link ON link."eventPageId" = page.id
-      WHERE ${condition}
-      ORDER BY link.position, link."createdAt"
-      LIMIT 1
+      FROM selected_page
+      JOIN "EventPage" page ON page.id = selected_page.id
     `, value);
     if (result[0]) return result[0];
     if (where !== 'slug') return null;
