@@ -1524,7 +1524,7 @@ registerPublicCacheInvalidator((reason, options = {}) => {
     const eventSlug = String(options?.slug || '').trim() || undefined;
     import('./revalidate-next-blog.js')
       .then(({ revalidateNextEventPage, revalidatePublishedEventPage }) =>
-        options.eventPagePublication
+        options?.eventPagePublication
           ? revalidatePublishedEventPage(options.eventPagePublication, reasonText)
           : revalidateNextEventPage({ slug: eventSlug, reason: reasonText }),
       )
