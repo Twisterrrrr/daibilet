@@ -1,0 +1,132 @@
+{
+  "date": "2026-12-05",
+  "decision": "retain-next-16.4.6-no-rollback",
+  "source": {
+    "syntheticLocalHead": "d1e3f57606eaa4026a70ac387a8b17f19954cc8d",
+    "tree": "0a072c7e951f40ca559f737163b8826a33d5dd21",
+    "sameApplicationSnapshot": true,
+    "published": false
+  },
+  "environment": {
+    "runtime": "Linux container, Node 22.23.1",
+    "packageManager": "pnpm 11.7.0",
+    "bundler": "webpack",
+    "cpuLimit": 4,
+    "memoryLimitBytes": 8589934592,
+    "api": "deterministic local mock fixture",
+    "database": "disposable local PostgreSQL, migrated, no production data"
+  },
+  "comparabilityLimits": [
+    "Next 15.5.20 used a temporary compatibility overlay for --webpack, build lint parity, updateTag, and revalidateTag typing/runtime.",
+    "Next 15 does not run Next 16 proxy.ts as middleware.",
+    "Build output had 217 pages on Next 15 and 216 on Next 16.",
+    "Next 16 cgroup peak included more file cache; cgroup total is not equivalent to Node heap.",
+    "Latency samples are short, synthetic, and varied between repetitions."
+  ],
+  "versions": {
+    "next15": {
+      "next": "15.5.20",
+      "buildMs": 133021,
+      "generatedPages": 217,
+      "serverReadyMs": 666,
+      "mainNodePeakRssBytes": 2607755264,
+      "mainNodePeakHeapUsedBytes": 1767039528,
+      "mainNodePeakExternalBytes": 466985367,
+      "mainNodeGcCount": 2021,
+      "mainNodeGcDurationMs": 11043,
+      "aggregateNodePeakRssMiB": 6447,
+      "aggregateNodePeakPssMiB": 4763,
+      "maxNodeProcesses": 35,
+      "buildCgroupPeakMiB": 5650,
+      "buildCgroupAnonPeakMiB": 4652,
+      "buildCgroupFilePeakMiB": 837,
+      "runtimePeakRssMiB": 422,
+      "runtimePeakHeapUsedMiB": 193,
+      "runtimePeakExternalMiB": 12.0,
+      "runtimeGcCount": 115,
+      "runtimeGcDurationMs": 394,
+      "runtimePeakPssMiB": 384,
+      "runtimeCgroupPeakMiB": 344,
+      "http": {
+        "cityHtmlColdMs": 203,
+        "cityHtmlColdBytes": 56672,
+        "cityHtml12WayMeanMsRange": [442, 448],
+        "flight12WayMeanMsRange": [68, 89],
+        "flightBytes": 188,
+        "destinationsHandler12WayMeanMsRange": [60, 88],
+        "venueCold12WayMeanMs": 172,
+        "venueCacheCold": "MISS",
+        "venueWarmCache": "HIT",
+        "venueColdParallelUpstreamCalls": 1,
+        "coldSitemap12WayMeanMs": 163,
+        "warmSitemap3WayMeanMs": 13,
+        "coldSitemapUpstreamCalls": 1,
+        "sitemapBytes": 246
+      },
+      "cgroupEvents": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oomKill": 0,
+        "psiSomeTotal": 0,
+        "psiFullTotal": 0
+      }
+    },
+    "next16": {
+      "next": "16.4.6",
+      "buildMs": 132868,
+      "generatedPages": 216,
+      "serverReadyMs": 150,
+      "mainNodePeakRssBytes": 2523000832,
+      "mainNodePeakHeapUsedBytes": 1647829648,
+      "mainNodePeakExternalBytes": 483006631,
+      "mainNodeGcCount": 2140,
+      "mainNodeGcDurationMs": 11034,
+      "aggregateNodePeakRssMiB": 3856,
+      "aggregateNodePeakPssMiB": 2803,
+      "maxNodeProcesses": 19,
+      "buildCgroupPeakMiB": 6246,
+      "buildCgroupAnonPeakMiB": 3787,
+      "buildCgroupFilePeakMiB": 2206,
+      "runtimePeakRssMiB": 348,
+      "runtimePeakHeapUsedMiB": 117,
+      "runtimePeakExternalMiB": 11.7,
+      "runtimeGcCount": 92,
+      "runtimeGcDurationMs": 268,
+      "runtimePeakPssMiB": 309,
+      "runtimeCgroupPeakMiB": 269,
+      "http": {
+        "cityHtmlColdMs": 787,
+        "cityHtmlColdBytes": 54635,
+        "cityHtml12WayMeanMsRange": [267, 689],
+        "flight12WayMeanMsRange": [191, 220],
+        "flightBytes": 372,
+        "destinationsHandler12WayMeanMsRange": [104, 119],
+        "venueCold12WayMeanMs": 326,
+        "venueCacheCold": "MISS",
+        "venueWarmCache": "HIT",
+        "venueColdParallelUpstreamCalls": 1,
+        "coldSitemap12WayMeanMs": 198,
+        "warmSitemap3WayMeanMs": 23,
+        "coldSitemapUpstreamCalls": 1,
+        "sitemapBytes": 246
+      },
+      "cgroupEvents": {
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oomKill": 0,
+        "psiSomeTotal": 0,
+        "psiFullTotal": 0
+      }
+    }
+  },
+  "responseContract": {
+    "cityHtml": "200 text/html; private,no-store",
+    "flight": "200 text/x-component; private,no-store; Vary includes RSC router headers",
+    "destinationsRouteHandler": "200 application/json, 198 bytes",
+    "venueColdThenWarm": "200 MISS then HIT; one venue detail upstream call for 12 cold parallel requests",
+    "sitemapColdThenWarm": "200 application/xml, 246 bytes; public s-maxage=300; one catalog upstream call for 12 cold parallel requests"
+  },
+  "scope": "documentation benchmark only; no application source changes, staging changes, or production changes"
+}
