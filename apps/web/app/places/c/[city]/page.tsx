@@ -58,6 +58,7 @@ export default async function CityPlacesPage({ params, searchParams }: PageProps
     page: pageNumber,
     limit: VENUE_CATALOG_PAGE_SIZE,
     counts: false,
+    ...(process.env.DAIBILET_CANONICAL_CITY_PLACES_SCOPE === '1' ? { geoScope: 'city' as const } : {}),
     retries: 1,
   });
   const page = mapVenueCatalogFeedPage(raw);
