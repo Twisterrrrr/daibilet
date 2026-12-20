@@ -254,8 +254,8 @@ test('published EventPage dispatches one precise existing revalidation request a
   const fetch = t.mock.method(globalThis, 'fetch', async (_url, init) => {
     const body = JSON.parse(init.body);
     assert.deepEqual(body, {
-      paths: ['/events', '/events/main', '/events/old'],
-      tags: ['catalog-page', 'event-page:main', 'event-page:old'],
+      paths: ['/events/main', '/events/old'],
+      tags: ['event-page:main', 'event-page:old'],
       skipIndexNow: true,
     });
     assert.equal(init.method, 'POST');
