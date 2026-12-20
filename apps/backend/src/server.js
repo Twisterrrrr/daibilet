@@ -945,7 +945,9 @@ export async function handleRequest(request, response) {
       try {
         const result = await publishAdminEventPage(db, decodeURIComponent(eventPagePublishMatch[1]));
         if (result) {
-          invalidatePublicCaches('event page published');
+          invalidatePublicCaches('event page published', { eventPagePublication: {
+            slug: result.slug, canonicalPath: result.canonicalPath, routes: result.routes,
+          } });
           scheduleEditorialRegistryRefresh('EventPage published');
         }
         sendJson(response, result, result ? 200 : 404);
@@ -1521,8 +1523,10 @@ registerPublicCacheInvalidator((reason, options = {}) => {
   if (isEventUpdate) {
     const eventSlug = String(options?.slug || '').trim() || undefined;
     import('./revalidate-next-blog.js')
-      .then(({ revalidateNextEventPage }) =>
-        revalidateNextEventPage({ slug: eventSlug, reason: reasonText }),
+      .then(({ revalidateNextEventPage, revalidatePublishedEventPage }) =>
+        options.eventPagePublication
+          ? revalidatePublishedEventPage(options.eventPagePublication, reasonText)
+          : revalidateNextEventPage({ slug: eventSlug, reason: reasonText }),
       )
       .catch((error) => {
         console.warn(`Next event revalidate failed: ${error instanceof Error ? error.message : String(error)}`);
