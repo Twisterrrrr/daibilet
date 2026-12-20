@@ -8,21 +8,23 @@ const tag = ({placesRevision,catalogGeneration}={})=>{
   if (!p || !c || p.length>180 || c.length>180) return null;
   return JSON.stringify([p,c]);
 };
+const PUBLICATION_ID=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const MAX_JSON=4*1024*1024;
 const MAX_LIFE_MS=15*60*1000;
 function validate(manifest, now, requireFuture) {
   const key = tag(manifest);
-  if (!key || manifest.version!==1 || !Array.isArray(manifest.scopes)) throw new Error('Invalid Places pin manifest');
+  if (!key || manifest.version!==1 || !PUBLICATION_ID.test(manifest.publicationId) || !Array.isArray(manifest.scopes)) throw new Error('Invalid Places pin manifest');
   const {builtAt,validUntil}=manifest;
   if (!(Number.isSafeInteger(builtAt)&&Number.isSafeInteger(validUntil)&&validUntil>builtAt
         &&validUntil-builtAt<=MAX_LIFE_MS&&builtAt<=now+5000&&(!requireFuture||validUntil>now))) {
     throw new Error('Invalid or stale Places pin manifest');
   }
-  return {key,builtAt,validUntil,projection:preparePlacesPinProjection(key,manifest.scopes)};
+  return {key,builtAt,validUntil,publicationId:manifest.publicationId,projection:preparePlacesPinProjection(key,manifest.scopes)};
 }
 export async function publishPlacesPinArtifact(target, manifest) {
-  validate(manifest,Date.now(),true);
-  const body=JSON.stringify(manifest);
+  const publication={...manifest,publicationId:randomUUID()};
+  validate(publication,Date.now(),true);
+  const body=JSON.stringify(publication);
   if (Buffer.byteLength(body)>MAX_JSON) throw new Error('Places pin artifact is too large');
   const tmp=target+'.'+randomUUID()+'.tmp';
   try {
@@ -59,7 +61,9 @@ export function createPlacesPinArtifactReader(clock=Date.now) {
     read(query,expected) {
       const key=tag(expected);
       if (!current||!key||key!==current.key||clock()>=current.validUntil) return null;
-      return current.projection.read({...query,generation:key});
+      if (query.snapshot && query.snapshot!==current.publicationId) return null;
+      const result=current.projection.read({...query,generation:key});
+      return result ? {...result,snapshot:current.publicationId} : null;
     }
   };
 }

@@ -261,17 +261,32 @@ export function applyVenueCatalogEventCounts(
 export async function fetchVenueCatalogPins(
   query: Omit<VenueCatalogFeedQuery, 'cursor' | 'limit' | 'page'>,
   init?: RequestInit,
+  source: 'legacy' | 'prepared' = 'legacy',
 ): Promise<VenueCatalogMapPin[]> {
   const city = query.city?.trim();
   if (!city || city === 'all') return [];
   const seen = new Map<string, NonNullable<PublicVenuesDto['pins']>[number]>();
+  let snapshot: string | undefined;
   for (let page = 1; page <= 20; page++) {
     const params = buildVenueCatalogSearchParams({ ...query, city, limit: 250, page });
     params.set('mode', 'pins');
     params.set('geoScope', 'city');
+    if (source === 'prepared') {
+      params.set('pinSource', 'prepared');
+      if (snapshot) params.set('snapshot', snapshot);
+    }
     const response = await fetch(`/api/public/venues?${params.toString()}`, init);
-    if (!response.ok) break;
-    const payload = (await response.json()) as PublicVenuesDto;
+    if (!response.ok) {
+      if (source === 'prepared') throw new Error('map_snapshot_unavailable');
+      break;
+    }
+    const payload = (await response.json()) as PublicVenuesDto & { snapshot?: string };
+    if (source === 'prepared') {
+      if (!payload.snapshot || (snapshot && payload.snapshot !== snapshot)) {
+        throw new Error('map_snapshot_unavailable');
+      }
+      snapshot = payload.snapshot;
+    }
     const before = seen.size;
     for (const pin of payload.pins ?? []) seen.set(String(pin.id), pin);
     if (!payload.hasMore || seen.size === before) break;
