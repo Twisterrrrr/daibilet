@@ -15,6 +15,11 @@ const PSEUDO_CITY_SLUGS = new Set(['regions', 'multi']);
  */
 export async function resolveBlogHotMinPrices(
   posts: BlogCardDto[],
+  loadCity: (slug: string) => Promise<PublicCityPageDto | null> = (slug) =>
+    fetchPublicApiJson<PublicCityPageDto | null>(`/api/public/cities/${encodeURIComponent(slug)}`, {
+      timeoutMs: 3_000,
+      notFoundAsNull: true,
+    }),
 ): Promise<Record<string, number>> {
   const result: Record<string, number> = {};
   if (!posts.length) return result;
@@ -31,10 +36,7 @@ export async function resolveBlogHotMinPrices(
   await Promise.all(
     citySlugs.map(async (slug) => {
       try {
-        const page = await fetchPublicApiJson<PublicCityPageDto | null>(
-          `/api/public/cities/${encodeURIComponent(slug)}`,
-          { timeoutMs: 3_000, notFoundAsNull: true },
-        );
+        const page = await loadCity(slug);
         const price = page?.stats?.priceFrom;
         if (typeof price === 'number' && Number.isFinite(price) && price >= MIN_DISPLAY_PRICE_RUB) {
           cityPriceBySlug.set(slug, Math.round(price));
