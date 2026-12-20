@@ -100,3 +100,6 @@ packages/db/_*
 docs/drafts/_*
 *.bak-*
 *.bak.*
+
+# Local, disposable catalog benchmark outputs
+/work/data-lifecycle-benchmark/
