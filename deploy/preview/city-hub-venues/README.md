@@ -1,0 +1,2 @@
+Prepared per-generation venue index for city hubs. The canonical venue snapshot is built outside the incoming city request. The index preserves merged venue IDs, canonical slug aliases, and original row order.
+Read-only restore: 7/7 tested city-scoped venue lists matched the canonical read exactly, including Moscow and an unknown destination. This proof does not enable the prototype; authoritative background refresh and cold fallback policy still need integration. Keep the feature disabled on production.
