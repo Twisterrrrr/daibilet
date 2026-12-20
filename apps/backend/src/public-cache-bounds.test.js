@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import { createPublicLandingsCatalogCache } from './public-landing-list-cache.ts';
 import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
+import { createPublicVenueListCache } from './public-venue-list-cache.ts';
 
 const readFile = (name) => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
 const MIN = 60 * 1000;
@@ -256,3 +257,31 @@ if (process.env.PUBLIC_CACHE_EXACT_AFTER) {
     assert.equal((await h.read({},500))[0].id,'updated');
   });
 }
+
+test('typed Places never re-dates a lower SWR hit after its absolute deadline', async (t) => {
+  const h = venueHarness(process.env.PUBLIC_CACHE_ARCHIVE_AFTER
+    ? fs.readFileSync(process.env.PUBLIC_CACHE_ARCHIVE_AFTER + '/public-venue-read.js', 'utf8')
+    : undefined);
+  let now = 1e9;
+  t.mock.method(Date, 'now', () => now);
+  const previous = process.env.PUBLIC_VENUE_LIST_STALE_MS;
+  process.env.PUBLIC_VENUE_LIST_STALE_MS = String(2 * MIN);
+  t.after(() => {
+    if (previous === undefined) delete process.env.PUBLIC_VENUE_LIST_STALE_MS;
+    else process.env.PUBLIC_VENUE_LIST_STALE_MS = previous;
+  });
+  const option = { awaitFresh: true };
+  const cache = createPublicVenueListCache(() => h.read({}, 10000, option), x => x.length);
+  assert.equal((await cache.read(new URLSearchParams()))[0].id, '10000');
+  now += 6 * MIN;
+  h.time(6 * MIN);
+  const lowerRefresh = gate();
+  h.setBuild(() => lowerRefresh.promise);
+  assert.equal((await h.read({}, 10000))[0].id, '10000', 'legacy lower path is within SWR');
+  let completed = false;
+  const awaited = cache.read(new URLSearchParams()).then(x => { completed = true; return x; });
+  await new Promise(setImmediate);
+  assert.equal(completed, false, 'typed hard expiry waits even if lower would serve old rows');
+  lowerRefresh.open([{ id: 'current' }]);
+  assert.equal((await awaited)[0].id, 'current');
+});

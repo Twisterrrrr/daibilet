@@ -1,4 +1,5 @@
 import { buildPublicVenuePage, buildPublicVenuesCatalog, buildPublicVenueEventCounts } from './public-venue-read.js';
+import { createPublicVenueListCache } from './public-venue-list-cache.js';
 import { createDb } from './db.js';
 import { resolveProjectRoot } from './project-root.js';
 import { prisma } from '@daibilet/db';
@@ -12,18 +13,15 @@ import type {
 const projectRoot = resolveProjectRoot(import.meta.url);
 
 const PUBLIC_VENUE_CACHE_MS = 5 * 60 * 1000;
-/** Soft TTL: serve expired list while single-flight rebuild runs. */
-const PUBLIC_VENUE_LIST_STALE_MS = Number(process.env.PUBLIC_VENUE_LIST_STALE_MS || 30 * 60 * 1000);
-
-interface CachedPayload<T> {
-  expiresAt: number;
-  staleUntil: number;
-  payload: T;
-}
-
-const listCache = new Map<string, CachedPayload<PublicVenuesDto>>();
-const pageCache = new Map<string, CachedPayload<PublicVenuePageDto | null>>();
-const listBuilds = new Map<string, Promise<PublicVenuesDto>>();
+const listCache = createPublicVenueListCache<PublicVenuesDto>(
+  async (params, forceRefresh) =>
+    (await buildPublicVenuesCatalog(getLegacyDb(), params, {
+      freshHub: forceRefresh,
+      awaitFreshHub: true,
+    })) as PublicVenuesDto,
+  (payload) => (payload.venues?.length ?? 0) + (payload.pins?.length ?? 0),
+);
+const pageCache = new Map<string, { expiresAt: number; payload: PublicVenuePageDto | null }>();
 let legacyDb: ReturnType<typeof createDb> | null = null;
 
 function getLegacyDb() {
@@ -32,66 +30,15 @@ function getLegacyDb() {
 }
 
 export function clearPublicVenueDtoCache(): void {
-  // Soft-invalidate list entries so request path can keep serving SWR.
-  const now = Date.now();
-  for (const [key, cached] of listCache) {
-    listCache.set(key, {
-      ...cached,
-      expiresAt: 0,
-      staleUntil: Math.max(cached.staleUntil || 0, now + PUBLIC_VENUE_LIST_STALE_MS),
-    });
-  }
+  listCache.clear();
   pageCache.clear();
-}
-
-function scheduleVenuesListRebuild(
-  cacheKey: string,
-  searchParams: URLSearchParams,
-  forceRefresh = false,
-): Promise<PublicVenuesDto> {
-  const buildKey = forceRefresh ? `${cacheKey}:fresh` : cacheKey;
-  const inflight = listBuilds.get(buildKey);
-  if (inflight) return inflight;
-
-  const build = (async () => {
-    const payload = (await buildPublicVenuesCatalog(getLegacyDb(), searchParams, { freshHub: forceRefresh })) as PublicVenuesDto;
-    const builtAt = Date.now();
-    listCache.set(cacheKey, {
-      expiresAt: builtAt + PUBLIC_VENUE_CACHE_MS,
-      staleUntil: builtAt + PUBLIC_VENUE_LIST_STALE_MS,
-      payload,
-    });
-    return payload;
-  })().finally(() => {
-    if (listBuilds.get(buildKey) === build) listBuilds.delete(buildKey);
-  });
-
-  listBuilds.set(buildKey, build);
-  return build;
 }
 
 export async function buildPublicVenuesDto(
   searchParams: URLSearchParams = new URLSearchParams(),
   forceRefresh = false,
 ): Promise<PublicVenuesDto> {
-  const cacheKey = searchParams.toString() || '__default__';
-  const now = Date.now();
-  const cached = listCache.get(cacheKey);
-
-  if (!forceRefresh && cached && cached.expiresAt > now) return cached.payload;
-
-  if (forceRefresh) {
-    listCache.delete(cacheKey);
-    return scheduleVenuesListRebuild(cacheKey, searchParams, true);
-  }
-
-  // Forever soft-SWR: any previous payload beats cold hub rebuild on /locations|/venues.
-  if (cached?.payload) {
-    void scheduleVenuesListRebuild(cacheKey, searchParams);
-    return cached.payload;
-  }
-
-  return scheduleVenuesListRebuild(cacheKey, searchParams);
+  return listCache.read(searchParams, forceRefresh);
 }
 
 export async function buildPublicVenueDto(
@@ -108,7 +55,6 @@ export async function buildPublicVenueDto(
   const builtAt = Date.now();
   pageCache.set(cacheKey, {
     expiresAt: builtAt + PUBLIC_VENUE_CACHE_MS,
-    staleUntil: builtAt + PUBLIC_VENUE_LIST_STALE_MS,
     payload: normalized,
   });
   return normalized;

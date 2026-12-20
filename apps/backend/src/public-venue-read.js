@@ -1444,7 +1444,7 @@ export async function publicVenueHubRows(db, limit = 500, options = {}) {
 
   // Serve a previous eligible hub only inside its hard stale deadline.
   const soft = findSoftVenueHubRows(take, options);
-  if (!options.forceFresh && soft?.cached?.rows?.length) {
+  if (!options.forceFresh && !options.awaitFresh && soft?.cached?.rows?.length) {
     refreshPublicVenueHubInBackground(cacheKey, take, options);
     return soft.cached.rows;
   }
@@ -2766,6 +2766,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     requireEvents: false,
     shell: shellCounts,
     forceFresh: options.freshHub === true,
+    awaitFresh: options.awaitFreshHub === true,
   };
   // A city-scoped caller never falls back to a national build or a warm national cache.
   const rows = useCityScopedBuild
