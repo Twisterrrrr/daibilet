@@ -3,8 +3,16 @@ import test from 'node:test';
 
 import {
   LANDING_PAGE_SESSION_LIMIT,
+  parseLandingScheduleDay,
   selectLandingPageSessions,
 } from './public-landing-page-sessions.ts';
+
+test('accepts only real schedule calendar days', () => {
+  assert.equal(parseLandingScheduleDay('2028-02-29'), '2028-02-29');
+  for (const value of [null, '', '2027-02-29', '2027-1-02', '2027-13-01', '2027-01-01T00:00:00Z']) {
+    assert.equal(parseLandingScheduleDay(value), null);
+  }
+});
 
 function session(partial: { city?: string; citySlug?: string; title?: string; id?: string }) {
   return {

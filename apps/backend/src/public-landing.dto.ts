@@ -55,7 +55,15 @@ export async function buildPublicLandingPageDto(
   landingSlug: string,
   forceRefresh = false,
   cityFilter?: string | null,
+  scheduleDay?: string,
 ): Promise<PublicLandingPageDto | null> {
+  if (scheduleDay) {
+    const city = normalizeLandingCityKey(cityFilter);
+    const cityArg = city && city !== 'all' ? city : '';
+    const db = getLegacyDb();
+    const managed = await buildPublicLandingPageManaged(db, landingSlug, cityArg, scheduleDay);
+    return (managed ?? await buildPublicLandingPage(db, landingSlug, cityArg, scheduleDay)) as PublicLandingPageDto | null;
+  }
   const cacheKey = landingPageCacheKey(landingSlug, cityFilter);
   const cached = pageCache.get(cacheKey);
   if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.payload;

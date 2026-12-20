@@ -22,7 +22,8 @@ import {
 } from '@/components/landing/LandingHeroCtaBlock.client';
 import { BridgesScheduleSection } from '@/components/landing/BridgesScheduleSection.client';
 import { LandingCityLocations } from '@/components/landing/LandingCityLocations.client';
-import { LandingPurchaseButton } from '@/components/landing/LandingPurchaseButton.client';
+import { LandingDatedScheduleContext, LandingPurchaseButton } from '@/components/landing/LandingPurchaseButton.client';
+import { resolveCityTimeZone } from '@/lib/city-timezone';
 import { LandingStickyHeader } from '@/components/landing/LandingStickyHeader.client';
 import { LandingCardBadgeRow } from '@/components/landing/LandingCardBadgeRow';
 import { LandingContextWidget } from '@/components/landing/LandingContextWidget.client';
@@ -879,6 +880,49 @@ export function LandingPageView({
 
   const payload = apiPayload || shell;
   const sessionsReady = Boolean(apiPayload);
+  const routeCityName = resolveLandingCityName(citySlug);
+  const scheduleCity = city === 'all' || city === routeCityName ? citySlug || '' : citySlugByName(city) || city;
+  const scheduleZone = resolveCityTimeZone(city === 'all' ? routeCityName : city);
+  const scheduleReference = useLandingTodayReference(scheduleZone);
+  const scheduleDay = profile === 'bridges' ? null : resolveLandingScheduleDay(dateFilter, scheduleReference, scheduleZone);
+  const scheduleKey = scheduleDay ? JSON.stringify([slug, scheduleCity, scheduleDay]) : '';
+  const [dayResult, setDayResult] = React.useState<{ key: string; rows: PublicSessionDto[]; error?: string } | null>(null);
+
+  React.useEffect(() => {
+    if (!scheduleDay) return;
+    const controller = new AbortController();
+    let disposed = false;
+    const timeout = window.setTimeout(() => controller.abort(), 25_000);
+    const query = new URLSearchParams({ on: scheduleDay });
+    if (scheduleCity) query.set('city', scheduleCity);
+    void (async () => {
+      try {
+        const response = await fetch('/api/public/landings/' + encodeURIComponent(slug) + '?' + query, {
+          cache: 'no-store', signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Failed to load dated landing schedule');
+        const body = await response.json() as PublicLandingPageDto & { scheduleDay?: string };
+        if (body.scheduleDay !== scheduleDay || !Array.isArray(body.sessions)) throw new Error('Unexpected schedule filter');
+        if (!disposed) setDayResult({ key: scheduleKey, rows: body.sessions });
+      } catch {
+        if (!disposed) setDayResult({ key: scheduleKey, rows: [], error: 'Не удалось загрузить расписание на выбранный день.' });
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    })();
+    return () => {
+      disposed = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [scheduleDay, scheduleCity, scheduleKey, slug]);
+
+  const currentDayResult = scheduleDay && dayResult?.key === scheduleKey ? dayResult : null;
+  // Keep the existing SSR schedule for the default seasonal day until its full result arrives.
+  const useInitialSchedule = Boolean(initialCachedPayload?.landing && dateFilter.startsWith('day:') &&
+    dateFilter === defaultLandingDateFilter(profile, slug) && !currentDayResult);
+  const scheduleLoading = scheduleDay ? !currentDayResult && !useInitialSchedule : isSessionsLoading;
+  const scheduleError = scheduleDay ? currentDayResult?.error : sessionsError;
 
   React.useEffect(() => {
     if (!payload?.landing) return;
@@ -962,9 +1006,12 @@ export function LandingPageView({
   );
 
   const filteredSessions = React.useMemo(() => {
-    if (!payload || !sessionsReady) return [];
+    if (!payload || (!scheduleDay && !sessionsReady)) return [];
+    const rows = scheduleDay && !useInitialSchedule
+      ? (currentDayResult?.rows || []).filter((session) => !isSessionPurchaseBlocked(session))
+      : saleableSessions;
 
-    return saleableSessions.filter((session) => {
+    return rows.filter((session) => {
       if (!session.startsAt && !isOpenDate(session)) return false;
       const eventWindow = resolveLandingEventWindow(slug, todayReference);
       if (eventWindow) {
@@ -992,10 +1039,10 @@ export function LandingPageView({
         if (needles.length && !needles.some((needle) => text.includes(needle))) return false;
       }
       if ((profile === 'bus' || profile === 'river' || profile === 'seasonal' || profile === 'bridges') && !matchesTimeSlotFilter(session, timeSlot)) return false;
-      if (profile !== 'bridges' && !matchesDateFilter(session, dateFilter, eventWindow, todayReference)) return false;
+      if (profile !== 'bridges' && (!scheduleDay || useInitialSchedule) && !matchesDateFilter(session, dateFilter, eventWindow, todayReference)) return false;
       return true;
     });
-  }, [category, city, dateFilter, menuFilter, dinnerTimeFilter, dinnerBadgeFilter, contextChip, timeSlot, payload, profile, saleableSessions, sessionsReady, slug, todayReference]);
+  }, [category, city, dateFilter, menuFilter, dinnerTimeFilter, dinnerBadgeFilter, contextChip, timeSlot, payload, profile, saleableSessions, sessionsReady, slug, todayReference, scheduleDay, currentDayResult, useInitialSchedule]);
 
   const allGroups = React.useMemo(
     () => (payload && sessionsReady ? groupLandingSessions(saleableSessions) : []),
@@ -1181,10 +1228,11 @@ export function LandingPageView({
               }}
             />
             )}
-            {isSessionsLoading ? (
+            <LandingDatedScheduleContext.Provider value={Boolean(currentDayResult && !currentDayResult.error)}>
+            {scheduleLoading ? (
               <LandingScheduleSkeleton profile={profile} />
-            ) : sessionsError ? (
-              <ScheduleErrorState message={sessionsError} />
+            ) : scheduleError ? (
+              <ScheduleErrorState message={scheduleError} />
             ) : profile === 'dinner' ? (
               <LandingDinnerScheduleList
                 groups={groups}
@@ -1222,6 +1270,7 @@ export function LandingPageView({
               }}
             />
             )}
+            </LandingDatedScheduleContext.Provider>
             {!isSessionsLoading && profile === 'bus' && citySlug && cityName ? (
               <>
                 <LandingCityLocations cityName={cityName} profile="bus" />
@@ -3942,6 +3991,16 @@ function matchesDateFilter(
     if (filter === 'weekend') return isSessionWeekend(startsAt, timeZone);
     return true;
   });
+}
+
+function resolveLandingScheduleDay(filter: DateFilter, reference: Date, timeZone: string): string | null {
+  if (filter.startsWith('day:')) return filter.slice(4);
+  if (filter !== 'today' && filter !== 'tomorrow') return null;
+  const today = formatLandingTodayIso(reference, timeZone);
+  if (filter === 'today') return today;
+  const tomorrow = new Date(today + 'T00:00:00Z');
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return tomorrow.toISOString().slice(0, 10);
 }
 
 function startOfDay(date: Date): Date {
