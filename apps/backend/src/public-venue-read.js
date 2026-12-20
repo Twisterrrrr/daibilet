@@ -1253,6 +1253,9 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
     leanText: false,
     skipEventCounts: shell,
     cityScope: options.cityScope,
+    q: options.suggestQuery,
+    autocomplete: Boolean(options.suggestQuery),
+    pierCandidatesOnly: options.pierCandidatesOnly === true,
   });
   const venueIds = leanRows.map((row) => row.id);
   const missingHeroIds = shell
@@ -1284,6 +1287,8 @@ export function buildPublicVenueCityRows(take, options, cityScope, buildRows = r
     options?.requireEvents !== false,
     options?.shell === true,
     options?.forceFresh === true,
+    options?.suggestQuery || '',
+    options?.pierCandidatesOnly === true,
   ]);
   const inflight = publicVenueCityBuilds.get(key);
   if (inflight) return inflight;
@@ -2540,6 +2545,9 @@ export async function markVenueSitemapCanonicalSlugs(pageItems, db, hubRows = []
 export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchParams(), options = {}) {
   const mode = String(searchParams.get('mode') || 'list').trim().toLowerCase();
   const isPins = mode === 'pins';
+  const explicitCityScope = searchParams.get('geoScope') === 'city';
+  const isSuggestions = explicitCityScope && mode === 'suggest';
+  const isPierLookup = explicitCityScope && mode === 'piers';
   const hasEventsRaw = String(
     searchParams.get('hasEvents') || searchParams.get('has_events') || '',
   )
@@ -2550,6 +2558,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   const sortNeedsCounts = sortMode !== 'asc' && sortMode !== 'desc';
   // hasEvents / «По событиям» need real event+STOP counts; shell zeros `events` and sorts as A-Я.
   const shellCounts =
+    !explicitCityScope &&
     !isPins &&
     !hasEventsFilter &&
     !sortNeedsCounts &&
@@ -2561,9 +2570,11 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     Number.isFinite(requestedLimit) && requestedLimit > VENUE_CATALOG_PAGE_MAX
       ? VENUE_CATALOG_DUMP_MAX
       : VENUE_CATALOG_PAGE_MAX;
-  const limit = isPins
-    ? clampNumber(searchParams.get('limit'), 1, VENUE_CATALOG_HUB_MAX, VENUE_CATALOG_HUB_MAX)
-    : clampNumber(searchParams.get('limit'), 1, listLimitMax, VENUE_CATALOG_PAGE_DEFAULT);
+  const scopedPinMax = 500;
+  const limit = isPierLookup ? clampNumber(searchParams.get('limit'), 1, 80, 80) : isPins
+    ? clampNumber(searchParams.get('limit'), 1, explicitCityScope ? scopedPinMax : VENUE_CATALOG_HUB_MAX,
+        explicitCityScope ? scopedPinMax : VENUE_CATALOG_HUB_MAX)
+    : clampNumber(searchParams.get('limit'), 1, isSuggestions ? 8 : listLimitMax, isSuggestions ? 8 : VENUE_CATALOG_PAGE_DEFAULT);
   const cursorRaw = String(searchParams.get('cursor') || '').trim();
   const pageIndex = clampNumber(searchParams.get('page'), 1, VENUE_CATALOG_PAGE_INDEX_MAX, 1);
   const query = String(searchParams.get('q') || '').trim().toLowerCase();
@@ -2628,12 +2639,12 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
       return {
         generatedAt: new Date().toISOString(),
         total: filteredItems.length,
-        pins: filteredItems.map(mapPublicVenuePinItem).filter(Boolean),
+        pins: (explicitCityScope ? pageItems : filteredItems).map(mapPublicVenuePinItem).filter(Boolean),
         venues: [],
         nextCursor: null,
-        hasMore: false,
+        hasMore: explicitCityScope && hasMore,
         limit,
-        page: 1,
+        page: explicitCityScope ? envelopePage : 1,
         stats: catalogStats,
       };
     }
@@ -2700,21 +2711,27 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   // and pinned hero/chips at exactly 500. Always use the complete eligible set.
   // On a true cold miss, city pages can build only that city's rows; the shared
   // global hub cache remains authoritative whenever it already has warm/soft rows.
-  const reusableGlobalHub = !options.freshHub &&
+  const reusableGlobalHub = !explicitCityScope && !options.freshHub &&
     (findSoftVenueHubRows(VENUE_CATALOG_HUB_MAX, { requireEvents: false }) ||
       publicVenueHubBuilds.has(venueHubCacheBaseKey(VENUE_CATALOG_HUB_MAX, { requireEvents: false })));
-  const cityScope = cityFilter && !query && !familyFilter && !hasEventsFilter && !isPins && !options.freshHub && !reusableGlobalHub
-    ? await resolvePublicVenueCityScope(cityFilter)
-    : null;
+  const mayResolveCity = cityFilter && (explicitCityScope
+    ? cityFilter !== 'all' && !options.freshHub && (!isSuggestions || (query.length >= 2 && query.length <= 120))
+    : !query && !familyFilter && !hasEventsFilter && !isPins && !options.freshHub && !reusableGlobalHub);
+  const cityScope = mayResolveCity ? await resolvePublicVenueCityScope(cityFilter) : null;
   const useCityScopedBuild = Boolean(cityScope);
   const hubOptions = {
     requireEvents: false,
     shell: shellCounts,
     forceFresh: options.freshHub === true,
   };
+  // A city-scoped caller never falls back to a national build or a warm national cache.
   const rows = useCityScopedBuild
-    ? await buildPublicVenueCityRows(VENUE_CATALOG_HUB_MAX, hubOptions, cityScope)
-    : await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, hubOptions);
+    ? await buildPublicVenueCityRows(isSuggestions ? limit * 3 : isPierLookup ? Math.min(240, limit * 3) : VENUE_CATALOG_HUB_MAX, {
+        ...hubOptions,
+        ...(isSuggestions ? { suggestQuery: query } : {}),
+        ...(isPierLookup ? { pierCandidatesOnly: true } : {}),
+      }, cityScope)
+    : explicitCityScope ? [] : await publicVenueHubRows(db, VENUE_CATALOG_HUB_MAX, hubOptions);
   const fullWarm = publicVenueHubCaches.get(`${VENUE_CATALOG_HUB_MAX}:all`);
   // Warm full hub reused for shell request → counts already accurate (event≠slots).
   const servedFromFullHub = Boolean(fullWarm?.rows?.length && rows === fullWarm.rows);
@@ -2726,13 +2743,17 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
     .filter((venue) => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
   const { filtered, cityUniverse, typeUniverse, scaleUniverse } = applyListFilters(mapped);
   const sorted = sortVenueCatalogItems(filtered, sortMode);
-  const scopedCityUniverse = useCityScopedBuild
+  // For a scoped caller the city control is a separate directory, not national facets.
+  const scopedCityUniverse = explicitCityScope ? typeUniverse : useCityScopedBuild
     ? await getPublicVenueCityFacetUniverse()
     : cityUniverse;
   const facetSource = { cityUniverse: scopedCityUniverse, typeUniverse, scaleUniverse };
 
   if (isPins) {
-    return buildEnvelope(sorted.filter(hasValidVenueCatalogCoords), [], null, false, facetSource, false, 1);
+    const pins = sorted.filter(hasValidVenueCatalogCoords);
+    const offset = explicitCityScope ? (pageIndex - 1) * limit : 0;
+    const visiblePins = explicitCityScope ? pins.slice(offset, offset + limit) : [];
+    return buildEnvelope(pins, visiblePins, null, offset + limit < pins.length, facetSource, false, pageIndex);
   }
 
   const { page, pageIndex: resolvedPage, hasMore, nextCursor } = paginateVenueCatalogItems(sorted, {
@@ -2743,14 +2764,18 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   let pageItems = countsPending
     ? page.map((item) => ({ ...item, events: 0, nextSlot: null }))
     : page;
-  if (!countsPending && !isPins && pageItems.length) {
+  if (!countsPending && !isPins && !isSuggestions && !isPierLookup && pageItems.length) {
     try {
       const catalog = await import('./public-catalog.dto.js');
-      const sessions = await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
-      if (sessions) {
+      const pageVenueIds = explicitCityScope ? pageItems.map((venue) => venue.id) : null;
+      const pageVenueSet = pageVenueIds ? new Set(pageVenueIds) : null;
+      const sessions = pageVenueIds
+        ? catalog.resolveCatalogSessionsByVenueKeys(pageVenueIds)
+        : await catalog.getPublicCatalogSessionsSoft(1_500, { hydrateSlots: false });
+      if (sessions?.length) {
         const nextByVenue = new Map();
         for (const session of sessions) {
-          if (!session.venueId || !session.startsAt) continue;
+          if (!session.venueId || !session.startsAt || (pageVenueSet && !pageVenueSet.has(session.venueId))) continue;
           const startsAt = Date.parse(session.startsAt);
           if (!Number.isFinite(startsAt) || startsAt < Date.now() - 15 * 60 * 1000) continue;
           const current = nextByVenue.get(session.venueId);
@@ -2772,7 +2797,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   }
   // The sitemap asks for the dump limit with a hard refresh. Detail may have no
   // public catalog sessions even when the legacy event count is positive.
-  if (options.freshHub === true && requestedLimit >= VENUE_CATALOG_HUB_MAX && !countsPending) {
+  if (!explicitCityScope && options.freshHub === true && requestedLimit >= VENUE_CATALOG_HUB_MAX && !countsPending) {
     const startedAt = Date.now();
     const catalog = await import('./public-catalog.dto.js');
     const sessions = await catalog.getPublicCatalogSessionsSoft(10_000, { hydrateSlots: false });
