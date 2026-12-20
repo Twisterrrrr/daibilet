@@ -1530,6 +1530,20 @@ html[data-nav-pending='1'] {
     }
   }
 
+  /* The sticky /events rail bleeds to the viewport; do not cap it at its
+     already padded parent or the right gutter gets counted twice. */
+  @media (max-width: 767px) {
+    .catalog-content > .catalog-events-sticky-controls {
+      max-width: none;
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 767px) {
+    .catalog-events-sticky-controls .catalog-date-day-card {
+      width: calc((100% - 4.5rem) / 10);
+    }
+  }
+
   @media (max-width: 639px) {
     .catalog-date-rail-track {
       width: 100%;
@@ -1544,6 +1558,17 @@ html[data-nav-pending='1'] {
     .catalog-date-rail-track .catalog-date-day-card {
       width: calc((100vw - 4.5rem) / 6);
       min-width: 3rem;
+    }
+
+    .catalog-events-sticky-controls .catalog-date-day-card {
+      width: calc((100% - 2rem) / 5);
+      min-width: 0;
+    }
+
+    @media (min-width: 360px) {
+      .catalog-events-sticky-controls .catalog-date-day-card {
+        width: calc((100% - 2.5rem) / 6);
+      }
     }
 
     .catalog-mobile-bottom-dock-inner {
