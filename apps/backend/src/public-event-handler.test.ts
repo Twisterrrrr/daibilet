@@ -84,3 +84,25 @@ test('event detail handler returns 404 JSON for a missing event', async () => {
   assert.equal(statusCode, 404);
   assert.deepEqual(JSON.parse(body), { error: 'not_found' });
 });
+
+test('schedule-v1 is opt-in and does not invoke the full EventPage builder', async () => {
+  let received: unknown[] = [];
+  const body: string[] = [];
+  const handler = createPublicEventRouteHandler({
+    buildPublicEvent: async () => { throw new Error('unexpected full builder'); },
+    buildPublicEventSchedule: async (...args) => {
+      received = args;
+      return { scheduleVersion: 'v1', sessions: [], sessionsOffset: 716, sessionsNextOffset: 716,
+        sessionsHasMore: false, sessionsTotal: 716 };
+    },
+  });
+  const context = {
+    method: 'GET', pathname: '/api/public/events/example',
+    searchParams: new URLSearchParams('view=schedule-v1&sessionsOffset=716&sessionsLimit=10000'),
+    response: { writeHead: () => undefined, end: (value: string) => { body.push(value); } },
+  } as unknown as RouteContext;
+  assert.equal(await handler(context), true);
+  assert.deepEqual(received, ['example', { sessionsOffset: 716, sessionsLimit: 32 }]);
+  assert.deepEqual(Object.keys(JSON.parse(body[0]!)).sort(),
+    ['scheduleVersion', 'sessions', 'sessionsOffset', 'sessionsNextOffset', 'sessionsHasMore', 'sessionsTotal'].sort());
+});

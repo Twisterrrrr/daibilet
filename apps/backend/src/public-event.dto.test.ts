@@ -4,11 +4,14 @@ import test from 'node:test';
 import pg from 'pg';
 import { prisma } from '@daibilet/db';
 import { buildPublicEventPage, loadPublicEventSessionPage } from './dto.js';
+import { CERTIFIED_PUBLIC_EVENT_SCHEDULE_SQL } from './public-event-schedule-read.js';
+import { PUBLIC_SALES_BLOCKED_STATUSES } from './catalog-availability.js';
 
 import {
   buildTepEventIdFromTrailingToken,
   eventTitleTokenFingerprint,
   buildPublicEventDto,
+  buildPublicEventSchedulePage,
   clearPublicEventDtoCache,
   extractEventTrailingLookupToken,
   matchesPublicEventSlug,
@@ -241,4 +244,58 @@ test('eventTitleTokenFingerprint matches TC/TEP twins with shuffled phrases', ()
     eventTitleTokenFingerprint(tc),
     eventTitleTokenFingerprint('Дискотека на теплоходе с разводом мостов'),
   );
+});
+
+test('schedule-v1 matches exact typed sessions on a 726-row published fixture and a duplicate-time fallback', async () => {
+  const key = randomUUID(), seed = Date.now() + 5 * 86_400_000;
+  const id = 'schedule-event-' + key, pageId = 'schedule-page-' + key;
+  const make = (i: number, at = i) => ({
+    id: id + '-slot-' + i, eventId: id, startsAt: new Date(seed + at * 60_000),
+    endsAt: new Date(seed + at * 60_000 + 7_200_000), externalId: 'archive-fixture-' + i,
+    sourceStatus: i >= 716 && i < 726 ? 'STAND_BY' : 'PUBLIC', priceFromRub: 500 + i,
+    ticketsVacant: i > 725 ? 100 : 1,
+  });
+  const rawRows = Array.from({ length: 726 }, (_, i) => make(i));
+  try {
+    await prisma.event.create({ data: { id, slug: id, title: 'Schedule fixture', kind: 'RECURRING', sourceStatus: 'PUBLIC' } });
+    await prisma.eventOffer.create({ data: { id: key, eventId: id, sourceCode: 'TICKETSCLOUD',
+      title: 'Available tickets', priceRub: 500, widgetUrl: 'https://ticketscloud.com/event/schedule-fixture' } });
+    await prisma.eventPage.create({ data: {
+      id: pageId, slug: pageId, status: 'READY', title: 'Schedule fixture', publishedAt: new Date(),
+      events: { create: { eventId: id, position: 0 } },
+    } });
+    await prisma.eventSession.createMany({ data: rawRows });
+    const [certificate] = await prisma.$queryRawUnsafe<Array<{state: string; total: number; ids: string[]}>>(
+      CERTIFIED_PUBLIC_EVENT_SCHEDULE_SQL, JSON.stringify([id]), JSON.stringify([id]), JSON.stringify(PUBLIC_SALES_BLOCKED_STATUSES),
+      new Date().toISOString(), 2, 314n,
+    );
+    assert.deepEqual(certificate, { state: 'ok', total: 716, ids: [rawRows[314]!.id, rawRows[315]!.id] });
+    for (const offset of [0, 314, 715, 716, Number.MAX_SAFE_INTEGER]) {
+      const paging = { sessionsOffset: offset, sessionsLimit: 2 };
+      const exact = await buildPublicEventDto(pageId, true, paging);
+      const schedule = await buildPublicEventSchedulePage(pageId, paging);
+      assert.ok(exact && schedule);
+      assert.deepEqual(schedule.sessions, exact.sessions);
+      assert.equal(schedule.sessionsTotal, 716);
+      assert.equal(schedule.sessionsOffset, offset);
+      assert.equal(schedule.sessionsNextOffset, offset + exact.sessions.length);
+      assert.equal(schedule.sessionsHasMore, exact.sessionsHasMore);
+      if (offset < 716) assert.ok(schedule.sessions.some((slot) => slot.purchaseUrl));
+    }
+    await prisma.eventSession.create({ data: make(726, 314) });
+    const paging = { sessionsOffset: 314, sessionsLimit: 2 };
+    const exact = await buildPublicEventDto(pageId, true, paging);
+    const schedule = await buildPublicEventSchedulePage(pageId, paging);
+    assert.ok(exact && schedule);
+    assert.equal(exact.sessions[0]?.id, make(726, 314).id);
+    assert.deepEqual(schedule.sessions, exact.sessions);
+    assert.equal(schedule.sessionsTotal, 716);
+  } finally {
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: id } });
+    await prisma.eventSession.deleteMany({ where: { eventId: id } });
+    await prisma.event.deleteMany({ where: { id } });
+    await prisma.$disconnect();
+  }
 });
