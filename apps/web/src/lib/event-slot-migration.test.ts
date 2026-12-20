@@ -46,7 +46,9 @@ test('independent canonical only for an explicitly reviewed same offer/slot with
   if(original.decision.kind!=='canonical') throw Error('fixture');
   for (const delta of [{eventId:'other'},{offerId:'other'},{physicalSlotId:'other'},{provider:'other'},{widgetId:'other'},
     {startsAt:'2027-01-03T18:00:00+03:00'},{priceMinor:120100},{currency:'USD'},{tariffId:'other'}]) {
-    const mismatch = {...original,decision:{...original.decision,targetOffer:{...offer,...delta}}};
+    const mismatch: ReviewedEventSlotMigration = {
+      ...original, decision: {kind:'canonical',oldOffer:offer,targetOffer:{...offer,...delta},targetSlotPath:salePath},
+    };
     assert.deepEqual(resolveReviewedEventSlotMigration(slug,mismatch,ready),{kind:'retain',canonicalPath:fallbackPath,noindex:false});
   }
 });
