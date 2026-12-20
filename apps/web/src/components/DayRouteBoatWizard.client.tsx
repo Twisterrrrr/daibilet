@@ -193,7 +193,8 @@ export function DayRouteBoatWizard({
 
     const controller = new AbortController();
     setLoadingPiers(true);
-    fetch(`/api/public/venues?type=pier&limit=80`, { signal: controller.signal })
+    const params = new URLSearchParams({ city: citySlug || cityName, geoScope: 'city', mode: 'piers', type: 'pier,pier_water', limit: '80' });
+    fetch(`/api/public/venues?${params.toString()}`, { signal: controller.signal })
       .then(async (response) =>
         response.ok ? ((await response.json()) as { venues?: VenueCatalogCard[] }) : null,
       )
