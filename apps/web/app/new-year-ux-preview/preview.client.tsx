@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { resolveNewYearScheduleWindow } from '@daibilet/contracts/catalog';
 
 import { fontInter, fontUnbounded, fontUnboundedLatin } from '@/lib/fonts';
 import { CheckoutModalButton } from '@/components/CheckoutModal.client';
@@ -502,8 +503,14 @@ export function NewYearUxPreview({
 
   const filters = useMemo<PreviewFilters>(() => ({ city, region, date, customDate, dateFrom, dateTo, price, priceFrom, priceTo, format, ageLimit, q: query, sort }), [city, region, date, customDate, dateFrom, dateTo, price, priceFrom, priceTo, format, ageLimit, query, sort]);
   const filterQuery = useMemo(() => serializeFilters(filters), [filters]);
-  const localData = useMemo(() => catalogIndex ? deriveNewYearPreviewData(catalogIndex, filters, localVisibleCount) : null, [catalogIndex, filters, localVisibleCount]);
-  const pageData = catalogIndex ? localData : loadedFilterQuery === filterQuery ? data : null;
+  const serverWindow = seasonal ? resolveNewYearScheduleWindow({
+    date: filters.date === 'custom' ? filters.customDate : filters.date,
+    dateFrom: filters.dateFrom,
+    dateTo: filters.dateTo,
+  }) : null;
+  const localCatalogIndex = serverWindow ? null : catalogIndex;
+  const localData = useMemo(() => localCatalogIndex ? deriveNewYearPreviewData(localCatalogIndex, filters, localVisibleCount) : null, [localCatalogIndex, filters, localVisibleCount]);
+  const pageData = localCatalogIndex ? localData : loadedFilterQuery === filterQuery ? data : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -566,7 +573,7 @@ export function NewYearUxPreview({
       setLoading(false);
       return;
     }
-    if (catalogIndex) {
+    if (localCatalogIndex) {
       localVisibleCountRef.current = 30;
       setLocalVisibleCount(30);
       setLoading(false);
@@ -604,7 +611,7 @@ export function NewYearUxPreview({
       }
     }, query ? 180 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [filterQuery, query, loadedFilterQuery, retryToken, catalogIndex, catalogIndexState, seasonal, theme]);
+  }, [filterQuery, query, loadedFilterQuery, retryToken, localCatalogIndex, catalogIndexState, seasonal, theme]);
 
   useEffect(() => {
     if (!selectedEvent) return;
@@ -682,7 +689,7 @@ export function NewYearUxPreview({
 
   const loadMore = useCallback(async () => {
     if (!pageData?.hasMore || loadingMore || loading) return;
-    if (catalogIndex) {
+    if (localCatalogIndex) {
       const nextCount = Math.min(localVisibleCountRef.current + 30, pageData.total);
       localVisibleCountRef.current = nextCount;
       setLocalVisibleCount(nextCount);
@@ -716,7 +723,7 @@ export function NewYearUxPreview({
         loadMoreController.current = null;
       }
     }
-  }, [pageData, filterQuery, loadedFilterQuery, loading, loadingMore, catalogIndex, seasonal, theme]);
+  }, [pageData, filterQuery, loadedFilterQuery, loading, loadingMore, localCatalogIndex, seasonal, theme]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 639px)');

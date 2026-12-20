@@ -2,7 +2,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
-import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
+import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX, NEW_YEAR_SCHEDULE_SLOT_CAP } from '@daibilet/contracts/catalog';
+import { LandingScheduleLimitExceeded } from './landing-preview-schedule.js';
 import { prisma } from '@daibilet/db';
 import { join, raw, sql } from '@daibilet/db/sql';
 import {
@@ -78,9 +79,12 @@ const PROJECT_ROOT = resolveProjectRoot(import.meta.url);
 function withDateRangePreviewSlots(
   session: PublicSessionDto,
   rows: CatalogDateRangeSlot[],
+  calendarPreview = false,
 ): PublicSessionDto {
   const timeZone = session.timeZone || resolveCityTimeZone(session.city, session.destination);
-  const upcomingSlots = rows.slice(0, CATALOG_HYDRATED_SLOT_LIMIT).map((row) => {
+  if (calendarPreview && rows.length > NEW_YEAR_SCHEDULE_SLOT_CAP) throw new LandingScheduleLimitExceeded();
+  const previewRows = calendarPreview ? rows : rows.slice(0, CATALOG_HYDRATED_SLOT_LIMIT);
+  const upcomingSlots = previewRows.map((row) => {
     const startsAt = normalizeStartsAt(row.startsAt) || '';
     return {
       ...(row.id ? { id: row.id } : {}),
@@ -91,7 +95,7 @@ function withDateRangePreviewSlots(
       timeLabel: formatTime(startsAt, timeZone),
       timeBucket: timeBucket(startsAt, timeZone),
       timeZone,
-      purchaseUrl: session.purchaseUrl ?? null,
+      ...(calendarPreview ? { vacant: row.vacant ?? null } : { purchaseUrl: session.purchaseUrl ?? null }),
       sourceStatus: row.sourceStatus,
     };
   });
@@ -113,6 +117,7 @@ export async function loadPublicCatalogDateRangeSlots(
   eventIds: string[],
   from?: string | null,
   to?: string | null,
+  calendarPreview = false,
 ): Promise<CatalogDateRangeSlot[]> {
   const wanted = new Set(eventIds);
   const targetsByKey = new Map<string, { eventId: string; timeZone: string }>();
@@ -133,6 +138,12 @@ export async function loadPublicCatalogDateRangeSlots(
     localDatePredicates.push(sql`(slot."startsAt" at time zone 'UTC' at time zone target."timeZone")::date <= ${to}::date`);
   }
 
+  const resultBudget = 15_000;
+  const stockPredicate = calendarPreview ? sql`
+    and slot."ticketsVacant" is distinct from 0
+    and lower(coalesce(slot."sourceStatus", '')) not in ('sold_out', 'soldout', 'sold-out')
+  ` : sql``;
+  const resultLimit = calendarPreview ? sql`limit ${resultBudget + 1}` : sql``;
   const rows = await prisma.$queryRaw<CatalogDateRangeSlot[]>(sql`
     with target as (
       select * from unnest(
@@ -146,7 +157,8 @@ export async function loadPublicCatalogDateRangeSlots(
         slot."eventId",
         slot."startsAt",
         slot."endsAt",
-        slot."sourceStatus"
+        slot."sourceStatus",
+        slot."ticketsVacant" as vacant
       from target
       join "EventSession" slot on slot."eventId" = target."eventId"
       where slot."isActive" = true
@@ -162,11 +174,14 @@ export async function loadPublicCatalogDateRangeSlots(
           )
         )
         and ${join(localDatePredicates, ' and ')}
+        ${stockPredicate}
     )
-    select id, "eventId", "startsAt", "endsAt", "sourceStatus"
+    select id, "eventId", "startsAt", "endsAt", "sourceStatus", vacant
     from matching
     order by "startsAt" asc, id asc
+    ${resultLimit}
   `);
+  if (calendarPreview && rows.length > resultBudget) throw new LandingScheduleLimitExceeded();
   return [...new Map(rows.map((row) => [row.id || `${row.eventId}|${row.startsAt}`, row])).values()];
 }
 
@@ -486,28 +501,52 @@ export async function filterPublicCatalogSessionsByDateRange(
   sessions: PublicSessionDto[],
   range: { from?: string | null; to?: string | null },
   matchSlot?: (session: PublicSessionDto, slot: CatalogDateRangeSlot) => boolean,
+  calendarPreview = false,
 ): Promise<PublicSessionDto[]> {
   if (!range.from && !range.to) return sessions;
   const candidateIds = new Set(sessions.map((session) => session.id));
   let completeSessions = sessions;
   if ((catalogCache?.snapshotVersion || 1) < 3) {
+    if (calendarPreview) throw new LandingScheduleLimitExceeded(); // Do not trigger an unbounded rebuild from public reads.
     const refreshed = await getPublicCatalogSessions(true, { hydrateSlots: false });
     completeSessions = refreshed.filter((session) => candidateIds.has(session.id));
+  }
+  const calendarEventIds = new Map<string, string[]>();
+  if (calendarPreview) {
+    // Mirror normal hydration's provider ownership rule. Do not pass a sibling
+    // provider's slots to the card CTA, and do not manufacture per-session URLs.
+    const ids = [...new Set(completeSessions.flatMap((session) => session.groupEventIds?.length ? session.groupEventIds : [session.id]))];
+    if (ids.length > 4_000) throw new LandingScheduleLimitExceeded();
+    const providers = ids.length ? await prisma.event.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, providerLinks: { where: { entityKind: 'EVENT' }, include: { source: true },
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], take: 1 } },
+    }) : [];
+    const providerByEventId = new Map(providers.map((event) => [event.id, providerForSource(event.providerLinks[0]?.source.code)]));
+    for (const session of completeSessions) {
+      const groupIds = session.groupEventIds?.length ? session.groupEventIds : [session.id];
+      // Absence of a positive provider match is not permission to substitute the group primary.
+      calendarEventIds.set(session.id, session.purchaseProvider
+        ? groupIds.filter((id) => providerByEventId.get(id) === session.purchaseProvider)
+        : []);
+    }
   }
   const slotsByGroup = await findCatalogGroupsWithDateRangeSlots(
     completeSessions.map((session) => ({
       id: session.id,
       ...(session.groupEventIds ? { groupEventIds: session.groupEventIds } : {}),
+      ...(calendarEventIds.has(session.id) ? { eligibleEventIds: calendarEventIds.get(session.id)! } : {}),
       timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
     })),
     range,
-    async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to),
+    async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to, calendarPreview),
   );
   // When a landing already matched editorial rules, preserve its candidate metadata.
   return (matchSlot ? sessions : completeSessions).flatMap((session) => {
     const slots = slotsByGroup.get(session.id) || [];
-    const eligible = matchSlot ? slots.filter((slot) => matchSlot(session, slot)) : slots;
-    return eligible.length ? [withDateRangePreviewSlots(session, eligible)] : [];
+    const inProvider = calendarPreview ? slots.filter((slot) => calendarEventIds.get(session.id)?.includes(slot.eventId)) : slots;
+    const eligible = matchSlot ? inProvider.filter((slot) => matchSlot(session, slot)) : inProvider;
+    return eligible.length ? [withDateRangePreviewSlots(session, eligible, calendarPreview)] : [];
   });
 }
 
@@ -522,10 +561,14 @@ async function resolveCatalogSelection(query: PublicCatalogQuery) {
   let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
   let dateFilteredByDb = false;
   if (query.from || query.to) {
-    sourceSessions = await filterPublicCatalogSessionsByDateRange(sourceSessions, {
+    const calendarPreview = query.landingSchedule === 1;
+    const candidates = calendarPreview
+      ? sourceSessions.filter((session) => session.purchaseReady && (session.landingSlugs || []).includes('new-year'))
+      : sourceSessions;
+    sourceSessions = await filterPublicCatalogSessionsByDateRange(candidates, {
       ...(query.from ? { from: query.from } : {}),
       ...(query.to ? { to: query.to } : {}),
-    });
+    }, undefined, calendarPreview);
     dateFilteredByDb = true;
   }
   const filtered = sourceSessions.filter((session) =>
@@ -555,7 +598,8 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   const sortKey = query.sort || 'time';
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
-  const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
+  const calendarPreview = query.landingSchedule === 1;
+  const hydrateAllForSort = !calendarPreview && hydrateCatalogBeforeRanking(query, filtered.length);
   const ranked = hydrateAllForSort
     ? await hydrateCatalogUpcomingSlots(filtered, LIST_SLOT_PREVIEW_LIMIT)
     : filtered;
@@ -573,11 +617,19 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
         : 0;
   const offset = Math.min(rawOffset, maxOffset);
   const pageRows = sorted.slice(offset, offset + limit);
-  const hydratedPage = hydrateAllForSort
+  const hydratedPage = hydrateAllForSort || calendarPreview
     ? pageRows
     : await hydrateCatalogUpcomingSlots(pageRows, LIST_SLOT_PREVIEW_LIMIT);
   const orderedPage = orderHydratedCatalogPage(hydratedPage, sortKey);
-  const items = orderedPage.map(toPublicCatalogListItem);
+  const items = calendarPreview ? orderedPage.map((session) => ({
+    ...toPublicCatalogListItem(session),
+    timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
+    upcomingSlots: (session.upcomingSlots || []).map((slot) => {
+      const { id, eventId, startsAt, dateLabel, timeLabel } = slot;
+      const vacant = 'vacant' in slot && typeof slot.vacant === 'number' ? slot.vacant : null;
+      return { ...(id ? { id } : {}), ...(eventId ? { eventId } : {}), startsAt, dateLabel, timeLabel, vacant };
+    }),
+  })) : orderedPage.map(toPublicCatalogListItem);
   // Facets are conditional: each dimension counts against sibling filters (not the full catalog).
   const facets = buildConditionalCatalogFacets(sourceSessions, query);
 
@@ -589,6 +641,7 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
     hasMore: offset + items.length < total,
     items,
     facets,
+    ...(calendarPreview ? { scheduleWindow: { from: query.from, to: query.to } } : {}),
   };
 }
 

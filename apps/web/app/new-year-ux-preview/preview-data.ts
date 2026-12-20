@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { resolveNewYearScheduleWindow, type NewYearScheduleWindow } from '@daibilet/contracts/catalog';
 import { fetchPublicApiJson, isProductionBuildPhase } from '@/server/public-api-client';
 import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
@@ -75,7 +76,7 @@ export type PreviewFilters = {
   offset?: number;
 };
 
-type EventsResponse = { generatedAt?: string; total?: number; limit?: number; hasMore?: boolean; items?: PreviewEvent[] };
+type EventsResponse = { generatedAt?: string; total?: number; limit?: number; hasMore?: boolean; items?: PreviewEvent[]; scheduleWindow?: NewYearScheduleWindow };
 const PAGE_SIZE = 30;
 const FIRST_SEASON_DATE = '2026-12-01';
 const LAST_SEASON_DATE = '2027-01-14';
@@ -484,12 +485,12 @@ function normalizeAgeLimit(value?: string | null): string | null {
   return match?.[1] ? `${match[1]}+` : null;
 }
 
-async function fetchCatalogPage(landingSlug: string, offset: number): Promise<EventsResponse | null> {
+async function fetchCatalogPage(landingSlug: string, offset: number, window: NewYearScheduleWindow | null): Promise<EventsResponse | null> {
   const allowCiBuildFallback =
     process.env.DAIBILET_CI_ALLOW_EMPTY_NEW_YEAR === '1' && isProductionBuildPhase();
 
-  return fetchPublicApiJson<EventsResponse | null>('/api/public/events', {
-    searchParams: { landing: landingSlug, limit: 200, offset },
+  const page = await fetchPublicApiJson<EventsResponse | null>('/api/public/events', {
+    searchParams: { landing: landingSlug, limit: 200, offset, ...(window ? { ...window, landingSchedule: '1' } : {}) },
     timeoutMs: 60_000,
     revalidateSeconds: 300,
     // The generic CI build has no API process. In that build only, render an
@@ -497,13 +498,19 @@ async function fetchCatalogPage(landingSlug: string, offset: number): Promise<Ev
     // builds keep this strict and must read the live catalog through the tunnel.
     notFoundAsNull: allowCiBuildFallback,
   });
+  // An old backend can ignore the opt-in parameter and reply with four preview slots.
+  // Treat that as unavailable instead of interpreting the truncated answer as an empty schedule.
+  if (window && (page?.scheduleWindow?.from !== window.from || page?.scheduleWindow?.to !== window.to)) {
+    throw new Error('Authoritative New Year schedule unavailable');
+  }
+  return page;
 }
 
-const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable_cache(
-  () => fetchCatalogPage(landingSlug, offset),
+const fetchCachedCatalogPage = (landingSlug: string, offset: number, window: NewYearScheduleWindow | null) => unstable_cache(
+  () => fetchCatalogPage(landingSlug, offset, window),
   [
     'thematic-preview-catalog-page-v2',
-    `${landingSlug}:${offset}`,
+    window ? `${landingSlug}:${offset}:schedule:${window.from}:${window.to}` : `${landingSlug}:${offset}`,
     // Keep local catalog previews isolated when they switch between the local
     // API and the read-only production catalog.
     process.env.DAIBILET_PUBLIC_CATALOG_API_INTERNAL_URL?.trim() || 'default-api',
@@ -511,8 +518,8 @@ const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable
   { revalidate: 300, tags: ['thematic-preview-catalog'] },
 )();
 
-async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalogSnapshot> {
-  const first = await fetchCachedCatalogPage(landingSlug, 0);
+async function fetchCatalogSnapshot(landingSlug: string, window: NewYearScheduleWindow | null = null): Promise<PreviewCatalogSnapshot> {
+  const first = await fetchCachedCatalogPage(landingSlug, 0, window);
   if (!first) return EMPTY_CATALOG_SNAPSHOT;
   const events = first.items || [];
   const total = Number(first.total) || events.length;
@@ -525,7 +532,7 @@ async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalog
   // per-item data-cache limit even though each API page is safely below it.
   const remainingPages: Array<EventsResponse | null> = [];
   for (const offset of offsets) {
-    remainingPages.push(await fetchCachedCatalogPage(landingSlug, offset));
+    remainingPages.push(await fetchCachedCatalogPage(landingSlug, offset, window));
   }
   if (remainingPages.some((page) => !page)) return EMPTY_CATALOG_SNAPSHOT;
   events.push(...remainingPages.flatMap((page) => page?.items || []));
@@ -533,7 +540,25 @@ async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalog
 }
 
 export async function buildThematicPreviewData(landingSlug: PreviewTheme, filters: PreviewFilters = {}) {
-  const snapshot = await fetchCatalogSnapshot(landingSlug);
+  const window = landingSlug === 'new-year' ? resolveNewYearScheduleWindow(filters) : null;
+  if (!window) return projectThematicPreview(landingSlug, filters, await fetchCatalogSnapshot(landingSlug));
+  const [snapshot, compact] = await Promise.all([
+    fetchCatalogSnapshot(landingSlug, window),
+    fetchCatalogSnapshot(landingSlug),
+  ]);
+  const undated = projectThematicPreview(landingSlug, { ...filters, date: 'all', dateFrom: undefined, dateTo: undefined }, compact);
+  return projectThematicPreview(landingSlug, filters, snapshot, {
+    dates: undated.facets.dates,
+    sourceTotal: undated.sourceTotal,
+  });
+}
+
+function projectThematicPreview(
+  landingSlug: PreviewTheme,
+  filters: PreviewFilters,
+  snapshot: PreviewCatalogSnapshot,
+  undated?: { dates: Array<{ value: string; count: number }>; sourceTotal: number },
+) {
   const rawEvents = snapshot.events;
   const sourceTotal = snapshot.total;
 
@@ -662,7 +687,7 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
       };
     })],
     regions: regions.map((name) => ({ name, count: regionCounts.get(name) || 0 })).filter((region) => region.count > 0).sort((a, b) => b.count - a.count || (a.name || '').localeCompare(b.name || '', 'ru')),
-    dates: dateValues.map((value) => ({ value, count: dateCounts.get(value) || 0 })),
+    dates: undated?.dates || dateValues.map((value) => ({ value, count: dateCounts.get(value) || 0 })),
     prices: priceValues.map((value) => ({ value, count: priceCounts.get(value) || 0 })),
     formats: [
       { name: 'Все форматы', count: allFormatsCount },
@@ -682,7 +707,7 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
   const prices = sorted.map((event) => event.priceFrom).filter((value): value is number => typeof value === 'number' && value > 0);
   return {
     ...page,
-    sourceTotal,
+    sourceTotal: undated?.sourceTotal ?? sourceTotal,
     generatedAt: snapshot.generatedAt,
     priceFrom: prices.length ? Math.min(...prices) : null,
     facets,

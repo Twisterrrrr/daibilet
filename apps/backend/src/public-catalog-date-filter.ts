@@ -96,6 +96,8 @@ export interface CatalogDateRangeGroup {
   id: string;
   groupEventIds?: string[];
   timeZone?: string | null;
+  /** Scoped preview may specify provider-authorized members (including or excluding the card ID). */
+  eligibleEventIds?: string[];
 }
 
 export interface CatalogDateRangeSlot {
@@ -104,6 +106,7 @@ export interface CatalogDateRangeSlot {
   id?: string;
   endsAt?: string | Date | null;
   sourceStatus?: string | null;
+  vacant?: number | null;
 }
 
 /** Apply city-local day semantics to repository-provided full-schedule matches. */
@@ -118,7 +121,7 @@ export async function findCatalogGroupsWithDateRangeSlots(
 
   const eventToGroups = new Map<string, CatalogDateRangeGroup[]>();
   for (const group of groups) {
-    for (const eventId of new Set([...(group.groupEventIds || []), group.id])) {
+    for (const eventId of new Set(group.eligibleEventIds ?? [...(group.groupEventIds || []), group.id])) {
       const values = eventToGroups.get(eventId) || [];
       values.push(group);
       eventToGroups.set(eventId, values);

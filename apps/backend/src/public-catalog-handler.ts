@@ -3,7 +3,9 @@ import { type RouteContext } from './routing.js';
 import { publicCatalogQuerySchema, type PublicCatalogQuery } from './types/schemas.js';
 import type { PublicCatalogDto } from './types/public.js';
 import type { TypedRouteHandler } from './validated-handler.js';
-import { parseSearchParams } from './validation.js';
+import { parseSearchParams, RequestValidationError } from './validation.js';
+import { isNewYearScheduleDay } from '@daibilet/contracts/catalog';
+import { LandingScheduleLimitExceeded } from './landing-preview-schedule.js';
 
 // Keep the v1 selector bounded to the current static sitemap cohort. Updating
 // Web's priority/pilot city list requires a coordinated API contract change.
@@ -52,11 +54,25 @@ export function createPublicCatalogRouteHandler(
     }
 
     const refresh = context.searchParams.get('refresh') === '1';
-    if (refresh) deps.invalidatePublicCatalog?.();
-
     const query = parseSearchParams(publicCatalogQuerySchema, context.searchParams);
-    const payload = await deps.buildPublicCatalog(query);
+    if (query.landingSchedule === 1 && (
+      query.landing !== 'new-year' || !isNewYearScheduleDay(query.from) ||
+      !isNewYearScheduleDay(query.to) || query.from > query.to ||
+      refresh || query.date || query.ids?.length
+    )) {
+      throw new RequestValidationError([{ path: 'landingSchedule', message: 'Expected a bounded New Year calendar window' }]);
+    }
+    if (refresh) deps.invalidatePublicCatalog?.();
+    let payload: PublicCatalogDto;
+    try {
+      payload = await deps.buildPublicCatalog(query);
+    } catch (error) {
+      if (query.landingSchedule !== 1 || !(error instanceof LandingScheduleLimitExceeded)) throw error;
+      sendPublicJson(context.response, { error: 'landing_schedule_budget_exceeded' }, { statusCode: 503, cacheControl: 'no-store' });
+      return true;
+    }
     if (refresh) sendJson(context.response, payload);
+    else if (query.landingSchedule === 1) sendPublicJson(context.response, payload, { cacheControl: 'no-store' });
     else sendPublicJson(context.response, payload);
     return true;
   };

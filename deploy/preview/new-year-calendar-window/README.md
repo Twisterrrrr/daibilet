@@ -1,0 +1,9 @@
+# #72 New Year explicit calendar window (draft/no deployment)
+
+Explicit ISO dates and bounded explicit ranges are fetched using an opt-in New Year projection. Presets, undated page, canonical routes, and the generic catalog card hydration contract are unchanged. Browser filtering and paging use the server when this bounded schedule is requested, even after the compact index loads.
+
+Off-production tests: fresh PostgreSQL 17.7 isolated with no network ran the extracted date predicate against stock, cancellation, inactive, blocked provider status, Moscow and Vladivostok boundary data. Actual preview route with candidate Web files passed loopback checks using a simulated catalog transport including exact undated parity and rejection of an old backend that omits the window mark. Headless Chrome exercised the exact React gating, filter request and pagination hooks using an isolated harness: warm local index, select date, request offset 30, clear date, restore old index. This is not full Next browser E2E or an end-to-end API/Web SQL test.
+
+Run the portable contract/provider-scope fixture: `node --experimental-strip-types --test deploy/preview/new-year-calendar-window/verify-window.test.mjs`.
+
+HOLD before merge/release: exact deployed source currently differs from Git; no live changes or shared cache toggles were made. Need integration with representative staging purchase/stock mapping and city aliases, complete cold/warm Next page interaction and memory/request budget under real inputs. Date response rejects unknown backend and partial budget overflows. Alternate date facets reuse original cached catalog to preserve semantics; on a cache miss this can cause one additional catalog read on selected date. Measure that path before accepting. The current bound is a protective cap, not yet tuned against a production-like archive. Keep #72 open; this draft does not transfer the old branch.
