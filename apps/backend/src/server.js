@@ -947,6 +947,12 @@ export async function handleRequest(request, response) {
         const result = await publishAdminEventPage(db, decodeURIComponent(eventPagePublishMatch[1]));
         if (result) {
           invalidatePublicCaches('event page published');
+          const page = { slug: result.slug, canonicalPath: result.canonicalPath, routes: result.routes };
+          import('./revalidate-next-blog.js')
+            .then(({ revalidatePublishedEventPage }) => revalidatePublishedEventPage(page))
+            .catch((error) => {
+              console.warn(`Next published EventPage revalidate failed: ${error instanceof Error ? error.message : String(error)}`);
+            });
           scheduleEditorialRegistryRefresh('EventPage published');
         }
         sendJson(response, result, result ? 200 : 404);
