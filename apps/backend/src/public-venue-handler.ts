@@ -9,6 +9,8 @@ export interface PublicVenueHandlerDependencies {
   buildVenue: (slugOrId: string, forceRefresh?: boolean) => Promise<PublicVenuePageDto | null>;
   buildVenueEventCounts?: (venueIds: string[]) => Promise<{ generatedAt: string; counts: Record<string, number> }>;
   buildVenueMapTip: (idOrSlug: string) => Promise<VenueMapTip | null>;
+  /** Immutable prepared scope reader, wired by the process lifecycle. Never fetches from a request. */
+  readPreparedPins?: (searchParams: URLSearchParams) => PublicVenuesDto | null;
   invalidatePublicVenues?: () => void;
 }
 
@@ -19,6 +21,26 @@ export function createPublicVenueRouteHandler(
     if (context.method !== 'GET') return false;
     const forceRefresh = context.searchParams.get('refresh') === '1';
     if (context.pathname === '/api/public/venues') {
+      if (context.searchParams.get('mode') === 'pins' &&
+          context.searchParams.get('pinSource') === 'prepared') {
+        const city = String(context.searchParams.get('city') || '').trim().toLowerCase();
+        const allowed = new Set(['mode','pinSource','geoScope','city','type','page','limit']);
+        const valid = context.searchParams.get('geoScope') === 'city' && city && city !== 'all'
+          && [...context.searchParams.keys()].every((param) => allowed.has(param) && context.searchParams.getAll(param).length === 1);
+        if (!valid && !forceRefresh) {
+          sendPublicJson(context.response, { error: 'unsupported_map_scope' },
+            { statusCode: 400, cacheControl: 'no-store' });
+          return true;
+        }
+        const pins = forceRefresh ? null : deps.readPreparedPins?.(context.searchParams);
+        if (!pins) {
+          sendPublicJson(context.response, { error: 'map_snapshot_unavailable' },
+            { statusCode: 503, cacheControl: 'no-store' });
+          return true;
+        }
+        sendPublicJson(context.response, pins, { cacheControl: 'no-store' });
+        return true;
+      }
       if (forceRefresh) deps.invalidatePublicVenues?.();
       sendPublicJson(context.response, await deps.buildVenues(context.searchParams, forceRefresh));
       return true;

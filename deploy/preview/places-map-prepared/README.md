@@ -1,0 +1,1 @@
+Not a production rollout. Prototype uses a bounded city projection keyed by Places revision AND catalog generation. Test: node test-place-pin-artifact.mjs. The production publisher, regional memberships, and UI handling for temporary 503 are not wired. Keep this PR draft until the real routes and all presentation/caching contracts are accepted.

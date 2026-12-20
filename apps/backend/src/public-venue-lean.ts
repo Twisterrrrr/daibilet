@@ -234,6 +234,8 @@ export async function fetchLeanPublicVenueRows(
   options: {
     leanText?: boolean;
     q?: string;
+    autocomplete?: boolean;
+    pierCandidatesOnly?: boolean;
     skipEventCounts?: boolean;
     cityScope?: PublicVenueCityScope;
   } = {},
@@ -244,6 +246,14 @@ export async function fetchLeanPublicVenueRows(
   const cityScopeWhere = options.cityScope ? buildVenueCityScopeWhere(options.cityScope) : null;
   const andWhere: Prisma.VenueWhereInput[] = [];
   if (cityScopeWhere) andWhere.push(cityScopeWhere);
+  if (options.pierCandidatesOnly) {
+    const pierTerms = ['причал','пристан','дебаркадер','набережная'];
+    andWhere.push({ OR: [
+      { kind: 'PIER' },
+      ...pierTerms.flatMap((term) => (['title','editorialTitle'] as const).map((field) =>
+        ({ [field]: { contains: term, mode: 'insensitive' as const } }))),
+    ] });
+  }
   const where: Prisma.VenueWhereInput = {
     pageStatus: { not: 'HIDDEN' },
   };
@@ -268,10 +278,12 @@ export async function fetchLeanPublicVenueRows(
       where,
       select: venueListSelect,
       // Shell keeps _count order for «по афише» ranking; distinct products fill later.
-      orderBy: [{ events: { _count: 'desc' } }, { title: 'asc' }, { id: 'asc' }],
+      orderBy: options.autocomplete
+        ? [{ title: 'asc' }, { id: 'asc' }]
+        : [{ events: { _count: 'desc' } }, { title: 'asc' }, { id: 'asc' }],
       take,
     }),
-    q
+    q || options.pierCandidatesOnly
       ? Promise.resolve([] as VenueListRecord[])
       : prisma.venue.findMany({
           where: {
@@ -298,7 +310,7 @@ export async function fetchLeanPublicVenueRows(
   // merge-group candidates after the city predicate so canonical event counts
   // and row selection match the global hub. The catalog city filter is applied
   // later, after public-city inference and merge normalization.
-  const mergeGroupTitles = options.cityScope && !q
+  const mergeGroupTitles = options.cityScope && !q && !options.pierCandidatesOnly
     ? [...new Set([...rows, ...contentRows]
         .flatMap((row) => [row.title, row.editorialTitle])
         .map((title) => String(title || '').trim())
