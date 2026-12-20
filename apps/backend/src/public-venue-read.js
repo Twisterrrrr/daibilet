@@ -3,6 +3,7 @@
  * Extracted from dto.js (F5.3b). Legacy dto.js re-exports the public API.
  */
 import { readFileSync } from 'node:fs';
+import { createCityVenueProjection } from './city-venue-projection.js';
 import { indexabilityDecision } from '@daibilet/contracts/common';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1312,6 +1313,9 @@ function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
         staleUntil: builtAt + PUBLIC_VENUE_HUB_STALE_MS,
         rows: merged,
         shell: options.shell === true,
+        scopeProjection: process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && take === 500 && !options.shell
+          ? createCityVenueProjection(merged, canonicalVenueProjectionKeys)
+          : null,
       };
       publicVenueHubCaches.set(cacheKey, entry);
       publicVenueHubCache = entry;
@@ -1356,6 +1360,21 @@ function findSoftVenueHubRows(take, options = {}) {
     if (cached?.rows?.length) return { key, cached };
   }
   return null;
+}
+
+// Read a ready venue hub, if any. This path must never schedule a rebuild.
+export function readPreparedCityVenueScope(take = 500) {
+  const entry = findSoftVenueHubRows(take)?.cached;
+  if (!entry?.scopeProjection || Date.now() >= entry.expiresAt) return null;
+  return {
+    identity: entry,
+    resolve(sessions) {
+      return entry.scopeProjection.select([
+        ...sessionVenueIds(sessions).map((id) => 'id:'+id),
+        ...[...sessionVenueSlugKeys(sessions)].map((slug) => 'slug:'+slug),
+      ]);
+    },
+  };
 }
 
 export async function publicVenueHubRows(db, limit = 500, options = {}) {
@@ -3010,6 +3029,12 @@ function sessionVenueSlugKeys(sessions) {
       .map((session) => normalizePublicVenueSlugKey(session?.venueSlug || session?.venue || ''))
       .filter(Boolean),
   );
+}
+
+function canonicalVenueProjectionKeys(row) {
+  const ids = row?.mergedVenueIds || (row?.id ? [row.id] : []);
+  const slug = normalizePublicVenueSlugKey(publicVenueSlug(row.slug, row.name || row.title, row.id));
+  return [...ids.map((id) => 'id:'+id), ...(slug ? ['slug:'+slug] : [])];
 }
 
 function hubRowMatchesSessionVenues(row, venueIds, venueSlugKeys) {
