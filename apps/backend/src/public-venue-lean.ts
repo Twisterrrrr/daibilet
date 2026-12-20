@@ -121,6 +121,8 @@ export type PublicVenueCityScope = {
   cityIds: string[];
   cityNames: string[];
   slugPrefixes: string[];
+  /** Require the exact city FK on every source and duplicate-merge candidate. */
+  exactCity?: boolean;
 };
 
 /** Small reference list used to resolve legacy/public city aliases before venue reads. */
@@ -320,6 +322,7 @@ export async function fetchLeanPublicVenueRows(
     ? await prisma.venue.findMany({
         where: {
           pageStatus: { not: 'HIDDEN' },
+          ...(options.cityScope?.exactCity && cityScopeWhere ? { AND: [cityScopeWhere] } : {}),
           OR: [
             { title: { in: mergeGroupTitles } },
             { editorialTitle: { in: mergeGroupTitles } },
@@ -361,7 +364,8 @@ export async function fetchLeanPublicVenueRows(
   );
 }
 
-function buildVenueCityScopeWhere(scope: PublicVenueCityScope): Prisma.VenueWhereInput {
+export function buildVenueCityScopeWhere(scope: PublicVenueCityScope): Prisma.VenueWhereInput {
+  if (scope.exactCity) return { cityId: { in: scope.cityIds } };
   const clauses: Prisma.VenueWhereInput[] = [];
   if (scope.cityIds.length) clauses.push({ cityId: { in: scope.cityIds } });
   for (const prefix of scope.slugPrefixes) {

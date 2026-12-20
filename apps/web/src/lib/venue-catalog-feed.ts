@@ -10,6 +10,7 @@ export type VenueCatalogFamily = 'institution' | 'location';
 export type VenueCatalogSort = 'events' | 'asc' | 'desc' | 'mixed';
 
 export type VenueCatalogFeedQuery = {
+  geoScope?: 'city';
   /** Omit or `all` = mixed Places search (both families). */
   family?: VenueCatalogFamily | 'all';
   city?: string;
@@ -91,6 +92,10 @@ export function buildVenueCatalogSearchParams(query: VenueCatalogFeedQuery): URL
   if (query.family && query.family !== 'all') params.set('family', query.family);
   params.set('limit', String(query.limit || VENUE_CATALOG_PAGE_SIZE));
   if (query.city && query.city !== 'all') params.set('city', query.city);
+  if (query.city && query.geoScope) {
+    params.set('geoScope', query.geoScope);
+    params.set('exactPlacesCity', '1');
+  }
   if (query.type && query.type !== 'all') params.set('type', query.type);
   if (query.subtype && query.subtype !== 'all') params.set('subtype', query.subtype);
   if (query.scale && query.scale !== 'all') params.set('scale', query.scale);
@@ -122,6 +127,7 @@ export function venueCatalogCacheKey(query: VenueCatalogFeedQuery): string {
     page > 1 ? `p${page}` : query.cursor || '',
     String(query.limit || VENUE_CATALOG_PAGE_SIZE),
     query.counts === false ? 'shell' : 'full',
+    ...(query.geoScope ? [query.geoScope] : []),
   ].join('|');
 }
 

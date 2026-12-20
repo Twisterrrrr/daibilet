@@ -167,6 +167,21 @@ async function resolvePublicVenueCityScope(cityFilter) {
   return resolvePublicVenueCityScopeFromRows(cityFilter, await getPublicVenueCityReferences());
 }
 
+/** Places opt-in: use exact city foreign keys; no name/address/prefix SQL expansion. */
+export function resolveExactPlacesCityScopeFromRows(cityFilter, rows) {
+  const key = canonicalCitySlug(cityFilter);
+  const cityIds = rows
+    .filter((row) => canonicalCitySlug(row.slug) === key)
+    .map((row) => row.id);
+  return key && cityIds.length
+    ? { key: `places-exact:${key}`, cityIds, cityNames: [], slugPrefixes: [], exactCity: true }
+    : null;
+}
+
+async function resolveExactPlacesCityScope(cityFilter) {
+  return resolveExactPlacesCityScopeFromRows(cityFilter, await getPublicVenueCityReferences());
+}
+
 async function getPublicVenueCityFacetUniverse() {
   const now = Date.now();
   if (publicVenueCityFacetCache && publicVenueCityFacetCache.expiresAt > now) {
@@ -2589,6 +2604,7 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   const mode = String(searchParams.get('mode') || 'list').trim().toLowerCase();
   const isPins = mode === 'pins';
   const explicitCityScope = searchParams.get('geoScope') === 'city';
+  const exactPlacesCity = explicitCityScope && searchParams.get('exactPlacesCity') === '1';
   const isSuggestions = explicitCityScope && mode === 'suggest';
   const isPierLookup = explicitCityScope && mode === 'piers';
   const hasEventsRaw = String(
@@ -2760,7 +2776,11 @@ export async function buildPublicVenuesCatalog(db, searchParams = new URLSearchP
   const mayResolveCity = cityFilter && (explicitCityScope
     ? cityFilter !== 'all' && !options.freshHub && (!isSuggestions || (query.length >= 2 && query.length <= 120))
     : !query && !familyFilter && !hasEventsFilter && !isPins && !options.freshHub && !reusableGlobalHub);
-  const cityScope = mayResolveCity ? await resolvePublicVenueCityScope(cityFilter) : null;
+  const cityScope = mayResolveCity
+    ? exactPlacesCity
+      ? await resolveExactPlacesCityScope(cityFilter)
+      : await resolvePublicVenueCityScope(cityFilter)
+    : null;
   const useCityScopedBuild = Boolean(cityScope);
   const hubOptions = {
     requireEvents: false,

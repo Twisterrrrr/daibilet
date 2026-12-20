@@ -10,7 +10,7 @@ const MAX_CACHED_ROWS = 500;
 // All keys consumed by buildPublicVenuesCatalog. Keep its first-value semantics;
 // do not lowercase cursors or normalize exact-valued switches (geoScope, phase, ...).
 const CACHE_PARAMS = [
-  'city', 'counts', 'cursor', 'family', 'geoScope', 'hasEvents', 'has_events',
+  'city', 'counts', 'cursor', 'exactPlacesCity', 'family', 'geoScope', 'hasEvents', 'has_events',
   'limit', 'logistics', 'mode', 'page', 'phase', 'q', 'scale', 'shell', 'sort',
   'subtype', 'type',
 ];

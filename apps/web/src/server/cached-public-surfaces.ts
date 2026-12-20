@@ -132,6 +132,8 @@ export async function getCachedVenuesCatalog(
   options: {
     limit?: number;
     city?: string;
+    geoScope?: 'city';
+    hasEvents?: boolean;
     type?: string;
     subtype?: string;
     scale?: string;
@@ -171,12 +173,17 @@ export async function getCachedVenuesCatalog(
     page > 1 ? `p${page}` : cursor || '',
     q,
     shell ? 'shell' : 'full',
+    ...(options.geoScope ? [options.geoScope, options.hasEvents ? 'events' : ''] : []),
   ];
   const cached = unstable_cache(
     () => {
       const searchParams: Record<string, string | number> = { limit };
       if (family === 'institution' || family === 'location') searchParams.family = family;
       if (city) searchParams.city = city;
+      if (city && options.geoScope) {
+        searchParams.geoScope = options.geoScope;
+        searchParams.exactPlacesCity = 1;
+      }
       if (type) searchParams.type = type;
       if (subtype) searchParams.subtype = subtype;
       if (scale) searchParams.scale = scale;
@@ -185,6 +192,7 @@ export async function getCachedVenuesCatalog(
       if (page > 1) searchParams.page = page;
       else if (cursor) searchParams.cursor = cursor;
       if (q) searchParams.q = q;
+      if (options.hasEvents) searchParams.hasEvents = 1;
       if (shell) searchParams.counts = 0;
       return fetchPublicApiJson<PublicVenuesDto>('/api/public/venues', {
         searchParams,

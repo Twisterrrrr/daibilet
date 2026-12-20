@@ -125,6 +125,7 @@ function cityScopeKey(query: {
   q?: string;
   limit?: number;
   hasEvents?: boolean;
+  geoScope?: string;
 }): string {
   return [
     query.family,
@@ -133,6 +134,7 @@ function cityScopeKey(query: {
     query.q || '',
     String(query.limit || ''),
     query.hasEvents ? 'events' : 'all',
+    query.geoScope || '',
   ].join('|');
 }
 
@@ -181,10 +183,12 @@ export function PlacesHubView({
   initialPage,
   initialQueryKey = '',
   confirmedEmpty = false,
+  fixedCity,
 }: {
   initialPage: VenueCatalogFeedPage;
   initialQueryKey?: string;
   confirmedEmpty?: boolean;
+  fixedCity?: { token: string; name: string };
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -294,10 +298,11 @@ export function PlacesHubView({
   const cityFetchKey = useMemo(() => {
     // The explicit URL is the SSR input. A later destination label must not
     // change that request identity or start another list build on hydration.
+    if (fixedCity) return fixedCity.token;
     if (rawUrlCity) return urlCity;
     if (cityFilter === 'all') return '';
     return catalogCityQueryValue(selectedCity?.destinations || [], cityFilter);
-  }, [rawUrlCity, urlCity, cityFilter, selectedCity?.destinations]);
+  }, [fixedCity, rawUrlCity, urlCity, cityFilter, selectedCity?.destinations]);
 
   useEffect(() => {
     setViewMode(readStoredViewMode());
@@ -357,6 +362,7 @@ export function PlacesHubView({
     () => ({
       family,
       city: cityFetchKey || undefined,
+      geoScope: fixedCity ? 'city' as const : undefined,
       type: categoryChip
         ? categoryChip.types.join(',') || undefined
         : typeFilter !== 'all'
@@ -369,7 +375,7 @@ export function PlacesHubView({
       page: listPage,
       limit: VENUE_CATALOG_PAGE_SIZE,
     }),
-    [family, cityFetchKey, categoryChip, typeFilter, sortMode, q, hasEvents, listPage],
+    [family, cityFetchKey, categoryChip, typeFilter, sortMode, q, hasEvents, listPage, fixedCity],
   );
 
   const feedQueryKey = useMemo(() => venueCatalogCacheKey(feedQuery), [feedQuery]);
@@ -377,7 +383,7 @@ export function PlacesHubView({
   const allowShell = !hasEvents && (sortMode === 'asc' || sortMode === 'desc');
 
   useEffect(() => {
-    if (!cityReady && !rawUrlCity) {
+    if (!fixedCity && !cityReady && !rawUrlCity) {
       setCatalogLoading(false);
       return;
     }
@@ -563,6 +569,7 @@ export function PlacesHubView({
     feedQueryKey,
     scopeKey,
     cityReady,
+    fixedCity,
     rawUrlCity,
     urlCityAll,
     cityFilter,
@@ -655,7 +662,7 @@ export function PlacesHubView({
   }, [stats.types, stats.subtypes, stats.catalogCategories]);
 
   const cityCount = cityOptions.length;
-  const cityName = cityFilter !== 'all' ? cityFilter : null;
+  const cityName = fixedCity?.name || (cityFilter !== 'all' ? cityFilter : null);
   const citySlugForCopy =
     cityFilter !== 'all'
       ? selectedCity?.selectedDestination?.slug || cityFetchKey || cityName
@@ -666,7 +673,7 @@ export function PlacesHubView({
   const placesEyebrow = cityName
     ? `${pluralPlaces(placesTotal)} • ${cityName}`
     : `${pluralPlaces(placesTotal)} • ${pluralCities(cityCount)}`;
-  const hideCityOnCards = cityFilter !== 'all';
+  const hideCityOnCards = Boolean(fixedCity || cityFilter !== 'all');
   const cityQuery =
     cityFetchKey && cityFetchKey !== 'all'
       ? cityFetchKey

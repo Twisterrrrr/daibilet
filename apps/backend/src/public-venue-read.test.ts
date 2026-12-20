@@ -12,6 +12,7 @@ import {
   needsVenueSitemapDetailCheck,
   publicVenueRowMatchesCityFilter,
   resolvePublicVenueCityScopeFromRows,
+  resolveExactPlacesCityScopeFromRows,
   publicVenueRowMatchesCatalogFilter,
   publicVenueRowMatchesSubtypeFilter,
   publicVenueRowMatchesTypeFilter,
@@ -22,6 +23,19 @@ import {
   scoreRelatedVenueCandidate,
   venueTextKeysFuzzyMatch,
 } from './public-venue-read.js';
+
+test('exact Places scope excludes folded locations and cannot guess an unknown city', () => {
+  const rows = [
+    { id: 'moscow-real', slug: 'moskva', title: 'Moscow' },
+    { id: 'zelenograd', slug: 'zelenograd', title: 'Zelenograd' },
+  ];
+  const scoped = resolveExactPlacesCityScopeFromRows('moskva', rows);
+  assert.deepEqual(scoped?.cityIds, ['moscow-real']);
+  assert.deepEqual(scoped?.cityNames, []);
+  assert.deepEqual(scoped?.slugPrefixes, []);
+  assert.equal(scoped?.exactCity, true);
+  assert.equal(resolveExactPlacesCityScopeFromRows('unknown', rows), null);
+});
 
 test('place type filtering prefers reviewed taxonomy and supports exact club subtype', () => {
   const reviewedClub = { placeType: 'venue', placeSubtype: 'club', type: 'club_bar_restaurant' };

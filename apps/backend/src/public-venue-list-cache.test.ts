@@ -138,3 +138,10 @@ test('limits active work across clear and evicts retained entries, oversized pin
   }
   assert.equal(reads, 39);
 });
+
+
+test('ordinary and exact city catalogues have independent cache keys', () => {
+  const regular = new URLSearchParams('city=moskva&geoScope=city');
+  const exact = new URLSearchParams('city=moskva&geoScope=city&exactPlacesCity=1');
+  assert.notEqual(publicVenueListCacheKey(regular), publicVenueListCacheKey(exact));
+});

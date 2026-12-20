@@ -75,3 +75,18 @@ describe('Places SSR reuse', () => {
   });
 
 });
+
+describe('opt-in strict Places city requests', () => {
+  it('keeps the exact city cutoff when sorting, filtering or requesting the next page', () => {
+    const strict: VenueCatalogFeedQuery = { city: 'moskva', geoScope: 'city', page: 2, family: 'institution', sort: 'asc', q: 'museum', limit: 24 };
+    const params = buildVenueCatalogSearchParams(strict);
+    assert.equal(params.get('city'), 'moskva');
+    assert.equal(params.get('geoScope'), 'city');
+    assert.equal(params.get('exactPlacesCity'), '1');
+    assert.equal(params.get('page'), '2');
+    assert.equal(params.get('sort'), 'asc');
+    const ordinary = { ...strict, geoScope: undefined };
+    assert.equal(buildVenueCatalogSearchParams(ordinary).get('exactPlacesCity'), null);
+    assert.notEqual(venueCatalogCacheKey(ordinary), venueCatalogCacheKey(strict));
+  });
+});
