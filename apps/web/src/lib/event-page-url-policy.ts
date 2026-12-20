@@ -1,3 +1,5 @@
+import { resolveReviewedEventSlotMigration, type ReviewedEventSlotMigration } from './event-slot-migration';
+
 type StableEventPageRoute = {
   slug: string;
   published: boolean;
@@ -16,6 +18,7 @@ export function resolveEventPageUrlPolicy(input: {
   eventPageRoute?: StableEventPageRoute;
   publishedEventPage?: PublishedEventPage;
   availability?: string | null;
+  reviewedSlotMigration?: ReviewedEventSlotMigration | null;
 }) {
   const routeSlug = input.eventPageRoute?.published
     ? String(input.eventPageRoute.slug || '').trim()
@@ -29,21 +32,23 @@ export function resolveEventPageUrlPolicy(input: {
   const hasUnpublishedCandidate = Boolean(
     input.eventPageRoute && !input.eventPageRoute.published && input.eventPageRoute.slug === input.requestedSlug,
   );
+  const reviewed = resolveReviewedEventSlotMigration(input.requestedSlug, input.reviewedSlotMigration, input.eventPageRoute, input.availability);
+  const reviewedMetadata = reviewed?.kind === 'retain' || reviewed?.kind === 'canonical' ? reviewed : null;
   const ended = input.availability === 'ENDED' || input.availability === 'NO_UPCOMING';
 
   return {
-    canonicalPath: isLegacySlotAlias
+    canonicalPath: reviewedMetadata?.canonicalPath ?? (isLegacySlotAlias
       ? input.eventCanonicalPath || input.fallbackPath
-      : stablePath || input.eventCanonicalPath || input.fallbackPath,
+      : stablePath || input.eventCanonicalPath || input.fallbackPath),
     hasPublishedStablePage: Boolean(stableSlug),
     isLegacyAlias,
     // Legacy event slots stay available to visitors but leave the index with a
     // self-canonical. A historical EventPage path is a different case: it
     // serves the stable page at the old path and canonicalizes to that page.
-    noindex:
+    noindex: reviewedMetadata?.noindex ?? (
       isLegacySlotAlias ||
       Boolean(input.eventPageRoute?.published && !input.eventPageRoute.isIndexable) ||
       hasUnpublishedCandidate ||
-      (!stableSlug && ended),
+      (!stableSlug && ended)),
   };
 }

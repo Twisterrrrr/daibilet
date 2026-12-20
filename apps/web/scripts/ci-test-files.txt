@@ -82,3 +82,6 @@ src/lib/usable-destinations.test.ts
 src/lib/venue-catalog-feed.test.ts
 src/lib/places-seo.test.ts
 src/lib/event-page-client-props.test.ts
+
+src/lib/event-page-url-policy.test.ts
+src/lib/event-slot-migration.test.ts
