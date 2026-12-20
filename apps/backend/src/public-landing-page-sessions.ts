@@ -105,6 +105,12 @@ function resolvePromoCitySlug(cityFilter?: string | null): string | null {
   return null;
 }
 
+export function parseLandingScheduleDay(value: string | null): string | null {
+  if (!value || !/^20\d{2}-\d{2}-\d{2}$/.test(value)) return null;
+  const day = new Date(value + "T00:00:00Z");
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value ? value : null;
+}
+
 export type LandingSessionCityFields = {
   city?: string | null;
   destination?: string | null;
@@ -160,4 +166,14 @@ export function selectLandingPageSessions<T extends LandingSessionCityFields>(
     pageSessions: scoped.slice(0, pageLimit),
     matchCount: scoped.length,
   };
+}
+
+/** Dated requests already scope to one day; keep every matched card in that day. */
+export function selectLandingScheduleSessions<T extends LandingSessionCityFields>(
+  scopedMatches: T[],
+  scheduleDay?: string | null,
+) {
+  return selectLandingPageSessions(
+    scopedMatches, '', scheduleDay ? scopedMatches.length : LANDING_PAGE_SESSION_LIMIT,
+  );
 }

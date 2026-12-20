@@ -16,7 +16,7 @@ import { buildAdminOrdersListDto } from './admin-orders.dto.js';
 import { createAdminAuthConfig } from './auth.js';
 import { readBackendEnv } from './env.js';
 import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTicket } from './dto.js';
-import { buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
+import { buildPublicCatalogCountDto, buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
 import { buildPublicArticlePageDto, buildPublicArticlesListDto, clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { createPublicArticlesRouteHandler } from './public-articles-handler.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
@@ -94,6 +94,7 @@ const server = startServer({
       createPublicCatalogRouteHandler({
         buildPublicCatalog: buildPublicCatalogDto,
         invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
+        buildPublicCatalogCount: buildPublicCatalogCountDto,
       }),
       createPublicCityRouteHandler({
         buildDestinations: buildPublicDestinationsDto,

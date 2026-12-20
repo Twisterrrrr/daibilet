@@ -485,6 +485,7 @@ export function clearPublicCatalogDtoCache(): void {
 export async function filterPublicCatalogSessionsByDateRange(
   sessions: PublicSessionDto[],
   range: { from?: string | null; to?: string | null },
+  matchSlot?: (session: PublicSessionDto, slot: CatalogDateRangeSlot) => boolean,
 ): Promise<PublicSessionDto[]> {
   if (!range.from && !range.to) return sessions;
   const candidateIds = new Set(sessions.map((session) => session.id));
@@ -502,14 +503,17 @@ export async function filterPublicCatalogSessionsByDateRange(
     range,
     async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to),
   );
-  return completeSessions
-    .filter((session) => slotsByGroup.has(session.id))
-    .map((session) => withDateRangePreviewSlots(session, slotsByGroup.get(session.id) || []));
+  // When a landing already matched editorial rules, preserve its candidate metadata.
+  return (matchSlot ? sessions : completeSessions).flatMap((session) => {
+    const slots = slotsByGroup.get(session.id) || [];
+    const eligible = matchSlot ? slots.filter((slot) => matchSlot(session, slot)) : slots;
+    return eligible.length ? [withDateRangePreviewSlots(session, eligible)] : [];
+  });
 }
 
-export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
-  // Base catalog cache omits heavy slot hydration; hydrate only the requested page.
-  let sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
+async function resolveCatalogSelection(query: PublicCatalogQuery) {
+  // Base catalog cache omits heavy slot hydration; hydrate only when ranking needs it.
+  const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
     (session) => !isPublicCatalogExcludedMuseumAdmission(session),
@@ -527,10 +531,31 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   const filtered = sourceSessions.filter((session) =>
     matchesCatalogQuery(session, query, { date: dateFilteredByDb }),
   );
+  return { byIds, sourceSessions, filtered };
+}
+
+function hydrateCatalogBeforeRanking(query: PublicCatalogQuery, filteredCount: number): boolean {
+  return Boolean(query.city) || filteredCount <= 600;
+}
+
+export async function buildPublicCatalogCountDto(query: PublicCatalogQuery): Promise<{ total: number }> {
+  const { filtered } = await resolveCatalogSelection(query);
+  const sortKey = query.sort || 'time';
+  // Most sorts only order/spread cards. Popular/random can change cardinality
+  // (and hydration can affect the dedup winner), so keep their exact ranking path.
+  if (!catalogSortDedupes(sortKey, query)) return { total: filtered.length };
+  const ranked = hydrateCatalogBeforeRanking(query, filtered.length)
+    ? await hydrateCatalogUpcomingSlots(filtered, LIST_SLOT_PREVIEW_LIMIT)
+    : filtered;
+  return { total: sortCatalogSessions(ranked, sortKey, query).length };
+}
+
+export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
+  const { byIds, sourceSessions, filtered } = await resolveCatalogSelection(query);
   const sortKey = query.sort || 'time';
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
-  const hydrateAllForSort = Boolean(query.city) || filtered.length <= 600;
+  const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
   const ranked = hydrateAllForSort
     ? await hydrateCatalogUpcomingSlots(filtered, LIST_SLOT_PREVIEW_LIMIT)
     : filtered;
@@ -1673,6 +1698,14 @@ function isDepartingSoonSession(session: PublicSessionDto, now = Date.now()): bo
   return diffMs > 0 && diffMs <= 120 * 60 * 1000;
 }
 
+function catalogSortDedupes(
+  sort: NonNullable<PublicCatalogQuery['sort']>,
+  query: PublicCatalogQuery,
+): boolean {
+  return (sort === 'random' || sort === 'popular') &&
+    !String(query.q || '').trim() && !query.ids?.length;
+}
+
 function sortCatalogSessions(
   sessions: PublicSessionDto[],
   sort: NonNullable<PublicCatalogQuery['sort']>,
@@ -1687,9 +1720,7 @@ function sortCatalogSessions(
   }
 
   // Popular / random feed: hide same-cover + near-duplicate titles (search & price keep full set).
-  const isDefaultFeed = sort === 'random' || sort === 'popular';
-  const hasSearch = Boolean(String(query.q || '').trim());
-  if (isDefaultFeed && !hasSearch && !query.ids?.length) {
+  if (catalogSortDedupes(sort, query)) {
     result = dedupeCatalogNearDuplicates(result);
   }
 

@@ -26,7 +26,7 @@ import { buildPodborkiCityCanonicalPath, isPodborkiSeoPilotCitySlug, PODBORKI_SE
 import { lookupEventRedirect } from '@/server/event-redirect-index';
 import { eventSitemapSlug, venueCanonicalPath, cityCanonicalPath, cityEventsHref, cityHref, citySlug, isCityFirstUrlMode } from '@/lib/routes';
 import { isCityFirstLegacyRouteSlug } from '@/lib/city-first-route-slugs';
-import { getCachedCatalog } from '@/server/cached-catalog-data';
+import { getCachedCatalogTotalForSitemap } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { fetchPublicApiJson } from '@/server/public-api-client';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
@@ -200,12 +200,7 @@ async function countIntentOffers(intentSlug: string, citySlug?: string | null): 
     maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : undefined,
     sort: filters.sort,
   });
-  try {
-    const catalog = await getCachedCatalog(pageQuery);
-    return catalog?.total ?? catalog?.items?.length ?? 0;
-  } catch {
-    return 0;
-  }
+  return getCachedCatalogTotalForSitemap(pageQuery);
 }
 
 /** Intent URLs: threshold 6, except pilot city×intent (stable when offers>0 or SEO skeleton). */
