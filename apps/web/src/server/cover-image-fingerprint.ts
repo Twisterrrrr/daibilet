@@ -8,6 +8,7 @@ type CacheEntry = { fingerprint: string | null; expiresAt: number };
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 2500;
 const DEFAULT_CONCURRENCY = 10;
+const MAX_CACHE_ITEMS = 1024;
 
 const memoryCache = new Map<string, CacheEntry>();
 
@@ -77,11 +78,12 @@ async function mapPool<T, R>(items: T[], concurrency: number, worker: (item: T) 
  */
 export async function resolveCoverContentFingerprints(
   imageUrls: Array<string | null | undefined>,
-  options?: { concurrency?: number; timeoutMs?: number },
+  options?: { concurrency?: number; timeoutMs?: number; budgetMs?: number },
 ): Promise<Map<string, string>> {
   const concurrency = options?.concurrency ?? DEFAULT_CONCURRENCY;
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const now = Date.now();
+  const deadline = options?.budgetMs == null ? Infinity : performance.now() + Math.max(0, options.budgetMs);
   const result = new Map<string, string>();
 
   const unique = new Map<string, string>(); // cacheKey -> first original url
@@ -107,8 +109,19 @@ export async function resolveCoverContentFingerprints(
 
   if (pending.length) {
     await mapPool(pending, concurrency, async ({ cacheKey, url }) => {
-      const fingerprint = await headFingerprint(url, timeoutMs);
-      memoryCache.set(cacheKey, { fingerprint, expiresAt: now + CACHE_TTL_MS });
+      const remainingMs = deadline - performance.now();
+      if (remainingMs <= 0) return null;
+      const fingerprint = await headFingerprint(url, Math.min(timeoutMs, remainingMs));
+      // A truncated homepage budget is not evidence that this image lacks an ETag.
+      if (fingerprint || deadline === Infinity) {
+        memoryCache.delete(cacheKey);
+        memoryCache.set(cacheKey, { fingerprint, expiresAt: now + CACHE_TTL_MS });
+        while (memoryCache.size > MAX_CACHE_ITEMS) {
+          const oldest = memoryCache.keys().next().value;
+          if (oldest === undefined) break;
+          memoryCache.delete(oldest);
+        }
+      }
       return fingerprint;
     });
   }
@@ -119,7 +132,7 @@ export async function resolveCoverContentFingerprints(
     const key = cacheKeyForUrl(url);
     if (!key) continue;
     const cached = memoryCache.get(key);
-    if (cached?.fingerprint) result.set(url, cached.fingerprint);
+    if (cached?.fingerprint && cached.expiresAt > now) result.set(url, cached.fingerprint);
   }
 
   return result;
