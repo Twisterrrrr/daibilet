@@ -772,6 +772,13 @@ export async function searchAdminEventPageEventCandidates(db, rawQuery) {
 export async function readPublishedEventPageForEvent(db, eventId) {
   try {
     const result = await db.query(`
+      WITH selected_page AS MATERIALIZED (
+        SELECT page.id
+        FROM "EventPage" page
+        JOIN "EventPageEvent" link ON link."eventPageId" = page.id
+        WHERE link."eventId" = $1 AND page.status = 'READY' AND page."publishedAt" IS NOT NULL
+        LIMIT 1
+      )
       SELECT page.slug, page.title, page.summary, page."heroImageUrl",
         CASE
           WHEN jsonb_typeof(page.content::jsonb) = 'object' THEN page.content::jsonb - 'sourceArchive'
@@ -779,10 +786,8 @@ export async function readPublishedEventPageForEvent(db, eventId) {
         END AS content,
         page."seoH1", page."seoTitle", page."seoDescription", page."canonicalPath",
         page."isIndexable", page."publishedAt"
-      FROM "EventPage" page
-      JOIN "EventPageEvent" link ON link."eventPageId" = page.id
-      WHERE link."eventId" = $1 AND page.status = 'READY' AND page."publishedAt" IS NOT NULL
-      LIMIT 1
+      FROM selected_page
+      JOIN "EventPage" page ON page.id = selected_page.id
     `, [eventId]);
     return result.rows[0] || null;
   } catch (error) {
