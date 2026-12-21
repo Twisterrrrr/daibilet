@@ -22,7 +22,7 @@ import { createPublicArticlesRouteHandler } from './public-articles-handler.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
 import { buildPublicCityDto, buildPublicDestinationsDto, clearPublicCityDtoCache, warmPreparedCityHubSources } from './public-city.dto.js';
 import { createPublicCityRouteHandler } from './public-city-handler.js';
-import { buildPublicEventDto, clearPublicEventDtoCache } from './public-event.dto.js';
+import { buildPublicEventDto, buildPublicEventSchedulePage, clearPublicEventDtoCache } from './public-event.dto.js';
 import { createPublicEventRouteHandler } from './public-event-handler.js';
 import { buildPublicSearchDto, buildPublicSearchResultsDto } from './public-search.dto.js';
 import { createPublicSearchRouteHandler } from './public-search-handler.js';
@@ -102,6 +102,7 @@ const server = startServer({
       }),
       createPublicEventRouteHandler({
         buildPublicEvent: buildPublicEventDto,
+        buildPublicEventSchedule: buildPublicEventSchedulePage,
       }),
       createPublicSearchRouteHandler({
         buildSearch: buildPublicSearchDto,
