@@ -5,6 +5,7 @@ import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
 import type { RouteContext } from './routing.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
 import type { PublicCatalogDto } from './types/public.js';
+import { supportsCatalogFilterPreviewCount } from '@daibilet/contracts/catalog';
 
 function makeContext(route: string, query = ''): { context: RouteContext; body: string[]; headers: Array<Record<string, string>> } {
   const body: string[] = [];
@@ -152,4 +153,49 @@ test('normal catalog route is unchanged; count respects version pin', async () =
   assert.equal(calls.listing[0]?.q, 'theatre');
   assert.equal(await request(countRoute.replace('v1', 'v2'), 'sort=time').done, false);
   assert.deepEqual(calls.count, []);
+});
+
+test('filter preview uses only the scalar canonical count, preserving date and ranking inputs', async () => {
+  const counts: Array<{ query: PublicCatalogQuery; options?: { narrowDateCandidates?: boolean } }> = [];
+  const handler = createPublicCatalogRouteHandler({
+    buildPublicCatalog: async () => { throw new Error('Preview must not request listing or facets'); },
+    invalidatePublicCatalog: () => { throw new Error('Preview must not refresh R2'); },
+    buildPublicCatalogCount: async (query, options) => { counts.push({query, ...(options ? { options } : {})}); return {total: 42}; },
+  });
+  const url = 'limit=1&city=moskva&category=concerts&q=organ&from=2026-12-24&to=2027-01-07&sort=price_asc&minPrice=600&maxPrice=4000&ageMax=12&excludeLanding=new-year&filterCount=1';
+  const { context, body, headers } = makeContext('GET /api/public/events', url);
+  assert.equal(await handler(context), true);
+  assert.deepEqual(JSON.parse(body[0]!), {total:42});
+  assert.equal(headers[0]?.['cache-control'], 'no-store');
+  assert.deepEqual(counts, [{
+    query: {limit:1, city:'moskva', category:'concerts', q:'organ', from:'2026-12-24', to:'2027-01-07',
+      sort:'price_asc', minPrice:600, maxPrice:4000, ageMax:12, excludeLanding:['new-year']},
+    options: { narrowDateCandidates:true },
+  }]);
+});
+
+test('unsupported browser drafts stay on the legacy listing without a preview selector', async () => {
+  const { calls, request } = setup();
+  const cases = [
+    'limit=1&ids=kept', 'limit=1&refresh=1', 'limit=7', 'limit=1&city=a&city=b',
+    'limit=1&city=moskva&from=2026-12-24',
+    'limit=1&from=2026-12-24&to=2027-01-07',
+    'limit=1&city=moskva&from=2026-12-24&to=2028-01-07',
+    'limit=1&city=moskva&from=2026-02-30&to=2026-04-01',
+    'limit=1&city=moskva&from=2027-01-07&to=2026-12-24',
+    'limit=1&city=moskva&from=2026-12-24&to=2027-01-07&date=weekend',
+    'limit=1&unknown=yes',
+  ];
+  for (const qs of cases) {
+    assert.equal(supportsCatalogFilterPreviewCount(new URLSearchParams(qs)), false, qs);
+    await assert.rejects(request('GET /api/public/events', qs+'&filterCount=1').done, {name: 'RequestValidationError'});
+  }
+  for (const opts of ['&filterCount=2', '&filterCount=1&filterCount=1']) {
+    await assert.rejects(request('GET /api/public/events', 'limit=1&city=moskva'+opts).done, {name:'RequestValidationError'});
+  }
+  assert.equal(supportsCatalogFilterPreviewCount(new URLSearchParams('limit=1&city=moskva&sort=popular&date=weekend')), true);
+  assert.equal(supportsCatalogFilterPreviewCount(new URLSearchParams('limit=1&ageMax=12&maxPrice=3000')), true);
+  assert.equal(await request('GET /api/public/events', 'limit=1&city=moskva&from=2026-12-24').done, true);
+  assert.equal(calls.listing.length, 1);
+  assert.equal(calls.count.length, 0);
 });
