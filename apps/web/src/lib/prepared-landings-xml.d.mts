@@ -1,0 +1,2 @@
+type PreparedLandingsOptions = { dir: string; authorityPath: string; scope: string };
+export function preparedLandingsResponse(options: PreparedLandingsOptions, headers: Record<string, string>): Promise<Response>;

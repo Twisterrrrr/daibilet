@@ -1,4 +1,5 @@
 import '@/lib/env';
+import { preparedLandingsResponse } from '@/lib/prepared-landings-xml.mjs';
 import { preparedSitemapResponse } from '@/lib/prepared-events-sitemap';
 import {
   SITEMAP_CHUNKS,
@@ -37,6 +38,15 @@ export async function GET(
   if (eventsDir !== undefined && chunk === 'events') {
     return preparedSitemapResponse(eventsDir, process.env.DAIBILET_PREPARED_EVENTS_SITEMAP_SCOPE ?? '',
       'events', sitemapResponseHeaders(chunk), 300);
+  }
+
+  const landingsDir = process.env.DAIBILET_PREPARED_LANDINGS_SITEMAP_DIR;
+  if (landingsDir !== undefined && chunk === 'landings') {
+    return preparedLandingsResponse({
+      dir: landingsDir,
+      authorityPath: process.env.DAIBILET_PREPARED_LANDINGS_SITEMAP_AUTHORITY ?? '',
+      scope: process.env.DAIBILET_PREPARED_LANDINGS_SITEMAP_SCOPE ?? '',
+    }, sitemapResponseHeaders(chunk));
   }
 
   try {
