@@ -40,6 +40,8 @@ export function createPublicEventDtoCache<T>(now: () => number = Date.now) {
       const build: Promise<T> = load().then((payload) => {
         // A refresh or invalidation can replace this build before it settles.
         if (builds.get(key) !== build) return payload;
+        // A not-yet-published page can become available before the normal TTL.
+        if (payload === null) return payload;
         entries.delete(key);
         entries.set(key, { expiresAt: now() + PUBLIC_EVENT_CACHE_MS, payload });
         if (entries.size > MAX_EVENT_DTO_CACHE_ENTRIES) {

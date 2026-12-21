@@ -16,7 +16,7 @@ import { inCityPrepositional } from '@/lib/city-declension';
 import { pluralEvents, pluralPoints, pluralVenues } from '@/lib/format';
 import { buildPodborkiCityHref } from '@/lib/podborki-city-seo';
 import type { CityInfoEntry } from '@/lib/cityInfo';
-import type { resolveCityHubConfig } from '@/lib/city-hub-config';
+import { resolveCityHeroSeason, type CityHubConfig } from '@/lib/city-hub-config';
 import type { PublicCityDto, PublicCityPageDto } from '@daibilet/contracts/public';
 
 function cityInPrepositional(city: PublicCityDto) {
@@ -32,13 +32,15 @@ export function CityHeroStrip({
   guide,
   hasTravel,
   hubConfig = null,
+  seasonMonth,
   editorial = false,
 }: {
   city: PublicCityDto;
   stats: PublicCityPageDto['stats'];
   guide: CityInfoEntry | null;
   hasTravel: boolean;
-  hubConfig?: ReturnType<typeof resolveCityHubConfig> | null;
+  hubConfig?: CityHubConfig | null;
+  seasonMonth: number;
   editorial?: boolean;
   /** @deprecated Mobile jump chips removed (owner). */
   jumpChips?: Array<{ id: string; label: string }>;
@@ -60,7 +62,7 @@ export function CityHeroStrip({
     ? buildCatalogHref({ city: citySlug, sort: 'popular' })
     : '#affiche';
   const collectionsHref = citySlug ? buildPodborkiCityHref(citySlug) : '/podborki';
-  const seasonChip = hubConfig?.highlightSeason;
+  const seasonChip = resolveCityHeroSeason(hubConfig?.highlightSeason, seasonMonth);
   const regionBadge = resolveCityHeroRegionBadge(city);
   const guidePlaces = guide?.mustSee?.length || 0;
   // PublicCityDto has no heroImageUrl field, but resolveCityImage accepts one and
