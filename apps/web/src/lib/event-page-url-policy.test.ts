@@ -61,3 +61,20 @@ test('ended legacy event without a linked EventPage retains its previous noindex
     noindex: true,
   });
 });
+
+test('new pending physical route retains its own canonical even if payload fallback shows a purchase sibling', () => {
+  const props = {
+    requestedSlug: 'physical-tc', eventCanonicalPath: '/events/other-slot',
+    fallbackPath: '/events/other-slot', availability: 'AVAILABLE',
+  } as const;
+  assert.equal(resolveEventPageUrlPolicy(props).noindex, false);
+  const pending = resolveEventPageUrlPolicy({ ...props, seoImportPending: true });
+  assert.equal(pending.noindex, true);
+  assert.equal(pending.canonicalPath, '/events/physical-tc');
+  const stable = resolveEventPageUrlPolicy({
+    ...props, requestedSlug: 'stable', seoImportPending: true,
+    eventPageRoute: { slug: 'stable', published: true, isIndexable: true },
+  });
+  assert.equal(stable.noindex, false);
+  assert.equal(stable.canonicalPath, '/events/stable');
+});

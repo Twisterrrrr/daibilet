@@ -16,6 +16,7 @@ export function resolveEventPageUrlPolicy(input: {
   eventPageRoute?: StableEventPageRoute;
   publishedEventPage?: PublishedEventPage;
   availability?: string | null;
+  seoImportPending?: true;
 }) {
   const routeSlug = input.eventPageRoute?.published
     ? String(input.eventPageRoute.slug || '').trim()
@@ -29,10 +30,14 @@ export function resolveEventPageUrlPolicy(input: {
   const hasUnpublishedCandidate = Boolean(
     input.eventPageRoute && !input.eventPageRoute.published && input.eventPageRoute.slug === input.requestedSlug,
   );
+  const isPendingPhysical = input.seoImportPending === true &&
+    !(input.eventPageRoute?.published && (!isLegacyAlias || input.eventPageRoute.historicalAlias));
   const ended = input.availability === 'ENDED' || input.availability === 'NO_UPCOMING';
 
   return {
-    canonicalPath: isLegacySlotAlias
+    canonicalPath: isPendingPhysical
+      ? `/events/${encodeURIComponent(input.requestedSlug)}`
+      : isLegacySlotAlias
       ? input.eventCanonicalPath || input.fallbackPath
       : stablePath || input.eventCanonicalPath || input.fallbackPath,
     hasPublishedStablePage: Boolean(stableSlug),
@@ -41,7 +46,7 @@ export function resolveEventPageUrlPolicy(input: {
     // self-canonical. A historical EventPage path is a different case: it
     // serves the stable page at the old path and canonicalizes to that page.
     noindex:
-      isLegacySlotAlias ||
+      isPendingPhysical || isLegacySlotAlias ||
       Boolean(input.eventPageRoute?.published && !input.eventPageRoute.isIndexable) ||
       hasUnpublishedCandidate ||
       (!stableSlug && ended),

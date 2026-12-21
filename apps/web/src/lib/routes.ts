@@ -1,7 +1,7 @@
 import type { PublicSessionDto } from '@daibilet/contracts/public';
 import { venueTemplate } from '@/lib/venue-kind-mapping';
 
-type EventRouteSource = Pick<PublicSessionDto, 'id' | 'slug' | 'sourceSlug' | 'eventPageSlug' | 'eventPagePublishedSlug' | 'eventPageIndexableSlug' | 'title'>;
+type EventRouteSource = Pick<PublicSessionDto, 'id' | 'slug' | 'sourceSlug' | 'eventPageSlug' | 'eventPagePublishedSlug' | 'eventPageIndexableSlug' | 'seoImportPending' | 'title'>;
 type CityRouteSource = { slug?: string | null; sourceSlug?: string | null; name: string; type?: string | null };
 type VenueRouteSource = { id: string; slug?: string | null; name: string; type?: string | null };
 
@@ -50,7 +50,7 @@ export function eventSlug(event: EventRouteSource): string {
 
 export function eventSitemapSlug(event: EventRouteSource): string | null {
   if (event.eventPageIndexableSlug) return event.eventPageIndexableSlug;
-  if (event.eventPagePublishedSlug) return null;
+  if (event.eventPagePublishedSlug || event.seoImportPending === true) return null;
   return eventSlug(event);
 }
 
