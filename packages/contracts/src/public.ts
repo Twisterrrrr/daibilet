@@ -129,6 +129,8 @@ export interface PublicSessionDto extends PurchaseFields {
 export interface PublicCatalogListItemDto extends PurchaseFields {
   id: string;
   seoImportPending?: true;
+  /** Explicit venue clock when authoritative physical seasonal dates were selected. */
+  timeZone?: string | null;
   slug?: string | null;
   /** Stable editorial EventPage URL when the entire catalog group maps unambiguously. */
   eventPageSlug?: string | null;

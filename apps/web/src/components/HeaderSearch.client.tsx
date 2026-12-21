@@ -98,7 +98,9 @@ export function HeaderSearch({
           const params = new URLSearchParams({ q: normalized, limit: '8', city: cityFilter, geoScope: 'city', mode: 'suggest' });
           const response = await fetch(`/api/public/venues?${params.toString()}`, { signal: controller.signal });
           if (!response.ok) return;
-          const page = mapVenueCatalogFeedPage(await response.json());
+          const payload = await response.json();
+          if (controller.signal.aborted) return;
+          const page = mapVenueCatalogFeedPage(payload);
           const mapped: SearchItem[] = page.venues.map((venue) => {
             const family = venuePageTemplate(venue.type) === 'institution' ? 'Площадка' : 'Локация';
             return {
@@ -118,7 +120,7 @@ export function HeaderSearch({
         if (cityFilter && cityFilter !== 'all') params.set('city', cityFilter);
         let apiItems: SearchItem[] = [];
         try {
-          const response = await fetch(`/api/public/search?${params.toString()}`);
+          const response = await fetch(`/api/public/search?${params.toString()}`, { signal: controller.signal });
           if (response.ok) {
             const payload = (await response.json()) as { items?: SearchItem[] };
             apiItems = payload.items || [];
@@ -126,6 +128,7 @@ export function HeaderSearch({
         } catch {
           apiItems = [];
         }
+        if (controller.signal.aborted) return;
         const merged = mergeHeaderSearchItems(normalized, apiItems);
         setItems(merged);
         setResultsOpen(merged.length > 0);

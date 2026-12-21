@@ -3,7 +3,8 @@ import { type RouteContext } from './routing.js';
 import { publicCatalogQuerySchema, type PublicCatalogQuery } from './types/schemas.js';
 import type { PublicCatalogDto } from './types/public.js';
 import type { TypedRouteHandler } from './validated-handler.js';
-import { parseSearchParams } from './validation.js';
+import { parseSearchParams, RequestValidationError } from './validation.js';
+import { CATALOG_FILTER_PREVIEW_COUNT_PARAM, CATALOG_FILTER_PREVIEW_COUNT_VERSION, supportsCatalogFilterPreviewCount } from '@daibilet/contracts/catalog';
 
 // Keep the v1 selector bounded to the current static sitemap cohort. Updating
 // Web's priority/pilot city list requires a coordinated API contract change.
@@ -34,7 +35,7 @@ const sitemapCatalogCountQuerySchema = publicCatalogQuerySchema.pick({
 export interface PublicCatalogHandlerDependencies {
   buildPublicCatalog: (query: PublicCatalogQuery) => Promise<PublicCatalogDto>;
   invalidatePublicCatalog?: () => void;
-  buildPublicCatalogCount: (query: PublicCatalogQuery) => Promise<{ total: number }>;
+  buildPublicCatalogCount: (query: PublicCatalogQuery, options?: { narrowDateCandidates?: boolean }) => Promise<{ total: number }>;
 }
 
 export function createPublicCatalogRouteHandler(
@@ -48,6 +49,18 @@ export function createPublicCatalogRouteHandler(
       const query = parseSearchParams(sitemapCatalogCountQuerySchema, context.searchParams);
       const count = await deps.buildPublicCatalogCount(query);
       sendPublicJson(context.response, count, { cacheControl: 'no-store' });
+      return true;
+    }
+
+    if (context.searchParams.has(CATALOG_FILTER_PREVIEW_COUNT_PARAM)) {
+      const params = new URLSearchParams(context.searchParams);
+      const versions = params.getAll(CATALOG_FILTER_PREVIEW_COUNT_PARAM);
+      params.delete(CATALOG_FILTER_PREVIEW_COUNT_PARAM);
+      if (versions.length !== 1 || versions[0] !== CATALOG_FILTER_PREVIEW_COUNT_VERSION || !supportsCatalogFilterPreviewCount(params)) {
+        throw new RequestValidationError([{path: CATALOG_FILTER_PREVIEW_COUNT_PARAM, message: 'Unsupported catalog filter preview'}]);
+      }
+      const query = parseSearchParams(publicCatalogQuerySchema, params);
+      sendPublicJson(context.response, await deps.buildPublicCatalogCount(query, { narrowDateCandidates: true }), { cacheControl: 'no-store' });
       return true;
     }
 

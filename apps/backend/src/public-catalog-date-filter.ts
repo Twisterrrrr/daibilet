@@ -104,6 +104,8 @@ export interface CatalogDateRangeSlot {
   id?: string;
   endsAt?: string | Date | null;
   sourceStatus?: string | null;
+  priceFromRub?: number | null;
+  ticketsVacant?: number | null;
 }
 
 /** Apply city-local day semantics to repository-provided full-schedule matches. */
