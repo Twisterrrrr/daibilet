@@ -2,17 +2,27 @@ import { LANDING_CITY_SLUGS } from '@/lib/landing-city';
 import { citySlug as cityToSlug } from '@/lib/routes';
 import { normalizeKnownCitySlug } from '@/lib/landing-routes';
 import { resolveLandingRegionName } from '@/lib/landing-region';
+import { runSingleFlight } from '@/lib/single-flight';
 import { buildNewYearPreviewData } from './preview-data';
 
 type PreviewData = Awaited<ReturnType<typeof buildNewYearPreviewData>>;
 
 export type NewYearLandingGeo = { city: string | null; region: string | null };
 
-export async function loadNewYearLandingData(geoSlug?: string | null): Promise<{
+type NewYearLandingData = {
   allData: PreviewData;
   data: PreviewData;
   geo: NewYearLandingGeo;
-} | null> {
+} | null;
+
+export async function loadNewYearLandingData(geoSlug?: string | null): Promise<NewYearLandingData> {
+  // Metadata and the page render call this loader for the same geo within one
+  // request; share the in-flight work instead of building the same snapshot twice.
+  const normalizedKey = String(geoSlug || '').trim().toLowerCase();
+  return runSingleFlight(`new-year-landing:${normalizedKey}`, () => loadNewYearLandingDataUncached(geoSlug));
+}
+
+async function loadNewYearLandingDataUncached(geoSlug?: string | null): Promise<NewYearLandingData> {
   const allData = await buildNewYearPreviewData();
   if (!geoSlug) return { allData, data: allData, geo: { city: null, region: null } };
 
