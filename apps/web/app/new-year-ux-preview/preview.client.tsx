@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { canonicalLandingEventHref } from './canonical-event-link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -424,12 +425,14 @@ export function NewYearUxPreview({
   initialRegion = null,
   errorMessage,
   theme = 'new-year',
+  showCanonicalEventLinks = false,
 }: {
   initialData: PreviewData | null;
   initialCity?: string | null;
   initialRegion?: string | null;
   errorMessage: string | null;
   theme?: PreviewTheme;
+  showCanonicalEventLinks?: boolean;
 }) {
   const seasonal = theme === 'new-year';
   const landingPath = theme === 'concerts-genre' ? '/kontserty' : theme === 'family-kids' ? '/detyam-i-semyam' : '/novyj-god';
@@ -1231,17 +1234,21 @@ export function NewYearUxPreview({
               const slots = event.upcomingSlots || [];
               const timeZone = resolveSessionTimeZone(event);
               const slotDate = slot ? formatShortDate(slot, timeZone) : null;
-              return <article key={event.groupKey || event.eventPageSlug || event.id} className={styles.row} role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`Подробнее: ${event.title}`} onClick={(clickEvent) => {
+              const canonicalHref = showCanonicalEventLinks && seasonal ? canonicalLandingEventHref(event) : null;
+              return <article key={event.groupKey || event.eventPageSlug || event.id} className={styles.row} role={canonicalHref ? undefined : 'button'} tabIndex={canonicalHref ? undefined : 0} aria-haspopup={canonicalHref ? undefined : 'dialog'} aria-label={canonicalHref ? undefined : `Подробнее: ${event.title}`} onClick={(clickEvent) => {
                 if ((clickEvent.target as HTMLElement).closest('a, button, details, summary')) return;
                 setSelectedEvent(event);
               }} onKeyDown={(keyEvent) => {
-                if (keyEvent.target !== keyEvent.currentTarget || (keyEvent.key !== 'Enter' && keyEvent.key !== ' ')) return;
+                if (canonicalHref || keyEvent.target !== keyEvent.currentTarget || (keyEvent.key !== 'Enter' && keyEvent.key !== ' ')) return;
                 keyEvent.preventDefault();
                 setSelectedEvent(event);
               }}>
                 <div className={styles.rowDate}>{slotDate ? <><strong>{slotDate.day}</strong>{slotDate.rest ? <small>{slotDate.rest}</small> : null}{slotDate.time ? <small>{slotDate.time}</small> : null}<span className={styles.rowDateCompact}>{slotDate.compact}{slotDate.time ? <> <span aria-hidden="true">·</span> <time dateTime={slot?.startsAt || undefined}>{slotDate.time}</time></> : null}</span></> : 'Дата уточняется'}</div>
-                <div className={styles.rowMain}>
-                  <div className={styles.rowTitle} title={event.title}>{event.title}</div>
+                <div className={canonicalHref ? `${styles.rowMain} ${styles.rowMainWithCanonical}` : styles.rowMain}>
+                  <div className={styles.rowTitle} title={event.title}>
+                    {canonicalHref ? <a className={styles.rowCanonicalLink} href={canonicalHref}>{event.title}</a> : event.title}
+                  </div>
+                  {canonicalHref ? <button type="button" className={styles.rowPreviewButton} aria-haspopup="dialog" aria-label={`Быстрый просмотр: ${event.title}`} onClick={() => setSelectedEvent(event)}>Быстрый просмотр</button> : null}
                 <div className={styles.rowMeta}>{city === 'Вся Россия' && event.city ? <span className={styles.rowCity}>{event.city}</span> : null}{city !== 'Вся Россия' && event.city ? <span className={styles.rowCityMobile}>{event.city}</span> : null}{eventBadges(event, theme).map((badge) => <span key={badge.id} className={`${styles.tag} ${badge.className}`}>{badge.label}</span>)}{!seasonal && event.ageLimit ? <span className={`${styles.tag} ${styles.tagAge}`}>{event.ageLimit}</span> : null}<span className={`${styles.rowVenue} ${styles.rowVenueInline}`}>{event.venue || 'Площадка уточняется'}</span></div>
                   {slots.length > 1 ? <details className={styles.schedule}><summary><span className={styles.scheduleDesktopLabel}>Расписание · </span><span className={styles.scheduleCompactLabel}>{slots.length} {pluralRu(slots.length, PLURAL_SESSION_FORMS)}</span></summary><ul className={styles.scheduleList}>{slots.map((item, index) => { const itemUrls = previewSlotPurchaseUrls(event, item); return <li className={styles.scheduleItem} key={item.id || `${event.id}:${item.startsAt}:${index}`}><span>{formatSlot(item, timeZone)}</span>{itemUrls.map((itemUrl, urlIndex) => <PreviewPurchaseButton key={`${itemUrl}:${urlIndex}`} event={{ ...event, widgetUrl: null, purchaseUrl: itemUrl, upcomingSlots: [{ ...item, purchaseUrl: itemUrl, purchaseUrls: undefined }] }} className={styles.scheduleBuy} label="Билет на этот сеанс" />)}{!itemUrls.length ? <span className={styles.drawerScheduleUnavailable}>Ссылка покупки недоступна</span> : null}</li>; })}</ul></details> : null}
                 </div>

@@ -155,6 +155,9 @@
 .rowMain { min-width: 0; }
 .rowTitle { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .row:hover .rowTitle { color: var(--accent-dark); }
+.rowCanonicalLink { color: inherit; text-decoration: none; }
+.rowCanonicalLink:hover, .rowCanonicalLink:focus-visible { text-decoration: underline; }
+.rowPreviewButton { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent-dark); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .rowMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; margin-top: 3px; color: var(--muted); font-size: 12px; }
 .rowMeta span { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
 .rowCity { color: var(--ink2); font-weight: 600; }
@@ -594,6 +597,8 @@
   .mobileRows .row { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "date date" "main main" "price seats" "action action"; align-items: start; gap: 8px 12px; padding: 16px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: #fff; }
   .mobileRows .row:hover { background: #fff; }
   .mobileRows .rowMain { display: grid; grid-area: main; grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "meta" "schedule"; gap: 6px; min-width: 0; }
+  .mobileRows .rowMainWithCanonical { grid-template-areas: "title" "meta" "schedule" "preview"; }
+  .mobileRows .rowPreviewButton { grid-area: preview; justify-self: start; min-height: 24px; }
   .mobileRows .rowDate { grid-area: date; align-self: center; overflow: visible; text-align: left; font-size: 13px; line-height: 1.3; }
   .mobileRows .rowDate strong, .mobileRows .rowDate small { display: none; }
   .mobileRows .rowDateCompact { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }

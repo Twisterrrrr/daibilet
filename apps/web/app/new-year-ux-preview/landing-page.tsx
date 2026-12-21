@@ -1,6 +1,7 @@
 import { SiteLayout } from '@/components/SiteLayout';
 import { landingCategoryHref } from '@/lib/landing-routes';
 import { buildBreadcrumbListJsonLd, buildLandingItemListJsonLd } from '@/lib/structured-data';
+import { isNewYearLandingLinkPilot } from './canonical-event-link';
 import { NewYearUxPreview } from './preview.client';
 import { loadNewYearLandingData } from './new-year-landing-data';
 
@@ -40,6 +41,7 @@ export async function NewYearLandingPage({ geoSlug }: { geoSlug?: string | null 
         initialCity={resolved.geo.city}
         initialRegion={resolved.geo.region}
         errorMessage={null}
+        showCanonicalEventLinks={isNewYearLandingLinkPilot(canonicalPath)}
       />
     </SiteLayout>
   );

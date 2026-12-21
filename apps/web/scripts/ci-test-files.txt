@@ -85,3 +85,4 @@ src/lib/venue-catalog-feed.test.ts
 src/lib/places-seo.test.ts
 src/lib/event-page-client-props.test.ts
 src/lib/prepared-events-sitemap.test.ts
+app/new-year-ux-preview/canonical-event-link.test.ts
