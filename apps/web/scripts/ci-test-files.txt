@@ -52,6 +52,8 @@ src/lib/og-image.test.ts
 src/lib/city-faq-ssr.test.tsx
 src/lib/city-suburbs-ssr.test.tsx
 src/lib/city-hub-lazy.test.ts
+src/lib/city-hub-config.test.ts
+src/lib/city-hero-season-ssr.test.tsx
 src/lib/new-year-preview-order.test.ts
 src/lib/landing-region.test.ts
 src/lib/new-year-preview-relevance.test.ts
@@ -79,3 +81,5 @@ src/lib/catalog-new-year-quick-filter.test.ts
 src/lib/thematic-preview.test.ts
 src/lib/home-showcase-sections.test.ts
 src/lib/owner-pack-ux.test.ts
+src/lib/event-page-client-props.test.ts
+src/server/city-ssr-http-status.test.ts

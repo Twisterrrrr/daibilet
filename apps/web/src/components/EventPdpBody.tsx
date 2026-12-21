@@ -1,5 +1,3 @@
-'use client';
-
 import type { PublicEventDto, PublicEventPageDto } from '@daibilet/contracts/public';
 
 import {
@@ -61,6 +59,7 @@ function eventPageDescription(page: NonNullable<PublicEventPageDto['eventPage']>
   return parts.join('\n\n').trim();
 }
 
+/** Render editorial copy on the server; only the accordion controls hydrate. */
 export function EventPdpBody({
   event,
   payload,

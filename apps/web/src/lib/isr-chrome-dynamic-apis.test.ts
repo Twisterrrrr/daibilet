@@ -34,11 +34,11 @@ test('home page remains shared ISR and does not vary server output by request co
   assert.match(content, /const ssrCitySlug = null/);
 });
 
-test('city hub soft-unavailable returns a soft 200 (no dynamic-rendering APIs on ISR)', () => {
+test('city hub passes temporary failure to the 503 boundary without dynamic-rendering APIs', () => {
   const source = fs.readFileSync(path.join(WEB_ROOT, 'app/cities/[slug]/page.tsx'), 'utf8');
   assert.match(source, /export const revalidate\s*=\s*300/);
   assert.match(source, /kind === 'unavailable'/);
-  assert.match(source, /CityUnavailablePage/);
+  assert.match(source, /if \(loaded\.kind === 'unavailable'\) failCityUnavailable\(\)/);
   assert.equal(
     /await\s+connection\s*\(|\b(?:noStore|unstable_noStore)\s*\(/.test(source),
     false,

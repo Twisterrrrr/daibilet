@@ -4,13 +4,13 @@ import { EventCard } from '@/components/EventCard';
 import { ExpiredEventSessionNotice } from '@/components/ExpiredEventSessionNotice.client';
 import { EventBuyCard, EventHero } from '@/components/EventPage.client';
 import { EventPageScheduleNotice } from '@/components/EventPageScheduleNotice';
-import { EventPdpBody } from '@/components/EventPdpBody.client';
+import { EventPdpBody } from '@/components/EventPdpBody';
 import { VenuePdpContent } from '@/components/VenuePdpContent.client';
 import { EventTags, EventTrustStrip } from '@/components/EventPageSections';
 import { JsonLdScripts } from '@/components/JsonLdScripts';
 import { SiteLayout } from '@/components/SiteLayout';
 import '@/lib/env';
-import { toEventPageClientPayload } from '@/lib/event-page-client-props';
+import { toEventPageClientPayload, toEventPageExtrasDocument } from '@/lib/event-page-client-props';
 import {
   buildConcertLead,
   displayEventDescription,
@@ -229,9 +229,9 @@ export default async function EventDetailPage({ params }: PageProps) {
         <div className="container-page py-8 sm:py-10 lg:py-14">
           <div className="grid min-w-0 gap-8 lg:grid-cols-3 lg:gap-12">
             <div className="min-w-0 space-y-6 lg:col-span-2">
-              <EventPdpBody event={event} payload={clientPayload} />
+              <EventPdpBody event={event} payload={payload} />
               {payload.eventPage
-                ? <VenuePdpContent document={{ variant: 'event', content: payload.eventPage.content }} showSummary={false} showSections={false} />
+                ? <VenuePdpContent document={toEventPageExtrasDocument(payload.eventPage.content)} showSummary={false} showSections={false} />
                 : <VenuePdpContent document={payload.pdp} />}
               <EventTags event={event} />
               <EventTrustStrip />
