@@ -59,7 +59,7 @@ function decodeEventParamSlug(slug: string): string {
 
 function EventUnavailablePage({ slug }: { slug: string }) {
   return (
-    <SiteLayout>
+    <SiteLayout preparedScope="event-page">
       <main className="container-page py-16">
         <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
           Событие временно недоступно
@@ -220,7 +220,7 @@ export default async function EventDetailPage({ params }: PageProps) {
     <>
       {/* Outside SiteLayout client boundary so crawlers see scripts in View Source */}
       <JsonLdScripts blocks={jsonLdBlocks} idPrefix="event-jsonld" />
-      <SiteLayout>
+      <SiteLayout preparedScope="event-page">
         <EventHero payload={clientPayload} aggregate={aggregate} peers={payload.peerEvents} />
         <ExpiredEventSessionNotice context={clientPayload.requestedSessionContext} />
         <EventPageScheduleNotice

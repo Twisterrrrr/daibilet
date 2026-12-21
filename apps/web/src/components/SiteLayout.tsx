@@ -15,26 +15,25 @@ import { slimDestinationsForLayout } from '@/lib/ssr-lean-payloads';
 import { matchDestination } from '@/lib/selected-city';
 import { withSoftTimeout } from '@/lib/soft-timeout';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
+import { readEventPageSurface } from '@/server/eventpage-prepared-surface';
 
 /** Global chrome must not block first byte on cold destinations rebuild. */
 const LAYOUT_DESTINATIONS_TIMEOUT_MS = 900;
 
-const EMPTY_DESTINATIONS = {
-  generatedAt: new Date(0).toISOString(),
-  destinations: [] as PublicDestinationDto[],
-};
-
+const EMPTY_DESTINATIONS: PublicDestinationDto[] = [];
 export async function SiteLayout({
   children,
   footerVariant = 'default',
   initialCity = null,
   chromeVariant = 'default',
   hideHeader = false,
+  preparedScope,
 }: {
   children: React.ReactNode;
   footerVariant?: 'default' | 'compact';
   chromeVariant?: 'default' | 'v2';
   hideHeader?: boolean;
+  preparedScope?: 'event-page' | 'root-not-found';
   /**
    * Cookie/SSR city from pages that are already dynamic (home).
    * Do NOT read the request cookie store here: SiteLayout is inlined into ISR hubs/PDPs
@@ -49,14 +48,15 @@ export async function SiteLayout({
     // into every page RSC, so soft nav used to rebuild destinations on cold workers.
     // Hard timeout: empty header/footer cities beat hung TTFB on every HTML page.
     const payload = await withSoftTimeout(
-      getCachedDestinations(),
+      readEventPageSurface(preparedScope, 'destinations', async () =>
+        (await getCachedDestinations())?.destinations ?? []),
       LAYOUT_DESTINATIONS_TIMEOUT_MS,
       EMPTY_DESTINATIONS,
       'site-layout-destinations',
     );
     // Drop per-city category facet trees before they enter every page RSC flight
     // (SelectedCityProvider + header + footer). hubTags stay for chips/cards.
-    destinations = slimDestinationsForLayout(payload?.destinations ?? []);
+    destinations = slimDestinationsForLayout(payload ?? []);
   } catch {
     // SSR/build without DB — footer city links stay empty until runtime with DB.
   }
