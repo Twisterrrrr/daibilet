@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import {
+  buildEventPagePracticalInfo,
+  checkEventPagePracticalInfoReadiness,
+  PRACTICAL_INFO_BLOCK_KEY,
+  PRACTICAL_INFO_VERSION,
+} from './eventpage-practical-info.js';
+
+function baseInput(overrides: Record<string, unknown> = {}) {
+  return {
+    event: {
+      ageLimit: '6',
+      priceFromRub: 1200,
+      city: 'Москва',
+      venue: 'Дом культуры',
+      venueAddress: 'ул. Театральная, 1',
+      venueMetroStation: 'Театральная',
+      venueWayToFind: 'Вход со стороны парка',
+    },
+    sessions: [
+      { startsAt: '2026-12-25T15:00:00.000Z', endsAt: '2026-12-25T16:35:00.000Z', isActive: true },
+      { startsAt: '2026-12-26T15:00:00.000Z', endsAt: '2026-12-26T16:36:00.000Z', isActive: true },
+    ],
+    supplierFacts: [{ key: 'dress_code', label: 'Дресс-код', value: 'Свободный', confirmed: true }],
+    editorialAdditions: [],
+    ...overrides,
+  } as Parameters<typeof buildEventPagePracticalInfo>[0];
+}
+
+test('practical info: builds confirmed fields, skips structured duplicates and never invents facts', () => {
+  const result = buildEventPagePracticalInfo(baseInput());
+  assert.equal(result.action, 'create');
+  const keys = result.block!.fields.map((f) => f.key);
+  assert.deepEqual(keys, ['place', 'address', 'metro', 'way_to_find', 'duration', 'age', 'dress_code']);
+  assert.equal(keys.includes('price'), false);
+  assert.deepEqual(result.skipped.find((s) => s.key === 'price'), { key: 'price', reason: 'duplicate_of_structured_field' });
+  const duration = result.block!.fields.find((f) => f.key === 'duration');
+  assert.equal(duration?.value, 'около 95 минут');
+  assert.equal(duration?.source, 'EVENT_SESSION');
+  const dressCode = result.block!.fields.find((f) => f.key === 'dress_code');
+  assert.equal(dressCode?.source, 'SUPPLIER');
+});
+
+test('practical info: missing fields are not generated, unconfirmed supplier facts are skipped', () => {
+  const result = buildEventPagePracticalInfo(baseInput({
+    event: { ageLimit: '0', city: 'Москва' },
+    sessions: [],
+    supplierFacts: [{ key: 'parking', label: 'Парковка', value: 'Есть', confirmed: false }],
+    editorialAdditions: [{ label: 'Кафе', value: 'Работает до 22:00' }],
+  }));
+  assert.equal(result.action, 'create');
+  assert.deepEqual(result.block!.fields.map((f) => f.key), ['place', 'кафе']);
+  assert.equal(result.block!.fields.find((f) => f.key === 'place')?.source, 'CITY');
+  assert.deepEqual(result.skipped.find((s) => s.key === 'parking'), { key: 'parking', reason: 'unconfirmed' });
+  assert.equal(result.block!.fields.find((f) => f.key === 'кафе')?.source, 'EDITORIAL');
+});
+
+test('practical info: custom displayedFields lets the caller allow price and skip place', () => {
+  const result = buildEventPagePracticalInfo(baseInput({ displayedFields: ['place', 'schedule'] }));
+  const keys = result.block!.fields.map((f) => f.key);
+  assert.equal(keys.includes('place'), false);
+  assert.equal(keys.includes('price'), true);
+  assert.equal(result.block!.fields.find((f) => f.key === 'price')?.value, 'от 1 200 ₽');
+});
+
+test('practical info: ambiguous durations or supplier facts go to editorial HOLD', () => {
+  const ambiguousDuration = buildEventPagePracticalInfo(baseInput({
+    sessions: [
+      { startsAt: '2026-12-25T15:00:00.000Z', endsAt: '2026-12-25T16:00:00.000Z', isActive: true },
+      { startsAt: '2026-12-26T15:00:00.000Z', endsAt: '2026-12-26T17:30:00.000Z', isActive: true },
+    ],
+  }));
+  assert.equal(ambiguousDuration.action, 'hold');
+  assert.equal(ambiguousDuration.block, null);
+  assert.deepEqual(ambiguousDuration.holds.map((h) => h.code), ['AMBIGUOUS_DURATION']);
+
+  const ambiguousSupplier = buildEventPagePracticalInfo(baseInput({
+    supplierFacts: [{ key: 'duration_claim', label: 'Длительность', value: '2 часа', confirmed: true, ambiguous: true }],
+  }));
+  assert.equal(ambiguousSupplier.action, 'hold');
+  assert.ok(ambiguousSupplier.holds.some((h) => h.code === 'AMBIGUOUS_SUPPLIER_FACT'));
+});
+
+test('practical info: no confirmed facts at all is a HOLD, not an empty block', () => {
+  const result = buildEventPagePracticalInfo(baseInput({ event: {}, sessions: [], supplierFacts: [], editorialAdditions: [] }));
+  assert.equal(result.action, 'hold');
+  assert.equal(result.block, null);
+  assert.deepEqual(result.holds.map((h) => h.code), ['NO_CONFIRMED_PRACTICAL_FACTS']);
+});
+
+test('practical info: regeneration is idempotent and never duplicates fields', () => {
+  const first = buildEventPagePracticalInfo(baseInput());
+  const second = buildEventPagePracticalInfo(baseInput({ existingBlock: first.block }));
+  assert.equal(second.action, 'no_change');
+  assert.deepEqual(second.block, first.block);
+
+  const changed = buildEventPagePracticalInfo(baseInput({
+    existingBlock: { ...first.block, fields: first.block!.fields.slice(0, 2) },
+  }));
+  assert.equal(changed.action, 'update_autogenerated');
+  assert.equal(changed.block!.fields.length, first.block!.fields.length);
+});
+
+test('practical info: manually edited (editorial) block is never overwritten', () => {
+  const existing = {
+    version: PRACTICAL_INFO_VERSION,
+    fields: [{ key: 'custom', label: 'Особое', value: 'Ручная правка редактора', source: 'EDITORIAL' as const }],
+    editorial: true,
+    source: 'EDITORIAL' as const,
+  };
+  const result = buildEventPagePracticalInfo(baseInput({ existingBlock: existing }));
+  assert.equal(result.action, 'keep_editorial');
+  assert.deepEqual(result.block!.fields, existing.fields);
+  assert.equal(result.block!.editorial, true);
+  assert.equal(result.block!.source, 'EDITORIAL');
+  assert.equal(result.holds.length, 0);
+});
+
+test('practical info readiness: structured block is checked separately from the description', () => {
+  const missing = checkEventPagePracticalInfoReadiness({ sections: [{ kind: 'about', body: 'текст' }] });
+  assert.equal(missing.present, false);
+  assert.equal(missing.ready, false);
+  assert.ok(missing.issues.includes('MISSING_PRACTICAL_INFO'));
+
+  const legacyEmpty = checkEventPagePracticalInfoReadiness({
+    sections: [{ kind: 'practical-info', title: 'Практическая информация', body: '' }],
+  });
+  assert.equal(legacyEmpty.ready, false);
+  assert.ok(legacyEmpty.issues.includes('LEGACY_PRACTICAL_SECTION_EMPTY'));
+
+  const valid = checkEventPagePracticalInfoReadiness({
+    [PRACTICAL_INFO_BLOCK_KEY]: {
+      version: PRACTICAL_INFO_VERSION,
+      title: 'Практическая информация',
+      fields: [{ key: 'address', label: 'Адрес', value: 'ул. Театральная, 1', source: 'VENUE' }],
+      editorial: false,
+      source: 'SOURCE',
+    },
+  });
+  assert.equal(valid.present, true);
+  assert.equal(valid.ready, true);
+  assert.equal(valid.fieldCount, 1);
+  assert.deepEqual(valid.issues, []);
+
+  const emptyBlock = checkEventPagePracticalInfoReadiness({
+    [PRACTICAL_INFO_BLOCK_KEY]: { version: PRACTICAL_INFO_VERSION, fields: [], editorial: false, source: 'SOURCE' },
+  });
+  assert.equal(emptyBlock.ready, false);
+  assert.ok(emptyBlock.issues.includes('EMPTY_PRACTICAL_INFO'));
+});
+

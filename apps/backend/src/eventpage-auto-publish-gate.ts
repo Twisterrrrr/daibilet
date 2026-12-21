@@ -99,6 +99,12 @@ export interface EventPageGateInput {
   sessionsFuture?: number;
   activeOffers?: number;
   duplicate?: EventPageGateDuplicate | null;
+  /**
+   * Optional editorial practical-information block state
+   * (checkEventPagePracticalInfoReadiness(content)); when provided and not
+   * ready, the candidate stays HOLD (MISSING_PRACTICAL_INFORMATION).
+   */
+  practicalInfo?: { present?: boolean; ready?: boolean; editorial?: boolean } | null;
 }
 
 export interface EventPageGateReason {
@@ -166,6 +172,7 @@ const REASON_LABELS: Record<string, string> = {
   DUPLICATE_SOURCE_IDENTITY: 'несколько страниц на один источник',
   MISSING_SUBCATEGORY: 'не выбрана подкатегория',
   MISSING_IMAGE: 'нет изображения',
+  MISSING_PRACTICAL_INFORMATION: 'нет подтверждённого блока «Практическая информация»',
 };
 
 function reason(
@@ -319,6 +326,9 @@ export function evaluateEventPageAutoPublishGate(input: EventPageGateInput): Eve
     }
 
     if (!textOk) hold.push(reason('WEAK_DESCRIPTION', 'review'));
+    if (input.practicalInfo && input.practicalInfo.ready !== true) {
+      hold.push(reason('MISSING_PRACTICAL_INFORMATION', 'review'));
+    }
     if (offers === 0) hold.push(reason('MISSING_PURCHASE_ENTRY', 'review'));
 
     const duplicateGroupPages = Number(duplicate?.groupPages ?? 1);
