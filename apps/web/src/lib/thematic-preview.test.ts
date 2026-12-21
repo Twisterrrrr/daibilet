@@ -4,6 +4,7 @@ import test from 'node:test';
 import { resolveConcertGenres, resolveFamilyFormats } from '../../app/new-year-ux-preview/preview-format';
 import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from '../../app/new-year-ux-preview/preview-geo';
 import { deriveNewYearPreviewData, type NewYearPreviewIndex } from '../../app/new-year-ux-preview/preview-index';
+import { isPreviewSlotUpcoming } from '../../app/new-year-ux-preview/preview-slot-time';
 import { InvalidNewYearPreviewQuery, parseThematicPreviewQuery } from './new-year-preview-query';
 
 test('thematic geography folds satellite cities and regional destinations into their parent chips', () => {
@@ -44,4 +45,14 @@ test('thematic URLs validate age and ignore the retired availability parameter',
   assert.equal(parsed.lowStock, false);
   assert.equal(parsed.offset, 0);
   assert.throws(() => parseThematicPreviewQuery(new URLSearchParams('ageLimit=2%2B')), InvalidNewYearPreviewQuery);
+});
+
+test('landing drops snapshot slots that already started', () => {
+  const now = Date.parse('2026-12-21T19:00:00Z');
+  assert.equal(isPreviewSlotUpcoming({ startsAt: '2026-12-21T09:00:00.000Z' }, now), false);
+  assert.equal(isPreviewSlotUpcoming({ startsAt: '2026-12-21T18:59:00.000Z' }, now), false);
+  assert.equal(isPreviewSlotUpcoming({ startsAt: '2026-12-21T19:00:00.000Z' }, now), true);
+  assert.equal(isPreviewSlotUpcoming({ startsAt: '2026-12-22T04:00:00.000Z' }, now), true);
+  assert.equal(isPreviewSlotUpcoming({ startsAt: null }, now), false);
+  assert.equal(isPreviewSlotUpcoming({}, now), false);
 });

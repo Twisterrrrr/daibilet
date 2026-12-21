@@ -131,10 +131,11 @@ export function isWideLifetimeSession(
 export function isFutureSlotStart(
   startsAt?: string | Date | null,
   graceMs = START_GRACE_MS,
+  nowMs = Date.now(),
 ): boolean {
   if (!startsAt) return false;
   const startMs = Date.parse(String(startsAt));
-  return Number.isFinite(startMs) && startMs >= Date.now() - graceMs;
+  return Number.isFinite(startMs) && startMs >= nowMs - graceMs;
 }
 
 export function hasUpcomingOrOpenSchedule(row: CatalogScheduleRow): boolean {

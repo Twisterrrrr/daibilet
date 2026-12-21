@@ -10,6 +10,11 @@ import {
   isPublicSessionRowOnSale,
   isSaleableForPublicCatalog,
 } from './catalog-availability.js';
+import {
+  mergeUpcomingCatalogSlots,
+  pruneStartedUpcomingSlots,
+  type CatalogUpcomingSlot,
+} from './public-catalog-upcoming-slots.js';
 import { resolveCityTimeZone, resolveCityTimeZoneSqlExpression } from './city-timezone.js';
 import {
   loadPublicCatalogDiskCacheWithStat,
@@ -1644,6 +1649,8 @@ function filterCatalogSessions(sessions: PublicSessionDto[]): PublicSessionDto[]
 /**
  * Expand upcomingSlots from EventSession rows for TC/Teplohod groups.
  * Catalog cards keep a small limit; venue PDP passes {@link VENUE_PAGE_SLOT_LIMIT}.
+ * Cached slots are always pruned by start time: a disk snapshot built earlier
+ * must not keep serving passed sessions as upcoming until the next rebuild.
  */
 export async function hydrateCatalogUpcomingSlots(
   sessions: PublicSessionDto[],
@@ -1654,113 +1661,146 @@ export async function hydrateCatalogUpcomingSlots(
     slotLimit > CATALOG_HYDRATED_SLOT_LIMIT
       ? slotLimit
       : Math.min(CATALOG_CARD_SLOT_TARGET, Math.max(1, slotLimit));
+  const nowMs = Date.now();
+
+  const prunedById = new Map<string, CatalogUpcomingSlot[]>();
+  for (const session of sessions) {
+    const provider = session.purchaseProvider;
+    if (provider !== 'TEPLOHOD' && provider !== 'TICKETSCLOUD') continue;
+    const existing = session.upcomingSlots || [];
+    const pruned = pruneStartedUpcomingSlots(existing, nowMs);
+    if (pruned.length !== existing.length) prunedById.set(session.id, pruned);
+  }
+  const futureSlotsFor = (session: PublicSessionDto): CatalogUpcomingSlot[] =>
+    prunedById.get(session.id) ?? session.upcomingSlots ?? [];
+
   const targets = sessions.filter((session) => {
     const provider = session.purchaseProvider;
     if (provider !== 'TEPLOHOD' && provider !== 'TICKETSCLOUD') return false;
-    return (session.upcomingSlots?.length || 0) < targetSlotCount;
+    return futureSlotsFor(session).length < targetSlotCount;
   });
-  if (!targets.length) return sessions;
+  if (!targets.length && prunedById.size === 0) return sessions;
 
   const targetIds = new Set(targets.map((session) => session.id));
-  const eventIds = [...new Set(
-    targets.flatMap((session) => (session.groupEventIds?.length ? session.groupEventIds : [session.id])),
-  )];
+  type EventSessionHydrationRow = {
+    id: string;
+    eventId: string;
+    startsAt: Date | null;
+    endsAt: Date | null;
+    sourceStatus: string | null;
+    isActive: boolean;
+    cancelledAt: Date | null;
+  };
+  let rowsByEventId = new Map<string, EventSessionHydrationRow[]>();
+  let providerByEventId = new Map<string, PurchaseProvider | null>();
 
-  const [eventRows, sessionRows] = await Promise.all([
-    prisma.event.findMany({
-      where: { id: { in: eventIds } },
-      select: {
-        id: true,
-        providerLinks: {
-          where: { entityKind: 'EVENT' },
-          include: { source: true },
-          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-          take: 1,
+  if (targets.length) {
+    const eventIds = [...new Set(
+      targets.flatMap((session) => (session.groupEventIds?.length ? session.groupEventIds : [session.id])),
+    )];
+
+    const [eventRows, sessionRows] = await Promise.all([
+      prisma.event.findMany({
+        where: { id: { in: eventIds } },
+        select: {
+          id: true,
+          providerLinks: {
+            where: { entityKind: 'EVENT' },
+            include: { source: true },
+            orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+            take: 1,
+          },
         },
-      },
-    }),
-    prisma.eventSession.findMany({
-      where: {
-        eventId: { in: eventIds },
-        isActive: true,
-        cancelledAt: null,
-        OR: [
-          { endsAt: { gte: new Date() } },
-          { startsAt: { gte: new Date() } },
-        ],
-      },
-      select: {
-        id: true,
-        eventId: true,
-        startsAt: true,
-        endsAt: true,
-        sourceStatus: true,
-        isActive: true,
-        cancelledAt: true,
-      },
-      orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
-    }),
-  ]);
+      }),
+      prisma.eventSession.findMany({
+        where: {
+          eventId: { in: eventIds },
+          isActive: true,
+          cancelledAt: null,
+          OR: [
+            { endsAt: { gte: new Date() } },
+            { startsAt: { gte: new Date() } },
+          ],
+        },
+        select: {
+          id: true,
+          eventId: true,
+          startsAt: true,
+          endsAt: true,
+          sourceStatus: true,
+          isActive: true,
+          cancelledAt: true,
+        },
+        orderBy: [{ startsAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
 
-  const providerByEventId = new Map<string, PurchaseProvider | null>(
-    eventRows.map((event) => [
-      event.id,
-      providerForSource(event.providerLinks[0]?.source.code),
-    ]),
-  );
+    providerByEventId = new Map<string, PurchaseProvider | null>(
+      eventRows.map((event) => [
+        event.id,
+        providerForSource(event.providerLinks[0]?.source.code),
+      ]),
+    );
 
-  const rowsByEventId = new Map<string, typeof sessionRows>();
-  for (const row of sessionRows) {
-    if (!row.startsAt) continue;
-    if (!isPublicSessionRowOnSale(row)) continue;
-    const bucket = rowsByEventId.get(row.eventId) || [];
-    if (bucket.length >= slotLimit) continue;
-    bucket.push(row);
-    rowsByEventId.set(row.eventId, bucket);
+    rowsByEventId = new Map<string, EventSessionHydrationRow[]>();
+    for (const row of sessionRows) {
+      if (!row.startsAt) continue;
+      if (!isPublicSessionRowOnSale(row)) continue;
+      const bucket = rowsByEventId.get(row.eventId) || [];
+      if (bucket.length >= slotLimit) continue;
+      bucket.push(row);
+      rowsByEventId.set(row.eventId, bucket);
+    }
   }
 
   return sessions.map((session) => {
-    if (!targetIds.has(session.id)) return session;
+    if (!targetIds.has(session.id) && !prunedById.has(session.id)) return session;
 
-    const provider = session.purchaseProvider;
-    const hydrationEventIds = pickHydrationEventIds(session, providerByEventId);
-    const hydratedSlots: NonNullable<PublicSessionDto['upcomingSlots']> = [];
-    const seenStartsAt = new Set<string>();
+    const hydratedSlots: CatalogUpcomingSlot[] = [];
+    if (targetIds.has(session.id)) {
+      const hydrationEventIds = pickHydrationEventIds(session, providerByEventId);
+      const seenStartsAt = new Set<string>();
 
-    for (const eventId of hydrationEventIds) {
-      for (const row of rowsByEventId.get(eventId) || []) {
-        const startsAt = normalizeStartsAt(row.startsAt);
-        if (!startsAt || seenStartsAt.has(startsAt)) continue;
-        seenStartsAt.add(startsAt);
-        const timeZone = session.timeZone || resolveCityTimeZone(session.city, session.destination);
-        const timeLabel = formatTime(startsAt, timeZone);
-        const clockKey = `${startsAt.slice(0, 10)}|${timeLabel}`;
-        if (seenStartsAt.has(`clock:${clockKey}`)) continue;
-        seenStartsAt.add(`clock:${clockKey}`);
-        hydratedSlots.push({
-          id: row.id,
-          eventId: row.eventId,
-          startsAt,
-          endsAt: normalizeStartsAt(row.endsAt),
-          dateLabel: formatDate(startsAt, timeZone),
-          timeLabel,
-          timeBucket: timeBucket(startsAt, timeZone),
-          timeZone,
-          // List consumers strip purchaseUrl; keep for event-level hydrate callers.
-          purchaseUrl: session.purchaseUrl ?? null,
-        });
+      for (const eventId of hydrationEventIds) {
+        for (const row of rowsByEventId.get(eventId) || []) {
+          const startsAt = normalizeStartsAt(row.startsAt);
+          if (!startsAt || seenStartsAt.has(startsAt)) continue;
+          seenStartsAt.add(startsAt);
+          const timeZone = session.timeZone || resolveCityTimeZone(session.city, session.destination);
+          const timeLabel = formatTime(startsAt, timeZone);
+          const clockKey = `${startsAt.slice(0, 10)}|${timeLabel}`;
+          if (seenStartsAt.has(`clock:${clockKey}`)) continue;
+          seenStartsAt.add(`clock:${clockKey}`);
+          hydratedSlots.push({
+            id: row.id,
+            eventId: row.eventId,
+            startsAt,
+            endsAt: normalizeStartsAt(row.endsAt),
+            dateLabel: formatDate(startsAt, timeZone),
+            timeLabel,
+            timeBucket: timeBucket(startsAt, timeZone),
+            timeZone,
+            // List consumers strip purchaseUrl; keep for event-level hydrate callers.
+            purchaseUrl: session.purchaseUrl ?? null,
+          });
+          if (hydratedSlots.length >= slotLimit) break;
+        }
         if (hydratedSlots.length >= slotLimit) break;
       }
-      if (hydratedSlots.length >= slotLimit) break;
     }
 
-    if (hydratedSlots.length <= (session.upcomingSlots?.length || 0)) return session;
+    const merged = mergeUpcomingCatalogSlots(hydratedSlots, futureSlotsFor(session), slotLimit);
+    const original = session.upcomingSlots || [];
+    const unchanged =
+      merged.length === original.length &&
+      merged.every((slot, index) => slot.startsAt === original[index]?.startsAt);
+    if (unchanged) return session;
 
-    const primary = hydratedSlots[0];
+    const primary = merged[0];
     return {
       ...session,
-      upcomingSlots: hydratedSlots,
-      sessionCount: Math.max(session.sessionCount || 0, hydratedSlots.length),
+      upcomingSlots: merged,
+      sessionCount: Math.max(session.sessionCount || 0, merged.length),
       ...(primary?.startsAt
         ? {
             startsAt: primary.startsAt,

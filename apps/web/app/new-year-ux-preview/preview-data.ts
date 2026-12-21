@@ -5,6 +5,7 @@ import { parseSessionStartsAt } from '@/lib/datetime';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
 import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
+import { isPreviewSlotUpcoming } from './preview-slot-time';
 import cityRouting from '../../../../data/geo/city-routing.ru.json';
 import regionHubs from '../../../../data/geo/region-hubs.ru.json';
 import { resolvePreviewFormat, resolveThematicFormats, visibleNewYearFormatNames, visibleThematicFormatNames, type PreviewTheme } from './preview-format';
@@ -268,7 +269,8 @@ function seasonalSlots(event: PreviewEvent, restrictToSeason = true): PreviewSlo
   }
   return slots.filter((slot) => {
     const day = slotDayKey(slot, eventTimeZone);
-    return Boolean(day && (!restrictToSeason || (day >= FIRST_SEASON_DATE && day <= LAST_SEASON_DATE)) && slot.vacant !== 0);
+    return Boolean(day && (!restrictToSeason || (day >= FIRST_SEASON_DATE && day <= LAST_SEASON_DATE)) && slot.vacant !== 0)
+      && isPreviewSlotUpcoming(slot);
   });
 }
 
