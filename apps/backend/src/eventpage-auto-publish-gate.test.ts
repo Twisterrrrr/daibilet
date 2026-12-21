@@ -272,3 +272,46 @@ test('helpers: text length, clip, session status', () => {
   assert.ok(clipped.endsWith('…'));
 });
 
+
+test('risk A: sellable sessions on a hidden member do not make the page sellable', () => {
+  const hiddenCarriesSessions = evaluateEventPageAutoPublishGate(healthy({
+    linkedEvents: [
+      evt({ id: 'evt-1', futureSellable: 0, future: 0, activeOffers: 0 }),
+      evt({ id: 'evt-2', status: 'HIDDEN', futureSellable: 5, future: 5, activeOffers: 4 }),
+    ],
+    sessionsFutureSellable: 5,
+    sessionsFuture: 5,
+    activeOffers: 4,
+  }));
+  assert.equal(hiddenCarriesSessions.decision, 'EXCLUDE');
+  assert.equal(hiddenCarriesSessions.exclusion, 'recomputable');
+  assert.ok(hiddenCarriesSessions.reasons.some((r) => r.code === 'SELLABLE_SESSIONS_NOT_ON_PUBLISHED_MEMBER'));
+});
+
+test('risk A: sellable sessions on a READY member make the page sellable', () => {
+  const readyCarriesSessions = evaluateEventPageAutoPublishGate(healthy({
+    linkedEvents: [
+      evt({ id: 'evt-1', futureSellable: 0, future: 0, activeOffers: 0 }),
+      evt({ id: 'evt-2', futureSellable: 2, future: 2, activeOffers: 1 }),
+    ],
+    sessionsFutureSellable: 2,
+    sessionsFuture: 2,
+    activeOffers: 1,
+  }));
+  assert.equal(readyCarriesSessions.decision, 'PASS');
+});
+
+test('risk A: offers come from published members only', () => {
+  const offersOnlyHidden = evaluateEventPageAutoPublishGate(healthy({
+    linkedEvents: [
+      evt({ id: 'evt-1', futureSellable: 1, future: 1, activeOffers: 0 }),
+      evt({ id: 'evt-2', status: 'HIDDEN', futureSellable: 1, future: 1, activeOffers: 3 }),
+    ],
+    sessionsFutureSellable: 2,
+    sessionsFuture: 2,
+    activeOffers: 3,
+  }));
+  assert.equal(offersOnlyHidden.decision, 'HOLD');
+  assert.ok(offersOnlyHidden.reasons.some((r) => r.code === 'MISSING_PURCHASE_ENTRY'));
+});
+

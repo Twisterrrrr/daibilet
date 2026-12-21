@@ -96,8 +96,20 @@ export interface DryRunSummary {
   falseExcludeCandidates: number;
 }
 
-export function evaluateRows(exportRows: Row[], registryRows: Row[]): { results: Row[]; summary: DryRunSummary } {
+export function evaluateRows(
+  exportRows: Row[],
+  registryRows: Row[],
+  membersRows: Row[] = [],
+): { results: Row[]; summary: DryRunSummary } {
   const registryById = new Map(registryRows.map((r) => [r.candidate_id, r]));
+  const membersByPage = new Map<string, Array<Record<string, unknown>>>();
+  for (const row of membersRows) {
+    try {
+      membersByPage.set(row.page_id, JSON.parse(row.events || '[]') as Array<Record<string, unknown>>);
+    } catch {
+      /* ignore malformed member row */
+    }
+  }
   const results: Row[] = [];
   const summary: DryRunSummary = {
     total: 0,
@@ -114,7 +126,11 @@ export function evaluateRows(exportRows: Row[], registryRows: Row[]): { results:
 
   for (const ex of exportRows) {
     const id = ex.id;
-    const events = (JSON.parse(ex.events || '[]') as Array<Record<string, unknown>>).map(
+    const memberEvents = membersByPage.get(id);
+    const sourceEvents = memberEvents && memberEvents.length
+      ? memberEvents
+      : (JSON.parse(ex.events || '[]') as Array<Record<string, unknown>>);
+    const events = sourceEvents.map(
       (ev) =>
         ({
           id: String(ev.id ?? ''),
@@ -127,6 +143,9 @@ export function evaluateRows(exportRows: Row[], registryRows: Row[]): { results:
           city: ev.city,
           venue: ev.venue,
           descriptionLength: Number(ev.descriptionLength ?? 0),
+          ...(typeof ev.futureSellable === 'number' ? { futureSellable: ev.futureSellable } : {}),
+          ...(typeof ev.future === 'number' ? { future: ev.future } : {}),
+          ...(typeof ev.offers === 'number' ? { activeOffers: ev.offers } : {}),
         }) as EventPageGateEvent,
     );
     const summaryText = String(ex.summary ?? '');
@@ -226,14 +245,15 @@ function stratifiedPick(results: Row[], filter: (r: Row) => boolean, n: number):
 }
 
 function main(): void {
-  const [exportPath, registryPath, outDir] = process.argv.slice(2);
+  const [exportPath, registryPath, outDir, membersPath] = process.argv.slice(2);
   if (!exportPath || !registryPath || !outDir) {
-    console.error('usage: dry-run <eval-export.csv> <registry-v1.csv> <out-dir>');
+    console.error('usage: dry-run <eval-export.csv> <registry-v1.csv> <out-dir> [members.csv]');
     process.exit(2);
   }
   const exportRows = parseCsv(readFileSync(exportPath, 'utf8'));
   const registryRows = parseCsv(readFileSync(registryPath, 'utf8'));
-  const { results, summary } = evaluateRows(exportRows, registryRows);
+  const membersRows = membersPath ? parseCsv(readFileSync(membersPath, 'utf8')) : [];
+  const { results, summary } = evaluateRows(exportRows, registryRows, membersRows);
   writeCsv(join(outDir, 'eventpage-candidates-v2-2026-12-22.csv'), results);
 
   const sample = [

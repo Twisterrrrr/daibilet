@@ -69,6 +69,12 @@ export interface EventPageGateEvent {
   descriptionLength?: number;
   /** Verified source description plain text (used only for the safe fill plan). */
   sourceDescription?: string | null;
+  /** Per-member sellability (optional): future sellable sessions of THIS event. */
+  futureSellable?: number;
+  /** Per-member future sessions (optional) regardless of sale status. */
+  future?: number;
+  /** Per-member active offers (optional). */
+  activeOffers?: number;
 }
 
 export interface EventPagePageText {
@@ -172,7 +178,8 @@ const REASON_LABELS: Record<string, string> = {
   DUPLICATE_SOURCE_IDENTITY: 'несколько страниц на один источник',
   MISSING_SUBCATEGORY: 'не выбрана подкатегория',
   MISSING_IMAGE: 'нет изображения',
-  MISSING_PRACTICAL_INFORMATION: 'нет подтверждённого блока «Практическая информация»',
+  MISSING_PRACTICAL_INFORMATION: 'нет структурированного блока «Практическая информация»',
+  SELLABLE_SESSIONS_NOT_ON_PUBLISHED_MEMBER: 'продаваемые сеансы есть только у непубликуемых участников',
 };
 
 function reason(
@@ -283,9 +290,30 @@ export function evaluateEventPageAutoPublishGate(input: EventPageGateInput): Eve
   if (duplicate?.groupHasIndexablePage === true) exclude.push(reason('DUPLICATE_OF_INDEXABLE_PAGE', 'blocker'));
 
   // Remark 2: session-based exclusion is recomputable on every pass (new sessions may appear).
-  const openDateSellable = primaryKind === 'OPEN_DATE' && offers > 0;
-  if (!openDateSellable && futureSellable === 0) {
-    exclude.push(reason(future === 0 ? 'NO_FUTURE_SESSIONS' : 'NO_SELLABLE_FUTURE_SESSIONS', 'blocker', { recomputable: true }));
+  // Risk A: when per-member sellability is known, only visible READY members count
+  // as published participants; sessions/offers of hidden or unconfirmed members
+  // never make the page sellable.
+  const perMember = events.some(
+    (ev) => typeof ev.futureSellable === 'number' || typeof ev.future === 'number' || typeof ev.activeOffers === 'number',
+  );
+  const publishedMembers = events.filter((ev) => norm(ev.status) === 'READY');
+  const effectiveFutureSellable = perMember
+    ? publishedMembers.reduce((sum, ev) => sum + Number(ev.futureSellable ?? 0), 0)
+    : futureSellable;
+  const effectiveFuture = perMember
+    ? publishedMembers.reduce((sum, ev) => sum + Number(ev.future ?? 0), 0)
+    : future;
+  const effectiveOffers = perMember
+    ? publishedMembers.reduce((sum, ev) => sum + Number(ev.activeOffers ?? 0), 0)
+    : offers;
+
+  const openDateSellable = primaryKind === 'OPEN_DATE' && effectiveOffers > 0;
+  if (!openDateSellable && effectiveFutureSellable === 0) {
+    if (perMember && futureSellable > 0) {
+      exclude.push(reason('SELLABLE_SESSIONS_NOT_ON_PUBLISHED_MEMBER', 'blocker', { recomputable: true }));
+    } else {
+      exclude.push(reason(effectiveFuture === 0 ? 'NO_FUTURE_SESSIONS' : 'NO_SELLABLE_FUTURE_SESSIONS', 'blocker', { recomputable: true }));
+    }
   }
 
   // Remark 1: actual publishable EventPage text (page text or safe source fill), not Event description alone.
@@ -327,9 +355,11 @@ export function evaluateEventPageAutoPublishGate(input: EventPageGateInput): Eve
 
     if (!textOk) hold.push(reason('WEAK_DESCRIPTION', 'review'));
     if (input.practicalInfo && input.practicalInfo.ready !== true) {
-      hold.push(reason('MISSING_PRACTICAL_INFORMATION', 'review'));
+      // Risk B: practical information block is advisory — its absence must not
+      // block publication when mandatory data is already available in structured fields.
+      warnings.push(reason('MISSING_PRACTICAL_INFORMATION', 'review'));
     }
-    if (offers === 0) hold.push(reason('MISSING_PURCHASE_ENTRY', 'review'));
+    if (effectiveOffers === 0) hold.push(reason('MISSING_PURCHASE_ENTRY', 'review'));
 
     const duplicateGroupPages = Number(duplicate?.groupPages ?? 1);
     if (duplicateGroupPages > 1 && duplicate?.groupHasIndexablePage !== true) {

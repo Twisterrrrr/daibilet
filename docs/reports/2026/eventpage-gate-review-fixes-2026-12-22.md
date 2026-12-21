@@ -104,3 +104,37 @@ Confusion matrix (строки — v1, столбцы — v2):
 - Runtime-подключения нет: Gate и SEO-индексация — pure-модуль и контракт.
 - Production/URL/SEO-флаги/таймеры не менялись; массовых публикаций не было.
 
+
+## 8. Риски A/B/C (v3, 2026-12-22)
+
+### A. Групповые сеансы — атрибуция участнику
+
+Проблема: evaluator агрегировал сеансы/офферы по странице; продаваемый сеанс мог принадлежать скрытому/неподтверждённому участнику.
+
+Изменения:
+- Gate v3: `EventPageGateEvent` принимает по-участниковые `futureSellable`, `future`, `activeOffers`; при их наличии продаваемость страницы считается **только по видимым READY-участникам** (скрытые/REVIEW не делают страницу продаваемой). Новая причина `SELLABLE_SESSIONS_NOT_ON_PUBLISHED_MEMBER` (EXCLUDE, recomputable) — когда агрегат сеансов есть, но у опубликованных участников их нет. `MISSING_PURCHASE_ENTRY` также считается по READY-участникам.
+- Выгрузка `q11-members.sql`: сеансы/офферы по каждому связанному событию (6891 страница).
+- Evaluator принимает 4-й аргумент `members.csv` и передаёт по-участниковые числа.
+- Тесты: 3 новых (скрытый участник с сеансами → EXCLUDE; READY-участник с сеансами → PASS; офферы только у скрытого → HOLD).
+
+Результат v3 (7381): **PASS 2376 / HOLD 257 / EXCLUDE 4748** (v2 было 2376 / 339 / 4666).
+- 83 кандидата `SELLABLE_SESSIONS_NOT_ON_PUBLISHED_MEMBER` (81 перешли из HOLD): продаваемые сеансы были только у непубликуемых участников — публиковать нельзя;
+- HOLD уменьшился (339→257): часть REVIEW-участников больше не «подсвечивает» продаваемость, такие страницы уходят в EXCLUDE.
+
+### B. Практическая информация — не блокирует публикацию
+
+`practicalInfo.ready !== true` теперь **warning** `MISSING_PRACTICAL_INFORMATION` (не HOLD): обязательные данные (место, площадка, сеансы, покупка) уже в структурированных полях; блок — дополнительный. Editorial readiness по-прежнему информирует о его отсутствии (`missing: practical_information`), но Gate не блокирует.
+
+### C. Дубликаты и старые URL — коллизии перед пилотом
+
+`q12-url-collisions.sql` — для всех 7381 черновиков:
+- `EVENT_SLUG_COLLISION` (URL кандидата `/events/<slug>` совпадает с существующим slug события-слота): **0**;
+- `ROUTE_PATH_COLLISION` (путь занят другой EventPage): 490 (только не-PASS);
+- `INDEXABLE_PATH_COLLISION` (путь уже принадлежит READY+indexable странице): 290 (только не-PASS);
+- среди **PASS-кандидатов коллизий нет (0 из 2376)** — публикация пилотной выборки не создаёт конкурирующих canonical/slug-конфликтов;
+- после публикации слот-страница сохраняет 200 и получает `noindex` + canonical на страницу (см. `event-page-url-policy.ts`) — конкурирующего canonical не возникает.
+
+Файлы: `eventpage-candidates-v3-2026-12-22.csv.gz`, `eventpage-candidates-v3-dry-run-summary-2026-12-22.json`, `eventpage-candidates-v3-manual-sample-50-2026-12-22.csv`, `eventpage-candidate-url-collisions-2026-12-22.csv`, `q11-members.sql`, `q12-url-collisions.sql`.
+
+Тесты: **33/33 PASS** (16 gate + 8 practical info + 6 readiness + 3 risk A).
+

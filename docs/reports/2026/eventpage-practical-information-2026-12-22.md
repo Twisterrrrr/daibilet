@@ -59,7 +59,7 @@ API (`apps/backend/src/eventpage-practical-info.ts`):
 
 Интеграция с Gate (`eventpage-auto-publish-gate.ts`):
 - новый опциональный вход `practicalInfo { present?, ready?, editorial? }`;
-- если передан и `ready !== true` → HOLD с причиной `MISSING_PRACTICAL_INFORMATION`;
+- если передан и `ready !== true` → **warning** `MISSING_PRACTICAL_INFORMATION` (не блокирует публикацию: обязательные данные уже доступны в структурированных полях; отсутствие блока не причина HOLD);
 - если не передан — поведение прежнее (dry-run цифры не меняются).
 
 ## 4. Тесты

@@ -78,7 +78,7 @@ test('editorial readiness: legacy empty practical-info section is flagged', () =
   assert.ok(result.issues.some((i) => i.code === 'LEGACY_PRACTICAL_SECTION_EMPTY'));
 });
 
-test('gate integration: practical information readiness holds the candidate', () => {
+test('gate integration: practical information is advisory, not a publication blocker', () => {
   const gateInput = (practicalInfo: { ready: boolean } | null) => ({
     page: { summary: LONG_TEXT.slice(0, 200), contentText: '', origin: 'SOURCE' as const },
     linkedEvents: [{
@@ -96,9 +96,11 @@ test('gate integration: practical information readiness holds the candidate', ()
   assert.equal(withoutBlockInfo.decision, 'PASS');
 
   const blockMissing = evaluateEventPageAutoPublishGate(gateInput({ ready: false }));
-  assert.equal(blockMissing.decision, 'HOLD');
-  assert.ok(blockMissing.reasons.some((r) => r.code === 'MISSING_PRACTICAL_INFORMATION'));
+  assert.equal(blockMissing.decision, 'PASS');
+  assert.ok(blockMissing.warnings.some((r) => r.code === 'MISSING_PRACTICAL_INFORMATION'));
+  assert.equal(blockMissing.reasons.length, 0);
 
   const blockReady = evaluateEventPageAutoPublishGate(gateInput({ ready: true }));
   assert.equal(blockReady.decision, 'PASS');
+  assert.equal(blockReady.warnings.some((r) => r.code === 'MISSING_PRACTICAL_INFORMATION'), false);
 });
