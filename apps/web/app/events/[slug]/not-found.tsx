@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { SiteLayout } from '@/components/SiteLayout';
+import { readEventPageSurface } from '@/server/eventpage-prepared-surface';
 import { EventCard } from '@/components/EventCard';
 import { fetchPublicApiJson } from '@/server/public-api-client';
 import type { PublicCatalogListItemDto } from '@daibilet/contracts/public';
@@ -37,10 +38,10 @@ async function loadSimilarEvents(): Promise<PublicCatalogListItemDto[]> {
 }
 
 export default async function EventNotFoundPage() {
-  const similar = await loadSimilarEvents();
+  const similar = await readEventPageSurface('event-page', 'recommendations', loadSimilarEvents);
 
   return (
-    <SiteLayout>
+    <SiteLayout preparedScope="event-page">
       <main className="container-page py-16">
         <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
           К сожалению, событие больше не доступно
