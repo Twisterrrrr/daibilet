@@ -9,6 +9,7 @@ import {
   isStartedTicketcloudSlot,
   isSaleableEventForPublic,
   isWideLifetimeSession,
+  PUBLIC_SALES_BLOCKED_STATUSES,
   resolvePublicEventAvailability,
 } from './catalog-availability.js';
 import { isLocalWeekend, resolveCityTimeZone } from './city-timezone.js';
@@ -55,7 +56,9 @@ import {
   paginatePublicEventSessions,
   PUBLIC_EVENT_SESSION_PAGE_SIZE,
   type PublicEventPagination,
+  type PublicEventSchedulePage,
 } from './public-event-pagination.js';
+import { CERTIFIED_PUBLIC_EVENT_SCHEDULE_SQL } from './public-event-schedule-read.js';
 
 const MIN_DISPLAY_PRICE_RUB = 100;
 
@@ -334,12 +337,43 @@ export async function buildPublicEventDto(
   return eventDtoCache.read(key, () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination), forceRefresh);
 }
 
+export async function buildPublicEventSchedulePage(
+  eventSlugOrId: string,
+  paginationInput?: PublicEventPagination,
+): Promise<PublicEventSchedulePage | null> {
+  const pagination = normalizePublicEventPagination(paginationInput);
+  const result = await loadPublicEventDto(eventSlugOrId, true, undefined, pagination, true);
+  if (!result || 'scheduleVersion' in result) return result;
+  return {
+    scheduleVersion: 'v1',
+    sessions: result.sessions,
+    sessionsOffset: result.sessionsOffset ?? pagination.sessionsOffset,
+    sessionsNextOffset: result.sessionsNextOffset ?? pagination.sessionsOffset + result.sessions.length,
+    sessionsHasMore: result.sessionsHasMore === true,
+    sessionsTotal: result.stats.sessions,
+  };
+}
+
+async function loadPublicEventDto(
+  eventSlugOrId: string,
+  allowSoftRedirect?: boolean,
+  inheritedSessionContext?: RequestedSessionContext | null,
+  pagination?: PublicEventPagination,
+): Promise<PublicEventPageDto | null>;
+async function loadPublicEventDto(
+  eventSlugOrId: string,
+  allowSoftRedirect: boolean,
+  inheritedSessionContext: RequestedSessionContext | null | undefined,
+  pagination: PublicEventPagination,
+  scheduleOnly: true,
+): Promise<PublicEventPageDto | PublicEventSchedulePage | null>;
 async function loadPublicEventDto(
   eventSlugOrId: string,
   allowSoftRedirect = true,
   inheritedSessionContext?: RequestedSessionContext | null,
   pagination: PublicEventPagination = { sessionsOffset: 0, sessionsLimit: PUBLIC_EVENT_SESSION_PAGE_SIZE },
-): Promise<PublicEventPageDto | null> {
+  scheduleOnly = false,
+): Promise<PublicEventPageDto | PublicEventSchedulePage | null> {
   // PERF.E5: resolve by slug/id via Prisma - do NOT load full public catalog (~2600 rows).
   const requestedSlug = publicSlug(eventSlugOrId);
   const stablePageBySlug = await loadStableEventPage('slug', requestedSlug);
@@ -419,8 +453,7 @@ async function loadPublicEventDto(
       return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination);
     }
   }
-  const [sessionRows, offerRows] = await Promise.all([
-    prisma.eventSession.findMany({
+  const readFullSessionRows = () => prisma.eventSession.findMany({
       where: {
         eventId: { in: offerScopeEventIds },
         isActive: true,
@@ -449,7 +482,10 @@ async function loadPublicEventDto(
           endsAt: session.endsAt,
         });
       }),
-    ),
+    );
+  const tryCertifiedSchedule = scheduleOnly && stablePagePublished && requestedEvent.kind !== 'OPEN_DATE';
+  const [fullSessionRows, offerRows] = await Promise.all([
+    tryCertifiedSchedule ? null : readFullSessionRows(),
     prisma.eventOffer.findMany({
       where: {
         eventId: { in: tariffOfferEventIds },
@@ -483,13 +519,34 @@ async function loadPublicEventDto(
     externalId: representativeIdentity.externalId || requestedIdentity.externalId,
   });
 
-  const publicSessions = sessionRows.map((session) => mapSession(
+  const mapPublicSession = (session: SessionRecord) => mapSession(
     session,
     eventsById.get(session.eventId) || requestedEvent,
     primaryOffers.get(session.eventId) || representativeOffer,
     eventPurchaseUrl,
     requestedEvent,
-  ));
+  );
+  if (tryCertifiedSchedule) {
+    const eligibleEventIds = offerScopeEventIds.filter((id) =>
+      isPublicSessionRowOnSale({ sourceStatus: (eventsById.get(id) || requestedEvent).sourceStatus }),
+    );
+    const ticketCloudEventIds = eligibleEventIds.filter((id) => {
+      const row = eventsById.get(id) || requestedEvent;
+      return row.kind !== 'OPEN_DATE' && (purchaseProviderForEvent(row) || purchaseProvider) === 'TICKETSCLOUD';
+    });
+    const certified = await readCertifiedScheduleRows(eligibleEventIds, ticketCloudEventIds, now, pagination);
+    if (certified) {
+      const sessions = certified.rows.map(mapPublicSession);
+      const sessionsNextOffset = pagination.sessionsOffset + sessions.length;
+      return {
+        scheduleVersion: 'v1', sessions, sessionsOffset: pagination.sessionsOffset,
+        sessionsNextOffset, sessionsHasMore: sessionsNextOffset < certified.total,
+        sessionsTotal: certified.total,
+      };
+    }
+  }
+  const sessionRows = fullSessionRows ?? await readFullSessionRows();
+  const publicSessions = sessionRows.map(mapPublicSession);
   const widgetOnlySessions = buildWidgetOnlySessions(
     publicSessions,
     requestedEvent,
@@ -835,6 +892,42 @@ async function loadPublicEventDto(
       vacant: vacantValues.length ? vacantValues.reduce((sum, value) => sum + value, 0) : null,
     },
   };
+}
+
+// The SQL certificate avoids reimplementing provider purchase or duplicate winner rules.
+// Hydrate only page IDs using the original Prisma include, in the same database snapshot.
+async function readCertifiedScheduleRows(
+  eventIds: string[],
+  ticketCloudEventIds: string[],
+  now: Date,
+  pagination: PublicEventPagination,
+): Promise<{ total: number; rows: SessionRecord[] } | null> {
+  if (eventIds.length === 0 || eventIds.length > 3000) return null;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
+      await tx.$executeRawUnsafe("SET LOCAL statement_timeout = '1200ms'");
+      const [result] = await tx.$queryRawUnsafe<Array<{ state: string; total: number | null; ids: string[] }>>(
+        CERTIFIED_PUBLIC_EVENT_SCHEDULE_SQL,
+        JSON.stringify(eventIds), JSON.stringify(ticketCloudEventIds), JSON.stringify(PUBLIC_SALES_BLOCKED_STATUSES),
+        now.toISOString(), pagination.sessionsLimit, BigInt(pagination.sessionsOffset),
+      );
+      if (result?.state !== 'ok' || result.total == null || !Array.isArray(result.ids) ||
+          result.ids.length !== Math.max(0, Math.min(pagination.sessionsLimit, result.total - pagination.sessionsOffset))) {
+        return null;
+      }
+      const pageRows = result.ids.length ? await tx.eventSession.findMany({
+        where: { id: { in: result.ids } },
+        include: sessionInclude,
+      }) : [];
+      if (pageRows.length !== result.ids.length || Date.now() - now.getTime() > 15_000) return null;
+      const byId = new Map(pageRows.map((row) => [row.id, row]));
+      return { total: result.total, rows: result.ids.map((id) => byId.get(id)!) };
+    }, { isolationLevel: 'RepeatableRead', maxWait: 300, timeout: 1800 });
+  } catch {
+    // A transient read failure must not turn a valid schedule into an empty one.
+    return null;
+  }
 }
 
 async function loadRequestedSessionContext(event: EventRecord): Promise<RequestedSessionContext | null> {

@@ -115,7 +115,7 @@ export function EventBuyCard({ payload }: { payload: EventPageClientPayload }) {
     setSessionsLoading(true);
     setSessionsError(null);
     try {
-      const query = new URLSearchParams({ sessionsOffset: String(sessionsNextOffset), sessionsLimit: '32' });
+      const query = new URLSearchParams({ sessionsOffset: String(sessionsNextOffset), sessionsLimit: '32', view: 'schedule-v1' });
       const eventPageSlug = payload.eventPageRoute?.slug || payload.eventPage?.slug || event.slug;
       const response = await fetch(`/api/public/events/${encodeURIComponent(eventPageSlug)}?${query.toString()}`, { cache: 'no-store' });
       if (!response.ok) throw new Error('Не удалось загрузить даты');

@@ -78,13 +78,18 @@ export function GlobalSearchPage() {
         if (!response.ok) throw new Error('Не удалось загрузить результаты поиска.');
         return await response.json() as SearchPayload;
       })
-      .then(setPayload)
+      .then((nextPayload) => {
+        if (!controller.signal.aborted) setPayload(nextPayload);
+      })
       .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
         if (cause instanceof DOMException && cause.name === 'AbortError') return;
         setError(cause instanceof Error ? cause.message : 'Не удалось загрузить результаты поиска.');
         setPayload(null);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [city, page, q, type]);
 

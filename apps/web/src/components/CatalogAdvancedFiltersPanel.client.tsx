@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { CATALOG_FILTER_PREVIEW_COUNT_PARAM, CATALOG_FILTER_PREVIEW_COUNT_VERSION, supportsCatalogFilterPreviewCount } from '@daibilet/contracts/catalog';
 import { createPortal } from 'react-dom';
 import {
   Calendar as CalendarIcon,
@@ -130,6 +131,10 @@ function buildPreviewQuery(
   if (draft.landing && draft.landing !== 'all') params.set('landing', draft.landing);
   const excluded = normalizeExcludeLandingList(draft.excludeLanding);
   if (excluded.length) params.set('excludeLanding', excluded.join(','));
+  // Older APIs ignore the selector; unsupported drafts keep their old lookup.
+  if (supportsCatalogFilterPreviewCount(params)) {
+    params.set(CATALOG_FILTER_PREVIEW_COUNT_PARAM, CATALOG_FILTER_PREVIEW_COUNT_VERSION);
+  }
 
   return params.toString();
 }
