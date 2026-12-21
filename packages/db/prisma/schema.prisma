@@ -665,6 +665,8 @@ model Event {
   seoDescription        String?
   canonicalPath         String?
   isIndexable           Boolean             @default(true)
+  /// True only for a newly inserted external physical Event; null keeps legacy semantics.
+  seoImportPending      Boolean?
   priceFromRub          Int?
   ticketsVacant         Int?
   primaryCityId         String?
