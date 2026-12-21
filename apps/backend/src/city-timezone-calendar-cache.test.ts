@@ -8,12 +8,12 @@ test('calendar filters use event-local today, tomorrow and weekend across midnig
   for (const city of ['Москва', 'Санкт-Петербург']) {
     const tz = resolveCityTimeZone(city);
     assert.deepEqual(getLocalDateParts(saturdayMsk, tz), { year: 2026, month: 12, day: 26 });
-    assert.equal(diffLocalDays(saturdayMsk, fridayUtc, tz), 1);
-    assert.equal(diffLocalDays(saturdayMsk, saturdayMsk, tz), 0);
+    assert.equal(diffLocalDays(saturdayMsk, new Date(fridayUtc), tz), 1);
+    assert.equal(diffLocalDays(saturdayMsk, new Date(saturdayMsk), tz), 0);
     assert.equal(isLocalWeekend(fridayUtc, tz), false);
     assert.equal(isLocalWeekend(saturdayMsk, tz), true);
   }
-  assert.equal(diffLocalDays(saturdayMsk, fridayUtc, 'UTC'), 0);
+  assert.equal(diffLocalDays(saturdayMsk, new Date(fridayUtc), 'UTC'), 0);
   assert.equal(isLocalWeekend(saturdayMsk, 'UTC'), false);
   assert.equal(isLocalWeekend(fridayUtc, 'Asia/Yekaterinburg'), true);
 });
@@ -24,8 +24,8 @@ test('date parts stay correct across summer and winter local midnight', () => {
     ['America/New_York', '2026-11-01T03:59:59Z', '2026-11-01T04:00:00Z'],
     ['Europe/Berlin', '2026-03-28T22:59:59Z', '2026-03-28T23:00:00Z'],
     ['Europe/Berlin', '2026-10-24T21:59:59Z', '2026-10-24T22:00:00Z'],
-  ]) {
-    assert.equal(diffLocalDays(after, before, timeZone), 1);
+  ] as const) {
+    assert.equal(diffLocalDays(after, new Date(before), timeZone), 1);
     assert.equal(isLocalWeekend(after, timeZone), true);
   }
   assert.equal(getLocalDateParts('invalid', 'UTC'), null);
@@ -45,7 +45,7 @@ test('repeated date and weekday checks reuse one formatter per kind', () => {
   Object.defineProperty(Intl, 'DateTimeFormat', { value: Counted, writable: true, configurable: true });
   try {
     for (let i = 0; i < 5; i++) {
-      assert.equal(diffLocalDays('2026-12-26T00:01:00Z', '2026-12-25T23:59:00Z', 'Antarctica/Troll'), 1);
+      assert.equal(diffLocalDays('2026-12-26T00:01:00Z', new Date('2026-12-25T23:59:00Z'), 'Antarctica/Troll'), 1);
       assert.equal(isLocalWeekend('2026-12-26T00:01:00Z', 'Antarctica/Troll'), true);
     }
     assert.equal(made, 2);
