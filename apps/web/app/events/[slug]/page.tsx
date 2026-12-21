@@ -57,22 +57,6 @@ function decodeEventParamSlug(slug: string): string {
   }
 }
 
-function EventUnavailablePage({ slug }: { slug: string }) {
-  return (
-    <SiteLayout preparedScope="event-page">
-      <main className="container-page py-16">
-        <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
-          Событие временно недоступно
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-          Не удалось загрузить карточку. Обновите страницу через минуту.
-        </p>
-        <p className="mt-2 text-xs text-slate-400">{slug}</p>
-      </main>
-    </SiteLayout>
-  );
-}
-
 /**
  * Prebuild top-N popular/upcoming events (MSK 8Gi). Rest fill via ISR on first hit.
  * Cap: EVENT_SSG_TOP_N (default 40, max 500; 0 = skip event SSG).
@@ -92,12 +76,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const decodedSlug = decodeEventParamSlug(slug);
   const loaded = await loadEventDto(decodedSlug);
   if (loaded.kind === 'miss') safeNotFound();
-  if (loaded.kind === 'unavailable') {
-    return {
-      title: pageTitle('Событие временно недоступно'),
-      robots: { index: false, follow: false },
-    };
-  }
+  // Do not cache an availability failure as an index policy decision.
+  if (loaded.kind === 'unavailable') throw loaded.error;
 
   try {
     const event = loaded.payload.event;
@@ -189,9 +169,7 @@ export default async function EventDetailPage({ params }: PageProps) {
   const decodedSlug = decodeEventParamSlug(slug);
   const loaded = await loadEventDto(decodedSlug);
   if (loaded.kind === 'miss') safeNotFound();
-  if (loaded.kind === 'unavailable') {
-    return <EventUnavailablePage slug={decodedSlug} />;
-  }
+  if (loaded.kind === 'unavailable') throw loaded.error;
 
   const payload = loaded.payload;
   const { event, related } = payload;
