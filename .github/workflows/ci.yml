@@ -130,6 +130,9 @@ jobs:
           node --check deploy/scripts/start-web-shadow.mjs
           bash -n deploy/scripts/web-upstream-handoff.sh
           bash deploy/scripts/web-upstream-handoff.test.sh
+          bash deploy/scripts/deploy-runtime.test.sh
+          bash -n infra/deploy-verify.sh
+          bash infra/deploy-verify.test.sh
           bash -n deploy/scripts/maintain-web-disk.sh
           bash -n deploy/scripts/post-deploy-observation.sh
           bash -n deploy/scripts/run-post-deploy-observation.sh

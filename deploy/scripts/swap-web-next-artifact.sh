@@ -99,6 +99,10 @@ fi
 INCOMING_BUILD_ID="$(cat "${WEB_NEXT_STAGE}/BUILD_ID")"
 echo "Incoming BUILD_ID=${INCOMING_BUILD_ID}"
 
+# nginx serves /_next/static from disk as www-data; 700 dirs in the artifact
+# turn every CSS/JS/font into 403 (incident 2026-12-21). Assert before swap.
+ensure_next_static_readable_deploy "${WEB_NEXT_STAGE}/static"
+
 # Apply additive Prisma migrations before restarting the API. This keeps the
 # database schema ahead of code that starts querying newly added columns, while
 # leaving the currently running API/web process usable if a migration fails.
@@ -140,6 +144,9 @@ echo "Swapped .next (BUILD_ID=$(cat "${WEB_NEXT_DIR}/BUILD_ID"))"
 # previous hashed CSS/JS under /_next/static. Full .next replace would 404 those
 # until clients refetch HTML. Merge previous static without overwriting new hashes.
 if [[ -d "${WEB_NEXT_PREV}/static" && -d "${WEB_NEXT_DIR}/static" ]]; then
+  # The previous build may carry 700 dirs from an older artifact; normalize the
+  # source so the merge cannot reintroduce nginx 403 for old hashes.
+  ensure_next_static_readable_deploy "${WEB_NEXT_PREV}/static" || true
   for _sub in css chunks media; do
     if [[ -d "${WEB_NEXT_PREV}/static/${_sub}" ]]; then
       mkdir -p "${WEB_NEXT_DIR}/static/${_sub}"
@@ -147,6 +154,7 @@ if [[ -d "${WEB_NEXT_PREV}/static" && -d "${WEB_NEXT_DIR}/static" ]]; then
       cp -rn "${WEB_NEXT_PREV}/static/${_sub}/." "${WEB_NEXT_DIR}/static/${_sub}/" 2>/dev/null || true
     fi
   done
+  ensure_next_static_readable_deploy "${WEB_NEXT_DIR}/static"
   echo "Merged previous hashed static from .next.prev (css/chunks/media compat)"
 fi
 

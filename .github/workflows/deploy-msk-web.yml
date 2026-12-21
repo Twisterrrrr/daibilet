@@ -181,6 +181,9 @@ jobs:
           echo "BUILD_ID=$BUILD_ID" >> "$GITHUB_ENV"
           printf '### Built deployment\n- DEPLOY_SHA: %s\n- Expected branch: %s\n- BUILD_ID: %s\n' "$DEPLOY_SHA" "$EXPECTED_REF" "$BUILD_ID" >> "$GITHUB_STEP_SUMMARY"
           rm -rf apps/web/.next/cache
+          # nginx serves /_next/static from disk as www-data; never ship 700 dirs
+          # (they return 403 for every CSS/JS/font while HTML stays 200).
+          chmod -R u+rwX,go+rX apps/web/.next/static
           tar -C apps/web -czf /tmp/daibilet-web-next.tgz .next
           ls -lh /tmp/daibilet-web-next.tgz
 

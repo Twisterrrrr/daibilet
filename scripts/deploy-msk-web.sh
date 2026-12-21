@@ -38,6 +38,29 @@ if ! declare -F ensure_public_assets_deploy >/dev/null; then
   }
 fi
 
+if ! declare -F ensure_next_static_readable_deploy >/dev/null; then
+  ensure_next_static_readable_deploy() {
+    local static_dir="$1"
+    local bad
+    if [[ ! -d "$static_dir" ]]; then
+      echo "ERROR: .next/static missing: ${static_dir}" >&2
+      return 1
+    fi
+    chmod -R u+rwX,go+rX -- "$static_dir"
+    bad="$(find "$static_dir" -type d ! -perm -0005 -print -quit 2>/dev/null || true)"
+    if [[ -n "$bad" ]]; then
+      echo "ERROR: .next/static directory not readable by nginx: ${bad}" >&2
+      return 1
+    fi
+    bad="$(find "$static_dir" -type f ! -perm -0004 -print -quit 2>/dev/null || true)"
+    if [[ -n "$bad" ]]; then
+      echo "ERROR: .next/static file not readable by nginx: ${bad}" >&2
+      return 1
+    fi
+    echo "Normalized .next/static permissions for nginx: ${static_dir}"
+  }
+fi
+
 if [[ -z "$ARTIFACT" || ! -f "$ARTIFACT" ]]; then
   echo "ERROR: ARTIFACT path required (readable .tgz of apps/web/.next)" >&2
   exit 2
@@ -105,6 +128,10 @@ if [[ ! -f "${WEB_NEXT_STAGE}/prerender-manifest.json" || ! -f "${WEB_NEXT_STAGE
   rm_rf_deploy "$WEB_NEXT_STAGE"
   exit 1
 fi
+
+# nginx serves /_next/static from disk as www-data; 700 dirs in the artifact
+# turn every CSS/JS/font into 403 (incident 2026-12-21). Assert before swap.
+ensure_next_static_readable_deploy "${WEB_NEXT_STAGE}/static"
 
 INCOMING_BUILD_ID="$(cat "${WEB_NEXT_STAGE}/BUILD_ID")"
 echo "Incoming BUILD_ID=${INCOMING_BUILD_ID}"
@@ -222,6 +249,9 @@ echo "Swapped .next (BUILD_ID=$(cat "${WEB_NEXT_DIR}/BUILD_ID"))"
 # previous hashed CSS/JS under /_next/static. Full .next replace would 404 those
 # until clients refetch HTML. Merge previous static without overwriting new hashes.
 if [[ -d "${WEB_NEXT_PREV}/static" && -d "${WEB_NEXT_DIR}/static" ]]; then
+  # The previous build may carry 700 dirs from an older artifact; normalize the
+  # source so the merge cannot reintroduce nginx 403 for old hashes.
+  ensure_next_static_readable_deploy "${WEB_NEXT_PREV}/static" || true
   for _sub in css chunks media; do
     if [[ -d "${WEB_NEXT_PREV}/static/${_sub}" ]]; then
       mkdir -p "${WEB_NEXT_DIR}/static/${_sub}"
@@ -229,6 +259,7 @@ if [[ -d "${WEB_NEXT_PREV}/static" && -d "${WEB_NEXT_DIR}/static" ]]; then
       cp -rn "${WEB_NEXT_PREV}/static/${_sub}/." "${WEB_NEXT_DIR}/static/${_sub}/" 2>/dev/null || true
     fi
   done
+  ensure_next_static_readable_deploy "${WEB_NEXT_DIR}/static"
   echo "Merged previous hashed static from .next.prev (css/chunks/media compat)"
 fi
 

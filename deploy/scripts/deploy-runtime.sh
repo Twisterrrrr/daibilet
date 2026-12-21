@@ -71,6 +71,36 @@ purge_nginx_proxy_cache() {
   fi
 }
 
+# Nginx serves /_next/static from disk as `www-data`. Artifacts or staging dirs
+# created under a restricted umask can keep 700 directory modes; nginx then
+# answers 403 (EACCES) for every CSS/JS/font while HTML stays 200 and the site
+# renders unstyled (production incident 2026-12-21). Normalize and assert.
+ensure_next_static_readable_deploy() {
+  local static_dir="$1"
+  local chmod_bin find_bin bad
+  chmod_bin="$(command -v chmod || printf '%s\n' /usr/bin/chmod)"
+  find_bin="$(command -v find || printf '%s\n' /usr/bin/find)"
+  if [[ ! -d "$static_dir" ]]; then
+    echo "ERROR: .next/static missing: ${static_dir}" >&2
+    return 1
+  fi
+  if ! "$chmod_bin" -R u+rwX,go+rX -- "$static_dir"; then
+    echo "ERROR: chmod failed for ${static_dir}" >&2
+    return 1
+  fi
+  bad="$("$find_bin" "$static_dir" -type d ! -perm -0005 -print -quit 2>/dev/null || true)"
+  if [[ -n "$bad" ]]; then
+    echo "ERROR: .next/static directory not readable by nginx: ${bad}" >&2
+    return 1
+  fi
+  bad="$("$find_bin" "$static_dir" -type f ! -perm -0004 -print -quit 2>/dev/null || true)"
+  if [[ -n "$bad" ]]; then
+    echo "ERROR: .next/static file not readable by nginx: ${bad}" >&2
+    return 1
+  fi
+  echo "Normalized .next/static permissions for nginx: ${static_dir}"
+}
+
 # Nginx serves persistent /images/ files from apps/web/public/images. Deploys
 # must never hydrate this directory from legacy apps/public or mutate ownership.
 ensure_public_assets_deploy() {

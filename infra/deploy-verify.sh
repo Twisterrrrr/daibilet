@@ -22,6 +22,17 @@ HTML_FILE="$(mktemp)"
 trap 'rm -f "$HTML_FILE"' EXIT
 HTTP="$(curl -sS --max-time 30 -H 'Cache-Control: no-cache' -o "$HTML_FILE" -w '%{http_code}' "https://daibilet.ru/?deploy=$EXPECTED_SHA")"
 [[ "$HTTP" == 200 ]] || { echo "FAIL: home HTTP $HTTP"; exit 1; }
+# Live HTML must reference immutable CSS that nginx actually serves from disk.
+# 2026-12-21: home stayed 200 while 700-mode .next/static dirs returned 403 for
+# every CSS/JS/font, so the site rendered unstyled behind a green deploy.
+CSS_PATH="$(grep -oE '/_next/static/css/[A-Za-z0-9_-]+\.css' "$HTML_FILE" | head -n 1 || true)"
+[[ -n "$CSS_PATH" ]] || { echo 'FAIL: no stylesheet link in home HTML'; exit 1; }
+CSS_META="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code} %{content_type}' "https://daibilet.ru${CSS_PATH}")"
+case "$CSS_META" in
+  200\ text/css*) ;;
+  *) echo "FAIL: stylesheet ${CSS_PATH} => ${CSS_META} (expected 200 text/css)"; exit 1 ;;
+esac
+echo "PASS: stylesheet ${CSS_PATH} served as ${CSS_META}"
 if [[ -n "$MARKER" ]]; then
   [[ "$MARKER_URL" =~ ^https://daibilet\.ru/[^?#]*$ ]] || { echo 'FAIL: marker_url must be a daibilet.ru path without query or fragment'; exit 1; }
   HTTP="$(curl -sS --max-time 30 -H 'Cache-Control: no-cache' -o "$HTML_FILE" -w '%{http_code}' "${MARKER_URL}?deploy=$EXPECTED_SHA")"

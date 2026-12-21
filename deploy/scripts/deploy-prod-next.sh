@@ -263,6 +263,15 @@ if [[ ! -f "${WEB_NEXT_BUILD}/prerender-manifest.json" || ! -f "${WEB_NEXT_BUILD
   exit 1
 fi
 
+# nginx serves /_next/static from disk as www-data. A build made under a
+# restricted umask leaves 700 dirs and every CSS/JS/font returns 403 while
+# HTML stays 200 (incident 2026-12-21). Fail before stopping the live web.
+if ! ensure_next_static_readable_deploy "${WEB_NEXT_BUILD}/static"; then
+  echo "ERROR: post-build static permissions unusable; keeping the running .next" >&2
+  rm_rf_deploy "${WEB_NEXT_BUILD}"
+  exit 1
+fi
+
 # Remove any old retired tree while the current web is still serving. Deleting
 # a populated .next after stopping the service caused minutes of 502s.
 rm_rf_deploy "${WEB_NEXT_RETIRED}"
