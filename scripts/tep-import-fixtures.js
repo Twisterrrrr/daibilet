@@ -502,9 +502,9 @@ async function upsertEvent(client, event) {
     `
       insert into "Event" (
         id, title, slug, description, kind, status, "sourceStatus", "imageUrl", "priceFromRub", "ticketsVacant",
-        "primaryCityId", "venueId", "categoryId", "primarySubcategoryId", "createdAt", "updatedAt"
+        "primaryCityId", "venueId", "categoryId", "primarySubcategoryId", "seoImportPending", "createdAt", "updatedAt"
       )
-      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now(), now())
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, true, now(), now())
       on conflict (id) do update set
         title = excluded.title,
         ${EVENT_UPSERT_SLUG},
