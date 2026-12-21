@@ -46,3 +46,12 @@ test('corruption, partial writes and expiry during read cannot yield 200', async
   await writeFile(f.xmlPath,bytes.subarray(1));
   assert.equal(await readPreparedLandings(f),null);
 });
+
+test('v2 serves only its bound receipt even if installed with the same scope label', async t => {
+  const f = await fixture(t);
+  const requested = {...f, chunk: 'landings-v2'};
+  assert.equal(await readPreparedLandings(requested), null);
+  await f.store({chunk:'landings-v2'});
+  assert.ok(await readPreparedLandings(requested));
+  assert.equal(await readPreparedLandings(f), null);
+});

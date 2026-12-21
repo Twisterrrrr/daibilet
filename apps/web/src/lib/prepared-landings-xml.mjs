@@ -30,9 +30,9 @@ export async function readLandingsFile(path, limit) {
   } finally { await file.close(); }
 }
 
-export function readLandingsReceipt(raw, expectedScope) {
+export function readLandingsReceipt(raw, expectedScope, expectedChunk = 'landings') {
   const x = JSON.parse(raw);
-  if (x?.schema !== schema || x.chunk !== 'landings' || !scopeName.test(expectedScope) || x.scope !== expectedScope ||
+  if (x?.schema !== schema || !['landings', 'landings-v2'].includes(expectedChunk) || x.chunk !== expectedChunk || !scopeName.test(expectedScope) || x.scope !== expectedScope ||
       !uint(x.sequence) || !uint(x.validFrom) || !uint(x.validUntil) || x.validUntil <= x.validFrom ||
       x.validUntil - x.validFrom > leaseLimit ||
       ![x.inputSha256, x.xmlSha256].every(s => typeof s === 'string' && digest.test(s)) ||
@@ -53,11 +53,11 @@ export function checkLandingsXml(bytes, receipt) {
       [...xml.matchAll(/<lastmod>[^<>]+<\/lastmod>/g)].length !== receipt.lastmods) throw Error('Invalid Landings XML shape');
 }
 
-export async function readPreparedLandings({ dir, authorityPath, scope, clock = Date.now }) {
+export async function readPreparedLandings({ dir, authorityPath, scope, chunk, clock = Date.now }) {
   try {
     if (!isAbsolute(dir ?? '') || !isAbsolute(authorityPath ?? '')) return null;
     const auth = await readLandingsFile(authorityPath, LANDINGS_AUTHORITY_LIMIT);
-    const admitted = readLandingsReceipt(auth, scope);
+    const admitted = readLandingsReceipt(auth, scope, chunk);
     const before = clock();
     if (before < admitted.validFrom || before >= admitted.validUntil) return null;
     const bytes = await readLandingsFile(join(dir, admitted.xmlSha256 + '.xml'), LANDINGS_XML_LIMIT);

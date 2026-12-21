@@ -7,13 +7,13 @@ import {
 } from '../src/lib/prepared-landings-xml.mjs';
 
 async function main() {
-  const [dir, scope, stockXml, receiptPath, independentlyAcceptedReceiptSha, aliasXml] = process.argv.slice(2);
+  const [dir, scope, stockXml, receiptPath, independentlyAcceptedReceiptSha, aliasXml, chunk = 'landings'] = process.argv.slice(2);
   assert(process.env.DAIBILET_LANDINGS_OFFLINE_PREPARE === '1' &&
     [dir, stockXml, receiptPath, aliasXml].every(p => isAbsolute(p ?? '')),
   'Explicit offline opt-in and absolute directory, XML, receipt and alias paths required');
   const receiptBytes = await readLandingsFile(receiptPath, LANDINGS_AUTHORITY_LIMIT);
   assert.equal(sha256(receiptBytes), independentlyAcceptedReceiptSha, 'Receipt digest did not match independent approval');
-  const receipt = readLandingsReceipt(receiptBytes, scope);
+  const receipt = readLandingsReceipt(receiptBytes, scope, chunk);
   const checkLease = () => {
     const now = Date.now();
     assert(receipt.validFrom <= now && now < receipt.validUntil, 'Receipt outside accepted interval');
@@ -33,7 +33,7 @@ async function main() {
     assert(bytes.equals(await readLandingsFile(out, LANDINGS_XML_LIMIT)), 'Existing immutable digest path differs');
   }
   checkLease();
-  console.log(JSON.stringify({ staged: true, sequence: receipt.sequence, xmlSha256: receipt.xmlSha256,
+  console.log(JSON.stringify({ staged: true, chunk, sequence: receipt.sequence, xmlSha256: receipt.xmlSha256,
     xmlBytes: receipt.xmlBytes, locations: receipt.locations, lastmods: receipt.lastmods,
     activated: false }));
 }

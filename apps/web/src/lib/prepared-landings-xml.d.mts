@@ -1,2 +1,2 @@
-type PreparedLandingsOptions = { dir: string; authorityPath: string; scope: string };
+type PreparedLandingsOptions = { dir: string; authorityPath: string; scope: string; chunk?: 'landings' | 'landings-v2' };
 export function preparedLandingsResponse(options: PreparedLandingsOptions, headers: Record<string, string>): Promise<Response>;

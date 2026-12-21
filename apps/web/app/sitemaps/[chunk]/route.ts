@@ -49,6 +49,16 @@ export async function GET(
     }, sitemapResponseHeaders(chunk));
   }
 
+  const landingsV2Dir = process.env.DAIBILET_PREPARED_LANDINGS_V2_SITEMAP_DIR;
+  if (landingsV2Dir !== undefined && chunk === 'landings-v2') {
+    return preparedLandingsResponse({
+      chunk: 'landings-v2',
+      dir: landingsV2Dir,
+      authorityPath: process.env.DAIBILET_PREPARED_LANDINGS_V2_SITEMAP_AUTHORITY ?? '',
+      scope: process.env.DAIBILET_PREPARED_LANDINGS_V2_SITEMAP_SCOPE ?? '',
+    }, sitemapResponseHeaders(chunk));
+  }
+
   try {
     const buildXml = async () => renderUrlsetXml(await buildSitemapChunkEntries(chunk));
     const xml = chunk === 'static' ? await coalesceStaticSitemapGeneration(buildXml) : await buildXml();
