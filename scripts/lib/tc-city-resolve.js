@@ -24,4 +24,15 @@ async function resolveTicketscloudCityId(client, { cityId, citySlug, cityName },
   return resolved;
 }
 
-module.exports = { resolveTicketscloudCityId };
+// Reuse an exact stored provider ID. A partial feed record cannot create a city.
+async function lookupUnnamedTicketscloudCity(client, sourceCityId, sourceCityName, cache) {
+  if (!sourceCityId || String(sourceCityName || '').trim()) return { skip: false, cityId: null };
+  if (!cache.has(sourceCityId)) {
+    const result = await client.query('select id from "City" where id = $1 for key share', [sourceCityId]);
+    cache.set(sourceCityId, result.rows[0]?.id ?? null);
+  }
+  const cityId = cache.get(sourceCityId);
+  return { skip: cityId === null, cityId };
+}
+
+module.exports = { resolveTicketscloudCityId, lookupUnnamedTicketscloudCity };

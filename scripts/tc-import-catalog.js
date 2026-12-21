@@ -12,7 +12,7 @@ const { normalizeImportEventTitle } = require("./lib/event-title-normalize");
 const { ENTERTAINMENT_DISCO_TAXONOMY, isDiscoOrPartyEvent } = require("./lib/event-taxonomy");
 const { applyVenueAddressCanon } = require("./lib/venue-address-overrides");
 const { deactivateMissingTicketscloudEvents } = require("./lib/tc-deactivate-missing");
-const { resolveTicketscloudCityId } = require("./lib/tc-city-resolve");
+const { resolveTicketscloudCityId, lookupUnnamedTicketscloudCity } = require("./lib/tc-city-resolve");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
 
 const requireFromDbPackage = createRequire(path.join(rootDir, "packages", "db", "package.json"));
@@ -134,6 +134,7 @@ async function importCatalogEvents(catalog, options = {}) {
   const stats = {
     sourceEvents: catalog.length,
     importedEvents: 0,
+    quarantinedMissingCity: 0,
     sessions: 0,
     offers: 0,
     tags: 0,
@@ -186,9 +187,24 @@ async function importCatalogEvents(catalog, options = {}) {
 
     const importedEventIds = [];
     const cityIdCache = new Map();
+    const unnamedCityCache = new Map();
+    const coveredExternalIds = new Set();
     for (const event of catalog) {
-      importedExternalIds.add(String(event.externalId));
+      const externalId = String(event.externalId);
+      // All feed IDs mark inventory as present, including quarantined records.
+      importedExternalIds.add(externalId);
+      const city = event.venue?.city;
+      const providerCityId = city?.id ? id("city", city.id) : null;
+      const decision = await lookupUnnamedTicketscloudCity(client, providerCityId, city?.name, unnamedCityCache);
+      if (decision.skip) {
+        stats.quarantinedMissingCity += 1;
+        // Scope this incident hotfix to the one incomplete feed row verified.
+        if (stats.quarantinedMissingCity > 1) throw new Error('TicketsCloud: more than one event with unresolved city; import aborted');
+        continue;
+      }
+      if (decision.cityId) cityIdCache.set(providerCityId, decision.cityId);
       const rowStats = await importCatalogEvent(client, event, summary, cityIdCache);
+      coveredExternalIds.add(externalId);
       const providerMetadata = metadataByExternalId.get(String(event.externalId));
       if (providerMetadata) {
         await upsertTicketscloudProviderMetadata(client, providerMetadata);
@@ -205,6 +221,8 @@ async function importCatalogEvents(catalog, options = {}) {
       else stats.eventsWithoutWidgetUrl += 1;
     }
 
+    if (stats.quarantinedMissingCity > 0 && coveredExternalIds.size === 0) throw new Error("TicketsCloud: quarantine leaves no importable events");
+
     const snapshotCoverageResult = await client.query(
       `
         select count(distinct "externalId")::int as count
@@ -212,11 +230,11 @@ async function importCatalogEvents(catalog, options = {}) {
         where "sourceId" = $1
           and "externalId" = any($2::text[])
       `,
-      [TICKETSCLOUD_SOURCE_ID, [...importedExternalIds]],
+      [TICKETSCLOUD_SOURCE_ID, [...coveredExternalIds]],
     );
     stats.snapshotLinkedEvents = snapshotCoverageResult.rows[0]?.count ?? 0;
-    stats.snapshotMissingLinks = importedExternalIds.size - stats.snapshotLinkedEvents;
-    if (stats.snapshotMissingLinks !== 0) {
+    stats.snapshotMissingLinks = coveredExternalIds.size - stats.snapshotLinkedEvents;
+    if (stats.snapshotMissingLinks !== 0 || coveredExternalIds.size + stats.quarantinedMissingCity !== importedExternalIds.size) {
       throw new Error(
         `Ticketscloud import coverage check failed: snapshot=${importedExternalIds.size}, linked=${stats.snapshotLinkedEvents}`,
       );
