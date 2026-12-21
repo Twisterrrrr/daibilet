@@ -22,6 +22,7 @@ import {
 } from '@/lib/catalog-intent-routes';
 import { isEventsCatalogSitemapEligibleUrl } from '@/lib/events-catalog-indexing';
 import { isLandingRouteIndexable } from '@/lib/landing-indexability';
+import { lowSignalPilotSitemapSlug } from './low-signal-seo-pilot';
 import { evaluateListingIndexability, MIN_LISTING_OFFERS_FOR_INDEX } from '@/lib/seo-listing-meta';
 import { buildPodborkiCityCanonicalPath, isPodborkiSeoPilotCitySlug, PODBORKI_SEO_PILOT_CITY_SLUGS } from '@/lib/podborki-city-seo';
 import { lookupEventRedirect } from '@/server/event-redirect-index';
@@ -328,7 +329,10 @@ export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]
     }
     for (const event of page.items || []) {
       if (entries.length >= MAX_EVENTS) break;
-      const slug = eventSitemapSlug(event);
+      const defaultSlug = eventSitemapSlug(event);
+      const slug = defaultSlug && defaultSlug === event.eventPageIndexableSlug
+        ? lowSignalPilotSitemapSlug(event)
+        : defaultSlug;
       if (!slug || seen.has(slug) || lookupEventRedirect(`/events/${encodeURIComponent(slug)}`)) continue;
       seen.add(slug);
       entries.push(
