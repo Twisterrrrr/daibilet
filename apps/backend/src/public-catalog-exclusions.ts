@@ -37,3 +37,9 @@ export function isPublicCatalogExcludedMuseumAdmission(
   return String(session.groupKey || '').trim().toLowerCase() === 'harry-potter-spb';
 }
 
+
+export function isTemporaryHpComboListingExcluded(session: PublicCatalogExclusionFields & { venueId?: string | null }): boolean {
+  if (process.env.DAIBILET_TEMP_HIDE_HP_COMBO !== "1") return false;
+  const [kind,key] = String(session.groupKey || "").trim().toLowerCase().split("|");
+  return kind === "merge" && key === "harry-potter-spb" && session.venueId === "venue_683e8e0935b8fc7a60f565d3";
+}

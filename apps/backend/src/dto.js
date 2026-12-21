@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { isPlaceType } from '@daibilet/contracts/place-pdp';
-import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.ts';
+import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -4814,7 +4814,7 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', s
   if (!rule) return null;
 
   const catalogSessions = await publicCatalogSessions(db);
-  const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session));
+  const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session) && !isTemporaryHpComboListingExcluded(session));
   const landingRows = scheduleDay
     ? await selectDatedLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), rule, scheduleDay)
     : filterSessionsForLandingRule(scoped, rule);
@@ -4908,7 +4908,7 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
   const candidates = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => {
     // Global catalog exclusions win over PINNED, including stale cache reads.
-    if (isPublicCatalogExcludedMuseumAdmission(session)) return false;
+    if (isPublicCatalogExcludedMuseumAdmission(session) || isTemporaryHpComboListingExcluded(session)) return false;
     const ids = sessionGroupIds(session);
     if (ids.some((id) => excludedIds.has(id))) return false;
     if (ids.some((id) => pinnedIds.has(id))) return true;
