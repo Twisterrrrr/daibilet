@@ -359,6 +359,8 @@ async function loadPublicEventDto(
   allowSoftRedirect?: boolean,
   inheritedSessionContext?: RequestedSessionContext | null,
   pagination?: PublicEventPagination,
+  scheduleOnly?: false,
+  inheritedSeoImportPending?: boolean,
 ): Promise<PublicEventPageDto | null>;
 async function loadPublicEventDto(
   eventSlugOrId: string,
@@ -373,6 +375,7 @@ async function loadPublicEventDto(
   inheritedSessionContext?: RequestedSessionContext | null,
   pagination: PublicEventPagination = { sessionsOffset: 0, sessionsLimit: PUBLIC_EVENT_SESSION_PAGE_SIZE },
   scheduleOnly = false,
+  inheritedSeoImportPending?: boolean,
 ): Promise<PublicEventPageDto | PublicEventSchedulePage | null> {
   // PERF.E5: resolve by slug/id via Prisma - do NOT load full public catalog (~2600 rows).
   const requestedSlug = publicSlug(eventSlugOrId);
@@ -381,6 +384,7 @@ async function loadPublicEventDto(
     ? await prisma.event.findUnique({ where: { id: stablePageBySlug.eventId }, include: eventInclude })
     : await resolveEvent(eventSlugOrId);
   if (!requestedEvent) return null;
+  const seoImportPending = inheritedSeoImportPending ?? (!stablePageBySlug && requestedEvent.seoImportPending === true);
   const stablePage = stablePageBySlug || await loadStableEventPage('eventId', requestedEvent.id);
   const stablePagePublished = stablePage?.status === 'READY' && stablePage.publishedAt != null;
   const stablePageEventIds = stablePagePublished ? stablePage.eventIds : [];
@@ -450,7 +454,7 @@ async function loadPublicEventDto(
       (await findNearestSaleableSiblingSlug(requestedEvent, metaGroupMembers, mergeGroupMembers)) ||
       (await findSaleableTitleTwinSlug(requestedEvent));
     if (nearestSibling && publicSlug(nearestSibling) !== requestedSlug) {
-      return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination);
+      return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination, false, seoImportPending);
     }
   }
   const readFullSessionRows = () => prisma.eventSession.findMany({
@@ -824,7 +828,7 @@ async function loadPublicEventDto(
         (await findNearestSaleableSiblingSlug(requestedEvent, metaGroupMembers, mergeGroupMembers)) ||
         (await findSaleableTitleTwinSlug(requestedEvent));
       if (nearestSibling && publicSlug(nearestSibling) !== requestedSlug) {
-        return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination);
+        return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination, false, seoImportPending);
       }
     }
     return null;
@@ -841,6 +845,7 @@ async function loadPublicEventDto(
   return {
     generatedAt: new Date().toISOString(),
     event,
+    ...(seoImportPending ? { seoImportPending: true as const } : {}),
     ...(publishedEventPageAliasSlug ? { publishedEventPageAliasSlug } : {}),
     rating: ratingSummary,
     reviews,

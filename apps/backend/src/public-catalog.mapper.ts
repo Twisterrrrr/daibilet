@@ -57,6 +57,7 @@ export interface PublicCatalogMappingRow {
   description: string | null;
   kind: string;
   sourceStatus: string | null;
+  seoImportPending?: boolean | null;
   ageLimit?: string | null;
   imageUrl: string | null;
   category: string | null;
@@ -258,6 +259,7 @@ export function mapGroupedPublicSession(
   const session: PublicSessionDto = {
     id: row.id,
     slug: publicSlug(row.slug),
+    ...(row.seoImportPending === true ? { seoImportPending: true as const } : {}),
     ...(row.eventPageSlug ? { eventPageSlug: publicSlug(row.eventPageSlug) } : {}),
     sourceSlug: row.slug,
     groupKey: row.groupKey,

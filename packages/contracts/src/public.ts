@@ -68,6 +68,8 @@ export interface PublicLandingDto extends SeoFields {
 
 export interface PublicSessionDto extends PurchaseFields {
   id: string;
+  /** Applies to the physical fallback of this card, never to a stable EventPage. */
+  seoImportPending?: true;
   slug?: string | null;
   /** Stable editorial EventPage URL when the entire catalog group maps unambiguously. */
   eventPageSlug?: string | null;
@@ -126,6 +128,7 @@ export interface PublicSessionDto extends PurchaseFields {
 /** Lean list card for catalog API responses (no widget URLs / full slot hydrate). */
 export interface PublicCatalogListItemDto extends PurchaseFields {
   id: string;
+  seoImportPending?: true;
   /** Explicit venue clock when authoritative physical seasonal dates were selected. */
   timeZone?: string | null;
   slug?: string | null;
@@ -400,6 +403,8 @@ export interface PublicPurchaseOptionDto extends PurchaseFields {
 
 export interface PublicEventPageDto extends ApiEnvelope {
   event: PublicEventDto;
+  /** Admission state of the original requested physical Event, not its displayed peer. */
+  seoImportPending?: true;
   rating?: { value: number; count: number } | null;
   reviews?: Array<{ id: string; authorName: string; rating: number; text: string; createdAt: string; authorRole?: string | null }>;
   program?: Array<{ timeLabel: string; title: string; description?: string }>;

@@ -112,6 +112,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         ? { slug: loaded.payload.publishedEventPageAliasSlug }
         : null),
       availability: loaded.payload.availability,
+      seoImportPending: loaded.payload.seoImportPending,
     });
     const hasPublishedStablePage = urlPolicy.hasPublishedStablePage;
     const stablePageTitle = String(linkedEventPage?.seoTitle || linkedEventPage?.title || '').trim();
