@@ -25,7 +25,7 @@ import {
   regroupMappedPublicCatalogSessions,
   sessionHasCoverImage,
 } from './public-catalog-grouping.js';
-import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
+import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.js';
 import { withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import {
@@ -520,7 +520,7 @@ async function resolveCatalogSelection(query: PublicCatalogQuery) {
   const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
-    (session) => !isPublicCatalogExcludedMuseumAdmission(session),
+    (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
   );
   // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
   let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);

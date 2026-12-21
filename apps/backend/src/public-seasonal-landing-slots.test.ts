@@ -89,12 +89,12 @@ test('actual managed/legacy source branches apply authoritative window before ca
     assert.ok(start>i && end>start);
     return src.slice(start,end);
   };
-  const cards=[card('excluded'),card('pinned'),card('eligible'),card('other-city','Иркутск')];
+  const cards=[card('excluded'),card('pinned'),card('quarantined'),card('eligible'),card('other-city','Иркутск')];
   const context={
     range, publicCatalogSessions:async()=>cards, resolveLandingRuleBySlug:()=>({slug:'international-womens-day'}),
     isPhysicalSeasonalLanding:()=>true,resolvePhysicalSeasonalDateRange:()=>range,
     scopePublicCatalogSessions,selectLandingScheduleSessions,
-    isPublicCatalogExcludedMuseumAdmission:()=>false,sessionGroupIds:(s:PublicSessionDto)=>[s.id],
+    isPublicCatalogExcludedMuseumAdmission:()=>false,isTemporaryHpComboListingExcluded:(s:PublicSessionDto)=>s.id==='quarantined',sessionGroupIds:(s:PublicSessionDto)=>[s.id],
     matchesLandingRule:(s:PublicSessionDto)=>s.id!=='pinned',sessionMatchesLandingSchedule:()=>true,
     selectUndatedSeasonalLandingSessions:async(s:PublicSessionDto[])=>{
       states.push('season:'+s.map(x=>x.id).join(',')); return s.filter(x=>x.id==='eligible');
@@ -102,7 +102,7 @@ test('actual managed/legacy source branches apply authoritative window before ca
     selectDatedLandingSessions:async(s:PublicSessionDto[])=>{states.push('explicit:'+s.map(x=>x.id).join(','));return s;},
     applyLandingScheduleToSession:(s:PublicSessionDto)=>s,filterSessionsForLandingRule:(s:PublicSessionDto[])=>s,
     db:{query:async(sql:string)=>({rows:sql.includes('LandingMatch')?[{eventId:'excluded',reasons:{manualStatus:'EXCLUDED'}},
-      {eventId:'pinned',reasons:{manualStatus:'PINNED'}}]:sql.includes('LandingContentBlock')?[]:[{id:'mock-editorial'}]})},
+      {eventId:'pinned',reasons:{manualStatus:'PINNED'}},{eventId:'quarantined',reasons:{manualStatus:'PINNED'}}]:sql.includes('LandingContentBlock')?[]:[{id:'mock-editorial'}]})},
     cityFilter: city, landingSlug:'international-womens-day', scheduleDay:null as string|null,
   };
   const run=(i:number)=>vm.runInNewContext('(async()=>{'+cut(i)+'\nreturn matchCount;})()',context);
