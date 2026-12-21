@@ -258,7 +258,7 @@ export async function resolveEventPageSlugsForEventIds(
   }
 }
 
-const EVENT_LINK_PATTERN = /(?:https?:\/\/(?:www\.)?daibilet\.ru)?\/events\/([^\s\])<>"']+)/giu;
+const EVENT_LINK_PATTERN = /(?<![\p{L}\p{N}_./:@%+-])(?:https?:\/\/(?:www\.)?daibilet\.ru)?\/events\/([^\s\])<>"']+)/giu;
 
 function decodeSlug(value: string): string {
   try {
