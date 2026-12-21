@@ -24,15 +24,16 @@ export function createPublicEventRouteHandler(
     const match = matchPath(context.pathname, /^\/api\/public\/events\/([^/]+)$/);
     if (!match?.[0]) return false;
     const pagination = parsePublicEventPagination(context.searchParams);
-    const payload = context.searchParams.get('view') === 'schedule-v1' && deps.buildPublicEventSchedule
-      ? await deps.buildPublicEventSchedule(match[0], pagination)
+    const scheduleBuilder = context.searchParams.get('view') === 'schedule-v1' ? deps.buildPublicEventSchedule : undefined;
+    const payload = scheduleBuilder
+      ? await scheduleBuilder(match[0], pagination)
       : await deps.buildPublicEvent(match[0], context.searchParams.get('refresh') === '1', pagination);
     if (!payload) {
       // Never 200+null: web generateMetadata treats thrown cache-miss as HTTP 500.
-      sendPublicJson(context.response, { error: 'not_found' }, { statusCode: 404 });
+      sendPublicJson(context.response, { error: 'not_found' }, { statusCode: 404, cacheControl: 'no-store' });
       return true;
     }
-    sendPublicJson(context.response, payload);
+    sendPublicJson(context.response, payload, scheduleBuilder ? { cacheControl: 'no-store' } : undefined);
     return true;
   };
 }

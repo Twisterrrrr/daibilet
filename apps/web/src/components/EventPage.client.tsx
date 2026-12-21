@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Calendar, ChevronRight, MapPin, Percent, Shield, Users } from 'lucide-react';
 
 import type { PublicEventDto, PublicEventPageDto } from '@daibilet/contracts/public';
+import type { EventPageClientPayload } from '@/lib/event-page-client-props';
 import { AddToDayRouteButton } from '@/components/AddToDayRouteButton.client';
 import { EventPageCitySync } from '@/components/EventPageCitySync.client';
 import { PeerEventsHeroSwitcher } from '@/components/PeerEventsBlock.client';
@@ -95,7 +96,7 @@ function getEventHeroTypeLabel(event: PublicEventDto): string | null {
   return null;
 }
 
-export function EventBuyCard({ payload }: { payload: PublicEventPageDto }) {
+export function EventBuyCard({ payload }: { payload: EventPageClientPayload }) {
   const { event } = payload;
   const [sessions, setSessions] = React.useState(payload.sessions ?? []);
   const [sessionsExpanded, setSessionsExpanded] = React.useState(false);
@@ -587,7 +588,7 @@ export function EventHeroBuyButton({
   priceLabel,
   wide = false,
 }: {
-  payload: PublicEventPageDto;
+  payload: EventPageClientPayload;
   priceLabel: string;
   wide?: boolean;
 }) {
@@ -690,7 +691,7 @@ export function EventHero({
   aggregate = null,
   peers = [],
 }: {
-  payload: PublicEventPageDto;
+  payload: EventPageClientPayload;
   aggregate?: { ratingValue: number; reviewCount: number } | null;
   peers?: NonNullable<PublicEventPageDto['peerEvents']>;
 }) {

@@ -1,0 +1,4 @@
+(node:11) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"mode":"partition","city":"moskva","cityItemCount":1161,"facetCandidateCount":3852,"rss":118358016,"heapTotal":42086400,"heapUsed":24035096,"external":7782494,"arrayBuffers":16623,"cpu":{"user":326608,"system":117432}}
+{"mode":"partition","phase":"after-gc","cityItemCount":1161,"facetCandidateCount":3852,"rss":118358016,"heapTotal":26357760,"heapUsed":24036872,"external":7782540,"arrayBuffers":16639,"cpu":{"user":350709,"system":119390}}

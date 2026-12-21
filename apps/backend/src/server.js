@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
+import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
+import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createDb, getLegacyPoolMetrics } from './db.js';
@@ -946,6 +948,12 @@ export async function handleRequest(request, response) {
         const result = await publishAdminEventPage(db, decodeURIComponent(eventPagePublishMatch[1]));
         if (result) {
           invalidatePublicCaches('event page published');
+          const page = { slug: result.slug, canonicalPath: result.canonicalPath, routes: result.routes };
+          import('./revalidate-next-blog.js')
+            .then(({ revalidatePublishedEventPage }) => revalidatePublishedEventPage(page))
+            .catch((error) => {
+              console.warn(`Next published EventPage revalidate failed: ${error instanceof Error ? error.message : String(error)}`);
+            });
           scheduleEditorialRegistryRefresh('EventPage published');
         }
         sendJson(response, result, result ? 200 : 404);
@@ -1187,6 +1195,14 @@ export async function handleRequest(request, response) {
 
     sendJson(response, { error: 'not_found', path: url.pathname }, 404);
   } catch (error) {
+    if (error instanceof PublicReadCacheBusyError) {
+      sendJson(response, { error: error.message }, 503);
+      return;
+    }
+    if (error instanceof PublicCatalogUnavailableError) {
+      sendJson(response, { error: 'public_catalog_unavailable' }, 503);
+      return;
+    }
     sendJson(
       response,
       {
