@@ -197,6 +197,7 @@ const FAQ_SUPPORT_EMAIL = 'info@daibilet.ru';
 export function CityPageView({
   slug,
   initialPayload,
+  seasonMonth,
   faqItems = [],
   seoText = null,
   hubTemplate = 'default',
@@ -205,6 +206,7 @@ export function CityPageView({
 }: {
   slug: string;
   initialPayload: PublicCityPageDto | null;
+  seasonMonth: number;
   faqItems?: CityFaqItem[];
   seoText?: string | null;
   /** `editorial` — параллельный Lovable-like visual; default = фаза 1 wireframe. */
@@ -471,6 +473,7 @@ export function CityPageView({
               guide={guide}
               hasTravel={hasTravel}
               hubConfig={hubConfig}
+              seasonMonth={seasonMonth}
               editorial={editorial}
             />
             <CityStickyTabs
@@ -683,6 +686,7 @@ function CityHero({
   guide,
   hasTravel,
   hubConfig = null,
+  seasonMonth,
   editorial = false,
 }: {
   city: PublicCityDto;
@@ -690,6 +694,7 @@ function CityHero({
   guide: CityInfoEntry | null;
   hasTravel: boolean;
   hubConfig?: ReturnType<typeof resolveCityHubConfig>;
+  seasonMonth: number;
   editorial?: boolean;
 }) {
   if (editorial) {
@@ -700,6 +705,7 @@ function CityHero({
         guide={guide}
         hasTravel={hasTravel}
         hubConfig={hubConfig}
+        seasonMonth={seasonMonth}
       />
     );
   }
@@ -710,6 +716,7 @@ function CityHero({
       guide={guide}
       hasTravel={hasTravel}
       hubConfig={hubConfig}
+      seasonMonth={seasonMonth}
     />
   );
 }
@@ -720,12 +727,14 @@ function CityHeroEditorial({
   guide,
   hasTravel,
   hubConfig = null,
+  seasonMonth,
 }: {
   city: PublicCityDto;
   stats: PublicCityPageDto['stats'];
   guide: CityInfoEntry | null;
   hasTravel: boolean;
   hubConfig?: ReturnType<typeof resolveCityHubConfig>;
+  seasonMonth: number;
 }) {
   return (
     <CityHeroStrip
@@ -734,6 +743,7 @@ function CityHeroEditorial({
       guide={guide}
       hasTravel={hasTravel}
       hubConfig={hubConfig}
+      seasonMonth={seasonMonth}
       editorial
     />
   );
@@ -745,12 +755,14 @@ function CityHeroDefault({
   guide,
   hasTravel,
   hubConfig = null,
+  seasonMonth,
 }: {
   city: PublicCityDto;
   stats: PublicCityPageDto['stats'];
   guide: CityInfoEntry | null;
   hasTravel: boolean;
   hubConfig?: ReturnType<typeof resolveCityHubConfig>;
+  seasonMonth: number;
 }) {
   return (
     <CityHeroStrip
@@ -759,6 +771,7 @@ function CityHeroDefault({
       guide={guide}
       hasTravel={hasTravel}
       hubConfig={hubConfig}
+      seasonMonth={seasonMonth}
     />
   );
 }

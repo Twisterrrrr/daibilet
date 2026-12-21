@@ -14,9 +14,18 @@ export type FeaturedDirectionConfig = {
   emphasis?: 'primary' | 'default';
 };
 
+type Month = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+
+type CityHeroSeason = {
+  label: string;
+  monthsHint?: string;
+  /** Inclusive month bounds; e.g. [11, 3] crosses the end of the year. */
+  window: readonly [start: Month, end: Month];
+};
+
 export type CityHubConfig = {
   featuredDirections?: FeaturedDirectionConfig[];
-  highlightSeason?: { label: string; monthsHint?: string };
+  highlightSeason?: CityHeroSeason;
   hideSections?: CityHubSection[];
   primaryCta?: { label: string; target: '#affiche' | '#directions' | string };
   sectionOrderAfterAffiche?: Array<'directions' | 'venues' | 'travel' | 'sights'>;
@@ -33,7 +42,7 @@ const SLUG_ALIASES: Record<string, string> = {
 
 export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
   'saint-petersburg': {
-    highlightSeason: { label: 'Белые ночи', monthsHint: 'май-июль' },
+    highlightSeason: { label: 'Белые ночи', monthsHint: 'май-июль', window: [5, 7] },
     primaryCta: { label: 'Круизы и прогулки', target: '#directions' },
     featuredDirections: [
       { id: 'river', label: 'Речные прогулки', landingSlug: 'river-cruises', emphasis: 'primary' },
@@ -47,7 +56,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 10,
   },
   moscow: {
-    highlightSeason: { label: 'День города', monthsHint: 'сентябрь' },
+    highlightSeason: { label: 'День города', monthsHint: 'сентябрь', window: [9, 9] },
     primaryCta: { label: 'День города', target: '/moscow/den-goroda' },
     featuredDirections: [
       { id: 'city-day', label: 'День города в Москве', landingSlug: 'moscow-city-day', emphasis: 'primary' },
@@ -62,7 +71,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 12,
   },
   sochi: {
-    highlightSeason: { label: 'Бархатный сезон', monthsHint: 'сентябрь-ноябрь' },
+    highlightSeason: { label: 'Бархатный сезон', monthsHint: 'сентябрь-ноябрь', window: [9, 11] },
     primaryCta: { label: 'Афиша Сочи', target: '#affiche' },
     featuredDirections: [
       { id: 'sea', label: 'Море и набережная', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -73,7 +82,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   kazan: {
-    highlightSeason: { label: 'Летний сезон', monthsHint: 'май-сентябрь' },
+    highlightSeason: { label: 'Летний сезон', monthsHint: 'май-сентябрь', window: [5, 9] },
     primaryCta: { label: 'События в Казани', target: '#affiche' },
     featuredDirections: [
       { id: 'kremlin', label: 'Кремль и центр', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -84,7 +93,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   voronezh: {
-    highlightSeason: { label: 'Город-сад', monthsHint: 'сентябрь' },
+    highlightSeason: { label: 'Город-сад', monthsHint: 'сентябрь', window: [9, 9] },
     primaryCta: { label: 'События в Воронеже', target: '#affiche' },
     featuredDirections: [
       { id: 'center', label: 'Центр и флот', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -95,7 +104,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   penza: {
-    highlightSeason: { label: 'Лермонтовская осень', monthsHint: 'сентябрь-октябрь' },
+    highlightSeason: { label: 'Лермонтовская осень', monthsHint: 'сентябрь-октябрь', window: [9, 10] },
     primaryCta: { label: 'События в Пензе', target: '#affiche' },
     featuredDirections: [
       { id: 'center', label: 'Крепость и центр', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -106,7 +115,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   tver: {
-    highlightSeason: { label: 'Золотые набережные', monthsHint: 'сентябрь-октябрь' },
+    highlightSeason: { label: 'Золотые набережные', monthsHint: 'сентябрь-октябрь', window: [9, 10] },
     primaryCta: { label: 'События в Твери', target: '#affiche' },
     featuredDirections: [
       { id: 'center', label: 'Дворец и Волга', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -117,7 +126,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   ryazan: {
-    highlightSeason: { label: 'Калинник', monthsHint: 'сентябрь' },
+    highlightSeason: { label: 'Калинник', monthsHint: 'сентябрь', window: [9, 9] },
     primaryCta: { label: 'События в Рязани', target: '#affiche' },
     featuredDirections: [
       { id: 'kremlin', label: 'Кремль и центр', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -128,7 +137,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   ufa: {
-    highlightSeason: { label: 'Золотая осень', monthsHint: 'сентябрь-октябрь' },
+    highlightSeason: { label: 'Золотая осень', monthsHint: 'сентябрь-октябрь', window: [9, 10] },
     primaryCta: { label: 'События в Уфе', target: '#affiche' },
     featuredDirections: [
       { id: 'center', label: 'Салават и центр', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -139,7 +148,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   omsk: {
-    highlightSeason: { label: 'Флора', monthsHint: 'август' },
+    highlightSeason: { label: 'Флора', monthsHint: 'август', window: [8, 8] },
     primaryCta: { label: 'События в Омске', target: '#affiche' },
     featuredDirections: [
       { id: 'center', label: 'Любинский и крепость', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -150,7 +159,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   chelyabinsk: {
-    highlightSeason: { label: 'Бабье лето', monthsHint: 'сентябрь' },
+    highlightSeason: { label: 'Бабье лето', monthsHint: 'сентябрь', window: [9, 9] },
     primaryCta: { label: 'События в Челябинске', target: '#affiche' },
     featuredDirections: [
       { id: 'center', label: 'Кировка и метеорит', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -161,7 +170,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   tyumen: {
-    highlightSeason: { label: 'Термальный сезон', monthsHint: 'ноябрь-март' },
+    highlightSeason: { label: 'Термальный сезон', monthsHint: 'ноябрь-март', window: [11, 3] },
     primaryCta: { label: 'События в Тюмени', target: '#affiche' },
     featuredDirections: [
       { id: 'center', label: 'Набережная и Арбат', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -172,7 +181,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
     venuesTopN: 8,
   },
   'rostov-na-donu': {
-    highlightSeason: { label: 'Бархатный сезон', monthsHint: 'сентябрь-октябрь' },
+    highlightSeason: { label: 'Бархатный сезон', monthsHint: 'сентябрь-октябрь', window: [9, 10] },
     primaryCta: { label: 'События в Ростове-на-Дону', target: '#affiche' },
     featuredDirections: [
       { id: 'don', label: 'Дон и центр', categoryKey: 'Экскурсии', emphasis: 'primary' },
@@ -184,7 +193,7 @@ export const CITY_HUB_CONFIG: Record<string, CityHubConfig> = {
   },
   // Landlocked: no river-cruises / river-party in curated chips (count>0 still gates fallbacks).
   ekaterinburg: {
-    highlightSeason: { label: 'Уральское лето', monthsHint: 'июнь-август' },
+    highlightSeason: { label: 'Уральское лето', monthsHint: 'июнь-август', window: [6, 8] },
     primaryCta: { label: 'События в Екатеринбурге', target: '#affiche' },
     featuredDirections: [
       { id: 'standup', label: 'Стендап', landingSlug: 'standup', emphasis: 'primary' },
@@ -254,4 +263,24 @@ export function isCityHubBlogAfterSuburbs(slug: string | null | undefined): bool
  */
 export function isCityHubAfficheBeforeSuburbs(slug: string | null | undefined): boolean {
   return isCityHubBlogAfterSuburbs(slug);
+}
+
+const cityHubMonthFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Europe/Moscow',
+  month: 'numeric',
+});
+
+/** Same site calendar used to order seasonal city-hub content. */
+export function cityHeroSeasonMonth(date: Date): number {
+  return Number(cityHubMonthFormatter.format(date));
+}
+
+export function resolveCityHeroSeason(
+  season: CityHubConfig['highlightSeason'],
+  month: number,
+): CityHubConfig['highlightSeason'] {
+  if (!season || !Number.isInteger(month) || month < 1 || month > 12) return undefined;
+  const [start, end] = season.window;
+  const active = start <= end ? month >= start && month <= end : month >= start || month <= end;
+  return active ? season : undefined;
 }
