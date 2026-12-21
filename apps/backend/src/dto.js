@@ -88,6 +88,8 @@ import {
 } from './landing-rules.ts';
 import { pickCatalogSubcategories } from './public-catalog.mapper.ts';
 import { buildPublicLandings as buildPublicLandingsFromSessions } from './public-city-landings.ts';
+import { isPhysicalSeasonalLanding, resolvePhysicalSeasonalDateRange } from '@daibilet/contracts/seasonal-landing-window';
+import { selectSeasonalLandingPhysicalCards } from './public-seasonal-landing-slots.ts';
 import {
   LANDING_PAGE_SESSION_LIMIT,
   scopePublicCatalogSessions,
@@ -4808,6 +4810,13 @@ async function selectDatedLandingSessions(sessions, rule, day, pinnedIds = new S
   });
 }
 
+async function selectUndatedSeasonalLandingSessions(candidates, range) {
+  if (!candidates.length) return [];
+  const { loadPublicCatalogDateRangeSlots } = await import('./public-catalog.dto.js');
+  return selectSeasonalLandingPhysicalCards(candidates, range, (ids) =>
+    loadPublicCatalogDateRangeSlots(candidates, ids, range.from, range.to, { physicalHoliday: true }));
+}
+
 /** @param {string | null} [scheduleDay] */
 export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', scheduleDay = null) {
   const rule = resolveLandingRuleBySlug(landingSlug);
@@ -4815,12 +4824,17 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', s
 
   const catalogSessions = await publicCatalogSessions(db);
   const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session) && !isTemporaryHpComboListingExcluded(session));
+  const seasonalRange = !scheduleDay && isPhysicalSeasonalLanding(rule.slug) ? resolvePhysicalSeasonalDateRange(rule.slug) : null;
   const landingRows = scheduleDay
     ? await selectDatedLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), rule, scheduleDay)
-    : filterSessionsForLandingRule(scoped, rule);
+    : seasonalRange
+      ? await selectUndatedSeasonalLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), seasonalRange)
+      : filterSessionsForLandingRule(scoped, rule);
   const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   // Lean SSR: city-scoped first, then card budget - avoid national top-N starving city URLs.
-  const sessions = pageSessions.map((session) => toPublicCatalogListItem(session));
+  const sessions = pageSessions.map((session) => seasonalRange
+    ? { ...toPublicCatalogListItem(session), timeZone: session.timeZone }
+    : toPublicCatalogListItem(session));
   const prices = matchedSessions
     .flatMap((session) => [session.priceFrom, session.priceTo])
     .filter((price) => Number.isFinite(price) && price >= MIN_DISPLAY_PRICE_RUB);
@@ -4906,20 +4920,23 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   const pinnedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'PINNED').map((row) => row.eventId));
   const excludedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'EXCLUDED').map((row) => row.eventId));
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
+  const seasonalRange = !scheduleDay && isPhysicalSeasonalLanding(rule.slug) ? resolvePhysicalSeasonalDateRange(rule.slug) : null;
   const candidates = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => {
     // Global catalog exclusions win over PINNED, including stale cache reads.
     if (isPublicCatalogExcludedMuseumAdmission(session) || isTemporaryHpComboListingExcluded(session)) return false;
     const ids = sessionGroupIds(session);
     if (ids.some((id) => excludedIds.has(id))) return false;
     if (ids.some((id) => pinnedIds.has(id))) return true;
-    return matchesLandingRule(session, rule) && (Boolean(scheduleDay) || sessionMatchesLandingSchedule(session, rule));
+    return matchesLandingRule(session, rule) && (Boolean(scheduleDay || seasonalRange) || sessionMatchesLandingSchedule(session, rule));
   });
   const landingRows = scheduleDay
     ? await selectDatedLandingSessions(candidates, rule, scheduleDay, pinnedIds)
-    : candidates.map((session) => {
-      const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
-      return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
-    });
+    : seasonalRange
+      ? await selectUndatedSeasonalLandingSessions(candidates, seasonalRange)
+      : candidates.map((session) => {
+        const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
+        return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
+      });
   const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   const sessions = pageSessions.map((session) => {
       const base = {
@@ -4930,6 +4947,7 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
       return {
         ...toPublicCatalogListItem(base),
         manualLandingStatus: base.manualLandingStatus,
+        ...(seasonalRange ? { timeZone: session.timeZone } : {}),
       };
     });
   const prices = matchedSessions
