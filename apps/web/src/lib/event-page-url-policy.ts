@@ -31,7 +31,7 @@ export function resolveEventPageUrlPolicy(input: {
     input.eventPageRoute && !input.eventPageRoute.published && input.eventPageRoute.slug === input.requestedSlug,
   );
   const isPendingPhysical = input.seoImportPending === true &&
-    !(input.eventPageRoute?.published && (!isLegacyAlias || input.eventPageRoute.historicalAlias));
+    !(input.eventPageRoute?.published && !isLegacyAlias);
   const ended = input.availability === 'ENDED' || input.availability === 'NO_UPCOMING';
 
   return {

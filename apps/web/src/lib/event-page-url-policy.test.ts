@@ -71,6 +71,12 @@ test('new pending physical route retains its own canonical even if payload fallb
   const pending = resolveEventPageUrlPolicy({ ...props, seoImportPending: true });
   assert.equal(pending.noindex, true);
   assert.equal(pending.canonicalPath, '/events/physical-tc');
+  const historicalSibling = resolveEventPageUrlPolicy({
+    ...props, seoImportPending: true,
+    eventPageRoute: { slug: 'stable', published: true, isIndexable: true, historicalAlias: true },
+  });
+  assert.equal(historicalSibling.noindex, true);
+  assert.equal(historicalSibling.canonicalPath, '/events/physical-tc');
   const stable = resolveEventPageUrlPolicy({
     ...props, requestedSlug: 'stable', seoImportPending: true,
     eventPageRoute: { slug: 'stable', published: true, isIndexable: true },
