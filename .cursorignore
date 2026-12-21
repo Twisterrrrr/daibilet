@@ -45,3 +45,18 @@ tmp-*/
 
 # Git internals (never useful for code intelligence)
 .git/
+
+# --- AI-агенты: не индексировать/не отправлять в облако секреты и локальный рантайм ---
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+*.p12
+var/
+**/var/
+data/backups/
+data/exports/
+*.tgz
+*.sql.gz
