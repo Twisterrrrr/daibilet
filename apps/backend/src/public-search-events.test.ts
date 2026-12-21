@@ -243,3 +243,31 @@ test('public EventPage links take only published targets and keep a source link 
   assert.deepEqual([...pages], [['live', 'live-page']]);
   assert.equal(publicSearchEventHref({ id: 'draft', title: 'Show', slug: '\u0448\u043e\u0443-123' }), '/events/shou-123');
 });
+
+test('article leaves ambiguous links, provider queries, and other URL origins intact', async () => {
+  const urls = [
+    '/events/live', '/events/draft', '/events/ambiguous', '/events/live?offer=provider-session#widget',
+    'https://supplier.example/events/live', '/supplier/events/live', 'https://daibilet.ru/events/live#details',
+  ];
+  const groupKey = JSON.stringify(['tie', null, null]);
+  const db = { query: async (sql: string) => {
+    if (sql.includes('SELECT event.id, event.slug')) return { rows: ['live', 'draft', 'ambiguous'].map((slug) => ({
+      id: slug, slug, canonicalPath: '/events/' + slug,
+    })) };
+    if (sql.includes('JOIN "Event" linked_event')) return { rows: [
+      { groupKey, pageId: 'p0', slug: 'published-tie', pagePublished: true },
+      { groupKey, pageId: 'p1', slug: 'draft-tie', pagePublished: false },
+    ] };
+    return { rows: [
+      { eventId: 'live', directPageId: 'p2', directPageSlug: 'live-page', directPagePublished: true },
+      { eventId: 'draft', directPageId: 'p3', directPageSlug: 'draft-page', directPagePublished: false },
+      { eventId: 'ambiguous', mergeGroupKey: 'tie' },
+    ] };
+  } };
+  const article = urls.join(' ');
+  assert.equal(await rewriteArticleEventLinks(article, db),
+    ['/events/live-page', ...urls.slice(1, -1), '/events/live-page#details'].join(' '));
+  assert.equal(await rewriteArticleEventLinks(article, {
+    query: async () => { throw new Error('schema unavailable'); },
+  }), article);
+});
