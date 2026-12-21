@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { LOW_SIGNAL_LEGACY, LOW_SIGNAL_STABLE, LOW_SIGNAL_LEGACY_PATH, lowSignalPilotSitemapSlug } from './low-signal-seo-pilot';
 
 import { resolveEventPageUrlPolicy } from './event-page-url-policy';
 
@@ -83,4 +84,72 @@ test('new pending physical route retains its own canonical even if payload fallb
   });
   assert.equal(stable.noindex, false);
   assert.equal(stable.canonicalPath, '/events/stable');
+});
+
+const lowOld = {
+  requestedSlug: LOW_SIGNAL_LEGACY,
+  eventCanonicalPath: LOW_SIGNAL_LEGACY_PATH,
+  fallbackPath: LOW_SIGNAL_LEGACY_PATH,
+  availability: 'AVAILABLE',
+};
+const lowPublished = { ...lowOld, publishedEventPage: { slug: LOW_SIGNAL_STABLE } };
+
+test('only the exact approved Low Signal old route retains its baseline indexability on publish', () => {
+  assert.equal(resolveEventPageUrlPolicy(lowPublished, false).noindex, true);
+  const before = resolveEventPageUrlPolicy(lowOld, true);
+  const after = resolveEventPageUrlPolicy(lowPublished, true);
+  assert.equal(before.noindex, false);
+  assert.equal(after.noindex, before.noindex);
+  assert.equal(after.canonicalPath, before.canonicalPath);
+  assert.equal(after.hasPublishedStablePage, before.hasPublishedStablePage);
+  assert.deepEqual(resolveEventPageUrlPolicy(lowOld, false), before);
+});
+
+test('stable Low Signal is noindex until published and gets its own canonical when eligible', () => {
+  const draft = resolveEventPageUrlPolicy({
+    ...lowOld, requestedSlug: LOW_SIGNAL_STABLE,
+    eventPageRoute: { slug: LOW_SIGNAL_STABLE, published: false, isIndexable: false },
+  }, true);
+  assert.equal(draft.noindex, true);
+  const live = resolveEventPageUrlPolicy({
+    ...lowPublished, requestedSlug: LOW_SIGNAL_STABLE,
+    eventPageRoute: { slug: LOW_SIGNAL_STABLE, published: true, isIndexable: true },
+  }, true);
+  assert.equal(live.noindex, false);
+  assert.equal(live.canonicalPath, `/events/${LOW_SIGNAL_STABLE}`);
+});
+
+test('the exception cannot override mismatched association, ended event or explicit SEO denial', () => {
+  const controls = [
+    { ...lowPublished, requestedSlug: 'other-slot' },
+    { ...lowPublished, publishedEventPage: { slug: 'another-page' } },
+    { ...lowPublished, eventCanonicalPath: '/events/another-slot' },
+    { ...lowPublished, availability: 'ENDED' },
+    { ...lowPublished, availability: undefined },
+    { ...lowPublished, eventPageRoute: { slug: LOW_SIGNAL_STABLE, published: true, isIndexable: false } },
+  ];
+  for (const row of controls) {
+    assert.equal(resolveEventPageUrlPolicy(row, true).noindex, true);
+  }
+});
+
+test('sitemap chooses the old key only for the exact Low Signal published pair; other keys never change', () => {
+  const target = { slug: LOW_SIGNAL_LEGACY, id: 'retained-id', eventPageIndexableSlug: LOW_SIGNAL_STABLE };
+  assert.equal(lowSignalPilotSitemapSlug(target, false), LOW_SIGNAL_STABLE);
+  assert.equal(lowSignalPilotSitemapSlug(target, true), LOW_SIGNAL_LEGACY);
+  for (const row of [
+    { ...target, eventPageIndexableSlug: null },
+    { ...target, slug: 'another-slot' },
+    { ...target, eventPageIndexableSlug: 'another-stable' },
+    { id: 'physical-id' },
+  ]) assert.equal(lowSignalPilotSitemapSlug(row, true), lowSignalPilotSitemapSlug(row, false));
+});
+
+test('the Low Signal exception never overrides the pending-import SEO decision', () => {
+  assert.equal(resolveEventPageUrlPolicy({ ...lowPublished, seoImportPending: true }, true).noindex, true);
+  assert.equal(lowSignalPilotSitemapSlug({
+    slug: LOW_SIGNAL_LEGACY,
+    eventPageIndexableSlug: LOW_SIGNAL_STABLE,
+    seoImportPending: true,
+  }, true), LOW_SIGNAL_STABLE);
 });
