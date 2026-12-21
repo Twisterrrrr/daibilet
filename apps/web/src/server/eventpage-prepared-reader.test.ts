@@ -84,3 +84,31 @@ test('enabled valid never reaches legacy; OFF and foreign scope keep it',async t
   assert.deepEqual(await eventPagePreparedOrLegacy({...base,enabled:true,scope:'event-page'}),recommendations);
   assert.equal(stock,2);assert.equal(reads,1);
 });
+
+test('a distinct directory-only reserve is readable when primary is missing or expired', async (t) => {
+  const primary = await fixture(t);
+  const reserve = await fixture(t);
+  const independentGeneration = { ...generation, inputsSha256: 'c'.repeat(64) };
+  const fallback = await reserve.bundle({ generation: independentGeneration, recommendations: [] });
+  await reserve.select([fallback], independentGeneration);
+  assert.notEqual(primary.options.authorityPath, reserve.options.authorityPath);
+  assert.equal(await primary.read(), null);
+  const approved = await reserve.read();
+  assert.deepEqual(approved?.destinations, destinations);
+  assert.deepEqual(approved?.recommendations, []);
+  const expired = await primary.bundle();
+  await primary.select([expired]);
+  primary.time(expired.validUntil);
+  assert.equal(await primary.read(), null);
+  assert.deepEqual((await reserve.read())?.destinations, destinations);
+  reserve.time(fallback.validUntil);
+  assert.equal(await reserve.read(), null);
+});
+
+test('a directory reserve rejects bytes not matching its own approval', async (t) => {
+  const reserve = await fixture(t);
+  const fallback = await reserve.bundle({ recommendations: [] });
+  await reserve.select([fallback]);
+  await writeFile(fallback.filename, JSON.stringify({ schema, generation, destinations, recommendations }));
+  assert.equal(await reserve.read(), null);
+});

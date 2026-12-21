@@ -33,7 +33,7 @@ export async function SiteLayout({
   footerVariant?: 'default' | 'compact';
   chromeVariant?: 'default' | 'v2';
   hideHeader?: boolean;
-  preparedScope?: 'event-page';
+  preparedScope?: 'event-page' | 'root-not-found';
   /**
    * Cookie/SSR city from pages that are already dynamic (home).
    * Do NOT read the request cookie store here: SiteLayout is inlined into ISR hubs/PDPs

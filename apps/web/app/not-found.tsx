@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function NotFoundPage() {
   return (
-    <SiteLayout>
+    <SiteLayout preparedScope="root-not-found">
       <div className="container-page py-16 text-center sm:py-24">
         <p className="text-sm font-medium uppercase tracking-wide text-slate-500">404</p>
         <h1 className="mt-2 text-3xl font-semibold text-slate-900 sm:text-4xl">{TITLE}</h1>
