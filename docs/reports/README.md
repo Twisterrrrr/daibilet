@@ -18,6 +18,7 @@
 
 ### SEO, производительность и медиа
 
+- [Карта публичных маршрутов и чтения полного DTO, 21.12](./2026/public-routes-catalog-dto-map-2026-12-21.md)
 - [Аудит хранения обложек событий, 29.11](./2026/event-image-storage-audit-2026-11-29.md)
 - [Стабильность DTO-пересборки, 29.11](./2026/catalog-dto-rebuild-stability-2026-11-29.md)
 - [SEO-аудит, 02.09](./2026/seo-audit-2026-09-02.md)
@@ -29,6 +30,8 @@
 
 ### Выпуски и инциденты
 
+- [SIGKILL-инциденты MSK (api/web), 14-21.12](./2026/sigkill-incidents-2026-12-21.md)
+- [Реестр открытых PR, 21.12](./2026/open-prs-registry-2026-12-21.md)
 - [R12/R13 release, 08.10](./2026/stage0-r12-r13-release-2026-10-08.md)
 - [Postgres outage, 20.11](./2026/postgres-outage-kernel-reboot-2026-11-20.md)
 - [Prisma / city PDP incident, 17.11](./2026/prod-prisma-city-pdp-incident-2026-11-17.md)
