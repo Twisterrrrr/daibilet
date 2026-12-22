@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 79,
+    "passSource": 84,
     "fix": 4,
-    "hold": 52,
+    "hold": 47,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -527,40 +527,40 @@
       "itemId": "9a421dddb11d5063faa15cc2",
       "city": "Нижний Новгород",
       "title": "Slipknot Russian — трибьют-шоу в клубе Alcatraz",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-07"
     },
     {
       "eventPageId": "04a425b5-f8e6-4fe0-8430-b3e6e9654303",
       "itemId": "f736e2baf1717b9b9f76dd17",
       "city": "Сыктывкар",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Сыктывкаре",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-07"
     },
     {
       "eventPageId": "695bcdba-db4c-41b1-be23-9a74f7245fda",
       "itemId": "73f4e712d9516e5615276f5f",
       "city": "Киров (Кировская область)",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Кирове",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-07"
     },
     {
       "eventPageId": "49f29e66-9cc3-4506-99b6-348159e2e477",
       "itemId": "9eb77816cd8ddd08b6f8c075",
       "city": "Санкт-Петербург",
       "title": "Galper — первый сольный концерт в Санкт-Петербурге",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-07"
     },
     {
       "eventPageId": "47fd07ce-e790-4c21-b6b9-357124f63d8b",
       "itemId": "c0bd4b0bb4561a79045f9d1c",
       "city": "Казань",
       "title": "2 этап РКС: Formula-4, GT4, LADA Iskra Cup",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-07"
     },
     {
       "eventPageId": "7456db34-9495-4281-ab96-d1cf5674f2f0",
@@ -1189,6 +1189,21 @@
       ],
       "completedAgainstBranchHead": "eec8d043fefaa40f426ca58bcd6498aeff9bd02c",
       "notes": "All five verified against exact ticket pages; Kassir additionally confirms two-hour duration for Irina Yezhova in Kazan and four-hour duration for Slipknot Russian. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-07",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "21d33b83-6ad2-4f69-ad73-e226cadb4593",
+        "04a425b5-f8e6-4fe0-8430-b3e6e9654303",
+        "695bcdba-db4c-41b1-be23-9a74f7245fda",
+        "49f29e66-9cc3-4506-99b6-348159e2e477",
+        "47fd07ce-e790-4c21-b6b9-357124f63d8b"
+      ],
+      "completedAgainstBranchHead": "3e7b022d171af4fa74cd783e8ad08db895bb3bb4",
+      "notes": "All five verified. Corrected the RKS second-stage child fare wording: the 8–10-year discounted category is only for RKS Premium, not a general child tariff. No changes to 51 approved allowlist entries."
     }
   ]
 }
