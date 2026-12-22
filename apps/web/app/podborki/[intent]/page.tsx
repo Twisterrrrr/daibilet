@@ -3,12 +3,14 @@ import { notFound, permanentRedirect } from 'next/navigation';
 
 import { IntentCollectionView } from '@/components/IntentCollectionView';
 import { SiteLayout } from '@/components/SiteLayout';
+import { WeekendCollectionView } from '@/components/WeekendCollectionView';
 import {
   catalogIntentFilterValues,
   catalogIntentPath,
   canonicalCatalogIntentSlug,
   resolveCatalogIntent,
 } from '@/lib/catalog-intent-routes';
+import { SITE_TIME_ZONE } from '@/lib/datetime';
 import { resolveLandingCityName } from '@/lib/landing-city';
 import {
   buildCategoryCityMetaDescription,
@@ -17,9 +19,12 @@ import {
   robotsForListingIndexability,
 } from '@/lib/seo-listing-meta';
 import { buildShareMetadata, pageTitle } from '@/lib/seo-meta';
+import { buildWeekendIntentSeo } from '@/lib/weekend-seo';
+import { resolveWeekendWindows } from '@/lib/weekend-window';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
+import { loadWeekendCollection } from '@/server/weekend-collection';
 
 export const revalidate = 300;
 
@@ -69,8 +74,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const path = catalogIntentPath(intent.intent);
   const decision = evaluateListingIndexability({ offers });
-  const title = `${intent.label} ${new Date().getFullYear()} - купить билеты, расписание и цены на Дайбилет`;
-  const description = intent.description;
+  const weekendSeo =
+    intent.intent === 'na-vyhodnye'
+      ? buildWeekendIntentSeo({
+          cityName: null,
+          window: resolveWeekendWindows(new Date(), SITE_TIME_ZONE).current,
+        })
+      : null;
+  const title =
+    weekendSeo?.title ??
+    `${intent.label} ${new Date().getFullYear()} - купить билеты, расписание и цены на Дайбилет`;
+  const description = weekendSeo?.description ?? intent.description;
 
   return {
     title: { absolute: title },
@@ -93,6 +107,24 @@ export default async function PodborkiIntentPage({ params }: PageProps) {
   if (canonicalIntent && raw !== canonicalIntent) permanentRedirect(catalogIntentPath(canonicalIntent));
 
   const { citySlug, cityName } = await resolveCityLabel(null);
+
+  if (intent.intent === 'na-vyhodnye') {
+    const collection = await loadWeekendCollection({ timeZone: SITE_TIME_ZONE });
+    const seo = buildWeekendIntentSeo({ cityName: null, window: collection.windows.current });
+    return (
+      <SiteLayout>
+        <WeekendCollectionView
+          intent={intent}
+          citySlug={citySlug}
+          cityName={cityName}
+          collection={collection}
+          heroTitle={seo.h1}
+          heroDescription={seo.description}
+        />
+      </SiteLayout>
+    );
+  }
+
   const filters = catalogIntentFilterValues(intent);
   const pageQuery = parseCatalogPageQuery({
     date: filters.date,

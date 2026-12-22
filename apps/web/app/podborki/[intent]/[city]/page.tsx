@@ -3,12 +3,14 @@ import { notFound, permanentRedirect } from 'next/navigation';
 
 import { IntentCollectionView } from '@/components/IntentCollectionView';
 import { SiteLayout } from '@/components/SiteLayout';
+import { WeekendCollectionView } from '@/components/WeekendCollectionView';
 import {
   catalogIntentFilterValues,
   catalogIntentPath,
   canonicalCatalogIntentSlug,
   resolveCatalogIntent,
 } from '@/lib/catalog-intent-routes';
+import { resolveCityTimeZone } from '@/lib/city-timezone';
 import { resolveLandingCityName } from '@/lib/landing-city';
 import { normalizeKnownCitySlug } from '@/lib/landing-routes';
 import { isPodborkiSeoPilotCitySlug } from '@/lib/podborki-city-seo';
@@ -20,11 +22,14 @@ import {
   robotsForListingIndexability,
 } from '@/lib/seo-listing-meta';
 import { buildShareMetadata, pageTitle } from '@/lib/seo-meta';
+import { buildWeekendIntentSeo } from '@/lib/weekend-seo';
+import { resolveWeekendWindows } from '@/lib/weekend-window';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { resolveCatalogCityApiSlug } from '@/server/city-catalog-slug';
 import { findSeoOverride } from '@/server/seo-override';
+import { loadWeekendCollection } from '@/server/weekend-collection';
 
 export const revalidate = 300;
 
@@ -109,19 +114,30 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   // Pilot / template hit → use matrix title/desc; else keep listing meta helpers.
   const useTemplate = templated.source === 'template' || templated.source === 'override';
-  const title = useTemplate
-    ? `${pageTitle(templated.title)} | Дайбилет`
-    : buildCategoryCityMetaTitle({
-        categoryTitle: intent.label,
-        cityName,
-      });
-  const description = useTemplate
-    ? templated.description
-    : buildCategoryCityMetaDescription({
-        seekCategory: intent.label.charAt(0).toLowerCase() + intent.label.slice(1),
-        categoryTitle: intent.label,
-        cityName,
-      });
+  const weekendSeo =
+    intent.intent === 'na-vyhodnye'
+      ? buildWeekendIntentSeo({
+          cityName,
+          window: resolveWeekendWindows(new Date(), resolveCityTimeZone(cityName)).current,
+        })
+      : null;
+  const title =
+    weekendSeo?.title ??
+    (useTemplate
+      ? `${pageTitle(templated.title)} | Дайбилет`
+      : buildCategoryCityMetaTitle({
+          categoryTitle: intent.label,
+          cityName,
+        }));
+  const description =
+    weekendSeo?.description ??
+    (useTemplate
+      ? templated.description
+      : buildCategoryCityMetaDescription({
+          seekCategory: intent.label.charAt(0).toLowerCase() + intent.label.slice(1),
+          categoryTitle: intent.label,
+          cityName,
+        }));
 
   const decision = evaluateListingIndexability({
     offers,
@@ -181,6 +197,29 @@ export default async function PodborkiIntentCityPage({ params }: PageProps) {
     dbOverride,
   });
   const useTemplate = templated.source === 'template' || templated.source === 'override';
+
+  if (intent.intent === 'na-vyhodnye') {
+    const timeZone = resolveCityTimeZone(cityName);
+    const collection = await loadWeekendCollection({
+      apiCitySlug: apiCitySlug || citySlug,
+      timeZone,
+    });
+    const seo = buildWeekendIntentSeo({ cityName, window: collection.windows.current });
+    return (
+      <SiteLayout>
+        <WeekendCollectionView
+          intent={intent}
+          citySlug={citySlug}
+          cityName={cityName}
+          catalogCity={apiCitySlug || citySlug}
+          collection={collection}
+          heroTitle={seo.h1}
+          heroDescription={seo.description}
+          seoText={templated.seoText}
+        />
+      </SiteLayout>
+    );
+  }
 
   return (
     <SiteLayout>
