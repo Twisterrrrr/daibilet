@@ -1,0 +1,10 @@
+# TEMPLATE ONLY. Receiver polls inbox, no HTTP/API/DB calls.
+[Unit]
+Description=Events sitemap receiver each minute
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=1min
+AccuracySec=10s
+Unit=daibilet-events-sitemap-receiver.service
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+# TEMPLATE ONLY. Restricted SFTP sender account, approved host key and private credential.
+[Unit]
+Description=Transfer ONLY attested immutable Events sitemap bundle (%i)
+[Service]
+Type=oneshot
+User=daibilet-sitemap
+WorkingDirectory=/opt/daibilet-sitemap/release
+EnvironmentFile=/etc/daibilet-sitemap/transport.env
+LoadCredential=transport.key:/etc/daibilet-sitemap/transport.key
+ExecStart=/bin/bash deploy/scripts/transfer-events-sitemap-worker.sh %i
+TimeoutStartSec=90s
+ProtectSystem=strict
+NoNewPrivileges=true
+UMask=0077

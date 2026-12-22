@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { mkdir, open, rename, rmdir } from 'node:fs/promises';
+import { mkdir, open, rename, rmdir, lstat } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
 export const preparedChunks = ['events'] as const;
@@ -151,9 +151,13 @@ export async function inspectPreparedEventsSitemapLease(
   requireValue(uint(warningSeconds) && warningSeconds > 0, 'Invalid sitemap lease warning threshold');
   let watermark: number | null = null;
   let current: number | null = null;
+  let lockPresent: boolean | null = null;
+  let lockAgeSeconds: number | null = null;
   try {
     requireRoot(dir);
     requireValue(key(scope), 'Missing expected sitemap routing scope');
+    try { const lock=await lstat(join(dir,'publisher.lock')); lockPresent=true; lockAgeSeconds=Math.max(0,Math.floor((clock()-lock.mtimeMs)/1000)); }
+    catch(e) { if((e as NodeJS.ErrnoException).code==='ENOENT')lockPresent=false; }
     const p = await pointer(dir);
     watermark = p.watermark;
     current = p.current.sequence;
@@ -163,12 +167,12 @@ export async function inspectPreparedEventsSitemapLease(
         const pair = await readBundle(dir, selected, scope, clock());
         const remainingSeconds = Math.floor((pair.validUntil - clock()) / 1000);
         if (remainingSeconds <= 0) continue;
-        return { watermark, current, selected: selected.sequence, role, remainingSeconds,
-          severity: role === 'previous' || remainingSeconds <= warningSeconds ? 'warning' : 'ok' };
+        return { watermark, current, selected: selected.sequence, role, remainingSeconds,lockPresent,lockAgeSeconds,
+          severity: role === 'previous' || remainingSeconds <= warningSeconds || lockPresent===null || (lockAgeSeconds??0)>300 ? 'warning' : 'ok' };
       } catch { /* only a verified, unexpired generation counts */ }
     }
   } catch { /* a missing or corrupt pointer is an alert, not a dynamic fallback */ }
-  return { watermark, current, selected: null, role: null, remainingSeconds: 0, severity: 'critical' };
+  return { watermark, current, selected: null, role: null, remainingSeconds: 0,lockPresent,lockAgeSeconds,severity: 'critical' };
 }
 
 export function preparedSitemapUnavailable() {
