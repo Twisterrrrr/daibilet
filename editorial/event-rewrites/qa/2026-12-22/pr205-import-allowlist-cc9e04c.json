@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "pr": 205,
+  "approvedHeadSha": "cc9e04ce814778267d091afb677e1cb76687214d",
+  "sourceFile": "editorial/event-rewrites/pilot-2026-12-22/corrected-pilot-001-180.jsonl",
+  "identityRule": "Resolve records by the exact pair (itemId, sourceHash). reviewedLine is informational only and MUST NOT be used as an import key. Refuse import if the PR head or sourceHash differs from approvedHeadSha/source record.",
+  "approvedCount": 51,
+  "approvedRecords": [
+    {
+      "itemId": "4d99e942a4d36aa939080af5",
+      "sourceHash": "46f41a49bd500fb2068001728b694b003aacabce9019165a838bf2287987255b",
+      "eventPageId": "ee2c6dc1-643b-4ba3-b334-b4abc5c3d885",
+      "reviewedLine": 2
+    },
+    {
+      "itemId": "0bc6c91cd60eb7b2b3db9f4e",
+      "sourceHash": "45d17fe6276b25362e5473acafeee966fad8cc7a75933e7df5f382aaac8c93fb",
+      "eventPageId": "ed60f2e3-1667-4a24-a62c-5e4c764f338f",
+      "reviewedLine": 3
+    },
+    {
+      "itemId": "d2ecd429e37d284d93e96e5b",
+      "sourceHash": "ed33c0141a5ebc6e1480e3ddadc9e334fbd6a8e92f31e2273a392d434f66a246",
+      "eventPageId": "df441b00-2b3c-430d-9579-db0ba81c71fd",
+      "reviewedLine": 4
+    },
+    {
+      "itemId": "1a1b216fadd0f07b351cf3b0",
+      "sourceHash": "c463b5e36d3664e43da7d984e60a68d75b108401c12577d12d917d81e1a64c99",
+      "eventPageId": "6811f8e4-34ae-46a9-bf5c-6e182afe02e9",
+      "reviewedLine": 5
+    },
+    {
+      "itemId": "9f66642b127f12f2f1f765f5",
+      "sourceHash": "37c9aa62940bf89afb359075078ea044f5d78a706190622073cbfe85a8e4d553",
+      "eventPageId": "e922f34a-a15e-4f51-805e-7822ffb2aaed",
+      "reviewedLine": 6
+    },
+    {
+      "itemId": "6555f4f2bf293784f9ae0678",
+      "sourceHash": "a7154a64aafa83b0541a5a4e6c52b6b12c63f49df3d6c8f445c96da5ec058f81",
+      "eventPageId": "95207797-679d-4397-8d6a-7dc318983e06",
+      "reviewedLine": 7
+    },
+    {
+      "itemId": "9738b6fef9be931a68a337b7",
+      "sourceHash": "87801e677cc258c71797ee2e82d68efbee7083d996946b5e87e838d234509afc",
+      "eventPageId": "934bbf0b-9126-4ac9-8311-9d83d22310f8",
+      "reviewedLine": 8
+    },
+    {
+      "itemId": "42ebec2cb4d5d5f97160552f",
+      "sourceHash": "1b69877b86f3f51d02fae817b1a289fdaee38f8b777f66ed61ae2be773b15d79",
+      "eventPageId": "8860c590-d7bb-4ef8-8079-60c3a613b3c6",
+      "reviewedLine": 12
+    },
+    {
+      "itemId": "2bfe2dcbab179bf3ab0ff9e0",
+      "sourceHash": "5865a9eadcd47d387ddd7398c8db963d14e979351f73a92bd51eb7269602e776",
+      "eventPageId": "f35ecd04-b247-4d8d-bb2b-e71ea75ef4a2",
+      "reviewedLine": 13
+    },
+    {
+      "itemId": "aed954a5e7b520cc673969ab",
+      "sourceHash": "8b4f57391a38cccaa5940956ee43d4fa15aa55a7eba9f8a49a2caa9e76a76543",
+      "eventPageId": "ce40967e-1239-4e91-9a24-f65001abad02",
+      "reviewedLine": 14
+    },
+    {
+      "itemId": "c217d6b73676e831eeaf9938",
+      "sourceHash": "548fa6d03e2c8e50b38f178abdad75f9a296c19e8438ffc38ed93becfd70b40a",
+      "eventPageId": "bbf9f12b-cb9a-4e4e-b505-b7e298db2009",
+      "reviewedLine": 15
+    },
+    {
+      "itemId": "59f3b182f687d5bf830e17ed",
+      "sourceHash": "6c94cc33881c72cf56ade7f26612bef2b91249905dae6e03bd4a726ab28dde04",
+      "eventPageId": "61f52363-a3a5-4b6d-9260-d0240bcc0075",
+      "reviewedLine": 21
+    },
+    {
+      "itemId": "f4210c06142476f6c19b3169",
+      "sourceHash": "6020cf00c8aacddb016e5b9c834ae838e53dfbd062688a4d09c237b7a67574d1",
+      "eventPageId": "2056c1cc-2cf0-42f1-bde6-843704515189",
+      "reviewedLine": 24
+    },
+    {
+      "itemId": "bc65d1a18d72c53d324df140",
+      "sourceHash": "ed08a0ba7c17871166b5bb440eb0b7f1170d147802b9b22a45851e0c3ebb2af1",
+      "eventPageId": "d56f8687-0caa-44f0-a62b-246ddef98d0d",
+      "reviewedLine": 25
+    },
+    {
+      "itemId": "1c001011955c2d44b828d234",
+      "sourceHash": "dbab87264c7d3099bb2295d3d8c60afb3f319bb9ecda34da06fcbc5036522c46",
+      "eventPageId": "ee15c70a-9687-48c7-823d-5b6c5e31c6e7",
+      "reviewedLine": 26
+    },
+    {
+      "itemId": "6d615960629efcdd7346ba40",
+      "sourceHash": "45c09d21e13b19cf1f341899eb4a49cf4af5afe905e19ad903e48be11df070c9",
+      "eventPageId": "056a68f8-5f7e-4d1d-8956-27640aeb6ae3",
+      "reviewedLine": 27
+    },
+    {
+      "itemId": "c1cae2b581f450fe74afa69d",
+      "sourceHash": "de8f19ed2ef5013dc0a6e54686d803a5975c0c482039319161233327dda96d13",
+      "eventPageId": "b45570d1-f10f-482b-aa67-ab3bd7cf037b",
+      "reviewedLine": 28
+    },
+    {
+      "itemId": "0830babb0e0bdc7edacab71e",
+      "sourceHash": "e225b9c2eac43267e23202b22d3b1c9d10c41e62e41ba469abbe21ce625128e5",
+      "eventPageId": "f6bd6607-adf9-499a-b7e0-e7b9084bf60b",
+      "reviewedLine": 29
+    },
+    {
+      "itemId": "10395c5bd41b322b4349ffb1",
+      "sourceHash": "5dda07a556ea2800119b22b27f6f4d55cc0b161814246ed4c4a85e63c20428d8",
+      "eventPageId": "cceac7c4-d26e-4b13-9527-6659b1902da5",
+      "reviewedLine": 31
+    },
+    {
+      "itemId": "4bb2ace7dcf0fed53e2e5025",
+      "sourceHash": "c83fcdb94fc9d0b1f0ceb8ba77bca46b22d470c6694694c2edc52a5e59d48a33",
+      "eventPageId": "63f62a61-f2e8-47d9-9c63-2663b443a189",
+      "reviewedLine": 32
+    },
+    {
+      "itemId": "8573db607339f3320eaf2987",
+      "sourceHash": "13bed21cae1edaa16e234387fa47b35456148412d57798c437f3cc66ad05dd6c",
+      "eventPageId": "44ffa4ff-7266-4f7d-ac93-2e7e080d1500",
+      "reviewedLine": 34
+    },
+    {
+      "itemId": "01164ea1b5b879057c258ad0",
+      "sourceHash": "1b3a8a8cda8615043f205cbf24c56805e2900ea90a68d1fb9b951cf7c9a0a9fb",
+      "eventPageId": "8593cfac-3bd0-45e4-aa83-a3b7184bf354",
+      "reviewedLine": 37
+    },
+    {
+      "itemId": "dc167f93833e5a57851b50c8",
+      "sourceHash": "b87f5562c2dc6310900d88aecf8bdd340c7d272ba7de9d96a6df39b8bd848a05",
+      "eventPageId": "9893475d-baed-48ed-bdca-c8542d443861",
+      "reviewedLine": 38
+    },
+    {
+      "itemId": "cef4e9076ab5771fc89f9093",
+      "sourceHash": "29fd594b554ba96728f5afc6105dbe040e23e10fd7e94dd42859c53b7716ff31",
+      "eventPageId": "daec989f-ac25-487a-918b-6c389cfdba1f",
+      "reviewedLine": 40
+    },
+    {
+      "itemId": "65a1d94b31ab270c816ef021",
+      "sourceHash": "71c49b9169fb3dd59e969932fe3a66b8a28b7195a566cecbe4d73f30ecec7252",
+      "eventPageId": "5c9591b9-e101-4622-bcce-b86924b9a16b",
+      "reviewedLine": 42
+    },
+    {
+      "itemId": "e630bb26af6afa2cb72d7182",
+      "sourceHash": "f900f50d4735b3afc4166d2fe169391e1208ae7eeb7dc57d1ea6cdf9a055d2db",
+      "eventPageId": "4abb9458-179d-45d3-9582-5655f5aed448",
+      "reviewedLine": 46
+    },
+    {
+      "itemId": "295bd3a09c1f198cd6462bcc",
+      "sourceHash": "6de5f293438c5fb77b1e145b3a3a30c55f6d58dc632f58ef271585ce96e84c20",
+      "eventPageId": "b5f44b04-1433-4acb-ab31-a3ef24d93067",
+      "reviewedLine": 47
+    },
+    {
+      "itemId": "d32996aaeb8b386449ab465e",
+      "sourceHash": "32f9719302cbdd4466d6a2a991be9d3ea044f683c8dab25ddf35aeaab724db3c",
+      "eventPageId": "46d0f9ac-0dc5-489f-b085-59586ec9156f",
+      "reviewedLine": 48
+    },
+    {
+      "itemId": "23a902222665852f5e8b9f09",
+      "sourceHash": "daa12f92121452c3e4fe9adb55f44c84f4f98486944135125dd58bdfa8cc67f4",
+      "eventPageId": "1b2cd6d3-2f0c-440e-82ae-8fe0615312cf",
+      "reviewedLine": 49
+    },
+    {
+      "itemId": "5d13579d229ecc4d40f8b888",
+      "sourceHash": "d68a5dd69b6ab56ad25d42586c598ab7777f459de16953329a4a7b308923896f",
+      "eventPageId": "d990e599-a6fa-4189-8485-1f358309f2c0",
+      "reviewedLine": 78
+    },
+    {
+      "itemId": "28b732dd7a48c22e9cb09a14",
+      "sourceHash": "3f7cbf9e02abbaf2ce460b054262dde9f66a9f802a67a4c665ac3651929096bb",
+      "eventPageId": "7456db34-9495-4281-ab96-d1cf5674f2f0",
+      "reviewedLine": 91
+    },
+    {
+      "itemId": "2184a5aae9674e3c5017a416",
+      "sourceHash": "92a57963af9b7922fe700b5c888f189e47a9c45b0df8b5ca3739eb0c513d5bc9",
+      "eventPageId": "27690ed7-c56b-4e50-81f8-780ddbbbdf5b",
+      "reviewedLine": 104
+    },
+    {
+      "itemId": "6699c9ce2830a544b035197a",
+      "sourceHash": "5b405733f08d91a8ac3641a8b4cdc16d9efe0be2e428ae4cdfeb7e14f038e816",
+      "eventPageId": "afd2d4e0-67a6-4760-ab4d-bea848a0336e",
+      "reviewedLine": 108
+    },
+    {
+      "itemId": "690917f3f55db73b28926d6e",
+      "sourceHash": "cdb93ed41be59c5ed30b5c4b0f8822458594f363029604655fc688f85364a45d",
+      "eventPageId": "4f246a12-3e2b-4963-9a4b-fd038692d1a2",
+      "reviewedLine": 112
+    },
+    {
+      "itemId": "dabd6859b5d0a441f37364c6",
+      "sourceHash": "1498f98ade500f28bdf3972a945f7d0db0b9e15aecc7110f29947c144a5d566c",
+      "eventPageId": "d6b1fb9a-a9c7-4638-bbc0-0e52da141eac",
+      "reviewedLine": 113
+    },
+    {
+      "itemId": "0359addd7f10eae181fc903c",
+      "sourceHash": "31893cab3fd6ba4ccd10fd22db35493f4faaacd4788205d958a63771e30bc119",
+      "eventPageId": "47b46d02-71a4-4ab1-99f9-21142a668e43",
+      "reviewedLine": 119
+    },
+    {
+      "itemId": "4f58836d1ceba797d15aade1",
+      "sourceHash": "1bd474a31a48241e53c542ba4b86a39ce7a9be0aad0f8a86864cba5b6b800af2",
+      "eventPageId": "a86643b3-594b-4420-a63f-8baaefb9f4a4",
+      "reviewedLine": 120
+    },
+    {
+      "itemId": "2465891a56b6a88667fa0021",
+      "sourceHash": "9cf46d087366d27a5a0f9b5162f1a8305c7daa5645797a42bfa33457bb6681fa",
+      "eventPageId": "1a37deb8-3a29-44c6-96c1-eb51a7c2790b",
+      "reviewedLine": 121
+    },
+    {
+      "itemId": "f7a2ad845e6bab1004d8aba4",
+      "sourceHash": "46b970ead7ade1b7ee8b4750c107e10859df1b8325d0557558df73423108e9ce",
+      "eventPageId": "61da9024-aa21-4bed-b96c-40b59aca948c",
+      "reviewedLine": 124
+    },
+    {
+      "itemId": "b101b4faae71c20ec7e06907",
+      "sourceHash": "d19280f3bf188f0afb910f076ad87f6ba9a63575993a8b94248e481c5a516667",
+      "eventPageId": "0514beeb-e033-4e4a-ba25-aa4c7c15bb1c",
+      "reviewedLine": 127
+    },
+    {
+      "itemId": "ee7a68d3cdbea6489ccce3e5",
+      "sourceHash": "4469a20d8cb56fff18335bae31cb3df75be631f889e1b404750d945fc41ecb04",
+      "eventPageId": "aaf571ba-6f91-4eaa-9ed8-afc540e948fb",
+      "reviewedLine": 130
+    },
+    {
+      "itemId": "ccbf592d8ea76a81774d3916",
+      "sourceHash": "eb7434d8cb047f44c76433d7fb387e59da7bd2e721a07b5354178f97c7450713",
+      "eventPageId": "21349ca0-6b70-4c5b-9b75-659832fc80d7",
+      "reviewedLine": 142
+    },
+    {
+      "itemId": "9219c037a67d123a98ea343c",
+      "sourceHash": "686cfc7f6716c13ab1b330edc649571f610ffff2c86c01965d8db5bf711d283f",
+      "eventPageId": "378cbbaf-9114-4fb3-9a76-f2bbd8661718",
+      "reviewedLine": 144
+    },
+    {
+      "itemId": "1d3cca496cda2be5cc766998",
+      "sourceHash": "46adf2653469ff28a86bacb9be5c50a599f99a6cd9276f7dabb83a6b82e8f0d8",
+      "eventPageId": "9b25b127-f3e5-4fd7-8a68-6d5f525d6e8d",
+      "reviewedLine": 148
+    },
+    {
+      "itemId": "adf14df5daf433580268dd8a",
+      "sourceHash": "927d4f8f72317a83fbae2fa7a05d05dac751b14673f1791387e228f122c003cf",
+      "eventPageId": "f953c00a-e48d-45b6-9226-89fd5dad7db6",
+      "reviewedLine": 149
+    },
+    {
+      "itemId": "6b46f2ff1038e948b7aa8426",
+      "sourceHash": "7eb2fd3c94dec0262f82225112e5e1b84502f70525658bfb89990512f8263e4b",
+      "eventPageId": "736274d6-e3e8-48d5-adc1-86f5e691adaf",
+      "reviewedLine": 155
+    },
+    {
+      "itemId": "2b70ad1f51111b3bd367203c",
+      "sourceHash": "4c1e7c2c2eae5238bcce2b9d8361141b38834847f336388132f1c3ab6dc3d120",
+      "eventPageId": "8349d957-299a-478e-9b04-a41e8e1c4719",
+      "reviewedLine": 159
+    },
+    {
+      "itemId": "bd13555127ed11da1221145e",
+      "sourceHash": "00f427e9b04c3781fa126cf0943d37b20ac8daae2c66f73b1b0cf26c0b9818d5",
+      "eventPageId": "8fbdae4c-f872-4ee9-8150-4736dd6d56d3",
+      "reviewedLine": 160
+    },
+    {
+      "itemId": "e0349d0327470063ab5e549a",
+      "sourceHash": "2ab5f228d67d64cded5df3539507de05be14d01cab762f6a534b8878770cf4f0",
+      "eventPageId": "7000f111-7a1d-480e-94c6-82d26ed42629",
+      "reviewedLine": 170
+    },
+    {
+      "itemId": "797e4e8b2c003508f2e5632c",
+      "sourceHash": "21c404e306e6751f7a1c091a3b51c974371943a10eda7efe633b49626452753f",
+      "eventPageId": "bae98183-df2a-4444-b184-e57dbe7bcb5d",
+      "reviewedLine": 179
+    },
+    {
+      "itemId": "724ba0e4c233f408a3516435",
+      "sourceHash": "1542ecc8cb3bc734b1a8eeddf81f4bf6ab123b18047c80afce0b1805a4c401a5",
+      "eventPageId": "5747e9fe-0c3d-469f-a3a8-53c8268ae478",
+      "reviewedLine": 180
+    }
+  ]
+}
