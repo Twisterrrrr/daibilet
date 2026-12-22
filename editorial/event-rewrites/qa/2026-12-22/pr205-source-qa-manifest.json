@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 88,
+    "passSource": 92,
     "fix": 4,
-    "hold": 43,
+    "hold": 39,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -640,7 +640,7 @@
       "city": "Брянск",
       "title": "ChipaChip — тур «Совершеннолетний» в Брянске",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "4f246a12-3e2b-4963-9a4b-fd038692d1a2",
@@ -663,16 +663,16 @@
       "itemId": "3d5ff5c270aca83319350814",
       "city": "Чита",
       "title": "Жека Басотский — концерт в Чите",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "4cb85261-fd52-4aae-8877-4d454bb55722",
       "itemId": "0e4e510e649584950137ca7f",
       "city": "Ульяновск",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ульяновске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "47b46d02-71a4-4ab1-99f9-21142a668e43",
@@ -703,8 +703,8 @@
       "itemId": "c4d6446fdb501f847789aea4",
       "city": "Санкт-Петербург",
       "title": "3 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "61da9024-aa21-4bed-b96c-40b59aca948c",
@@ -719,8 +719,8 @@
       "itemId": "e203eb97223416243f226c24",
       "city": "Краснодар",
       "title": "Metal-корпоратив от Dark Secret Love",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "0514beeb-e033-4e4a-ba25-aa4c7c15bb1c",
@@ -1219,6 +1219,21 @@
       ],
       "completedAgainstBranchHead": "62f20765aeca2aa0c8806a221ff105db977067d5",
       "notes": "Four verified. Greenograd card remains HOLD: Ticketland exact page identifies Club Sova while the Ticketscloud and Tbank event-specific listings identify VIBE; removed venue name and age from public description pending provider reconciliation. The apparent 18+ conflict came from a non-event-specific VIBE listing; exact listings show 16+. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-09",
+      "reviewed": 5,
+      "passSource": 4,
+      "hold": 1,
+      "eventPageIds": [
+        "5bcacc82-8e48-484f-b99c-0ae66268148c",
+        "8de9dabe-0faa-4056-931d-3533b9b2ac19",
+        "4cb85261-fd52-4aae-8877-4d454bb55722",
+        "2870a5bc-7b04-4d9d-8fa4-efea8d552986",
+        "8d2d4552-ac3e-4e5e-ae91-6a3cfa5ebe58"
+      ],
+      "completedAgainstBranchHead": "e85e95ef41048d4e12508d0c880dbbfb2c3f4564",
+      "notes": "Four verified. ChipaChip Bryansk remains HOLD because the exact source body contains 'Вологда — не пропусти' despite the event title, venue and address identifying Bryansk; city/address removed from public description pending source correction. Zheka Basotsky's detailed schedule explicitly lists general entry 19:10, retained despite 19:00 header time. RKS stage date range corrected to 3–4 July, with Ticketland session 3 July 10:00. No changes to 51 approved allowlist entries."
     }
   ]
 }
