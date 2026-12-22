@@ -330,12 +330,9 @@ function buildParityMatrix(cities: string[]): QueryPartial[] {
       { city, sort: 'time', date: 'weekend', category: 'Экскурсии', limit: 24, offset: 0 },
     );
   }
-  // Queries outside the Lite surface: both arms must answer identically (R2 on both sides).
-  out.push(
-    { limit: 24, offset: 0 },
-    { city: 'all', limit: 24, offset: 0 },
-    { city: 'moskva', q: 'театр', limit: 24, offset: 0 },
-  );
+  // Queries outside the Lite surface are delegated to the R2 path and checked
+  // separately (the R2 replay cannot answer a national dump without a database).
+  out.push({ city: 'moskva', q: 'театр', limit: 24, offset: 0 });
   return out;
 }
 
@@ -420,10 +417,18 @@ async function scenarioParity(snapshot: PublicSessionDto[]): Promise<void> {
     }
     const metrics = await armMetrics(lite.port);
     const service = (metrics.lite ?? {}) as Record<string, number>;
+    // Queries outside the Lite surface must be delegated to R2 (same status as the R2 arm).
+    const delegated: Array<Record<string, unknown>> = [];
+    for (const query of [{ limit: 24, offset: 0 }, { city: 'all', limit: 24, offset: 0 }] as QueryPartial[]) {
+      const url = catalogUrl(query);
+      const [liteResponse, r2Response] = await Promise.all([httpGet(lite.port, url), httpGet(r2.port, url)]);
+      delegated.push({ query, liteStatus: liteResponse.status, r2Status: r2Response.status });
+    }
+    const delegatedOk = delegated.every((entry) => entry.liteStatus === entry.r2Status);
     // Every legacy (R2) call must be an explicitly counted fallback: nothing is hidden.
     const accountedFallbacks =
       Number(service.fallbackUnsupportedQuery ?? 0) + Number(service.fallbackNoGeneration ?? 0) + Number(service.fallbackError ?? 0);
-    record('parity', mismatches.length === 0 && nonCatalog.length === 0 && Number(metrics.legacyCalls) === accountedFallbacks, {
+    record('parity', mismatches.length === 0 && nonCatalog.length === 0 && delegatedOk && Number(metrics.legacyCalls) === accountedFallbacks, {
       generation,
       emulateHydration,
       compared,
@@ -439,6 +444,7 @@ async function scenarioParity(snapshot: PublicSessionDto[]): Promise<void> {
       servedLite: service.servedLite,
       nonCatalogResponses: nonCatalog.length,
       firstNonCatalog: nonCatalog.slice(0, 3),
+      delegated,
     });
   } finally {
     await stopArm(lite);
