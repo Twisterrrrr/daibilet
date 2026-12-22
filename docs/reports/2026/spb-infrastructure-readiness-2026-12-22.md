@@ -143,12 +143,13 @@ MSK PostgreSQL (`daibilet-tours-postgres`, `:5437`) слушает `0.0.0.0:5437
 
 | Контур | Хост | Отвечает | Не делает |
 |---|---|---|---|
-| SPB compute | SPB (`.159` только при отдельном решении owner; рекомендуется отдельный узел/VM или изолированный сервис) | импорт, TC/TEP sync, типизация, обработка изображений, DTO R2 build, Lite Events generation, подготовка Sitemap | не обслуживает публичный трафик, не публикует в live, не держит publish-ключи/роль, не пишет в finance PG |
-| MSK serving | `201.24.125.184` | Web/SSR/RSC, Public API, поиск, checkout, хранение каталога и публикация проверенных поколений | не выполняет тяжёлый build/импорт после cutover (остаётся как standby/rollback) |
+| SPB compute | Отдельный узел: временный небольшой SPB compute до мая или VDS 32 GB / 2×480 GB NVMe после мая; `.159` только при отдельном решении owner и изоляции | импорт, TC/TEP sync, типизация, обработка изображений, DTO R2 build, Lite Events generation, подготовка Sitemap | не обслуживает публичный трафик, не публикует в live, не держит publish-ключи/роль, не пишет в finance PG, не смешивается с finance |
+| SPB finance | `85.193.80.159` (`.159`) - остаётся как есть | pay/supplier/finance-api, finance PG, checkout, YooKassa webhooks, supplier LK | не импортирует TC/TEP, не участвует в catalog sync, не держит TC/TEP secrets |
+| MSK serving | `201.24.125.184` | Web/SSR/RSC, Public API, поиск, checkout bridge, хранение каталога и публикация проверенных поколений | не выполняет тяжёлый build/импорт после cutover (остаётся как standby/rollback) |
 
 ```mermaid
 flowchart LR
-  subgraph SPB["SPB compute (producer)"]
+  subgraph SPB["SPB compute (отдельный узел; после мая - VDS 32GB/2x480GB NVMe)"]
     IMP[Import / TC sync / TEP sync / typization]
     IMG[Image processing: sharp derivatives]
     DTO[DTO R2 build: public-catalog-dto v3]
@@ -160,6 +161,12 @@ flowchart LR
     DTO --> OUT
     LITE --> OUT
     SM --> OUT
+  end
+
+  subgraph FIN["SPB finance .159 (остаётся без изменений)"]
+    FAPI[pay / supplier / finance-api]
+    FPG[(finance PG port 5437)]
+    FAPI --- FPG
   end
 
   subgraph MSK["MSK: truth + serving + single publisher"]
@@ -183,12 +190,26 @@ flowchart LR
   end
 
   OUT -. "SSH/SCP pull (existing pattern, restricted key, MSK initiates)" .-> PULL
+  API -. "HTTPS API / projection (как сейчас, без shared DB)" .-> FAPI
 ```
 
 Границы:
-- **Единственный издатель** - MSK: только он имеет право писать в live-каталоги/MSK PostgreSQL publication-ролями. SPB не имеет publish-учётных данных.
+- **Финконтур остаётся на `.159`** и не смешивается с compute: pay/supplier/finance-api, finance PG, YooKassa webhooks и supplier LK не мигрируют; TC/TEP secrets на `.159` не появляются.
+- **Единственный издатель** - MSK: только он имеет право писать в live-каталоги/MSK PostgreSQL publication-ролями. SPB/VDS compute не имеет publish-учётных данных.
 - **Транспорт** - существующий SSH/SCP/rsync-канал (как GHA -> MSK для `.next`), без нового object storage/очереди. Объектное хранилище (S3/Cloudflare R2 bucket) в коде отсутствует и не вводится.
 - **Протокол публикации** - существующий: DTO R2 (`catalog_pointer.publish_local/rollback_local`, LKG, epoch/checksum/seen), Lite Events (`pointer.json` + `generations/gen-<seq>-<sha16>/manifest.json` + lease), prepared sitemap (`pointer.json` + immutable manifest + revisions/counts/lease), web artifact swap (`.next.incoming` -> `.next` + `.next.prev` + health restore). Никаких параллельных форматов.
+
+### 3.1.1 Куда девать финконтур (варианты и рекомендация)
+
+Финконтур сейчас - `.159` (`spb-3-vm-ukly`): nginx+TLS `pay`/`supplier`/`finance-api`, finance API `127.0.0.1:4100` (~400 MiB RSS), finance PG `127.0.0.1:5437` (14 MB, 74 таблицы), YooKassa reconcile timer. Он невелик по ресурсам, но критичен по риску и закреплён lock'ом за `.159`.
+
+| Вариант | Что делать | Плюсы | Минусы / риски | Вывод |
+|---|---|---|---|---|
+| **A. Оставить finance на `.159`, compute - на отдельном узле** | `.159` не трогать; compute: до мая - либо оставить на MSK (при <=100 городах нагрузка ниже), либо временный небольшой SPB compute-узел; после мая - VDS 32 GB / 2×480 GB NVMe только под compute | Сохраняет lock и текущий платёжный контур; нет миграции DNS/TLS/YooKassa/finance PG; нет shared kernel/секретов с compute; минимальный риск для checkout; VDS получает полный ресурс | Нужен отдельный узел/VDS (затраты); до мая либо ждать VDS, либо временный узел | **Рекомендуется** |
+| **B. Временно разместить compute на `.159`** | Отдельный Unix-пользователь/каталог/секреты, cgroup CPU/RAM, запрет доступа к finance `.env`/PG; TC/TEP secrets только в отдельном `0600` файле | Не нужен новый узел до мая; 100-городской профиль помещается по RAM/CPU при лимитах | Прямо противоречит текущему lock (TC/TEP secrets на finance-хосте); общий kernel/диск/сеть с платежами; риск деградации checkout при image/DTO batch; требует явного решения owner | Только как исключение по явному GO, не постоянная схема |
+| **C. Перенести finance на MSK/VDS/новый узел** | Миграция pay/supplier/finance-api, finance PG, TLS/DNS, YooKassa webhook, секретов, supplier LK | Освобождает `.159` под compute | Дорого и рискованно: DNS/TLS, webhook re-registration, простой платежей, координация с Codex/owner, дублирование ролей; смешивание finance с catalog-host или compute-хостом противоречит разделению | **Не рекомендуется**; если объединять - только отдельный finance-узел/контейнер, не на MSK каталога и не на compute VDS без изоляции |
+
+**Рекомендуемая целевая схема:** три независимых контура - `.159` = battle finance (без изменений), отдельный SPB compute (временный узел или MSK до мая, затем VDS 32 GB / 2×480 GB NVMe), `.184` MSK = каталог, serving и единственный издатель. Связь catalog <-> finance остаётся только через HTTPS API/projection, как сейчас; общих БД и секретов между контурами нет. Вопрос placement остаётся DEC-1 у owner; до его решения compute не переносится.
 
 
 ### 3.2 Существующие механизмы, которые переиспользуются (проверено на production)
@@ -507,7 +528,7 @@ VDS 32 GB RAM снимает риск OOM: даже high-сценарий 300 г
 
 **Итог: `HOLD`.** Схема SPB -> MSK спроектирована на существующих протоколах (DTO R2 `catalog_pointer`/`publish_local`, Lite Events generation, prepared sitemap pointer/manifest, SSH-artifact swap) и не требует параллельной доставки. Однако реализация заблокирована конкретными условиями:
 
-1. **DEC-1 (владелец):** нет решения, где размещать compute. Единственный SPB-хост `.159` - battle finance; действующий lock запрещает TC/TEP secrets и catalog sync на finance-хосте. Нужна отдельная SPB VM/изолированный контур либо явное изменение lock с изоляцией и cgroup-лимитами. Уточнение владельца: до мая 2027 <=100 городов, далее VDS 32 GB / 2×480 GB NVMe (Phase 8); это снижает ресурсный риск, но не снимает DEC-1.
+1. **DEC-1 (владелец):** нет решения, где размещать compute. Единственный SPB-хост `.159` - battle finance; действующий lock запрещает TC/TEP secrets и catalog sync на finance-хосте. Нужна отдельная SPB VM/изолированный контур либо явное изменение lock с изоляцией и cgroup-лимитами. Рекомендуемый вариант A: `.159` остаётся finance без изменений, compute - отдельный узел (до мая - MSK/временный узел, после мая - VDS 32 GB / 2×480 GB NVMe); см. §3.1.1. Уточнение владельца: до мая 2027 <=100 городов, далее VDS; это снижает ресурсный риск, но не снимает DEC-1.
 2. **DEC-2 (владелец + Codex):** нет топологии доступа SPB к каталогу MSK: на SPB нет каталоговой БД (finance PG 14 MB, 74 таблицы), MSK PG `:5437` сейчас доступен из SPB по сети, но UFW MSK inactive и публичный bind `0.0.0.0`; отсутствуют least-privilege роли/реплика/туннель и write-back контракт для импорта/TC/TEP sync/типизации.
 3. **ACC-2..4:** нет автоматического transport-ключа/канала SPB -> MSK (pull/push restricted), нет отдельного compute-пользователя и DB-ролей. `dotspb19` alias не работает по доказанной причине: ключ `dot-daibilet-spb-stage-20261218` истёк 2026-12-20 08:08:45 UTC (`Refused by key options`), при этом доступ через `deploy` + рабочий ключ + MSK jump есть.
 4. **BASE-1:** production MSK не воспроизводим из Git: detached HEAD `d42ceb398`, 72 грязных файла; `catalog-pointer.sql`, `publish-local-catalog-pointer.mjs`, изменения reader и systemd drop-ins - overlay вне репозитория. Без заморозки baseline SPB-артефакты нельзя гарантированно применять к текущему reader/publisher.

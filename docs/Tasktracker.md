@@ -14,7 +14,7 @@ Production не менялся. Доступ к SPB работает через 
 
 | ID | Задача | Приоритет | Статус |
 |----|--------|-----------|--------|
-| SPB.DEC-1 | Решить размещение compute: отдельный SPB узел или явное изменение finance lock для `.159` (секреты/изоляция) | Критический | ⏳ HOLD, owner |
+| SPB.DEC-1 | Решить размещение compute: отдельный SPB узел (рекомендуется; `.159` остаётся finance без изменений) или явное изменение finance lock для `.159` (секреты/изоляция) | Критический | ⏳ HOLD, owner; см. §3.1.1 |
 | SPB.DEC-2 | Топология доступа SPB к каталогу MSK: least-privilege роль + туннель / read-only replica / импорт оставить на MSK | Критический | ⏳ HOLD, owner + Codex |
 | SPB.BASE-1 | Заморозить production overlay (`d42ceb398` + 72 грязных файла, `catalog-pointer.sql`, publisher/reader, drop-ins) в воспроизводимый baseline | Критический | ⏳ HOLD |
 | SPB.ACC | Transport-ключ SPB -> MSK, compute-пользователь, отдельные секреты; новый ключ `dotspb19` при необходимости | Высокий | ⏳ HOLD, owner |
