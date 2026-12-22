@@ -3,7 +3,7 @@
   "pr": 205,
   "approvedHeadSha": "cc9e04ce814778267d091afb677e1cb76687214d",
   "sourceFile": "editorial/event-rewrites/pilot-2026-12-22/corrected-pilot-001-180.jsonl",
-  "identityRule": "Resolve records by the exact pair (itemId, sourceHash). reviewedLine is informational only and MUST NOT be used as an import key. Refuse import if the PR head or sourceHash differs from approvedHeadSha/source record.",
+  "identityRule": "Approval provenance is pinned to approvedHeadSha. reviewedLine is informational only and MUST NOT be used as an import key. Resolve each approved record in the current source file by the exact pair (itemId, sourceHash), and confirm eventPageId matches. Import only if the pair is unique and unchanged; otherwise HOLD. Do not infer eligibility from editorialStatus or row position.",
   "approvedCount": 51,
   "approvedRecords": [
     {
@@ -312,5 +312,6 @@
       "eventPageId": "5747e9fe-0c3d-469f-a3a8-53c8268ae478",
       "reviewedLine": 180
     }
-  ]
+  ],
+  "sourceSnapshotBlobSha": "8c0dbd222da9e96d2e60e5001ccad9c41f1f8a90"
 }
