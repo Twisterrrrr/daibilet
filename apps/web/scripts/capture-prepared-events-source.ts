@@ -23,7 +23,7 @@ async function main() {
     // PGSERVICE or PGOPTIONS. Remote TCP must verify its TLS peer.
     if(!['127.0.0.1','::1'].includes(PGHOST)&&process.env.PGSSLMODE!=='verify-full')
       throw new Error('Remote source connection requires PGSSLMODE=verify-full');
-    const env:NodeJS.ProcessEnv={PATH:process.env.PATH, SystemRoot:process.env.SystemRoot,
+    const env:NodeJS.ProcessEnv={NODE_ENV:"production",PATH:process.env.PATH, SystemRoot:process.env.SystemRoot,
       PGHOST,PGPORT,PGDATABASE,PGUSER,PGCLIENTENCODING:'UTF8',PGCONNECT_TIMEOUT:'3',
       PGAPPNAME:'prepared-events-sitemap-source-read-only'};
     for(const k of ['PGPASSFILE','PGPASSWORD','PGSSLMODE','PGSSLROOTCERT','PGSSLCERT','PGSSLKEY'])
