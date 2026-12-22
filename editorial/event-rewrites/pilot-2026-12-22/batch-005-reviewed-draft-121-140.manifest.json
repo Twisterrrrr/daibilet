@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-005.jsonl",
+  "range": {
+    "first": 121,
+    "last": 140,
+    "count": 20
+  },
+  "status": "mixed_draft_and_hold",
+  "summary": {
+    "draftForIndependentQA": 16,
+    "hold": 4,
+    "holdReasons": {
+      "scheduleConflict": 2,
+      "notStandaloneAddon": 2
+    }
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-005-reviewed-draft-121-130.jsonl",
+      "rows": 10,
+      "gitBlobSha": "4ca7a156b374a08b7c3a14eacd6fa735df808774"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-005-reviewed-draft-131-140.jsonl",
+      "rows": 10,
+      "gitBlobSha": "adf68bf208ef3fa0280bd0b6195695a8e29431ac"
+    }
+  ],
+  "preflight": {
+    "eventPageIdMatches": 20,
+    "sourceHashMatches": 20,
+    "draftDescriptionsNotShorter": 16,
+    "draftDescriptionsAtLeastTwoParagraphs": 16,
+    "structuralFailures": 0
+  },
+  "holds": [
+    {
+      "itemId": "ca46eaa8a235bd54cdcf9986",
+      "reason": "Stage 3 RKS exclusive options are an additional ticket product, not a standalone event."
+    },
+    {
+      "itemId": "471bbb75bb8d6a164c90343f",
+      "reason": "Ticketland top-level 19:00 conflicts with event description's general entry at 19:10; concert start 20:00."
+    },
+    {
+      "itemId": "077c32731141013083022da9",
+      "reason": "Stage 4 RKS exclusive options are an additional ticket product, not a standalone event."
+    },
+    {
+      "itemId": "8cb1fcde20cac2d2e0f7204c",
+      "reason": "Ticketland top-level 19:00 conflicts with event description's general entry at 19:10; concert start 20:00."
+    }
+  ],
+  "acceptance": {
+    "independentQa": "pending",
+    "productionImport": false
+  },
+  "note": "Structural preflight only. Sixteen drafts are not independently accepted or import-ready. Four records remain HOLD. No production changes."
+}
