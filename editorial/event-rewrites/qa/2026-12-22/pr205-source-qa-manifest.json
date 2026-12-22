@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 116,
+    "passSource": 121,
     "fix": 4,
-    "hold": 15,
+    "hold": 10,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -1047,40 +1047,40 @@
       "itemId": "9e6df8d8e8f78a800881c7c0",
       "city": "Кемерово",
       "title": "LIZER — концерт тура 2027/28 в Кемерове",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "5bc8cfc6-dade-479c-a1d6-1c7b740dfdb0",
       "itemId": "25fd5f44c3244fcab9ac3d16",
       "city": "Нижний Новгород",
       "title": "LIZER — концерт тура 2027/28 в Нижнем Новгороде",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "ce3a3fbc-eb46-495c-b2c0-be761379fde0",
       "itemId": "be50ccf40e495a5bc24f882c",
       "city": "Казань",
       "title": "LIZER — концерт тура 2027/28 в Казани",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "43b07d79-2288-4209-b237-a7cb3d4090c5",
       "itemId": "34982c1e450c0a301d6fa6d6",
       "city": "Чебоксары",
       "title": "LIZER — концерт тура 2027/28 в Чебоксарах",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "701f615e-0fb1-4851-9729-38b55def8654",
       "itemId": "b5689d3a1b441ce966756cb1",
       "city": "Санкт-Петербург",
       "title": "LOW SIGNAL — Dubstep Night",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "bae98183-df2a-4444-b184-e57dbe7bcb5d",
@@ -1324,6 +1324,21 @@
       ],
       "completedAgainstBranchHead": "9b77f678416053d54260b128f10ac28445ef9e70",
       "notes": "Tula and Smolensk verified by Yandex Afisha plus official artist site; Tomsk Qtickets explicitly labels tour 2027/28. Perm and Izhevsk Ticketland event pages explicitly label tour '2027' while official artist site lists same dates/cities in tour 2027/28; both remain HOLD and public copy removes disputed label. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-16",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "c246e680-c17a-4783-94eb-bf47c4f4d576",
+        "5bc8cfc6-dade-479c-a1d6-1c7b740dfdb0",
+        "ce3a3fbc-eb46-495c-b2c0-be761379fde0",
+        "43b07d79-2288-4209-b237-a7cb3d4090c5",
+        "701f615e-0fb1-4851-9729-38b55def8654"
+      ],
+      "completedAgainstBranchHead": "1a00be937544b76561770d7876706ed336cccaa7",
+      "notes": "All five verified. Four Qtickets LIZER city pages explicitly identify the tour as 2027/28 and align with the artist's official schedule. LOW SIGNAL ticket page confirms 3 Jan 23:50, 18+, venue/address and dubstep-night description. No changes to 51 approved allowlist entries."
     }
   ]
 }
