@@ -380,6 +380,7 @@ async function scenarioParity(snapshot: PublicSessionDto[]): Promise<void> {
   try {
     const matrix = buildParityMatrix(['Москва', 'moskva', 'sankt-peterburg', 'kazan', 'unknown-city']);
     const mismatches: Array<Record<string, unknown>> = [];
+    const nonCatalog: Array<Record<string, unknown>> = [];
     let compared = 0;
     let itemsCompared = 0;
     let slotsCompared = 0;
@@ -406,6 +407,10 @@ async function scenarioParity(snapshot: PublicSessionDto[]): Promise<void> {
         continue;
       }
       const payload = JSON.parse(liteResponse.body) as PublicCatalogDto;
+      if (!Array.isArray(payload.items)) {
+        nonCatalog.push({ query, status: liteResponse.status, body: liteResponse.body.slice(0, 200) });
+        continue;
+      }
       for (const item of payload.items) {
         itemsCompared += 1;
         kinds.add(String(item.kind));
@@ -418,7 +423,7 @@ async function scenarioParity(snapshot: PublicSessionDto[]): Promise<void> {
     // Every legacy (R2) call must be an explicitly counted fallback: nothing is hidden.
     const accountedFallbacks =
       Number(service.fallbackUnsupportedQuery ?? 0) + Number(service.fallbackNoGeneration ?? 0) + Number(service.fallbackError ?? 0);
-    record('parity', mismatches.length === 0 && Number(metrics.legacyCalls) === accountedFallbacks, {
+    record('parity', mismatches.length === 0 && nonCatalog.length === 0 && Number(metrics.legacyCalls) === accountedFallbacks, {
       generation,
       emulateHydration,
       compared,
@@ -432,6 +437,8 @@ async function scenarioParity(snapshot: PublicSessionDto[]): Promise<void> {
       accountedFallbacks,
       fallbackUnsupportedReasons: service.fallbackUnsupportedReasons,
       servedLite: service.servedLite,
+      nonCatalogResponses: nonCatalog.length,
+      firstNonCatalog: nonCatalog.slice(0, 3),
     });
   } finally {
     await stopArm(lite);
