@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-004.jsonl",
+  "range": {
+    "first": 91,
+    "last": 120,
+    "count": 30
+  },
+  "status": "mixed_draft_and_hold",
+  "summary": {
+    "draftForIndependentQA": 16,
+    "hold": 14,
+    "holdReasons": {
+      "scheduleConflict": 12,
+      "insufficientEventDetails": 1,
+      "locationConflict": 1
+    }
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-004-reviewed-draft-091-100.jsonl",
+      "rows": 10,
+      "gitBlobSha": "8428e28dd8b962dec140a0e32b5bc58f260e6906"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-004-reviewed-draft-101-110.jsonl",
+      "rows": 10,
+      "gitBlobSha": "324a2a660112061d8e95fb9c9f91d33c64a4b810"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-004-reviewed-draft-111-120.jsonl",
+      "rows": 10,
+      "gitBlobSha": "ecf43906a9c359f7192fcd8573577add5da57485"
+    }
+  ],
+  "preflight": {
+    "eventPageIdMatches": 30,
+    "sourceHashMatches": 30,
+    "draftDescriptionsNotShorter": 16,
+    "draftDescriptionsAtLeastTwoParagraphs": 16,
+    "structuralFailures": 0
+  },
+  "holds": [
+    {
+      "itemId": "456af411e3c47d0271281360",
+      "reason": "Ticketland top-level time conflicts with event description: Meet&Greet 18:30, entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "eef16155e4aff9a0d7fcb783",
+      "reason": "Ticketland top-level time conflicts with event description: Meet&Greet 18:30, entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "6343b2653a587c0c198e4c88",
+      "reason": "Ticketland top-level time conflicts with event description: Meet&Greet 18:30, entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "aff7617c2b3d6fd61c6e60f5",
+      "reason": "Ticketland top-level time conflicts with event description: Meet&Greet 18:30, entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "aefbd987ebabf7d462050f42",
+      "reason": "Ticketland top-level time conflicts with event description: Meet&Greet 18:30, entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "5448dd091266b6fb04fe2ac6",
+      "reason": "Ticketland/Tbank top-level time conflicts with event description: Meet&Greet 18:30, entry 19:00, concert 20:00."
+    },
+    {
+      "itemId": "e974c25bdb98cd296e334616",
+      "reason": "Ticketland top-level time 19:00 conflicts with description's concert start at 20:00; event entry schedule is 18:30/19:10."
+    },
+    {
+      "itemId": "dfeafb7962b53afdc32ae5f3",
+      "reason": "Ticketland top-level time 19:00 conflicts with description's concert start at 20:00; event entry schedule is 18:30/19:10."
+    },
+    {
+      "itemId": "c9f328260d236c30302ecdbc",
+      "reason": "Insufficient event details; source text does not establish whether this is a tribute concert, themed party, or another format."
+    },
+    {
+      "itemId": "5f75043c8fe597a93d46b2a9",
+      "reason": "Ticketland top-level time 19:00 conflicts with description's concert start at 20:00."
+    },
+    {
+      "itemId": "a3c4668baca322d94340afca",
+      "reason": "Ticketland top-level time 19:00 conflicts with description's concert start at 20:00."
+    },
+    {
+      "itemId": "cabf36f4976416a13793f469",
+      "reason": "Ticketland marks venue TBA while other event sources identify Secret Place."
+    },
+    {
+      "itemId": "5ca61711f6935b8a23c2df9e",
+      "reason": "Tbank top-level time 19:00 conflicts with description's concert start at 20:00."
+    },
+    {
+      "itemId": "660f8a7bcdd9b7a23c5f5724",
+      "reason": "Ticketland/MusClub top-level time 19:00 conflicts with description's concert start at 20:00."
+    }
+  ],
+  "acceptance": {
+    "independentQa": "pending",
+    "productionImport": false
+  },
+  "note": "Structural preflight only. Sixteen drafts are not independently accepted or import-ready. Fourteen records remain HOLD pending resolution. No production changes."
+}
