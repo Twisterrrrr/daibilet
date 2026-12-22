@@ -32,7 +32,7 @@ class EventDtoMissError extends Error {
 export type EventDtoLoad =
   | { kind: 'ok'; payload: PublicEventPageDto }
   | { kind: 'miss' }
-  | { kind: 'unavailable' };
+  | { kind: 'unavailable'; error: unknown };
 
 /**
  * Shared cached event DTO for generateMetadata + page (avoids double cold fetch).
@@ -52,6 +52,7 @@ export async function getCachedPublicEventDto(slug: string) {
         {
           timeoutMs: 8_000,
           notFoundAsNull: true,
+          classifyTemporaryError: true,
           revalidateSeconds: EVENT_PAGE_REVALIDATE,
         },
       );
@@ -76,7 +77,7 @@ export async function getCachedPublicEventDto(slug: string) {
   }
 }
 
-/** Prefer cached DTO. True miss → 404; transient API errors → soft unavailable (not HTTP 500). */
+/** Preserve true misses separately from upstream failures and keep the original error identity. */
 export async function loadEventDto(slug: string): Promise<EventDtoLoad> {
   const key = normalizeEventSlug(slug);
   if (!key) return { kind: 'miss' };
@@ -85,8 +86,8 @@ export async function loadEventDto(slug: string): Promise<EventDtoLoad> {
     const cached = await getCachedPublicEventDto(key);
     if (cached?.event) return { kind: 'ok', payload: cached };
     return { kind: 'miss' };
-  } catch {
-    return { kind: 'unavailable' };
+  } catch (error) {
+    return { kind: 'unavailable', error };
   }
 }
 

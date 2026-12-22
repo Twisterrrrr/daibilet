@@ -103,15 +103,30 @@ export function resolveSessionTimeZone(session = {}) {
   return resolveCityTimeZone(session.city, session.destination);
 }
 
+const CALENDAR_FORMATTER_LIMIT = 64;
+const calendarFormatters = new Map();
+
+function getCalendarFormatter(kind, timeZone) {
+  const make = () => kind === 'date-parts'
+    ? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
+    : new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone });
+  // Preserve Intl validation/coercion for uncommon non-string inputs.
+  if (typeof timeZone !== 'string') return make();
+  const key = kind + ':' + timeZone;
+  const prior = calendarFormatters.get(key);
+  if (prior) return prior;
+  const formatter = make();
+  if (calendarFormatters.size >= CALENDAR_FORMATTER_LIMIT) {
+    calendarFormatters.delete(calendarFormatters.keys().next().value);
+  }
+  calendarFormatters.set(key, formatter);
+  return formatter;
+}
+
 export function getLocalDateParts(instant, timeZone = DEFAULT_CITY_TIME_ZONE) {
   const date = instant instanceof Date ? instant : new Date(instant);
   if (!Number.isFinite(date.getTime())) return null;
-  const [year, month, day] = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
+  const [year, month, day] = getCalendarFormatter('date-parts', timeZone)
     .format(date)
     .split('-')
     .map(Number);
@@ -130,7 +145,7 @@ export function diffLocalDays(instant, reference = new Date(), timeZone = DEFAUL
 export function isLocalWeekend(instant, timeZone = DEFAULT_CITY_TIME_ZONE) {
   const date = instant instanceof Date ? instant : new Date(instant);
   if (!Number.isFinite(date.getTime())) return false;
-  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone }).format(date);
+  const weekday = getCalendarFormatter('weekday', timeZone).format(date);
   return weekday === 'Sat' || weekday === 'Sun';
 }
 
