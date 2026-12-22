@@ -161,6 +161,77 @@ test('corrupt document is rejected by sha; corrupt current manifest falls back t
   }
 });
 
+test('superseded generations are pruned and the grace window protects fresh ones', async () => {
+  const dir = tempDir();
+  try {
+    const first = publish(dir, 1, T0);
+    const second = publish(dir, 2, T0 + 1_000);
+    const generationsRoot = path.join(dir, 'generations');
+    const nameOf = (ref: { sequence: number; manifestSha256: string }) =>
+      path.basename(liteEventsGenerationPath(dir, ref));
+
+    // Default grace: nothing unreferenced is deleted while it is younger than the window.
+    const third = publish(dir, 3, T0 + 2_000);
+    assert.deepEqual(third.pruned, [], 'fresh generations must survive the grace window');
+    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(first.ref))), true);
+
+    // Age the dropped generations, keep the reachable ones untouched.
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    for (const ref of [first.ref, second.ref]) {
+      fs.utimesSync(path.join(generationsRoot, nameOf(ref)), old, old);
+    }
+    const fourth = publish(dir, 4, T0 + 3_000);
+    assert.deepEqual(
+      [...fourth.pruned].sort(),
+      [nameOf(first.ref), nameOf(second.ref)].sort(),
+      'generations outside current/previous must be removed',
+    );
+    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(third.ref))), true, 'previous generation stays');
+    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(fourth.ref))), true, 'current generation stays');
+
+    // The surviving pair still resolves, and rollback still works after pruning.
+    const resolved = resolveLiteEventsGeneration(dir, T0 + 4_000);
+    assert.equal(resolved.status, 'ok');
+    if (resolved.status === 'ok') assert.equal(resolved.ref.sequence, 4);
+    assert.equal(rollbackLiteEventsGeneration(dir).restored.sequence, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('abandoned temporary generation directories are cleaned up after the grace window', () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0);
+    const generationsRoot = path.join(dir, 'generations');
+    const abandoned = path.join(generationsRoot, '.tmp-99-crashed');
+    fs.mkdirSync(abandoned, { recursive: true });
+    fs.writeFileSync(path.join(abandoned, 'manifest.json'), '{}');
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    fs.utimesSync(abandoned, old, old);
+    const fresh = path.join(generationsRoot, '.tmp-100-inflight');
+    fs.mkdirSync(fresh, { recursive: true });
+
+    const pruned = publishLiteEventsGeneration(dir, {
+      ...(() => {
+        const projection = buildLiteEventsProjection({
+          sessions: buildLiteEventsFixtureSessions(),
+          sequence: 2,
+          builtAt: T0 + 1_000,
+        });
+        return { manifest: projection.manifest, files: projection.files };
+      })(),
+      leaseMs: 60_000,
+      now: T0 + 1_000,
+    });
+    assert.deepEqual(pruned.pruned, ['.tmp-99-crashed'], 'only the abandoned temporary directory is removed');
+    assert.equal(fs.existsSync(abandoned), false);
+    assert.equal(fs.existsSync(fresh), true, 'a temporary directory younger than the grace window is left alone');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('city documents load single-flight, cache per generation and drop on switch', async () => {
   const dir = tempDir();
   try {

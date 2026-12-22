@@ -18,9 +18,9 @@ export function liteEventsSha256(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v1';
-export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v1';
-export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v1';
+export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v2';
+export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v2';
+export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v2';
 
 /**
  * Compact session projection: only the fields `matchesCatalogQuery`,
@@ -29,6 +29,14 @@ export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v1';
  *
  * `upcomingSlots` keeps the whole hydrated slot list but startsAt only, so date
  * presets count exactly the same slots as the R2 path.
+ *
+ * `filterStartsAt` / `filterTimeBucket` / `filterUpcomingSlots` carry the values
+ * the R2 request path filters on. R2 filters the snapshot rows *before* it
+ * hydrates the card slot preview (`hydrateCatalogBeforeRanking` runs after
+ * `matchesCatalogQuery`), so when the producer projects hydrated rows the
+ * snapshot inputs of those three fields must be kept for the date presets. A
+ * field is stored only when the hydrated value differs; absent means "the row
+ * value is also the filter value".
  */
 export interface LiteCompactSession {
   id: string;
@@ -58,6 +66,9 @@ export interface LiteCompactSession {
   venueId?: string | null;
   venue?: string;
   upcomingSlots: Array<{ startsAt: string }>;
+  filterStartsAt?: string;
+  filterTimeBucket?: TimeBucket;
+  filterUpcomingSlots?: Array<{ startsAt: string }>;
 }
 
 /** City document row: compact session + the precomputed public list card. */

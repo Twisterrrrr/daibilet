@@ -36,8 +36,31 @@ function copyOptional<T>(value: T | null | undefined): T | undefined {
   return value == null ? undefined : value;
 }
 
+/**
+ * Keep the snapshot inputs R2 filters on when the row itself was hydrated:
+ * R2 filters before it hydrates the card slot preview, so date presets must be
+ * evaluated against the snapshot values, not against the hydrated ones.
+ */
+function applyFilterSource(
+  row: LiteCompactSession,
+  hydrated: PublicSessionDto,
+  snapshot: PublicSessionDto,
+): void {
+  if (snapshot.startsAt !== hydrated.startsAt) row.filterStartsAt = snapshot.startsAt;
+  if (snapshot.timeBucket !== hydrated.timeBucket) row.filterTimeBucket = snapshot.timeBucket;
+  const snapshotSlots = (snapshot.upcomingSlots || [])
+    .map((slot) => (slot && slot.startsAt ? { startsAt: String(slot.startsAt) } : null))
+    .filter((slot): slot is { startsAt: string } => slot !== null);
+  const identical = snapshotSlots.length === row.upcomingSlots.length
+    && snapshotSlots.every((slot, index) => slot.startsAt === row.upcomingSlots[index]?.startsAt);
+  if (!identical) row.filterUpcomingSlots = snapshotSlots;
+}
+
 /** Prune a mapped catalog session to the fields the catalog pipeline reads. */
-export function compactLiteSession(session: PublicSessionDto): LiteCompactSession {
+export function compactLiteSession(
+  session: PublicSessionDto,
+  filterSource: PublicSessionDto = session,
+): LiteCompactSession {
   const upcomingSlots = (session.upcomingSlots || [])
     .map((slot) => (slot && slot.startsAt ? { startsAt: String(slot.startsAt) } : null))
     .filter((slot): slot is { startsAt: string } => slot !== null);
@@ -79,13 +102,17 @@ export function compactLiteSession(session: PublicSessionDto): LiteCompactSessio
   const venueId = copyOptional(session.venueId);
   if (venueId !== undefined) row.venueId = venueId;
   if (session.venue !== undefined) row.venue = session.venue;
+  if (filterSource !== session) applyFilterSource(row, session, filterSource);
   return row;
 }
 
 /** City document row: compact session + the public card R2 would return. */
-export function compactLiteEventRow(session: PublicSessionDto): LiteEventRow {
+export function compactLiteEventRow(
+  session: PublicSessionDto,
+  filterSource: PublicSessionDto = session,
+): LiteEventRow {
   const row: LiteEventRow = {
-    ...compactLiteSession(session),
+    ...compactLiteSession(session, filterSource),
     item: toPublicCatalogListItem(session),
   };
   if (session.sessionCount !== undefined) row.sessionCount = session.sessionCount;
@@ -116,6 +143,11 @@ export function liteCityKeysForSession(
 export interface LiteEventsProjectionInput {
   /** Catalog sessions of one snapshot; hydrate with `prepareLiteEventsSessions` first. */
   sessions: PublicSessionDto[];
+  /**
+   * Sessions the R2 request path filters on (the snapshot before slot hydration).
+   * When omitted, `sessions` is used for filtering too.
+   */
+  filterSessions?: PublicSessionDto[];
   sequence: number;
   builtAt: number;
 }
@@ -135,6 +167,8 @@ const CITY_FILE_PREFIX = 'cities/c-';
  */
 export function buildLiteEventsProjection(input: LiteEventsProjectionInput): LiteEventsProjection {
   const generation = { sequence: input.sequence, builtAt: input.builtAt };
+  const filterById = new Map<string, PublicSessionDto>();
+  for (const session of input.filterSessions ?? []) filterById.set(session.id, session);
   const rows: LiteEventRow[] = [];
   const facetRows: LiteFacetRow[] = [];
   const keyToIndexes = new Map<string, number[]>();
@@ -142,10 +176,11 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
   for (const session of input.sessions) {
     if (isPublicCatalogExcludedMuseumAdmission(session)) continue;
     if (!sessionHasCoverImage(session)) continue;
-    const row = compactLiteEventRow(session);
+    const filterSource = filterById.get(session.id) ?? session;
+    const row = compactLiteEventRow(session, filterSource);
     const rowIndex = rows.length;
     rows.push(row);
-    facetRows.push(compactLiteSession(session));
+    facetRows.push(compactLiteSession(session, filterSource));
     for (const key of liteCityKeysForSession(row)) {
       const bucket = keyToIndexes.get(key);
       if (bucket) bucket.push(rowIndex);

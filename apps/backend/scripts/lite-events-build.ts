@@ -52,7 +52,9 @@ async function main(): Promise<void> {
   }
   const builtAt = Date.now();
   const buildStartedAt = performance.now();
-  const projection = buildLiteEventsProjection({ sessions, sequence, builtAt });
+  // The card/ranking rows come from the hydrated sessions, but the filter inputs
+  // stay those of the snapshot: R2 filters before it hydrates (`hydrateCatalogBeforeRanking`).
+  const projection = buildLiteEventsProjection({ sessions, filterSessions: snapshot.sessions, sequence, builtAt });
   const buildMs = Math.round(performance.now() - buildStartedAt);
 
   const leaseMs = values['lease-ms']

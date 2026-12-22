@@ -46,6 +46,8 @@ const MAX_MANIFEST_BYTES = 8 * 1024 * 1024;
 const MAX_CITY_DOC_BYTES = 32 * 1024 * 1024;
 const MAX_FACETS_DOC_BYTES = 64 * 1024 * 1024;
 const DEFAULT_LOCK_STALE_MS = 10 * 60 * 1000;
+/** Superseded generations are kept this long after the pointer moved past them. */
+const DEFAULT_PRUNE_GRACE_MS = 10 * 60 * 1000;
 const GENERATION_DIR_RE = /^gen-\d+-[a-f0-9]{16}$/;
 
 export type LiteEventsGenerationErrorCode =
@@ -264,19 +266,45 @@ interface PublisherLock {
   release(): void;
 }
 
-function acquirePublisherLock(dir: string, now: number, staleMs: number): PublisherLock {
+function readTextFile(file: string): string | null {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Exclusive `publisher.lock` (O_EXCL create).
+ *
+ * A stale lock (older than `staleMs`) is reclaimed by renaming it aside, so only
+ * one reclaimer can win the rename; the renamed file is compared with what was
+ * observed before the rename, and a lock that turned out to be fresh is put back
+ * instead of being deleted. Ownership is verified after acquiring and again
+ * before releasing, so a publisher never publishes on a lock that was taken over
+ * and never deletes a lock it no longer owns.
+ */
+function acquirePublisherLock(dir: string, staleMs: number): PublisherLock {
   fs.mkdirSync(dir, { recursive: true });
   const lockPath = path.join(dir, LITE_EVENTS_LOCK_FILE);
+  const nonce = randomUUID();
+  const payload = JSON.stringify({ pid: process.pid, at: Date.now(), nonce });
   const acquire = (): PublisherLock => {
     const fd = fs.openSync(lockPath, 'wx', 0o600);
     try {
-      fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: now, nonce: randomUUID() }));
+      fs.writeFileSync(fd, payload);
+      fs.fsyncSync(fd);
     } finally {
       fs.closeSync(fd);
+    }
+    if (readTextFile(lockPath) !== payload) {
+      throw new LiteEventsGenerationError('publisher_busy', 'publisher.lock was replaced while acquiring');
     }
     return {
       release() {
         try {
+          // Never delete a lock that was reclaimed and handed to another publisher.
+          if (readTextFile(lockPath) !== payload) return;
           fs.unlinkSync(lockPath);
         } catch {
           /* ignore */
@@ -289,18 +317,47 @@ function acquirePublisherLock(dir: string, now: number, staleMs: number): Publis
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
   }
-  let stale = false;
+
+  let observed: string | null = null;
   try {
-    stale = now - fs.statSync(lockPath).mtimeMs > staleMs;
-  } catch {
-    stale = true;
+    if (Date.now() - fs.statSync(lockPath).mtimeMs <= staleMs) {
+      throw new LiteEventsGenerationError('publisher_busy', 'publisher.lock is held by another publisher');
+    }
+    observed = fs.readFileSync(lockPath, 'utf8');
+  } catch (error) {
+    if (error instanceof LiteEventsGenerationError) throw error;
+    // The lock vanished between create and stat: one more attempt below.
+    observed = null;
   }
-  if (!stale) throw new LiteEventsGenerationError('publisher_busy', 'publisher.lock is held by another publisher');
-  try {
-    fs.unlinkSync(lockPath);
-  } catch {
-    /* ignore */
+
+  if (observed !== null) {
+    const aside = `${lockPath}.stale.${process.pid}.${randomUUID()}`;
+    try {
+      // Atomic: exactly one reclaimer can move the lock away.
+      fs.renameSync(lockPath, aside);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    const moved = readTextFile(aside);
+    if (moved !== null) {
+      if (moved !== observed) {
+        // The lock was refreshed/replaced between stat and rename: hand it back.
+        try {
+          if (!fs.existsSync(lockPath)) fs.renameSync(aside, lockPath);
+          else fs.rmSync(aside, { force: true });
+        } catch {
+          /* ignore */
+        }
+        throw new LiteEventsGenerationError('publisher_busy', 'publisher.lock changed while reclaiming');
+      }
+      try {
+        fs.rmSync(aside, { force: true });
+      } catch {
+        /* ignore */
+      }
+    }
   }
+
   try {
     return acquire();
   } catch {
@@ -319,11 +376,77 @@ export interface PublishLiteEventsGenerationInput {
   /** Explicit recovery: lets a publication replace an unreadable pointer (no previous kept). */
   recover?: boolean;
   lockStaleMs?: number;
+  /** Unreferenced generation directories younger than this are kept (readers may still use them). */
+  pruneGraceMs?: number;
 }
 
 export interface PublishLiteEventsGenerationResult {
   ref: LiteGenerationRef;
   pointer: LitePointer;
+  /** Superseded generation/temporary directories removed after the pointer swap. */
+  pruned: string[];
+}
+
+export interface PruneLiteEventsResult {
+  removed: string[];
+  kept: string[];
+}
+
+/**
+ * Remove generation directories that the pointer no longer references, plus
+ * abandoned `.tmp-*` directories from crashed publishers. Only `current` and
+ * `previous` stay addressable, so keeping older directories only grows the disk:
+ * a real generation is tens of megabytes and is rebuilt on every publication.
+ *
+ * Directories younger than `graceMs` are kept: a reader that resolved the
+ * previous pointer can still be loading a document from the generation that was
+ * just dropped (it then falls back to R2, which is fail-closed, but the grace
+ * window avoids the fallback entirely). Anything that is not a generation or a
+ * temporary directory is left alone, and a failed removal never fails a publish.
+ */
+export function pruneLiteEventsGenerations(
+  dir: string,
+  pointer: LitePointer,
+  options: { now?: number; graceMs?: number } = {},
+): PruneLiteEventsResult {
+  const now = options.now ?? Date.now();
+  const graceMs = Math.max(0, options.graceMs ?? DEFAULT_PRUNE_GRACE_MS);
+  const root = path.join(dir, LITE_EVENTS_GENERATIONS_DIR);
+  const reachable = new Set<string>();
+  for (const ref of [pointer.current, pointer.previous]) {
+    if (ref) reachable.add(liteEventsGenerationDirName(ref.sequence, ref.manifestSha256));
+  }
+  const removed: string[] = [];
+  const kept: string[] = [];
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(root, { withFileTypes: true });
+  } catch {
+    return { removed, kept };
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const name = entry.name;
+    const isGeneration = GENERATION_DIR_RE.test(name);
+    const isTemporary = name.startsWith('.tmp-');
+    if (!isGeneration && !isTemporary) continue;
+    if (isGeneration && reachable.has(name)) {
+      kept.push(name);
+      continue;
+    }
+    try {
+      const stat = fs.statSync(path.join(root, name));
+      if (now - stat.mtimeMs < graceMs) {
+        kept.push(name);
+        continue;
+      }
+      fs.rmSync(path.join(root, name), { recursive: true, force: true });
+      removed.push(name);
+    } catch {
+      kept.push(name);
+    }
+  }
+  return { removed, kept };
 }
 
 export function publishLiteEventsGeneration(
@@ -353,7 +476,7 @@ export function publishLiteEventsGeneration(
     if (digest !== expected) throw new LiteEventsGenerationError('validation_failed', `sha256 mismatch for ${file}`);
   }
 
-  const lock = acquirePublisherLock(dir, now, input.lockStaleMs ?? DEFAULT_LOCK_STALE_MS);
+  const lock = acquirePublisherLock(dir, input.lockStaleMs ?? DEFAULT_LOCK_STALE_MS);
   try {
     const pointerState = readLiteEventsPointerState(dir);
     if (pointerState.status === 'corrupt' && !input.recover) {
@@ -420,7 +543,11 @@ export function publishLiteEventsGeneration(
         }
         throw new LiteEventsGenerationError('adopt_verify_failed', 'pointer did not confirm the new generation');
       }
-      return { ref, pointer: verify.pointer };
+      const pruned = pruneLiteEventsGenerations(dir, verify.pointer, {
+        now: Date.now(),
+        graceMs: input.pruneGraceMs ?? DEFAULT_PRUNE_GRACE_MS,
+      }).removed;
+      return { ref, pointer: verify.pointer, pruned };
     } catch (error) {
       try {
         fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -453,22 +580,29 @@ export interface RollbackLiteEventsGenerationResult {
 /** Switch the pointer back to `previous`; the replaced generation stays as `previous`. */
 export function rollbackLiteEventsGeneration(
   dir: string,
-  options: { now?: number } = {},
+  options: { lockStaleMs?: number } = {},
 ): RollbackLiteEventsGenerationResult {
-  const state = readLiteEventsPointerState(dir);
-  if (state.status !== 'ok') throw new LiteEventsGenerationError('pointer_corrupt', `pointer is ${state.status}`);
-  const { pointer } = state;
-  if (!pointer.previous) throw new LiteEventsGenerationError('invalid_payload', 'no previous generation to roll back to');
-  const loaded = readManifestForRef(dir, pointer.previous);
-  if (loaded.status !== 'ok') throw new LiteEventsGenerationError('validation_failed', 'previous generation manifest is unreadable');
-  const next: LitePointer = { version: 1, current: pointer.previous, previous: pointer.current };
-  writePointer(dir, next);
-  const verify = readLiteEventsPointerState(dir);
-  if (verify.status !== 'ok' || verify.pointer.current?.sequence !== next.current!.sequence) {
-    writePointer(dir, pointer);
-    throw new LiteEventsGenerationError('adopt_verify_failed', 'rollback pointer did not confirm');
+  // Same exclusive lock as a publication: a rollback racing a publish would
+  // otherwise silently overwrite the pointer that the publish just adopted.
+  const lock = acquirePublisherLock(dir, options.lockStaleMs ?? DEFAULT_LOCK_STALE_MS);
+  try {
+    const state = readLiteEventsPointerState(dir);
+    if (state.status !== 'ok') throw new LiteEventsGenerationError('pointer_corrupt', `pointer is ${state.status}`);
+    const { pointer } = state;
+    if (!pointer.previous) throw new LiteEventsGenerationError('invalid_payload', 'no previous generation to roll back to');
+    const loaded = readManifestForRef(dir, pointer.previous);
+    if (loaded.status !== 'ok') throw new LiteEventsGenerationError('validation_failed', 'previous generation manifest is unreadable');
+    const next: LitePointer = { version: 1, current: pointer.previous, previous: pointer.current };
+    writePointer(dir, next);
+    const verify = readLiteEventsPointerState(dir);
+    if (verify.status !== 'ok' || verify.pointer.current?.sequence !== next.current!.sequence) {
+      writePointer(dir, pointer);
+      throw new LiteEventsGenerationError('adopt_verify_failed', 'rollback pointer did not confirm');
+    }
+    return { pointer: verify.pointer, restored: next.current! };
+  } finally {
+    lock.release();
   }
-  return { pointer: verify.pointer, restored: next.current! };
 }
 
 

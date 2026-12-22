@@ -16,7 +16,7 @@ import {
 import { isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.js';
 import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
-import type { LiteEventRow, LiteFacetRow } from './lite-events-types.js';
+import type { LiteCompactSession, LiteEventRow, LiteFacetRow } from './lite-events-types.js';
 
 export type LiteEventsFallbackReason = 'city-required' | 'ids' | 'search' | 'date-range' | 'refresh';
 
@@ -47,19 +47,44 @@ export interface ReadLiteEventsCatalogInput {
   facetRows: LiteFacetRow[];
 }
 
+/**
+ * Filter view of a compact row. R2 filters the snapshot rows before it hydrates
+ * the card slot preview, so the date presets (`today`, `tomorrow`, `weekend`,
+ * `evening`) must read the snapshot `startsAt`/`timeBucket`/`upcomingSlots` that
+ * the producer kept in the `filter*` fields. Sorting and the card keep reading
+ * the hydrated row values. The view is only built for date-preset queries; every
+ * other predicate reads fields hydration never changes.
+ */
+function liteFilterView(row: LiteCompactSession): PublicSessionDto {
+  if (row.filterStartsAt === undefined && row.filterTimeBucket === undefined && row.filterUpcomingSlots === undefined) {
+    return row as unknown as PublicSessionDto;
+  }
+  const view: LiteCompactSession = { ...row };
+  if (row.filterStartsAt !== undefined) view.startsAt = row.filterStartsAt;
+  if (row.filterTimeBucket !== undefined) view.timeBucket = row.filterTimeBucket;
+  if (row.filterUpcomingSlots !== undefined) view.upcomingSlots = row.filterUpcomingSlots;
+  return view as unknown as PublicSessionDto;
+}
+
 export function readLiteEventsCatalog(input: ReadLiteEventsCatalogInput): PublicCatalogDto {
   const { query } = input;
+  // Date presets are the only predicates hydration can change.
+  const needsFilterView = Boolean(query.date) && query.date !== 'all';
+  const view = (row: LiteCompactSession): PublicSessionDto =>
+    (needsFilterView ? liteFilterView(row) : (row as unknown as PublicSessionDto));
   // Keep the temporary HP combo switch effective per request, as R2 does.
   const cityRows = input.cityRows.filter((row) => !isTemporaryHpComboListingExcluded(row as unknown as PublicSessionDto));
   const facetRows = input.facetRows.filter((row) => !isTemporaryHpComboListingExcluded(row as unknown as PublicSessionDto));
-  const sourceSessions = cityRows as unknown as PublicSessionDto[];
-  const filtered = sourceSessions.filter((session) => matchesCatalogQuery(session, query, { date: false }));
-  const citiesFacet = buildCatalogCitiesFacet(facetRows as unknown as PublicSessionDto[], query);
+  const filtered = cityRows.filter((row) => matchesCatalogQuery(view(row), query, { date: false }));
+  const citiesFacet = buildCatalogCitiesFacet(facetRows.map((row) => view(row)), query);
 
   return composeHydratedCatalogDto({
     byIds: false,
-    sourceSessions,
-    ranked: filtered,
+    // Facets are conditional: every dimension counts against sibling filters, so they
+    // must see the same filter inputs as the matches (snapshot values for date presets).
+    sourceSessions: cityRows.map((row) => view(row)),
+    // Ranking, sorting and the card keep the hydrated row values.
+    ranked: filtered as unknown as PublicSessionDto[],
     query,
     toItem: (session) => (session as unknown as LiteEventRow).item,
     citiesFacet,

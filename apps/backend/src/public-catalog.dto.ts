@@ -653,6 +653,17 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   return composeCatalogDtoFromSelection({ byIds, sourceSessions, ranked: filtered, query }, hydrateAllForSort);
 }
 
+export interface BuildPublicCatalogFromSessionsOptions {
+  hydrateSlotsFromDb?: boolean;
+  /**
+   * Audit/parity hook: replaces the Prisma slot hydration with a caller-supplied
+   * hydrator, so a harness can keep the production order of operations
+   * (filter on the snapshot -> hydrate -> rank) without a database.
+   * Never set in production.
+   */
+  hydrateSlots?: (sessions: PublicSessionDto[]) => Promise<PublicSessionDto[]>;
+}
+
 /**
  * R2 replay over a caller-supplied session snapshot: the exact selection + compose
  * pipeline of `buildPublicCatalogDto`, minus the shared cache/rebuild and the DB.
@@ -661,7 +672,7 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
 export async function buildPublicCatalogDtoFromSessions(
   sessions: PublicSessionDto[],
   query: PublicCatalogQuery,
-  options: { hydrateSlotsFromDb?: boolean } = {},
+  options: BuildPublicCatalogFromSessionsOptions = {},
 ): Promise<PublicCatalogDto> {
   if (query.from || query.to) {
     throw new Error('buildPublicCatalogDtoFromSessions: from/to date range requires catalog selection');
@@ -673,6 +684,19 @@ export async function buildPublicCatalogDtoFromSessions(
   const sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
   const filtered = sourceSessions.filter((session) => matchesCatalogQuery(session, query, { date: false }));
   const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
+  if (options.hydrateSlots) {
+    // Audit/parity hook: production order of operations (filter the snapshot, then
+    // hydrate the filtered rows before ranking) with a caller-supplied hydrator.
+    if (!hydrateAllForSort) {
+      throw new Error('buildPublicCatalogDtoFromSessions: hydrateSlots supports only queries hydrated before ranking');
+    }
+    return composeHydratedCatalogDto({
+      byIds,
+      sourceSessions,
+      ranked: await options.hydrateSlots(filtered),
+      query,
+    });
+  }
   if (options.hydrateSlotsFromDb === false) {
     // A/B harness on a frozen snapshot: the snapshot already carries the slot
     // preview the Lite generation was built from (no DB round-trip in either arm).

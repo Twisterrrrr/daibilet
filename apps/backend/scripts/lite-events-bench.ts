@@ -19,7 +19,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { buildPublicCatalogDtoFromSessions } from '../src/public-catalog.dto.js';
+import { buildPublicCatalogDtoFromSessions, hydrateCatalogUpcomingSlots } from '../src/public-catalog.dto.js';
+import { LIST_SLOT_PREVIEW_LIMIT } from '../src/public-catalog-list-item.js';
 import { publishLiteEventsGeneration } from '../src/lite-events-generation.js';
 import { buildLiteEventsFixtureSessions } from '../src/lite-events-fixture.js';
 import { buildLiteEventsProjection, prepareLiteEventsSessions } from '../src/lite-events-projection.js';
@@ -230,12 +231,19 @@ async function main(): Promise<void> {
   }
   const loadMs = round3(performance.now() - prepareStarted);
   const hydrateStarted = performance.now();
+  const snapshotSessions = sessions;
   if (values.hydrate) sessions = await prepareLiteEventsSessions(sessions);
   const hydrateMs = round3(performance.now() - hydrateStarted);
 
   const builtAt = Date.now();
   const projectStarted = performance.now();
-  const projection = buildLiteEventsProjection({ sessions, sequence: 1, builtAt });
+  // Filter inputs stay those of the snapshot (R2 filters before hydrating).
+  const projection = buildLiteEventsProjection({
+    sessions,
+    filterSessions: snapshotSessions,
+    sequence: 1,
+    builtAt,
+  });
   const buildMs = round3(performance.now() - projectStarted);
   const publishStarted = performance.now();
   const published = publishLiteEventsGeneration(outDir, {
@@ -277,7 +285,16 @@ async function main(): Promise<void> {
 
   let parityCases = 0;
   let parityMismatches = 0;
-  const runR2 = (current: PublicCatalogQuery) => buildPublicCatalogDtoFromSessions(sessions, current, { hydrateSlotsFromDb: false });
+  // R2 control: `hydrateSlotsFromDb: false` on a frozen snapshot, or the real
+  // Prisma hydration applied *after* filtering when the bench hydrates.
+  const r2Options = values.hydrate
+    ? {
+        hydrateSlotsFromDb: false,
+        hydrateSlots: (rows: PublicSessionDto[]) => hydrateCatalogUpcomingSlots(rows, LIST_SLOT_PREVIEW_LIMIT),
+      }
+    : { hydrateSlotsFromDb: false };
+  const runR2 = (current: PublicCatalogQuery) =>
+    buildPublicCatalogDtoFromSessions(snapshotSessions, current, r2Options);
   for (const current of queries.slice(0, Math.min(40, queries.length))) {
     const expected = await runR2(current);
     const actual = await liteService.buildCatalog(current);
