@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-003.jsonl",
+  "range": {
+    "first": 61,
+    "last": 90,
+    "count": 30
+  },
+  "status": "mixed_draft_and_hold",
+  "summary": {
+    "draftForIndependentQA": 14,
+    "hold": 16,
+    "holdReasons": {
+      "scheduleConflict": 15,
+      "notStandaloneAddon": 1
+    }
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-003-reviewed-draft-061-070.jsonl",
+      "rows": 10,
+      "gitBlobSha": "b351edccfe12a3f6d57b3d6db9c870eeda27c502"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-003-reviewed-draft-071-080.jsonl",
+      "rows": 10,
+      "gitBlobSha": "cd94d4c23386b789ce492afb8d22ac3a66d439a5"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-003-reviewed-draft-081-090.jsonl",
+      "rows": 10,
+      "gitBlobSha": "b5c4f55ff31a41f9d33eea1a87b23fad1e76030b"
+    }
+  ],
+  "preflight": {
+    "eventPageIdMatches": 30,
+    "sourceHashMatches": 30,
+    "draftDescriptionsNotShorter": 14,
+    "draftDescriptionsAtLeastTwoParagraphs": 14,
+    "structuralFailures": 0
+  },
+  "holds": [
+    {
+      "itemId": "d67c6ce739e21dfb3eb04abf",
+      "reason": "Ticketland top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "93cf571b52a597d4b0b185d6",
+      "reason": "Ticketland top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "78399abb095b20b228796fff",
+      "reason": "Ticketland/Yandex top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "3c01019ab75d40c34410467f",
+      "reason": "Ticketland top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "12affb193186f917312ab738",
+      "reason": "Ticketland/Rupor top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "23194bfe90aa0b63e50ebe6f",
+      "reason": "Ticketland/Tbank top-level event time 18:00 conflicts with event description: Meet&Greet 18:00, general entry 18:30, concert 19:30."
+    },
+    {
+      "itemId": "5acf2bf360e28f0efed3c542",
+      "reason": "Ticketland/Yandex top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "65b941978055a10e77ba1d29",
+      "reason": "Ticketland top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "1b782852f9c418c253ccbd33",
+      "reason": "Ticketland top-level event time 18:00 conflicts with event description: Meet&Greet 18:00, general entry 18:30, concert 19:30."
+    },
+    {
+      "itemId": "b94165fbe317a10e6f8751e4",
+      "reason": "Ticketland top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "a036ede309489be84276f2f5",
+      "reason": "Ticketland/Yandex top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "e8d66712ef4ca344cdf5061f",
+      "reason": "Tbank top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "a0662f1fab940f3f41dc619f",
+      "reason": "Ticketland top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "7e520eaec8af71415253aeb4",
+      "reason": "Ticketland top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "3ccd11f26764952fffff2165",
+      "reason": "Ticketland/Tbank top-level event time 19:00 conflicts with event description: Meet&Greet 18:30, general entry 19:10, concert 20:00."
+    },
+    {
+      "itemId": "77832c1acd734a4aafb6559b",
+      "reason": "Additional ticket options, not a standalone event; link to main RKS stage 2 EventPage."
+    }
+  ],
+  "acceptance": {
+    "independentQa": "pending",
+    "productionImport": false
+  },
+  "note": "Structural preflight only. 14 drafts are not independently accepted or import-ready. Sixteen records remain HOLD pending resolution. No production changes."
+}
