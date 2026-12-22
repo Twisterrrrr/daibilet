@@ -1,3 +1,5 @@
+import { isLowSignalLegacyPair, LOW_SIGNAL_LEGACY_PATH, lowSignalSeoPilotEnabled } from './low-signal-seo-pilot';
+
 type StableEventPageRoute = {
   slug: string;
   published: boolean;
@@ -17,7 +19,7 @@ export function resolveEventPageUrlPolicy(input: {
   publishedEventPage?: PublishedEventPage;
   availability?: string | null;
   seoImportPending?: true;
-}) {
+}, pilotEnabled = lowSignalSeoPilotEnabled()) {
   const routeSlug = input.eventPageRoute?.published
     ? String(input.eventPageRoute.slug || '').trim()
     : '';
@@ -33,6 +35,14 @@ export function resolveEventPageUrlPolicy(input: {
   const isPendingPhysical = input.seoImportPending === true &&
     !(input.eventPageRoute?.published && !isLegacyAlias);
   const ended = input.availability === 'ENDED' || input.availability === 'NO_UPCOMING';
+  const protectLowSignalSlot = pilotEnabled
+    && !isPendingPhysical
+    && isLegacySlotAlias
+    && isLowSignalLegacyPair(input.requestedSlug, stableSlug)
+    && (input.eventCanonicalPath || input.fallbackPath) === LOW_SIGNAL_LEGACY_PATH
+    && input.availability === 'AVAILABLE'
+    && !hasUnpublishedCandidate
+    && (!input.eventPageRoute || (input.eventPageRoute.published && input.eventPageRoute.isIndexable));
 
   return {
     canonicalPath: isPendingPhysical
@@ -40,13 +50,13 @@ export function resolveEventPageUrlPolicy(input: {
       : isLegacySlotAlias
       ? input.eventCanonicalPath || input.fallbackPath
       : stablePath || input.eventCanonicalPath || input.fallbackPath,
-    hasPublishedStablePage: Boolean(stableSlug),
+    hasPublishedStablePage: Boolean(stableSlug) && !protectLowSignalSlot,
     isLegacyAlias,
     // Legacy event slots stay available to visitors but leave the index with a
     // self-canonical. A historical EventPage path is a different case: it
     // serves the stable page at the old path and canonicalizes to that page.
     noindex:
-      isPendingPhysical || isLegacySlotAlias ||
+      isPendingPhysical || (isLegacySlotAlias && !protectLowSignalSlot) ||
       Boolean(input.eventPageRoute?.published && !input.eventPageRoute.isIndexable) ||
       hasUnpublishedCandidate ||
       (!stableSlug && ended),
