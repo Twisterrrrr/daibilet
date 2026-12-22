@@ -119,22 +119,30 @@ interface HttpResult {
 
 const agent = new http.Agent({ keepAlive: true, maxSockets: 128 });
 
-function httpGet(port: number, pathnameAndQuery: string, timeoutMs = 120_000): Promise<HttpResult> {
+function httpGet(port: number, pathnameAndQuery: string, timeoutMs = 120_000, retries = 2): Promise<HttpResult> {
   return new Promise((resolve, reject) => {
-    const started = performance.now();
-    const request = http.get({ host: '127.0.0.1', port, path: pathnameAndQuery, agent }, (response) => {
-      const chunks: Buffer[] = [];
-      response.on('data', (chunk: Buffer) => chunks.push(chunk));
-      response.on('end', () => {
-        resolve({
-          status: response.statusCode ?? 0,
-          body: Buffer.concat(chunks).toString('utf8'),
-          ms: performance.now() - started,
+    const attempt = (remaining: number): void => {
+      const started = performance.now();
+      const request = http.get({ host: '127.0.0.1', port, path: pathnameAndQuery, agent }, (response) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => {
+          resolve({
+            status: response.statusCode ?? 0,
+            body: Buffer.concat(chunks).toString('utf8'),
+            ms: performance.now() - started,
+          });
         });
       });
-    });
-    request.setTimeout(timeoutMs, () => request.destroy(new Error(`timeout ${timeoutMs} ms: ${pathnameAndQuery}`)));
-    request.on('error', reject);
+      request.setTimeout(timeoutMs, () => request.destroy(new Error(`timeout ${timeoutMs} ms: ${pathnameAndQuery}`)));
+      request.on('error', (error: NodeJS.ErrnoException) => {
+        // A keep-alive socket can be closed by the peer between requests; retry once.
+        const staleSocket = error.code === 'ECONNRESET' || /socket hang up/i.test(error.message);
+        if (staleSocket && remaining > 0) attempt(remaining - 1);
+        else reject(error);
+      });
+    };
+    attempt(retries);
   });
 }
 
@@ -142,6 +150,7 @@ interface ArmServer {
   arm: 'lite' | 'r2';
   port: number;
   child: ChildProcess;
+  stopping?: boolean;
 }
 
 async function startArm(arm: 'lite' | 'r2', args: string[], snapshotPath = snapshotFile): Promise<ArmServer> {
@@ -182,13 +191,19 @@ async function startArm(arm: 'lite' | 'r2', args: string[], snapshotPath = snaps
       reject(new Error(`arm ${arm} exited before listen (${code}): ${stderr.slice(-2000)}`));
     });
   });
-  return { arm, port, child };
+  const server: ArmServer = { arm, port, child };
+  child.on('exit', (code, signal) => {
+    if (server.stopping) return;
+    log({ phase: 'arm-exit', arm, code, signal, stderrTail: stderr.slice(-800) });
+  });
+  return server;
 }
 
 async function stopArm(server: ArmServer | null): Promise<void> {
   if (!server) return;
+  server.stopping = true;
   try {
-    await httpGet(server.port, '/__audit/quit', 5_000);
+    await httpGet(server.port, '/__audit/quit', 5_000, 0);
   } catch {
     /* already gone */
   }
@@ -1048,15 +1063,25 @@ async function main(): Promise<void> {
   walk(prepareDir);
   log({ phase: 'prepare', ...prepared, diskBytes });
 
-  await scenarioParity(snapshot);
-  await scenarioSingle(snapshot);
-  await scenarioWaves(snapshot);
-  await scenarioSwitch(snapshot);
-  await scenarioMissing();
-  await scenarioCorrupt(snapshot);
-  await scenarioLease(snapshot);
-  await scenarioFsFail(snapshot);
-  await scenarioSource(snapshot);
+  const scenarios: Array<[string, () => Promise<void>]> = [
+    ['parity', () => scenarioParity(snapshot)],
+    ['single', () => scenarioSingle(snapshot)],
+    ['waves', () => scenarioWaves(snapshot)],
+    ['switch', () => scenarioSwitch(snapshot)],
+    ['missing', () => scenarioMissing()],
+    ['corrupt', () => scenarioCorrupt(snapshot)],
+    ['lease', () => scenarioLease(snapshot)],
+    ['fsfail', () => scenarioFsFail(snapshot)],
+    ['source', () => scenarioSource(snapshot)],
+  ];
+  for (const [name, run] of scenarios) {
+    try {
+      await run();
+    } catch (error) {
+      // A crashed arm process must be reported, not kill the whole audit.
+      record(name, false, { error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) });
+    }
+  }
 
   writeReport();
   const failed = results.filter((entry) => entry.ok === false).map((entry) => entry.scenario);
