@@ -38,8 +38,8 @@ function candidate(dir,scope,ref,now){
 export function inspectLease(dir,scope,now=Date.now()){
  require(isAbsolute(dir)&&identifier.test(scope),'observer_config');
  let lockPresent=false,lockAgeSeconds=null,lockUnknown=false;
- try {const s=lstatSync(join(dir,'publisher.lock'));lockPresent=true;lockAgeSeconds=Math.max(0,Math.floor((now-s.mtimeMs)/1000));}
- catch(e){if(code(e)!=='ENOENT')lockUnknown=true;}
+ try {require(lstatSync(dir).isDirectory(),'bundle_directory_missing');const s=lstatSync(join(dir,'publisher.lock'));lockPresent=true;lockAgeSeconds=Math.max(0,Math.floor((now-s.mtimeMs)/1000));}
+ catch(e){if(code(e)!=='ENOENT')lockUnknown=true;else {try{require(lstatSync(dir).isDirectory(),'invalid_bundle_directory');}catch{lockUnknown=true;}}}
  let current=null,previous=null,role=null,selected=null,watermark=null;
  try {
   const p=parse(join(dir,'pointer.json'));require(p.version===1&&int(p.watermark)&&refValid(p.current)&&p.watermark>=p.current.sequence
@@ -115,57 +115,79 @@ export function passiveSitemap5xx(log,now=Date.now()){
  return {count,statuses,covered:covered&&readable};
 }
 const finding=(severity,summary)=>({severity,summary});
+export const HEALTHY='healthy';
 export function findingsFor(lease,cycle,passive,now,intervalMinutes=10){
- const out={};
- if(!lease.selected)out.lease=finding('critical','No valid Events XML generation; fail-closed expected');
+ // Tri-state per signal: finding = observed problem, HEALTHY = positive evidence
+ // of recovery, null/missing = unknown (must neither clear nor reopen incident).
+ const out={lease:null,publisher_lock:null,cycle:null,sitemap_5xx:null,passive_log:null};
+ if(!int(lease?.selected)||!['current','previous'].includes(lease.role)||!int(lease.remainingSeconds)||lease.remainingSeconds<=0||!int(lease.validFrom)||lease.validFrom>now)
+  out.lease=finding('critical','No valid Events XML generation; fail-closed expected');
  else if(lease.role==='previous')out.lease=finding('warning','Current invalid; serving verified previous (>0 lease)');
  else if(lease.remainingSeconds<=900)out.lease=finding('warning','Events XML lease <=15 min; remaining '+lease.remainingSeconds+'s');
- if(lease.lockUnknown||lease.lockPresent&&lease.lockAgeSeconds>=300)
-  out.publisher_lock=finding('warning',lease.lockUnknown?'Publisher lock state unreadable':'Publisher lock >=5 min; age '+lease.lockAgeSeconds+'s');
- if(!cycle)out.cycle=finding('critical','Cannot read configured cycle/timer systemd state');
+ else out.lease=HEALTHY;
+ if(lease?.lockUnknown!==false||typeof lease?.lockPresent!=='boolean'||lease.lockPresent&&!int(lease.lockAgeSeconds))
+  out.publisher_lock=finding('warning','Publisher lock state unreadable');
+ else if(lease.lockPresent&&lease.lockAgeSeconds>=300)
+  out.publisher_lock=finding('warning','Publisher lock >=5 min; age '+lease.lockAgeSeconds+'s');
+ else out.publisher_lock=HEALTHY;
+ if(!cycle?.service||!cycle?.timer)out.cycle=finding('critical','Cannot read configured cycle/timer systemd state');
  else {
   const s=cycle.service,t=cycle.timer,trigger=systemdTime(t.LastTriggerUSec),exit=systemdTime(s.ExecMainExitTimestamp),start=systemdTime(s.ExecMainStartTimestamp);
   const running=s.ActiveState==='activating'||s.ActiveState==='active'&&s.SubState==='running';
   if(t.ActiveState!=='active'||!['enabled','enabled-runtime'].includes(t.UnitFileState))
-   out.cycle=finding('critical','Cycle timer not active/enabled');
+   out.cycle=finding('critical','Cycle timer not active/enabled or state unreadable');
   else if((!running&&(s.Result!=='success'||s.ExecMainStatus!=='0'))||
    running&&(!start||now-start>5*MINUTE))
-   out.cycle=finding('critical','Cycle failed or running >5 min');
-  else if(!trigger||!exit&&!running||trigger>now+MINUTE||exit!==null&&exit>now+MINUTE)
+   out.cycle=finding('critical','Cycle failed or running >5 min or state unreadable');
+  else if(!trigger||!start||!exit&&!running||trigger>now+MINUTE||start>now+MINUTE||exit!==null&&exit>now+MINUTE||
+   !running&&(exit<start||trigger>exit+MINUTE))
    out.cycle=finding('warning','Cycle timestamps missing or inconsistent');
   else {
    const lag=now-(running?trigger:Math.min(trigger,exit));
    if(lag>(intervalMinutes+15)*MINUTE)out.cycle=finding('critical','Cycle overdue >'+(intervalMinutes+15)+' min');
    else if(lag>(intervalMinutes+5)*MINUTE)out.cycle=finding('warning','Cycle overdue >'+(intervalMinutes+5)+' min');
-   else if(lease.role==='current'&&lease.validFrom!==null&&now-lease.validFrom>(intervalMinutes+5)*MINUTE)
+   else if(lease?.role==='current'&&int(lease.validFrom)&&now-lease.validFrom>(intervalMinutes+5)*MINUTE)
     out.cycle=finding('warning','Cycle reports success but generation age >'+(intervalMinutes+5)+' min');
+   else if(!running&&lease?.role==='current'&&int(lease.selected)&&int(lease.remainingSeconds)&&lease.remainingSeconds>0&&int(lease.validFrom)&&
+    ['inactive','active'].includes(s.ActiveState))out.cycle=HEALTHY;
+   // A running cycle or successful exit without a verified current generation
+   // is not positive proof of recovery yet.
   }
  }
  if(passive){
-  if(passive.count>0)out.sitemap_5xx=finding('critical','Events sitemap 5xx in passive 10min window: '+passive.count);
-  else if(!passive.covered)out.sitemap_5xx=null; // unknown is never recovery
-  if(!passive.covered)out.passive_log=finding('warning','Passive nginx log window incomplete; 5xx absence unverified');
- }else {out.sitemap_5xx=null;out.passive_log=null;}
+  if(int(passive.count)&&passive.count>0)out.sitemap_5xx=finding('critical','Events sitemap 5xx in passive 10min window: '+passive.count);
+  else if(passive.count===0&&passive.covered===true)out.sitemap_5xx=HEALTHY;
+  if(!int(passive.count)||passive.covered!==true)out.passive_log=finding('warning','Passive nginx log window incomplete; 5xx absence unverified');
+  else out.passive_log=HEALTHY;
+ }
  return out;
 }
 const initial=()=>({version:1,active:{},queue:[]});
 const signalNames=new Set(['lease','publisher_lock','cycle','sitemap_5xx','passive_log']);
 const level={warning:1,critical:2};
 function nextEvent(name,incident,kind,summary,now){return {id:incident.id+'/'+kind,signal:name,kind,summary,at:now};}
-export function updateIncidents(state,findings,now){
- require(state.version===1&&state.active&&typeof state.active==='object'&&Array.isArray(state.queue)&&state.queue.length<=200
+export function validateState(state){
+ require(state.version===1&&state.active&&typeof state.active==='object'&&!Array.isArray(state.active)&&Array.isArray(state.queue)&&state.queue.length<=200
   &&Object.entries(state.active).every(([k,v])=>signalNames.has(k)&&v&&/^[a-z0-9_-]+$/.test(v.id)&&level[v.severity]&&int(v.since))
   &&state.queue.every(v=>v&&signalNames.has(v.signal)&&/^[a-z0-9_/-]+$/.test(v.id)&&['warning','critical','recovery'].includes(v.kind)&&typeof v.summary==='string'&&v.summary.length<=200&&int(v.at)), 'observer_state_invalid');
+ return state;
+}
+export function updateIncidents(state,findings,now){
+ validateState(state);
+ require(findings&&typeof findings==='object','observer_findings_invalid');
  for(const name of signalNames){
   const f=findings[name],old=state.active[name];
-  if(f===null)continue;
+  if(f==null)continue;
+  if(f===HEALTHY){
+   if(old){state.queue.push(nextEvent(name,old,'recovery','Recovered: '+name,now));delete state.active[name];}
+   continue;
+  }
+  require(typeof f==='object'&&Object.hasOwn(level,f.severity)&&typeof f.summary==='string'&&f.summary.length<=200,'observer_finding_invalid');
   if(f&&!old){
    const incident={id:name+'-'+now+'-'+randomUUID().slice(0,8),severity:f.severity,since:now};
    state.active[name]=incident;state.queue.push(nextEvent(name,incident,f.severity,f.summary,now));
   }else if(f&&old&&level[f.severity]>level[old.severity]){
    old.severity=f.severity;state.queue.push(nextEvent(name,old,f.severity,f.summary,now));
-  }else if(!f&&old){
-   state.queue.push(nextEvent(name,old,'recovery','Recovered: '+name,now));delete state.active[name];
   }
  }
  require(state.queue.length<=200,'observer_outbox_full');return state;
@@ -204,7 +226,7 @@ async function flush(state,stateFile,send){
 export async function runObserver({stateFile,findings,now=Date.now(),send}){
  require(isAbsolute(stateFile),'state_path');
  // systemd ExecStart uses OS flock; automatic lock release on crash.
- const state=updateIncidents(readState(stateFile),Object.fromEntries([...signalNames].map(k=>[k,null])),now);
+ const state=validateState(readState(stateFile));
  // If prolonged failed delivery fills the bounded queue, drain one batch FIRST.
  // Otherwise new transitions would prevent retries forever after recovery.
  const drained=state.queue.length>190?await flush(state,stateFile,send):0;
@@ -242,7 +264,7 @@ export async function main(){
    const parsed=parseEnv(bounded(join(credential,'telegram-source'),65536).toString('utf8'));
    await makeTelegramSender(parsed.TELEGRAM_BOT_TOKEN,parsed.TELEGRAM_CHAT_ID)(text);
   }});
- console.info(JSON.stringify({event:'prepared_events_sitemap_alert_observed',lease,cycleSignals:Object.keys(findings).filter(k=>findings[k]),...result}));
+ console.info(JSON.stringify({event:'prepared_events_sitemap_alert_observed',lease,cycleSignals:Object.keys(findings).filter(k=>findings[k]&&findings[k]!==HEALTHY),...result}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
  main().catch(()=>{console.error('prepared_events_sitemap_alert_observer_failed');process.exitCode=1;});

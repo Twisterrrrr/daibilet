@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {inspectLease,findingsFor,systemdTime,scanSitemapLines,passiveSitemap5xx,runObserver,makeTelegramSender} from './prepared-events-sitemap-alert.mjs';
+import {inspectLease,findingsFor,systemdTime,scanSitemapLines,passiveSitemap5xx,runObserver,makeTelegramSender,HEALTHY,validateState} from './prepared-events-sitemap-alert.mjs';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const now=Date.parse('2026-12-22T07:12:00Z'),MIN=60000;
 const fmt=n=>new Date(n).toISOString().replace('T',' ').replace('.000Z',' UTC');
@@ -36,7 +36,7 @@ test('stale lock and cycle failure or missed cycle detected, normal cycle quiet'
  const f=fixture(t);f.pointer(f.put(1,now+45*MIN));mkdirSync(join(f.bundle,'publisher.lock'));utimesSync(join(f.bundle,'publisher.lock'),new Date(now-6*MIN),new Date(now-6*MIN));
  const l=inspectLease(f.bundle,'fixture',now),c=healthyCycle();
  assert.equal(findingsFor(l,c,null,now).publisher_lock.severity,'warning');
- assert.equal(findingsFor(l,c,null,now).cycle,undefined);
+ assert.equal(findingsFor(l,c,null,now).cycle,HEALTHY);
  c.service.Result='exit-code';c.service.ExecMainStatus='1';
  assert.equal(findingsFor(l,c,null,now).cycle.severity,'critical');
  const stale=healthyCycle();stale.timer.LastTriggerUSec=fmt(now-30*MIN);
@@ -66,8 +66,9 @@ test('durable dedupe, escalation/recovery, failed delivery retries identical inc
  await run(fail,now+2*MIN);assert.equal(messages.length,2);
  await run({lease:{severity:'critical',summary:'No generation'}},now+3*MIN);assert.equal(messages.length,3);
  await run({lease:null},now+4*MIN);assert.equal(messages.length,3);
- await run({},now+5*MIN);assert.match(messages[3],/RECOVERY/);
- await run({},now+6*MIN);assert.equal(messages.length,4);
+ await run({},now+5*MIN);assert.equal(messages.length,3);
+ await run({lease:HEALTHY},now+6*MIN);assert.match(messages[3],/RECOVERY/);
+ await run({lease:HEALTHY},now+6*MIN+1);assert.equal(messages.length,4);
  await run(fail,now+7*MIN);assert.notEqual(messages[4],messages[0]);
 });
 test('Telegram mock validates HTTP and body, strips transport error details; no live fetch',async()=>{
@@ -109,4 +110,68 @@ test('disabling optional passive scan does not report bogus log recovery',t=>{
  const f=fixture(t);f.pointer(f.put(1,now+45*MIN));
  const findings=findingsFor(inspectLease(f.bundle,'fixture',now),healthyCycle(),null,now);
  assert.equal(findings.sitemap_5xx,null);assert.equal(findings.passive_log,null);
+});
+
+test('actual findingsFor persisted repeated warning and escalation dedupe; only explicit healthy recovers',async t=>{
+ const f=fixture(t);const cur=f.put(2,now+14*MIN);f.pointer(cur);
+ const messages=[];const run=(l,c,p,n)=>runObserver({stateFile:f.state,findings:findingsFor(l,c,p,n),now:n,send:async text=>messages.push(text)});
+ const cycle=healthyCycle(),l=inspectLease(f.bundle,'fixture',now);
+ await run(l,cycle,{count:0,covered:true},now);
+ const first=JSON.parse(readFileSync(f.state)).active.lease.id;
+ assert.equal(messages.length,1);assert.match(messages[0],/WARNING/);
+ await run(l,cycle,{count:0,covered:true},now+1000);
+ assert.equal(messages.length,1);assert.equal(JSON.parse(readFileSync(f.state)).active.lease.id,first);
+ // Missing/invalid generation is critical problem, not recovery.
+ const bad={...l,selected:null,role:null,remainingSeconds:0};
+ await run(bad,cycle,{count:0,covered:true},now+2000);
+ assert.equal(messages.length,2);assert.match(messages[1],/CRITICAL/);
+ assert.equal(JSON.parse(readFileSync(f.state)).active.lease.id,first);
+ await run(bad,cycle,{count:0,covered:true},now+3000);assert.equal(messages.length,2);
+ await run({...l,remainingSeconds:2000},cycle,{count:0,covered:true},now+4000);
+ assert.equal(messages.length,3);assert.match(messages[2],new RegExp(first+'/recovery'));assert.equal(JSON.parse(readFileSync(f.state)).active.lease,undefined);
+ await run({...l,remainingSeconds:2000},cycle,{count:0,covered:true},now+5000);assert.equal(messages.length,3);
+});
+test('unavailable/malformed observations and running cycle cannot recover open incidents',async t=>{
+ const f=fixture(t);f.pointer(f.put(2,now+45*MIN));
+ const messages=[];const run=(findings,n)=>runObserver({stateFile:f.state,findings,now:n,send:async text=>messages.push(text)});
+ const l=inspectLease(f.bundle,'fixture',now),cycle=healthyCycle();
+ // Open cycle + lock + HTTP incident from verified findings.
+ const failCycle=structuredClone(cycle);failCycle.service.Result='exit-code';failCycle.service.ExecMainStatus='1';
+ await run(findingsFor({...l,lockPresent:true,lockAgeSeconds:600},failCycle,{count:2,covered:true},now),now);
+ const before=JSON.parse(readFileSync(f.state)).active;
+ await run(findingsFor({...l,lockUnknown:true},null,{count:0,covered:false},now+1000),now+1000);
+ const unread=JSON.parse(readFileSync(f.state)).active;
+ for(const k of ['publisher_lock','cycle','sitemap_5xx'])assert.equal(unread[k].id,before[k].id);
+ assert(messages.every(x=>!x.includes('RECOVERY Recovered: cycle')&&!x.includes('RECOVERY Recovered: publisher_lock')&&!x.includes('RECOVERY Recovered: sitemap_5xx')));
+ const running=structuredClone(cycle);running.service.ActiveState='activating';running.service.SubState='start';running.service.ExecMainStartTimestamp=fmt(now);
+ await run(findingsFor({...l,lockUnknown:true},running,{covered:true},now+2000),now+2000);
+ assert.equal(JSON.parse(readFileSync(f.state)).active.cycle.id,before.cycle.id);
+ await run({},now+3000);await run({cycle:null,publisher_lock:null,sitemap_5xx:null},now+4000);
+ for(const k of ['publisher_lock','cycle','sitemap_5xx'])assert.equal(JSON.parse(readFileSync(f.state)).active[k].id,before[k].id);
+ // Only fully observed healthy signals recover, each once.
+ await run(findingsFor(l,cycle,{count:0,covered:true},now+5000),now+5000);
+ const recovered=JSON.parse(readFileSync(f.state)).active;
+ for(const k of ['publisher_lock','cycle','sitemap_5xx'])assert.equal(recovered[k],undefined);
+ for(const k of ['publisher_lock','cycle','sitemap_5xx'])assert.equal(messages.filter(x=>x.includes(before[k].id+'/recovery')).length,1);
+});
+test('failed delivery + escalation + replay keeps one warning and one critical under same ID',async t=>{
+ const f=fixture(t),sent=[];const warning={lease:{severity:'warning',summary:'warning'}},critical={lease:{severity:'critical',summary:'critical'}};
+ const fail=async text=>{sent.push(text);throw Error('mock_failed')};
+ await assert.rejects(runObserver({stateFile:f.state,findings:warning,now,send:fail}));
+ const id=JSON.parse(readFileSync(f.state)).active.lease.id;
+ await assert.rejects(runObserver({stateFile:f.state,findings:critical,now:now+1000,send:fail}));
+ const q=JSON.parse(readFileSync(f.state)).queue;
+ assert.deepEqual(q.map(x=>x.id),[id+'/warning',id+'/critical']);
+ await runObserver({stateFile:f.state,findings:critical,now:now+2000,send:async text=>sent.push(text)});
+ assert.equal(sent[1],sent[2]);assert.equal(JSON.parse(readFileSync(f.state)).queue.length,0);
+ await runObserver({stateFile:f.state,findings:critical,now:now+3000,send:async text=>sent.push(text)});
+ assert.equal(sent.length,3);
+});
+test('pure state validation does not mutate or transition persisted active incident',()=>{
+ const s={version:1,active:{cycle:{id:'cycle-1-id',severity:'critical',since:1}},queue:[]};
+ const before=structuredClone(s);assert.equal(validateState(s),s);assert.deepEqual(s,before);
+});
+test('missing bundle cannot claim publisher lock healthy',t=>{
+ const f=fixture(t);const l=inspectLease(join(f.dir,'missing'),'fixture',now);
+ assert.equal(l.lockUnknown,true);assert.equal(findingsFor(l,null,null,now).publisher_lock.severity,'warning');
 });
