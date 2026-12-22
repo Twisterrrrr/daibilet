@@ -1,0 +1,27 @@
+# TEMPLATE ONLY: separate, read-only observer; never replace producer or publisher.
+[Unit]
+Description=Prepared Events sitemap lease/production cycle alert observer
+ConditionPathExists=/etc/daibilet-sitemap/alert-observer.env
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/opt/daibilet-sitemap-alert/release
+EnvironmentFile=/etc/daibilet-sitemap/alert-observer.env
+Environment=DAIBILET_SITEMAP_ALERT_ENABLED=1
+Environment=DAIBILET_SITEMAP_ALERT_STATE=/var/lib/daibilet-sitemap-alert/state.json
+# Existing 0600 protected source, systemd credential copy. Observer extracts only
+# Telegram keys; unrelated .env variables never enter argv or child environments.
+LoadCredential=telegram-source:/opt/daibilet/.env
+StateDirectory=daibilet-sitemap-alert
+StateDirectoryMode=0700
+ExecStartPre=/usr/bin/test -f /opt/daibilet-sitemap-alert/release/scripts/prepared-events-sitemap-alert.mjs
+ExecStart=/usr/bin/flock -n /var/lib/daibilet-sitemap-alert/observer.flock /usr/bin/node /opt/daibilet-sitemap-alert/release/scripts/prepared-events-sitemap-alert.mjs
+TimeoutStartSec=30s
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+UMask=0077
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+StandardOutput=journal
+StandardError=journal

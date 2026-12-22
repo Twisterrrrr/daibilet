@@ -1,0 +1,10 @@
+# TEMPLATE ONLY. Install/enable after independent GO; keep live producer untouched.
+[Unit]
+Description=Prepared Events sitemap alert every five minutes
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+AccuracySec=10s
+Unit=daibilet-events-sitemap-alert-observer.service
+[Install]
+WantedBy=timers.target
