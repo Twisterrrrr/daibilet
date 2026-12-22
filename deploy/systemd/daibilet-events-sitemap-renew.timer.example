@@ -1,0 +1,12 @@
+# TEMPLATE ONLY: install explicitly and bind to isolated fixture/authority.
+[Unit]
+Description=Check independent Events sitemap receipt every five minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+Unit=daibilet-events-sitemap-renew.service
+
+[Install]
+WantedBy=timers.target

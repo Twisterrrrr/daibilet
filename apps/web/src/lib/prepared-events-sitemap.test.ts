@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { buildPreparedEventsSitemap, preparedSitemapResponse, readPreparedSitemap,
-  rollbackPreparedEventsSitemap, type SitemapReceipt } from './prepared-events-sitemap';
+  rollbackPreparedEventsSitemap, inspectPreparedEventsSitemapLease, renewPreparedEventsSitemap, type SitemapReceipt } from './prepared-events-sitemap';
 
 const sha = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
 const xml = (tag: string) => '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -30,7 +30,7 @@ async function fixture(t: TestContext) {
       build:build ?? (async()=>({events:xml(tag)}))});
   const get = () => readPreparedSitemap(dir,scope,'events',()=>now);
   const pointer = async () => JSON.parse((await readFile(join(dir,'pointer.json'))).toString());
-  return {dir,scope,receipt,receiptFile,set,publish,get,pointer,setClock:(n:number)=>{now=n},clock:()=>now};
+  return {dir,scope,receipt,receiptFile,set,publish,get,pointer,receiptPin:()=>receiptSha256,setClock:(n:number)=>{now=n},clock:()=>now};
 }
 test('publishes immutable exact XML with no loc or lastmod rewrite; rollback does not lower watermark',async t=>{
   const f=await fixture(t); await f.set(f.receipt(1)); await f.publish('a');
@@ -77,5 +77,49 @@ test('rejects malformed and expired XML before acquiring a visible pointer',asyn
   const f=await fixture(t);await f.set(f.receipt(1));
   await assert.rejects(f.publish('a',async()=>({events:'broken'})),/Malformed/);
   await assert.rejects(f.publish('a',async()=>{f.setClock(f.clock()+160_000);return {events:xml('a')};}),/expired/);
+  assert.equal(await f.get(),null);
+});
+
+test('lease renewal publishes fresh independent receipt ahead of expiry and keeps valid reserve', async t => {
+  const f=await fixture(t);
+  await f.set(f.receipt(1,f.clock()+1_200_000)); await f.publish('old');
+  const renew = (tag:string, build=async()=>({events:xml(tag)})) =>
+    renewPreparedEventsSitemap({dir:f.dir,scope:f.scope,receiptFile:f.receiptFile,
+      receiptSha256:f.receiptPin(),clock:f.clock,build});
+  assert.equal(await renew('ignored'),null);
+  assert.equal((await inspectPreparedEventsSitemapLease(f.dir,f.scope,900,f.clock)).severity,'ok');
+  await f.set(f.receipt(2,f.clock()+1_500_000));
+  await assert.rejects(renew('failed',async()=>{throw Error('publisher unavailable')}),/publisher unavailable/);
+  assert.equal((await f.get())?.xml.toString(),xml('old'));
+  await renew('new');
+  assert.equal((await f.get())?.xml.toString(),xml('new'));
+  const p=await f.pointer();
+  assert.equal(p.previous.sequence,1);
+  await writeFile(join(f.dir,p.current.directory,'events.xml'),xml('bad'));
+  const fallback=await inspectPreparedEventsSitemapLease(f.dir,f.scope,900,f.clock);
+  assert.equal(fallback.role,'previous'); assert.equal(fallback.severity,'warning');
+  assert.equal((await f.get())?.xml.toString(),xml('old'));
+  f.setClock(f.clock()+1_200_001);
+  assert.equal(await f.get(),null);
+  assert.equal((await inspectPreparedEventsSitemapLease(f.dir,f.scope,900,f.clock)).severity,'critical');
+  await f.set(f.receipt(3,f.clock()+1_500_000)); await renew('recovered');
+  assert.equal((await f.get())?.xml.toString(),xml('recovered'));
+  assert.equal((await f.pointer()).previous,null);
+});
+test('warn before expiry; never activate renewal with insufficient duration or stale receipt',async t=>{
+  const f=await fixture(t);await f.set(f.receipt(1,f.clock()+900_000));await f.publish('old');
+  const report=await inspectPreparedEventsSitemapLease(f.dir,f.scope,900,f.clock);
+  assert.equal(report.severity,'warning');assert.equal(report.remainingSeconds,900);
+  const renew = (build:()=>Promise<{events:string}>) =>
+    renewPreparedEventsSitemap({dir:f.dir,scope:f.scope,receiptFile:f.receiptFile,
+      receiptSha256:f.receiptPin(),clock:f.clock,build});
+  const old=await f.pointer();
+  await f.set(f.receipt(2,f.clock()+899_000));
+  await assert.rejects(renew(async()=>({events:xml('short')})),/insufficient remaining lease/);
+  await f.set(f.receipt(2,f.clock()+1_000_000));
+  await assert.rejects(renew(async()=>{f.setClock(f.clock()+150_000);return {events:xml('slow')};}),/insufficient remaining lease/);
+  assert.deepEqual(await f.pointer(),old);
+  f.setClock(f.clock()+900_000);
+  await assert.rejects(renew(async()=>({events:xml('expired')})),/expired/);
   assert.equal(await f.get(),null);
 });
