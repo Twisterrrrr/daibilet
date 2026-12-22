@@ -157,10 +157,15 @@ export function findingsFor(lease,cycle,passive,now,intervalMinutes=10){
  else {
   const s=cycle.service,t=cycle.timer,trigger=systemdTime(t.LastTriggerUSec),exit=systemdTime(s.ExecMainExitTimestamp),start=systemdTime(s.ExecMainStartTimestamp);
   const running=s.ActiveState==='activating'||s.ActiveState==='active'&&s.SubState==='running';
-  if(!t.ActiveState||!t.UnitFileState||!s.ActiveState)unknown.push('cycle');
-  else if(t.ActiveState!=='active'||!['enabled','enabled-runtime'].includes(t.UnitFileState))
+  const activeStates=['active','reloading','inactive','failed','activating','deactivating','maintenance','refreshing'];
+  const unitStates=['enabled','enabled-runtime','linked','linked-runtime','alias','masked','masked-runtime','static','disabled','indirect','generated','transient'];
+  const failResults=['resources','protocol','timeout','exit-code','signal','core-dump','watchdog','start-limit-hit','oom-kill','skipped','assert','condition'];
+  const statusKnown=/^\d{1,3}$/.test(s.ExecMainStatus??'')&&Number(s.ExecMainStatus)<=255;
+  if(!activeStates.includes(t.ActiveState)||!unitStates.includes(t.UnitFileState)||!activeStates.includes(s.ActiveState))unknown.push('cycle');
+  else if(['inactive','failed','deactivating'].includes(t.ActiveState)||!['enabled','enabled-runtime'].includes(t.UnitFileState))
    out.cycle=finding('critical','Cycle timer not active/enabled');
-  else if(!running&&((s.Result&&s.Result!=='success')||/^\d+$/.test(s.ExecMainStatus??'')&&s.ExecMainStatus!=='0'))
+  else if(t.ActiveState!=='active')unknown.push('cycle');
+  else if(!running&&(s.ActiveState==='failed'||failResults.includes(s.Result)||statusKnown&&s.ExecMainStatus!=='0'))
    out.cycle=finding('critical','Cycle failed');
   else if(running&&start&&now-start>5*MINUTE)
    out.cycle=finding('critical','Cycle running >5 min');

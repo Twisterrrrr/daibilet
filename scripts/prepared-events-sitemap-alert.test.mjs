@@ -202,3 +202,14 @@ test('confirmed absent pointer is critical; missing root is unknown; invalid cur
  writeFileSync(join(f.bundle,cur.directory,'manifest.json'),'tampered');const fallback=inspectLease(f.bundle,'fixture',now);
  assert.equal(fallback.leaseInspection,'confirmed');assert.equal(fallback.role,'previous');assert.equal(findingsFor(fallback,null,null,now).lease.severity,'warning');
 });
+
+test('unrecognized systemd enums and malformed exit status are UNKNOWN, not primary escalation',t=>{
+ const f=fixture(t);f.pointer(f.put(2,now+45*MIN));const l=inspectLease(f.bundle,'fixture',now);
+ for(const c of [
+  {service:{ActiveState:'garbage',Result:'garbage'},timer:{ActiveState:'garbage',UnitFileState:'garbage'}},
+  {...healthyCycle(),service:{...healthyCycle().service,Result:'garbage',ExecMainStatus:'garbage'}},
+  {...healthyCycle(),service:{...healthyCycle().service,ExecMainStatus:'999999'}},
+ ]){
+  const x=findingsFor(l,c,null,now);assert.equal(x.cycle,null);assert.equal(x.observation.severity,'warning');
+ }
+});
