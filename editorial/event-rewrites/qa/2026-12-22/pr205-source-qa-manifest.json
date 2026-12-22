@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 61,
-    "hold": 74,
+    "passSource": 65,
+    "hold": 70,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -263,14 +263,16 @@
       "itemId": "707ec8583f517a66541ade80",
       "city": "Санкт-Петербург",
       "title": "«Новогоднее приветствие» — Николай Попов, флейта",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "d3285238-ad6b-4eec-b0e6-f364539170ab",
       "itemId": "1ed25f6ef106f5977341773c",
       "city": "Санкт-Петербург",
       "title": "«ОГЭ по ЛИТРЕ»",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "8593cfac-3bd0-45e4-aa83-a3b7184bf354",
@@ -291,7 +293,8 @@
       "itemId": "567263a4fceba4e6c100e872",
       "city": "Санкт-Петербург",
       "title": "«Рок-хиты MTV» — новогодний огонёк на Старый Новый год",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "daec989f-ac25-487a-918b-6c389cfdba1f",
@@ -305,7 +308,8 @@
       "itemId": "07cfb9053fc473577bb442b4",
       "city": "Санкт-Петербург",
       "title": "«Рок-хиты MTV» — предновогодний шоу-концерт",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "5c9591b9-e101-4622-bcce-b86924b9a16b",
@@ -319,7 +323,8 @@
       "itemId": "6f711a9c82c0dd8639021d60",
       "city": "Санкт-Петербург",
       "title": "«У нас в Пютюрбюрге» — литературно-музыкальный спектакль по рассказам Чехова",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "f3c4b88d-7922-4657-a139-d91896d83949",
