@@ -16,6 +16,7 @@
 - [Выпуск Places, 15.10](./2026/places-release-2026-10-15.md)
 - [URL-аудит тематических посадок, 18.11](./2026/landing-url-architecture-and-audit-2026-11-18.md)
 - [DAIBILET Lite: компактный read-path Афиши (Events), 22.12](./2026/daibilet-lite-events-readpath-2026-12-22.md)
+- [DAIBILET Lite Events: remediation независимой приёмки, 22.12](./2026/daibilet-lite-events-remediation-2026-12-22.md)
 
 ### SEO, производительность и медиа
 
