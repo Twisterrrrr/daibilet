@@ -15,6 +15,7 @@
 - [Рабочий журнал городских хабов, 12.11](./2026/city-hub-work-log-2026-11-12.md)
 - [Выпуск Places, 15.10](./2026/places-release-2026-10-15.md)
 - [URL-аудит тематических посадок, 18.11](./2026/landing-url-architecture-and-audit-2026-11-18.md)
+- [SPB Infrastructure Readiness, 22.12](./2026/spb-infrastructure-readiness-2026-12-22.md) - HOLD, отчёт о готовности контура SPB -> MSK
 
 ### SEO, производительность и медиа
 

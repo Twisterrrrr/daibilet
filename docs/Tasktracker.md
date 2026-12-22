@@ -4,6 +4,21 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-22 - SPB Infrastructure Readiness (HOLD)
+
+Read-only аудит и схема SPB -> MSK: [отчёт](./reports/2026/spb-infrastructure-readiness-2026-12-22.md).
+Production не менялся. Доступ к SPB работает через `deploy` + MSK jump; алиас
+`dotspb19` не работает из-за истёкшего 2026-12-20 ключа (`Refused by key options`).
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| SPB.DEC-1 | Решить размещение compute: отдельный SPB узел или явное изменение finance lock для `.159` (секреты/изоляция) | Критический | ⏳ HOLD, owner |
+| SPB.DEC-2 | Топология доступа SPB к каталогу MSK: least-privilege роль + туннель / read-only replica / импорт оставить на MSK | Критический | ⏳ HOLD, owner + Codex |
+| SPB.BASE-1 | Заморозить production overlay (`d42ceb398` + 72 грязных файла, `catalog-pointer.sql`, publisher/reader, drop-ins) в воспроизводимый baseline | Критический | ⏳ HOLD |
+| SPB.ACC | Transport-ключ SPB -> MSK, compute-пользователь, отдельные секреты; новый ключ `dotspb19` при необходимости | Высокий | ⏳ HOLD, owner |
+| SPB.CODE-1 | Artifact manifest/inbox/verify/idempotency/ledger/receipts/rollback на базе существующих протоколов (DTO R2, Lite, sitemap) | Высокий | ⏳ после DEC/BASE |
+| SPB.OPS-1 | Диск MSK <=70% (сейчас 78%), ограничение публичного PG 5437, NTP, swap/cgroup на SPB | Высокий | ⏳ HOLD, owner |
+
 ## 2026-12-06 - Legacy API Retirement: API-first sequence
 
 PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. После merge #84
