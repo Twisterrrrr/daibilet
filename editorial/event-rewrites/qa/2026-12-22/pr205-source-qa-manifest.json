@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 85,
-    "hold": 50,
+    "passSource": 89,
+    "hold": 46,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -540,21 +540,24 @@
       "itemId": "19e0008d5aa640da124cfa10",
       "city": "Москва",
       "title": "El Mental — 11 лет и День пельменей",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "2cc0c00f-754c-45cb-bcc8-21fbf10b8a68",
       "itemId": "640387b6eb8493ceee6821d2",
       "city": "Челябинск",
       "title": "Канцлер Ги — сольный концерт в Челябинске",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "72291716-7eba-4bfc-af95-a1cc42764f64",
       "itemId": "4f112517cda3b7c034a257db",
       "city": "Коломна",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Коломне",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "9ef71195-b83e-42ce-a852-a08e159d197e",
@@ -575,7 +578,8 @@
       "itemId": "a5eecd7edc3cee6da6366c3d",
       "city": "Зеленоград",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Зеленограде",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "afd2d4e0-67a6-4760-ab4d-bea848a0336e",
@@ -589,7 +593,8 @@
       "itemId": "18f4a7db4b764b10ffa96080",
       "city": "Санкт-Петербург",
       "title": "Slipknot Russian — трибьют-шоу в клубе «Ласточка»",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "5bcacc82-8e48-484f-b99c-0ae66268148c",
