@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 123,
-    "hold": 12,
+    "passSource": 128,
+    "hold": 7,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -993,35 +993,40 @@
       "itemId": "9e6df8d8e8f78a800881c7c0",
       "city": "Кемерово",
       "title": "LIZER — концерт тура 2027/28 в Кемерове",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "5bc8cfc6-dade-479c-a1d6-1c7b740dfdb0",
       "itemId": "25fd5f44c3244fcab9ac3d16",
       "city": "Нижний Новгород",
       "title": "LIZER — концерт тура 2027/28 в Нижнем Новгороде",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "ce3a3fbc-eb46-495c-b2c0-be761379fde0",
       "itemId": "be50ccf40e495a5bc24f882c",
       "city": "Казань",
       "title": "LIZER — концерт тура 2027/28 в Казани",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "43b07d79-2288-4209-b237-a7cb3d4090c5",
       "itemId": "34982c1e450c0a301d6fa6d6",
       "city": "Чебоксары",
       "title": "LIZER — концерт тура 2027/28 в Чебоксарах",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "701f615e-0fb1-4851-9729-38b55def8654",
       "itemId": "b5689d3a1b441ce966756cb1",
       "city": "Санкт-Петербург",
       "title": "LOW SIGNAL — Dubstep Night",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-16"
     },
     {
       "eventPageId": "bae98183-df2a-4444-b184-e57dbe7bcb5d",
