@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 103,
-    "hold": 32,
+    "passSource": 108,
+    "hold": 27,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -777,7 +777,8 @@
       "itemId": "93764f8f5c119f59ff5d19a5",
       "city": "Саратов",
       "title": "Marina — металкор-концерт в Machine Head",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "21349ca0-6b70-4c5b-9b75-659832fc80d7",
@@ -798,7 +799,8 @@
       "itemId": "2042087ab86e7acb302b7275",
       "city": "Тверь",
       "title": "Ambient на Тьмаке — вечер ambient и drone",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "9b25b127-f3e5-4fd7-8a68-6d5f525d6e8d",
@@ -819,21 +821,24 @@
       "itemId": "c4576f2d2d1cf2fac60bc119",
       "city": "Москва",
       "title": "ASYLUM / АСАЙЛУМ — новогодняя электронная ночь",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "ae3d0548-6a07-44a6-8b19-3dd6b3e7c0f8",
       "itemId": "6589298060dbaf4dcf7320c3",
       "city": "Москва",
       "title": "dotla. — поп-панк-концерт в Москве",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "d897f46c-d81c-40c7-8b1e-ff0acc9cc932",
       "itemId": "8634a30d7c2ea29485f10ef8",
       "city": "Тверь",
       "title": "DRAGON FLY — ирландские мелодии, песни и танцы",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "2911ea05-9ad6-48f0-a9e7-f06d7a04e4b4",
