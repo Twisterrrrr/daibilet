@@ -15,14 +15,18 @@ export async function IntentCollectionView({
   intent,
   citySlug,
   cityName,
+  catalogCity,
   pageQuery,
   heroTitle,
   heroDescription,
   seoText,
 }: {
   intent: CatalogIntentDefinition;
+  /** Public URL slug (SEO path canon) used for links and breadcrumbs. */
   citySlug?: string | null;
   cityName?: string | null;
+  /** City key accepted by `/api/public/events?city=` (`moskva`, `sankt-peterburg`, …). */
+  catalogCity?: string | null;
   pageQuery: CatalogPageQuery;
   /** Template / SeoOverride H1 when present. */
   heroTitle?: string | null;
@@ -40,11 +44,14 @@ export async function IntentCollectionView({
   const eventsCount = initialCatalog?.total ?? initialCatalog?.items?.length ?? 0;
   const seoBody = formatIntentSeoBody(intent, { cityName, eventsCount });
   const siblings = listCatalogIntents().filter((item) => item.intent !== intent.intent);
+  // City hub links must hit the canonical `/cities/{slug}` (public spellings such
+  // as `saint-petersburg` 301 to `sankt-peterburg`), so prefer the catalog key.
+  const cityHubSlug = catalogCity || citySlug || '';
   const crumbs = [
     { label: 'Главная', href: '/' },
     { label: 'Подборки', href: '/podborki' },
     ...(citySlug && cityName
-      ? [{ label: cityName, href: cityHref({ name: cityName, slug: citySlug }) }]
+      ? [{ label: cityName, href: cityHref({ name: cityName, slug: cityHubSlug }) }]
       : []),
     {
       label: intent.label,
@@ -86,7 +93,11 @@ export async function IntentCollectionView({
             </div>
           }
         >
-          <CatalogShell initialCatalog={initialCatalog} initialQueryKey={catalogQueryCacheKey(pageQuery)} />
+          <CatalogShell
+            initialCatalog={initialCatalog}
+            initialQueryKey={catalogQueryCacheKey(pageQuery)}
+            routeCity={catalogCity || undefined}
+          />
         </Suspense>
 
         <section className="mt-12 max-w-3xl border-t border-slate-200 pt-10">

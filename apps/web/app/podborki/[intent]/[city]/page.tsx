@@ -23,6 +23,7 @@ import { buildShareMetadata, pageTitle } from '@/lib/seo-meta';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
+import { resolveCatalogCityApiSlug } from '@/server/city-catalog-slug';
 import { findSeoOverride } from '@/server/seo-override';
 
 export const revalidate = 300;
@@ -33,11 +34,17 @@ type PageProps = {
 
 async function resolveCityLabel(citySlug?: string | null) {
   const raw = String(citySlug || '').trim();
-  if (!raw || raw === 'all') return { citySlug: null as string | null, cityName: null as string | null };
+  if (!raw || raw === 'all') {
+    return { citySlug: null as string | null, cityName: null as string | null, apiCitySlug: null as string | null };
+  }
   const slug = normalizeKnownCitySlug(raw) || raw;
   const fromMap = resolveLandingCityName(slug) || resolveLandingCityName(raw);
   if (fromMap) {
-    return { citySlug: slug, cityName: fromMap };
+    return {
+      citySlug: slug,
+      cityName: fromMap,
+      apiCitySlug: await resolveCatalogCityApiSlug(slug),
+    };
   }
   try {
     const destinations = await getCachedDestinations();
@@ -49,12 +56,18 @@ async function resolveCityLabel(citySlug?: string | null) {
         item.sourceSlug === raw ||
         item.name === raw,
     );
+    const resolvedSlug = normalizeKnownCitySlug(match?.slug || match?.sourceSlug || slug) || match?.slug || slug;
     return {
-      citySlug: normalizeKnownCitySlug(match?.slug || match?.sourceSlug || slug) || match?.slug || slug,
+      citySlug: resolvedSlug,
       cityName: match?.name || slug,
+      apiCitySlug: await resolveCatalogCityApiSlug(resolvedSlug),
     };
   } catch {
-    return { citySlug: slug, cityName: slug };
+    return {
+      citySlug: slug,
+      cityName: slug,
+      apiCitySlug: await resolveCatalogCityApiSlug(slug),
+    };
   }
 }
 
@@ -63,12 +76,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const intent = resolveCatalogIntent(raw);
   if (!intent) return { title: pageTitle('Подборка не найдена') };
 
-  const { citySlug, cityName } = await resolveCityLabel(decodeURIComponent(cityRaw));
+  const { citySlug, cityName, apiCitySlug } = await resolveCityLabel(decodeURIComponent(cityRaw));
   if (!citySlug || !cityName) return { title: pageTitle(intent.title) };
 
   const filters = catalogIntentFilterValues(intent);
   const pageQuery = parseCatalogPageQuery({
-    city: citySlug,
+    // `/api/public/events?city=` matches the stored destination slug
+    // (`moskva`, `sankt-peterburg`, `nizhniy-novgorod`), not the public URL slug.
+    city: apiCitySlug || citySlug,
     date: filters.date,
     minPrice: filters.minPrice != null ? String(filters.minPrice) : undefined,
     maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : undefined,
@@ -138,7 +153,7 @@ export default async function PodborkiIntentCityPage({ params }: PageProps) {
     permanentRedirect(catalogIntentPath(canonicalIntent, decodedCity));
   }
 
-  const { citySlug, cityName } = await resolveCityLabel(decodedCity);
+  const { citySlug, cityName, apiCitySlug } = await resolveCityLabel(decodedCity);
   if (!citySlug) notFound();
 
   // Alias city segment → SEO path canon (Group E self-canonical).
@@ -149,7 +164,9 @@ export default async function PodborkiIntentCityPage({ params }: PageProps) {
 
   const filters = catalogIntentFilterValues(intent);
   const pageQuery = parseCatalogPageQuery({
-    city: citySlug,
+    // `/api/public/events?city=` matches the stored destination slug
+    // (`moskva`, `sankt-peterburg`, `nizhniy-novgorod`), not the public URL slug.
+    city: apiCitySlug || citySlug,
     date: filters.date,
     minPrice: filters.minPrice != null ? String(filters.minPrice) : undefined,
     maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : undefined,
@@ -171,6 +188,7 @@ export default async function PodborkiIntentCityPage({ params }: PageProps) {
         intent={intent}
         citySlug={citySlug}
         cityName={cityName}
+        catalogCity={apiCitySlug || citySlug}
         pageQuery={pageQuery}
         heroTitle={useTemplate ? templated.h1 : undefined}
         heroDescription={useTemplate ? templated.description : undefined}

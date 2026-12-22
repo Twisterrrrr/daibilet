@@ -21,6 +21,7 @@ src/lib/event-location.test.ts
 src/lib/first-visit-city.test.ts
 src/lib/isr-chrome-dynamic-apis.test.ts
 src/lib/landing-season.test.ts
+src/lib/catalog-city-slug.test.ts
 src/lib/landing-indexability.test.ts
 src/lib/landing-purchase-render.test.ts
 src/lib/location-venue-hero.test.ts

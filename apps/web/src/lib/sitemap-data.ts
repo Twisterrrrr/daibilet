@@ -31,6 +31,7 @@ import { isCityFirstLegacyRouteSlug } from '@/lib/city-first-route-slugs';
 import { getCachedCatalogTotalForSitemap } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { fetchPublicApiJson } from '@/server/public-api-client';
+import { resolveCatalogCityApiSlug } from '@/server/city-catalog-slug';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { finalizeLandingPayload, fetchLandingPageDto } from '@/server/landing-page';
 import { buildLandingSitemapV2Paths } from './landing-sitemap-v2';
@@ -196,7 +197,10 @@ async function countIntentOffers(intentSlug: string, citySlug?: string | null): 
   if (!intent) return 0;
   const filters = catalogIntentFilterValues(intent);
   const pageQuery = parseCatalogPageQuery({
-    city: citySlug || undefined,
+    // The catalog matches stored city slugs (`moskva`, `sankt-peterburg`,
+    // `nizhniy-novgorod`); passing the public URL spelling returned 0 offers and
+    // kept real city pages out of (or counted them as empty in) the sitemap.
+    city: citySlug ? await resolveCatalogCityApiSlug(citySlug) : undefined,
     date: filters.date,
     minPrice: filters.minPrice != null ? String(filters.minPrice) : undefined,
     maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : undefined,
