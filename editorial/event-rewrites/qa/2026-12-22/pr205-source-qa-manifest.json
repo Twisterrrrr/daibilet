@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 54,
+    "passSource": 59,
     "fix": 4,
-    "hold": 77,
+    "hold": 72,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -159,8 +159,8 @@
       "itemId": "34e93283735dbe828adc16ed",
       "city": "Москва",
       "title": "Последний звонок 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "beb85c7a-1c76-4178-90d9-637abc6ff99c",
@@ -175,8 +175,8 @@
       "itemId": "656781969ef58269808da4ea",
       "city": "Москва",
       "title": "Последний звонок и выпускной 2027 с дискотекой, живой музыкой, ведущим и фуршетом",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "61f52363-a3a5-4b6d-9260-d0240bcc0075",
@@ -191,16 +191,16 @@
       "itemId": "0b43431f6f9a9ea073737b98",
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Александрия» 23 и 24 июня 2027",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "490319d5-b954-4063-99b7-a8822ae04953",
       "itemId": "1ab32580ce6d661f434d0e59",
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Александрия» 25, 26 и 27 июня 2027",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "2056c1cc-2cf0-42f1-bde6-843704515189",
@@ -255,8 +255,8 @@
       "itemId": "7b38e29073d5364f8ca18356",
       "city": "Санкт-Петербург",
       "title": "«Зимняя серенада» — концерт камерной музыки",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "cceac7c4-d26e-4b13-9527-6659b1902da5",
@@ -1114,6 +1114,21 @@
       ],
       "completedAgainstBranchHead": "e07bdd037f2eb62e86fe1c71545d750f1b776bb5",
       "notes": "Three PASS_SOURCE, two HOLD. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-02",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "acd0a7cb-907c-450a-bd16-40076d749a38",
+        "a23cc82f-08ee-40ea-9979-44b6162940ab",
+        "b7fbcfda-1e52-4f8b-b07c-7d6812ff928d",
+        "490319d5-b954-4063-99b7-a8822ae04953",
+        "dab2106c-743a-4170-b590-3bb44ceb19f5"
+      ],
+      "completedAgainstBranchHead": "85937846dbc9843d2da2bdb9129e0f35f30cc880",
+      "notes": "All five independently verified. Corrected an incorrect June 18 date in the first record to the May 14 schedule shown by the current 2027 source page. No changes to 51 approved allowlist entries."
     }
   ]
 }
