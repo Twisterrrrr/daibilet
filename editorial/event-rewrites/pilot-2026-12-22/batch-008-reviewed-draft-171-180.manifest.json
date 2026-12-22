@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-008.jsonl",
+  "range": {
+    "first": 171,
+    "last": 180,
+    "count": 10
+  },
+  "status": "mixed_draft_and_hold",
+  "summary": {
+    "draftForIndependentQA": 9,
+    "hold": 1,
+    "holdReasons": {
+      "venueAndAgeConflict": 1
+    }
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-008-reviewed-draft-171-180.jsonl",
+      "rows": 10,
+      "gitBlobSha": "deb632df96a6d74f516f83dfd9ec7b06c7d51a38"
+    }
+  ],
+  "preflight": {
+    "eventPageIdMatches": 10,
+    "sourceHashMatches": 10,
+    "draftDescriptionsNotShorter": 9,
+    "draftDescriptionsAtLeastTwoParagraphs": 9,
+    "structuralFailures": 0
+  },
+  "holds": [
+    {
+      "itemId": "6f3b2c28d98985d5f473558b",
+      "reason": "Ticketland and Yandex show Lil Brazil at Krasnoarmeysky 47A, age 12+; Qtickets shows Proletarskaya 124, age 14+. Confirm venue and age with organizer."
+    }
+  ],
+  "notes": [
+    "LIZER dates for Tula (22.01) and Smolensk (23.01) are confirmed for 2028, not 2027, by current official tour listing."
+  ],
+  "acceptance": {
+    "independentQa": "pending",
+    "productionImport": false
+  },
+  "note": "Structural preflight only. Nine drafts are not independently accepted or import-ready. One record remains HOLD. No production changes."
+}
