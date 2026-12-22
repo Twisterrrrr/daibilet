@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 64,
+    "passSource": 69,
     "fix": 4,
-    "hold": 67,
+    "hold": 62,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -399,40 +399,40 @@
       "itemId": "f2173064891eb082b80a668f",
       "city": "Санкт-Петербург",
       "title": "«Трэшмания» — третья метал-вечеринка",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "9d48bd88-432c-4380-88a0-07214227b71a",
       "itemId": "40426b50a36a83cb08acf170",
       "city": "Томск",
       "title": "Б.А.У. — концерт в Томске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "c05f0ab7-59ee-41da-aee4-7c23d35dbe5e",
       "itemId": "70104f537247e612a43a487d",
       "city": "Раменское",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Раменском",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "acd10b6f-fc95-4ed7-bc00-8d125a479eab",
       "itemId": "ac9df1e843e0f167185a8b48",
       "city": "Москва",
       "title": "1 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "91f7bf1f-de4e-4ae0-b7e0-b1142617045e",
       "itemId": "13a550785f61534ebda6e67e",
       "city": "Санкт-Петербург",
       "title": "ШТЫКНОЖ — «Звёздная Пыль»",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "df6b4783-a647-46fa-b014-05747cc746a4",
@@ -1144,6 +1144,21 @@
       ],
       "completedAgainstBranchHead": "d28aec8cd26ca95792b1c2e4822dfbc91752fe13",
       "notes": "All five independently verified against event-specific ticketing/venue sources. The alternate extended synopsis for OGE was excluded because it does not match the specific event listing. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-04",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "e46aa2d5-b7a2-4f1e-a705-8a6e99652d8e",
+        "9d48bd88-432c-4380-88a0-07214227b71a",
+        "c05f0ab7-59ee-41da-aee4-7c23d35dbe5e",
+        "acd10b6f-fc95-4ed7-bc00-8d125a479eab",
+        "91f7bf1f-de4e-4ae0-b7e0-b1142617045e"
+      ],
+      "completedAgainstBranchHead": "432737a51ca99f39b3d348b90a85f8b83c26fa4b",
+      "notes": "All five verified. For RKS, 22–23 May dates verified against official SMP F4/Formula K calendars; the 22 May 10:00 Ticketland session and separate start-grid ticket category verified. No child-price claims added. No changes to 51 approved allowlist entries."
     }
   ]
 }
