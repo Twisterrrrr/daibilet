@@ -93,7 +93,7 @@ test('successful systemd cycle without fresh generation is flagged',t=>{
 
 test('inspect-only CLI no credential/state access, missing pointer reports critical',t=>{
  const f=fixture(t),script=fileURLToPath(new URL('./prepared-events-sitemap-alert.mjs',import.meta.url));
- const env={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,DAIBILET_PREPARED_EVENTS_SITEMAP_DIR:join(f.dir,'missing'),DAIBILET_PREPARED_EVENTS_SITEMAP_SCOPE:'fixture'};
+ const env={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,DAIBILET_PREPARED_EVENTS_SITEMAP_DIR:f.bundle,DAIBILET_PREPARED_EVENTS_SITEMAP_SCOPE:'fixture'};
  const r=spawnSync(process.execPath,[script,'--inspect-only'],{env,encoding:'utf8',timeout:10000});
  assert.equal(r.status,0,r.stderr);const report=JSON.parse(r.stdout);
  assert.equal(report.event,'prepared_events_sitemap_alert_inspect_only');assert.equal(report.findings.lease.severity,'critical');
@@ -173,5 +173,32 @@ test('pure state validation does not mutate or transition persisted active incid
 });
 test('missing bundle cannot claim publisher lock healthy',t=>{
  const f=fixture(t);const l=inspectLease(join(f.dir,'missing'),'fixture',now);
- assert.equal(l.lockUnknown,true);assert.equal(findingsFor(l,null,null,now).publisher_lock.severity,'warning');
+ assert.equal(l.lockUnknown,true);assert.equal(l.leaseInspection,'unknown');const findings=findingsFor(l,null,null,now);assert.equal(findings.publisher_lock,null);assert.equal(findings.lease,null);assert.equal(findings.cycle,null);assert.equal(findings.observation.severity,'warning');
+});
+
+test('warning then unavailable source preserves exact primary severity, ID, and no extra primary events',async t=>{
+ const f=fixture(t);f.pointer(f.put(2,now+14*MIN));
+ const messages=[];const run=(findings,n)=>runObserver({stateFile:f.state,findings,now:n,send:async text=>messages.push(text)});
+ const l=inspectLease(f.bundle,'fixture',now),cycle=healthyCycle();
+ const stale=structuredClone(cycle);stale.timer.LastTriggerUSec=fmt(now-20*MIN);
+ await run(findingsFor({...l,lockPresent:true,lockAgeSeconds:600},stale,{count:0,covered:true},now),now);
+ const before=JSON.parse(readFileSync(f.state)).active;
+ assert.equal(before.lease.severity,'warning');assert.equal(before.publisher_lock.severity,'warning');assert.equal(before.cycle.severity,'warning');
+ const unknown=inspectLease(join(f.dir,'inaccessible-or-missing'),'fixture',now+1000);
+ await run(findingsFor(unknown,null,{count:0,covered:false},now+1000),now+1000);
+ const after=JSON.parse(readFileSync(f.state)).active;
+ for(const k of ['lease','publisher_lock','cycle'])assert.deepEqual(after[k],before[k]);
+ assert.equal(after.observation.severity,'warning');
+ for(const sig of ['lease','publisher_lock','cycle'])assert(!messages[1].includes(before[sig].id+'/'));
+ // Malformed cycle output likewise cannot escalate or recover.
+ await run(findingsFor(unknown,{service:{},timer:{}},null,now+2000),now+2000);
+ for(const k of ['lease','publisher_lock','cycle'])assert.deepEqual(JSON.parse(readFileSync(f.state)).active[k],before[k]);
+});
+test('confirmed absent pointer is critical; missing root is unknown; invalid current + valid previous remains warning',t=>{
+ const f=fixture(t),absent=inspectLease(f.bundle,'fixture',now),unknown=inspectLease(join(f.dir,'missing'),'fixture',now);
+ assert.equal(absent.leaseInspection,'confirmed');assert.equal(findingsFor(absent,null,null,now).lease.severity,'critical');
+ assert.equal(unknown.leaseInspection,'unknown');assert.equal(findingsFor(unknown,null,null,now).lease,null);
+ const old=f.put(1,now+15*MIN),cur=f.put(2,now+45*MIN);f.pointer(cur,old);
+ writeFileSync(join(f.bundle,cur.directory,'manifest.json'),'tampered');const fallback=inspectLease(f.bundle,'fixture',now);
+ assert.equal(fallback.leaseInspection,'confirmed');assert.equal(fallback.role,'previous');assert.equal(findingsFor(fallback,null,null,now).lease.severity,'warning');
 });

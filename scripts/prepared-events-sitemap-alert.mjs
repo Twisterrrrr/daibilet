@@ -22,33 +22,51 @@ function bounded(path,cap){
 }
 const parse=(path,cap=8192)=>JSON.parse(bounded(path,cap).toString('utf8'));
 function refValid(r){return r&&int(r.sequence)&&identifier.test(r.directory)&&r.directory.startsWith('events-')&&digest.test(r.manifestSha256);}
+const invalidRead=(e,labels)=>e instanceof SyntaxError||['ENOENT','ENOTDIR','ELOOP'].includes(code(e))||labels.includes(e?.message);
 function candidate(dir,scope,ref,now){
  try {
   require(refValid(ref),'invalid_ref');
   const d=join(dir,ref.directory);require(lstatSync(d).isDirectory(),'invalid_generation_directory');
   const mb=bounded(join(d,'manifest.json'),8192);require(sha(mb)===ref.manifestSha256,'manifest_digest');
-  const m=JSON.parse(mb.toString('utf8')), x=m.xml?.events;
+  const m=JSON.parse(mb.toString('utf8'));require(m&&typeof m==='object','ineligible_manifest');const x=m.xml?.events;
   require(m.version===1&&m.scope===scope&&m.sequence===ref.sequence&&int(m.validFrom)&&int(m.validUntil)&&m.validFrom<=now&&m.validUntil>now
     &&m.validUntil>m.validFrom&&m.revisions&&Object.keys(m.revisions).length===4&&['r2','freshness','eventPage','calendar'].every(k=>digest.test(m.revisions[k]))
     &&m.counts&&Object.keys(m.counts).length===3&&['catalogItems','freshness','eventPages'].every(k=>int(m.counts[k]))&&x&&digest.test(x.sha256)&&int(x.bytes)&&x.bytes>0&&x.bytes<=MAX_XML,'ineligible_manifest');
   const xml=bounded(join(d,'events.xml'),MAX_XML);require(xml.length===x.bytes&&sha(xml)===x.sha256,'xml_digest');
-  return {sequence:m.sequence,validFrom:m.validFrom,remainingSeconds:Math.floor((m.validUntil-now)/1000)};
- }catch{return null;}
+  return {status:'eligible',value:{sequence:m.sequence,validFrom:m.validFrom,remainingSeconds:Math.floor((m.validUntil-now)/1000)}};
+ }catch(e){
+  // Definite absence/digest/schema/lease failure is invalid; permissions, I/O,
+  // short/incomplete reads and other inability to inspect are UNKNOWN.
+  return {status:invalidRead(e,['invalid_ref','invalid_generation_directory','invalid_file','manifest_digest','ineligible_manifest','xml_digest'])?'invalid':'unknown',value:null};
+ }
 }
 export function inspectLease(dir,scope,now=Date.now()){
  require(isAbsolute(dir)&&identifier.test(scope),'observer_config');
  let lockPresent=false,lockAgeSeconds=null,lockUnknown=false;
- try {require(lstatSync(dir).isDirectory(),'bundle_directory_missing');const s=lstatSync(join(dir,'publisher.lock'));lockPresent=true;lockAgeSeconds=Math.max(0,Math.floor((now-s.mtimeMs)/1000));}
- catch(e){if(code(e)!=='ENOENT')lockUnknown=true;else {try{require(lstatSync(dir).isDirectory(),'invalid_bundle_directory');}catch{lockUnknown=true;}}}
- let current=null,previous=null,role=null,selected=null,watermark=null;
- try {
-  const p=parse(join(dir,'pointer.json'));require(p.version===1&&int(p.watermark)&&refValid(p.current)&&p.watermark>=p.current.sequence
-   &&(p.previous===null||refValid(p.previous)&&p.previous.sequence<=p.watermark&&p.previous.sequence!==p.current.sequence&&p.previous.directory!==p.current.directory),'invalid_pointer');
-  watermark=p.watermark;current=candidate(dir,scope,p.current,now);
-  if(p.previous)previous=candidate(dir,scope,p.previous,now);
-  selected=current??previous;role=current?'current':previous?'previous':null;
- }catch{/* no eligible bundle */}
- return {watermark,current:current?.sequence??null,previous:previous?.sequence??null,selected:selected?.sequence??null,role,validFrom:selected?.validFrom??null,remainingSeconds:selected?.remainingSeconds??0,lockPresent,lockAgeSeconds,lockUnknown};
+ let directoryObserved=false;
+ try {require(lstatSync(dir).isDirectory(),'bundle_directory_missing');directoryObserved=true;
+  const s=lstatSync(join(dir,'publisher.lock'));lockPresent=true;lockAgeSeconds=Math.max(0,Math.floor((now-s.mtimeMs)/1000));}
+ catch(e){if(!directoryObserved||code(e)!=='ENOENT')lockUnknown=true;else {try{require(lstatSync(dir).isDirectory(),'bundle_directory_missing');}catch{lockUnknown=true;directoryObserved=false;}}}
+ let current=null,previous=null,role=null,selected=null,watermark=null,leaseInspection='unknown';
+ if(directoryObserved){
+  try {
+   const path=join(dir,'pointer.json'),raw=bounded(path,8192),p=JSON.parse(raw.toString('utf8'));
+   require(p&&p.version===1&&int(p.watermark)&&refValid(p.current)&&p.watermark>=p.current.sequence
+    &&(p.previous===null||refValid(p.previous)&&p.previous.sequence<=p.watermark&&p.previous.sequence!==p.current.sequence&&p.previous.directory!==p.current.directory),'invalid_pointer');
+   watermark=p.watermark;
+   const a=candidate(dir,scope,p.current,now),b=p.previous?candidate(dir,scope,p.previous,now):{status:'invalid',value:null};
+   // A change during observation means no coherent verdict; the next poll
+   // observes the new pointer. Never infer recovery from mixed generations.
+   let stable=false;try{stable=raw.equals(bounded(path,8192));}catch{/* pointer changed/unreadable during observation */}
+   if(stable){
+    current=a.value;previous=b.value;
+    if(a.status==='eligible'){selected=current;role='current';leaseInspection='confirmed';}
+    else if(a.status==='invalid'&&b.status==='eligible'){selected=previous;role='previous';leaseInspection='confirmed';}
+    else if(a.status==='invalid'&&b.status==='invalid')leaseInspection='confirmed';
+   }
+  }catch(e){if(invalidRead(e,['invalid_file','invalid_pointer']))leaseInspection='confirmed';}
+ }
+ return {leaseInspection,watermark,current:current?.sequence??null,previous:previous?.sequence??null,selected:selected?.sequence??null,role,validFrom:selected?.validFrom??null,remainingSeconds:selected?.remainingSeconds??0,lockPresent,lockAgeSeconds,lockUnknown};
 }
 export function parseSystemctl(text){return Object.fromEntries(text.trim().split('\n').filter(x=>x.includes('=')).map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));}
 export function systemdTime(value){
@@ -117,43 +135,50 @@ export function passiveSitemap5xx(log,now=Date.now()){
 const finding=(severity,summary)=>({severity,summary});
 export const HEALTHY='healthy';
 export function findingsFor(lease,cycle,passive,now,intervalMinutes=10){
- // Tri-state per signal: finding = observed problem, HEALTHY = positive evidence
- // of recovery, null/missing = unknown (must neither clear nor reopen incident).
- const out={lease:null,publisher_lock:null,cycle:null,sitemap_5xx:null,passive_log:null};
- if(!int(lease?.selected)||!['current','previous'].includes(lease.role)||!int(lease.remainingSeconds)||lease.remainingSeconds<=0||!int(lease.validFrom)||lease.validFrom>now)
+ // Tri-state primary signals: finding = confirmed problem, HEALTHY = positive
+ // recovery evidence, null/missing = unknown (preserve incident ID/severity).
+ // Observation-quality warnings are separate; they cannot escalate primary signals.
+ const out={lease:null,publisher_lock:null,cycle:null,sitemap_5xx:null,passive_log:null,observation:null};
+ const unknown=[];
+ if(lease?.leaseInspection!=='confirmed')unknown.push('lease');
+ else if(lease.selected===null)
   out.lease=finding('critical','No valid Events XML generation; fail-closed expected');
+ else if(!int(lease.selected)||!['current','previous'].includes(lease.role)||!int(lease.remainingSeconds)||lease.remainingSeconds<=0||!int(lease.validFrom)||lease.validFrom>now)
+  unknown.push('lease');
  else if(lease.role==='previous')out.lease=finding('warning','Current invalid; serving verified previous (>0 lease)');
  else if(lease.remainingSeconds<=900)out.lease=finding('warning','Events XML lease <=15 min; remaining '+lease.remainingSeconds+'s');
  else out.lease=HEALTHY;
  if(lease?.lockUnknown!==false||typeof lease?.lockPresent!=='boolean'||lease.lockPresent&&!int(lease.lockAgeSeconds))
-  out.publisher_lock=finding('warning','Publisher lock state unreadable');
+  unknown.push('publisher_lock');
  else if(lease.lockPresent&&lease.lockAgeSeconds>=300)
   out.publisher_lock=finding('warning','Publisher lock >=5 min; age '+lease.lockAgeSeconds+'s');
  else out.publisher_lock=HEALTHY;
- if(!cycle?.service||!cycle?.timer)out.cycle=finding('critical','Cannot read configured cycle/timer systemd state');
+ if(!cycle?.service||!cycle?.timer)unknown.push('cycle');
  else {
   const s=cycle.service,t=cycle.timer,trigger=systemdTime(t.LastTriggerUSec),exit=systemdTime(s.ExecMainExitTimestamp),start=systemdTime(s.ExecMainStartTimestamp);
   const running=s.ActiveState==='activating'||s.ActiveState==='active'&&s.SubState==='running';
-  if(t.ActiveState!=='active'||!['enabled','enabled-runtime'].includes(t.UnitFileState))
-   out.cycle=finding('critical','Cycle timer not active/enabled or state unreadable');
-  else if((!running&&(s.Result!=='success'||s.ExecMainStatus!=='0'))||
-   running&&(!start||now-start>5*MINUTE))
-   out.cycle=finding('critical','Cycle failed or running >5 min or state unreadable');
+  if(!t.ActiveState||!t.UnitFileState||!s.ActiveState)unknown.push('cycle');
+  else if(t.ActiveState!=='active'||!['enabled','enabled-runtime'].includes(t.UnitFileState))
+   out.cycle=finding('critical','Cycle timer not active/enabled');
+  else if(!running&&((s.Result&&s.Result!=='success')||/^\d+$/.test(s.ExecMainStatus??'')&&s.ExecMainStatus!=='0'))
+   out.cycle=finding('critical','Cycle failed');
+  else if(running&&start&&now-start>5*MINUTE)
+   out.cycle=finding('critical','Cycle running >5 min');
   else if(!trigger||!start||!exit&&!running||trigger>now+MINUTE||start>now+MINUTE||exit!==null&&exit>now+MINUTE||
-   !running&&(exit<start||trigger>exit+MINUTE))
-   out.cycle=finding('warning','Cycle timestamps missing or inconsistent');
+    !running&&(exit<start||trigger>exit+MINUTE||s.Result!=='success'||s.ExecMainStatus!=='0'))
+   unknown.push('cycle');
   else {
    const lag=now-(running?trigger:Math.min(trigger,exit));
    if(lag>(intervalMinutes+15)*MINUTE)out.cycle=finding('critical','Cycle overdue >'+(intervalMinutes+15)+' min');
    else if(lag>(intervalMinutes+5)*MINUTE)out.cycle=finding('warning','Cycle overdue >'+(intervalMinutes+5)+' min');
-   else if(lease?.role==='current'&&int(lease.validFrom)&&now-lease.validFrom>(intervalMinutes+5)*MINUTE)
+   else if(lease?.leaseInspection==='confirmed'&&lease.role==='current'&&int(lease.validFrom)&&now-lease.validFrom>(intervalMinutes+5)*MINUTE)
     out.cycle=finding('warning','Cycle reports success but generation age >'+(intervalMinutes+5)+' min');
-   else if(!running&&lease?.role==='current'&&int(lease.selected)&&int(lease.remainingSeconds)&&lease.remainingSeconds>0&&int(lease.validFrom)&&
+   else if(!running&&lease?.leaseInspection==='confirmed'&&lease.role==='current'&&int(lease.selected)&&int(lease.remainingSeconds)&&lease.remainingSeconds>0&&int(lease.validFrom)&&
     ['inactive','active'].includes(s.ActiveState))out.cycle=HEALTHY;
-   // A running cycle or successful exit without a verified current generation
-   // is not positive proof of recovery yet.
+   // Running or success without verified current generation is not positive recovery.
   }
  }
+ out.observation=unknown.length?finding('warning','Observer unable to verify: '+unknown.join(', ')):HEALTHY;
  if(passive){
   if(int(passive.count)&&passive.count>0)out.sitemap_5xx=finding('critical','Events sitemap 5xx in passive 10min window: '+passive.count);
   else if(passive.count===0&&passive.covered===true)out.sitemap_5xx=HEALTHY;
@@ -163,7 +188,7 @@ export function findingsFor(lease,cycle,passive,now,intervalMinutes=10){
  return out;
 }
 const initial=()=>({version:1,active:{},queue:[]});
-const signalNames=new Set(['lease','publisher_lock','cycle','sitemap_5xx','passive_log']);
+const signalNames=new Set(['lease','publisher_lock','cycle','sitemap_5xx','passive_log','observation']);
 const level={warning:1,critical:2};
 function nextEvent(name,incident,kind,summary,now){return {id:incident.id+'/'+kind,signal:name,kind,summary,at:now};}
 export function validateState(state){
