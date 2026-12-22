@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 96,
+    "passSource": 101,
     "fix": 4,
-    "hold": 35,
+    "hold": 30,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -783,40 +783,40 @@
       "itemId": "425ca447165a12f7e9078081",
       "city": "Екатеринбург",
       "title": "4n Way — сольный концерт в Екатеринбурге",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-11"
     },
     {
       "eventPageId": "6aae0f24-e040-43b3-a434-175608439f3f",
       "itemId": "e9b404f04ede7ee6556f3f70",
       "city": "Казань",
       "title": "4n Way — сольный концерт в Казани",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-11"
     },
     {
       "eventPageId": "bbcdc848-4897-4033-8466-569cbfbf13b5",
       "itemId": "f3419f5f74e034da034f7c11",
       "city": "Краснодар",
       "title": "4n Way — сольный концерт в Краснодаре",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-11"
     },
     {
       "eventPageId": "3cb4e11e-358a-4961-a3d6-ceeb755498eb",
       "itemId": "ed0224b5756dec5d51404de7",
       "city": "Нижний Новгород",
       "title": "4n Way — сольный концерт в Нижнем Новгороде",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-11"
     },
     {
       "eventPageId": "80225c31-83f2-4def-9fb5-67a61b7442d0",
       "itemId": "04e33702b3f04bde458c33a9",
       "city": "Новосибирск",
       "title": "4n Way — сольный концерт в Новосибирске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-11"
     },
     {
       "eventPageId": "314a6886-1792-4d54-adcc-4e84d2ba5c9c",
@@ -1249,6 +1249,21 @@
       ],
       "completedAgainstBranchHead": "9be56b6951d6a76c4e28780392d1eb86b389908c",
       "notes": "Four verified. Belgorod remains HOLD because the exact Ticketland event page simultaneously states 30 January 2027 and 'встречаемся 18 декабря'; removed date from public description. RKS stage date range corrected to 7–8 August, separate from 7 August 10:00 Ticketland session. Cast/director details removed from 451 because not listed on the exact event page. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-11",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "9f37b6dc-3174-4483-89cf-86af74123ab6",
+        "6aae0f24-e040-43b3-a434-175608439f3f",
+        "bbcdc848-4897-4033-8466-569cbfbf13b5",
+        "3cb4e11e-358a-4961-a3d6-ceeb755498eb",
+        "80225c31-83f2-4def-9fb5-67a61b7442d0"
+      ],
+      "completedAgainstBranchHead": "298864cf0746b3798a1d5b7b0c4c0472dcfb6d5a",
+      "notes": "Five 4n Way city variants independently checked against their own Ticketland event pages. All share one sourceHash but each has a distinct itemId/eventPageId; kept separate. No addresses or extra biographical details added. No changes to 51 approved allowlist entries."
     }
   ]
 }
