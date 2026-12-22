@@ -22,7 +22,8 @@
       "itemId": "8c33f6f9d4ba3d8a470ccb36",
       "city": "Омск",
       "title": "«Контент завод»",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "ee2c6dc1-643b-4ba3-b334-b4abc5c3d885",
@@ -78,7 +79,8 @@
       "itemId": "8f0389fc918f96ebfecb377d",
       "city": "Москва",
       "title": "Вечерняя прогулка на теплоходе «Императрица» с музыкальным сопровождением",
-      "sourceQaStatus": "PASS_SOURCE"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "a563a70a-29aa-4e27-a5dd-ae2a2fc19fcc",
@@ -92,7 +94,8 @@
       "itemId": "05cf017859f0de72c405f02c",
       "city": "Москва",
       "title": "Выпускной вечер 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "PASS_SOURCE"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "8860c590-d7bb-4ef8-8079-60c3a613b3c6",
@@ -127,14 +130,16 @@
       "itemId": "0341b199397cc6de1948d948",
       "city": "Москва",
       "title": "«Новогоднее настроение»: прогулка на электроходе от причала Китай-город",
-      "sourceQaStatus": "PASS_SOURCE"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "fe8e5e0e-9fcd-43ee-933e-17062237c789",
       "itemId": "c089eec6a5f002b7f1584e30",
       "city": "Москва",
       "title": "Ночной выпускной на теплоходе «Ривьера»",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "acd0a7cb-907c-450a-bd16-40076d749a38",
