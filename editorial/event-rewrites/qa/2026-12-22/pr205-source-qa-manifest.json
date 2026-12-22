@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 65,
-    "hold": 70,
+    "passSource": 70,
+    "hold": 65,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -366,35 +366,40 @@
       "itemId": "f2173064891eb082b80a668f",
       "city": "Санкт-Петербург",
       "title": "«Трэшмания» — третья метал-вечеринка",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "9d48bd88-432c-4380-88a0-07214227b71a",
       "itemId": "40426b50a36a83cb08acf170",
       "city": "Томск",
       "title": "Б.А.У. — концерт в Томске",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "c05f0ab7-59ee-41da-aee4-7c23d35dbe5e",
       "itemId": "70104f537247e612a43a487d",
       "city": "Раменское",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Раменском",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "acd10b6f-fc95-4ed7-bc00-8d125a479eab",
       "itemId": "ac9df1e843e0f167185a8b48",
       "city": "Москва",
       "title": "1 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "91f7bf1f-de4e-4ae0-b7e0-b1142617045e",
       "itemId": "13a550785f61534ebda6e67e",
       "city": "Санкт-Петербург",
       "title": "ШТЫКНОЖ — «Звёздная Пыль»",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-04"
     },
     {
       "eventPageId": "df6b4783-a647-46fa-b014-05747cc746a4",
