@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 59,
+    "passSource": 64,
     "fix": 4,
-    "hold": 72,
+    "hold": 67,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -287,16 +287,16 @@
       "itemId": "707ec8583f517a66541ade80",
       "city": "Санкт-Петербург",
       "title": "«Новогоднее приветствие» — Николай Попов, флейта",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "d3285238-ad6b-4eec-b0e6-f364539170ab",
       "itemId": "1ed25f6ef106f5977341773c",
       "city": "Санкт-Петербург",
       "title": "«ОГЭ по ЛИТРЕ»",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "8593cfac-3bd0-45e4-aa83-a3b7184bf354",
@@ -319,8 +319,8 @@
       "itemId": "567263a4fceba4e6c100e872",
       "city": "Санкт-Петербург",
       "title": "«Рок-хиты MTV» — новогодний огонёк на Старый Новый год",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "daec989f-ac25-487a-918b-6c389cfdba1f",
@@ -335,8 +335,8 @@
       "itemId": "07cfb9053fc473577bb442b4",
       "city": "Санкт-Петербург",
       "title": "«Рок-хиты MTV» — предновогодний шоу-концерт",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "5c9591b9-e101-4622-bcce-b86924b9a16b",
@@ -351,8 +351,8 @@
       "itemId": "6f711a9c82c0dd8639021d60",
       "city": "Санкт-Петербург",
       "title": "«У нас в Пютюрбюрге» — литературно-музыкальный спектакль по рассказам Чехова",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-03"
     },
     {
       "eventPageId": "f3c4b88d-7922-4657-a139-d91896d83949",
@@ -1129,6 +1129,21 @@
       ],
       "completedAgainstBranchHead": "85937846dbc9843d2da2bdb9129e0f35f30cc880",
       "notes": "All five independently verified. Corrected an incorrect June 18 date in the first record to the May 14 schedule shown by the current 2027 source page. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-03",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "7287213b-1743-4143-82be-5f18d320a539",
+        "d3285238-ad6b-4eec-b0e6-f364539170ab",
+        "6592d8dc-9e4b-4c39-8be6-f8c1b2568e51",
+        "8c1d1554-d351-48fc-9921-4f82c1e662b7",
+        "3ce6bc55-cbc0-4cf8-ab09-b2c6bb3c3066"
+      ],
+      "completedAgainstBranchHead": "d28aec8cd26ca95792b1c2e4822dfbc91752fe13",
+      "notes": "All five independently verified against event-specific ticketing/venue sources. The alternate extended synopsis for OGE was excluded because it does not match the specific event listing. No changes to 51 approved allowlist entries."
     }
   ]
 }
