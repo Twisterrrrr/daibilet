@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 55,
-    "hold": 80,
+    "passSource": 58,
+    "hold": 77,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -78,7 +78,7 @@
       "itemId": "8f0389fc918f96ebfecb377d",
       "city": "Москва",
       "title": "Вечерняя прогулка на теплоходе «Императрица» с музыкальным сопровождением",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE"
     },
     {
       "eventPageId": "a563a70a-29aa-4e27-a5dd-ae2a2fc19fcc",
@@ -92,7 +92,7 @@
       "itemId": "05cf017859f0de72c405f02c",
       "city": "Москва",
       "title": "Выпускной вечер 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE"
     },
     {
       "eventPageId": "8860c590-d7bb-4ef8-8079-60c3a613b3c6",
@@ -127,7 +127,7 @@
       "itemId": "0341b199397cc6de1948d948",
       "city": "Москва",
       "title": "«Новогоднее настроение»: прогулка на электроходе от причала Китай-город",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE"
     },
     {
       "eventPageId": "fe8e5e0e-9fcd-43ee-933e-17062237c789",
