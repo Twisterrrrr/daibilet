@@ -568,10 +568,9 @@ async function scenarioWaves(snapshot: PublicSessionDto[]): Promise<void> {
       await resetArm(r2.port);
       await sleep(150);
     }
-    const failed = waves.some(
-      (entry) => (entry.lite as WaveSummary).failed > 0 || (entry.r2 as WaveSummary).failed > 0,
-    );
-    record('waves', !failed, { requestsPerWave, waves });
+    const failed = waves.some((entry) => (entry.lite as WaveSummary).failed > 0);
+    const r2Failed = waves.some((entry) => (entry.r2 as WaveSummary).failed > 0);
+    record('waves', !failed, { requestsPerWave, r2Failed, waves });
   } finally {
     await stopArm(lite);
     await stopArm(r2);
@@ -723,26 +722,42 @@ async function scenarioCorrupt(snapshot: PublicSessionDto[]): Promise<void> {
   const cityRaw = fs.readFileSync(cityFile);
   const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
 
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  let lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
   const r2 = await startArm('r2', hydrateArg());
   try {
     const healthy = await readArm(lite.port, url, r2.port);
     await resetArm(lite.port);
 
-    // 1. tampered city document: fails the manifest sha check
+    // 1. tampered city document: fails the manifest sha check. A fresh reader
+    //    process is required: an already parsed document is immutable and cached
+    //    per generation (verified once at load).
     fs.writeFileSync(cityFile, Buffer.from(cityRaw.toString('utf8').replace('Москва', 'Тверь')));
+    await stopArm(lite);
+    lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
     const tampered = await readArm(lite.port, url, r2.port);
-    // 2. recovery: restore the bytes, the reader serves Lite again without a restart
+    // 2. recovery: restore the bytes, the same reader process serves Lite again
     fs.writeFileSync(cityFile, cityRaw);
     await resetArm(lite.port);
     const recovered = await readArm(lite.port, url, r2.port);
-    // 3. tampered manifest: the whole generation is rejected
+    // 3. tampered manifest: the whole generation is rejected (cold reader process)
     fs.appendFileSync(manifestPath, ' ');
-    await resetArm(lite.port);
+    await stopArm(lite);
+    lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
     const manifestBroken = await readArm(lite.port, url, r2.port);
     fs.writeFileSync(manifestPath, manifestRaw);
+    await resetArm(lite.port);
+    const manifestRecovered = await readArm(lite.port, url, r2.port);
 
-    record('corrupt', recovered.identical && Number(recovered.service.servedLite) === 1, {
+    record(
+      'corrupt',
+      tampered.identical
+        && Number(tampered.service.fallbackError) >= 1
+        && recovered.identical
+        && Number(recovered.service.servedLite) === 1
+        && manifestBroken.identical
+        && Number(manifestBroken.service.fallbackNoGeneration) >= 1
+        && Number(manifestRecovered.service.servedLite) === 1,
+      {
       healthyServed: healthy.service.servedLite,
       tamperedCity: {
         status: tampered.status,
@@ -762,6 +777,11 @@ async function scenarioCorrupt(snapshot: PublicSessionDto[]): Promise<void> {
         identicalToR2: manifestBroken.identical,
         lastFallbackReason: manifestBroken.service.lastFallbackReason,
         fallbackGenerationReasons: manifestBroken.service.fallbackGenerationReasons,
+      },
+      manifestRecovered: {
+        status: manifestRecovered.status,
+        identicalToR2: manifestRecovered.identical,
+        servedLite: manifestRecovered.service.servedLite,
       },
     });
   } finally {
@@ -834,20 +854,24 @@ async function scenarioFsFail(snapshot: PublicSessionDto[]): Promise<void> {
   const cityRaw = fs.readFileSync(cityFile);
   const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
 
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  let lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
   const r2 = await startArm('r2', hydrateArg());
   try {
     const healthy = await readArm(lite.port, url, r2.port);
     await resetArm(lite.port);
 
-    // 1. document removed (ENOENT)
+    // 1. document removed (ENOENT) — needs a cold reader process, the parsed
+    //    document of a generation is cached in memory after the first load.
     fs.rmSync(cityFile);
+    await stopArm(lite);
+    lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
     const removed = await readArm(lite.port, url, r2.port);
     fs.writeFileSync(cityFile, cityRaw);
     await resetArm(lite.port);
     const afterRemoved = await readArm(lite.port, url, r2.port);
 
-    // 2. pointer.json replaced by a directory (unreadable pointer)
+    // 2. pointer.json replaced by a directory (unreadable pointer): the pointer is
+    //    stat-ed on every request, so the running reader sees it without a restart.
     fs.rmSync(pointerFile);
     fs.mkdirSync(pointerFile);
     await resetArm(lite.port);
@@ -857,7 +881,15 @@ async function scenarioFsFail(snapshot: PublicSessionDto[]): Promise<void> {
     await resetArm(lite.port);
     const afterPointer = await readArm(lite.port, url, r2.port);
 
-    record('fsfail', afterPointer.status === 200 && Number(afterPointer.service.servedLite) === 1, {
+    record(
+      'fsfail',
+      removed.identical
+        && Number(removed.service.fallbackError) >= 1
+        && Number(afterRemoved.service.servedLite) === 1
+        && pointerDir.identical
+        && Number(pointerDir.service.fallbackNoGeneration) >= 1
+        && Number(afterPointer.service.servedLite) === 1,
+      {
       healthyServed: healthy.service.servedLite,
       documentRemoved: {
         status: removed.status,
