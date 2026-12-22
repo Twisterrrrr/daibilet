@@ -1,6 +1,6 @@
 import { sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { visibleThematicFormatNames, type PreviewTheme } from './preview-format';
-import { cleanThematicPreviewCityName, normalizeThematicPreviewCity } from './preview-geo';
+import { isFilterablePreviewCity, normalizeThematicPreviewCity, pickThematicCityRepresentative } from './preview-geo';
 import type { PreviewEvent, PreviewSlot } from './preview-data';
 
 export type CompactPreviewSlot = PreviewSlot & { dayKey: string };
@@ -208,18 +208,19 @@ export function deriveNewYearPreviewData(
   }
   const cities = [...new Set(index.events.map((event) => normalizeThematicPreviewCity(event.city)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
   const cityFacets: Facet[] = [{ name: 'Вся Россия', count: allGeoCount, filterable: true }, ...cities.map((name) => {
-    // A normalized city group can start with a grouped suburb: e.g. "Пушкин" is
-    // normalized into "Санкт-Петербург" with regionCenter=false and
-    // region="Санкт-Петербург". Taking that first event as the sample flipped
-    // filterable to false after the compact index loaded, so the СПб chip
-    // disappeared from the Hero ~1s after mount (incident 22.12). Prefer the
-    // city itself as the representative sample.
-    const sample =
-      index.events.find((event) => cleanThematicPreviewCityName(event.city) === name) ??
-      index.events.find((event) => normalizeThematicPreviewCity(event.city) === name)!;
+    // Representative and `filterable` come from the shared geo helpers so the
+    // client facet matches SSR and no longer depends on index order: before
+    // this, the first event of the СПб group was «Пушкин» (regionCenter=false),
+    // which hid the СПб chip from the Hero ~1s after the index loaded (22.12).
+    const sample = pickThematicCityRepresentative(index.events, name);
     const count = cityCounts.get(name) || 0;
     // Keep regional centers separate; fold other mapped settlements into their region.
-    return { name, count, region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : sample.region || undefined, filterable: !sample.region || sample.regionCenter };
+    return {
+      name,
+      count,
+      region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : sample?.region || undefined,
+      filterable: isFilterablePreviewCity(name),
+    };
   })];
   const regionFacets = [...regionCounts.keys()].sort((a, b) => (regionCounts.get(b) || 0) - (regionCounts.get(a) || 0) || a.localeCompare(b, 'ru'))
     .map((name) => ({ name, count: regionCounts.get(name) || 0 }));

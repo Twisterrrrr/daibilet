@@ -4,7 +4,12 @@ import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
-import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
+import {
+  isFilterablePreviewCity,
+  isThematicRegionalCenter,
+  normalizeThematicPreviewCity,
+  pickThematicCityRepresentative,
+} from './preview-geo';
 import cityRouting from '../../../../data/geo/city-routing.ru.json';
 import regionHubs from '../../../../data/geo/region-hubs.ru.json';
 import { resolvePreviewFormat, resolveThematicFormats, visibleNewYearFormatNames, visibleThematicFormatNames, type PreviewTheme } from './preview-format';
@@ -80,41 +85,6 @@ const PAGE_SIZE = 30;
 const FIRST_SEASON_DATE = '2026-12-01';
 const LAST_SEASON_DATE = '2027-01-14';
 const CITY_TO_REGION = cityRouting.cityToRegion as Record<string, string>;
-const REGION_CENTER_NAMES = new Set(regionHubs.regionCenters.map((item) => item.centerCity));
-const NEW_YEAR_REGIONAL_CENTER_NAMES = new Set([
-  ...REGION_CENTER_NAMES,
-  // Region capitals that are present in the geographic routing registry but
-  // are not yet represented in the curated region-hub list.
-  'Архангельск',
-  'Астрахань',
-  'Белгород',
-  'Брянск',
-  'Иваново',
-  'Йошкар-Ола',
-  'Кострома',
-  'Курган',
-  'Липецк',
-  'Пенза',
-  'Саранск',
-  'Саратов',
-  'Севастополь',
-  'Симферополь',
-  'Ставрополь',
-  'Тамбов',
-  'Томск',
-  'Улан-Удэ',
-  'Чебоксары',
-  'Чита',
-  'Южно-Сахалинск',
-  'Великий Новгород',
-  'Владикавказ',
-  'Волгоград',
-  'Курск',
-  'Новосибирск',
-  'Петропавловск-Камчатский',
-  'Рязань',
-  'Смоленск',
-]);
 const REGION_BY_CENTER = new Map(regionHubs.regionCenters
   .filter((item) => !['Москва', 'Санкт-Петербург', 'Севастополь'].includes(item.centerCity))
   .map((item) => [item.centerCity, item.regionName]));
@@ -217,7 +187,7 @@ function cityRegion(city?: string | null): string | null {
 
 function isRegionalCenter(city?: string | null): boolean {
   if (!city) return false;
-  return NEW_YEAR_REGIONAL_CENTER_NAMES.has(city.replace(/\s*\([^)]*\)\s*$/u, '').trim()) && !isRegionGroupedPreviewCity(city);
+  return isThematicRegionalCenter(city);
 }
 
 function dayKey(value?: string | null, timeZone = 'Europe/Moscow'): string | null {
@@ -644,12 +614,14 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
     if (matchesExcept(item, 'stock') && lowStock(item.event)) lowStockCount++;
   }
   const cities = [...new Set(indexed.map((item) => normalizeThematicPreviewCity(item.city)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+  const cityRepresentatives = indexed.map((item) => ({ item, city: item.city, regionCenter: isRegionalCenter(item.city) }));
   const regions = [...regionCounts.keys()];
   const visibleFormatNames = visibleThematicFormatNames(formatCounts, landingSlug);
   const facets = {
     cities: [{ name: 'Вся Россия', count: allGeoFacetCount, filterable: true }, ...cities.map((name) => {
-      const sample = indexed.find((item) => normalizeThematicPreviewCity(item.city) === name)!;
-      const normalizedName = name.replace(/\s*\([^)]*\)\s*$/u, '').trim();
+      // Representative is chosen by the shared geo helper (exact city → regional center → any member),
+      // independent of event order in the snapshot: see preview-geo.ts.
+      const sample = pickThematicCityRepresentative(cityRepresentatives, name)?.item ?? indexed[0];
       const eventCount = cityCounts.get(name) || 0;
       return {
         name,
@@ -658,7 +630,7 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
         // Keep regional centers as separate destinations. Other settlements
         // with a known region are represented by that region facet, regardless
         // of their event count; cities without a mapped region stay standalone.
-        filterable: !cityRegion(sample.city) || (NEW_YEAR_REGIONAL_CENTER_NAMES.has(normalizedName) && !isRegionGroupedPreviewCity(name)),
+        filterable: isFilterablePreviewCity(name),
       };
     })],
     regions: regions.map((name) => ({ name, count: regionCounts.get(name) || 0 })).filter((region) => region.count > 0).sort((a, b) => b.count - a.count || (a.name || '').localeCompare(b.name || '', 'ru')),
