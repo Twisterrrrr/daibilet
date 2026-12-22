@@ -459,7 +459,12 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
     }
 
     // publish: final name inside the generations directory
-    fs.renameSync(temp, target);
+    try {
+      fs.renameSync(temp, target);
+    } catch (error) {
+      fs.rmSync(temp, { force: true });
+      throw error;
+    }
 
     // adopt: keep the last generation that is still usable right now
     const previousCandidates = oldPointer ? [oldPointer.current, oldPointer.previous] : [];
