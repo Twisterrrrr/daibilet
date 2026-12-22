@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 101,
+    "passSource": 106,
     "fix": 4,
-    "hold": 30,
+    "hold": 25,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -823,8 +823,8 @@
       "itemId": "93764f8f5c119f59ff5d19a5",
       "city": "Саратов",
       "title": "Marina — металкор-концерт в Machine Head",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "21349ca0-6b70-4c5b-9b75-659832fc80d7",
@@ -847,8 +847,8 @@
       "itemId": "2042087ab86e7acb302b7275",
       "city": "Тверь",
       "title": "Ambient на Тьмаке — вечер ambient и drone",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "9b25b127-f3e5-4fd7-8a68-6d5f525d6e8d",
@@ -871,24 +871,24 @@
       "itemId": "c4576f2d2d1cf2fac60bc119",
       "city": "Москва",
       "title": "ASYLUM / АСАЙЛУМ — новогодняя электронная ночь",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "ae3d0548-6a07-44a6-8b19-3dd6b3e7c0f8",
       "itemId": "6589298060dbaf4dcf7320c3",
       "city": "Москва",
       "title": "dotla. — поп-панк-концерт в Москве",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "d897f46c-d81c-40c7-8b1e-ff0acc9cc932",
       "itemId": "8634a30d7c2ea29485f10ef8",
       "city": "Тверь",
       "title": "DRAGON FLY — ирландские мелодии, песни и танцы",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-12"
     },
     {
       "eventPageId": "2911ea05-9ad6-48f0-a9e7-f06d7a04e4b4",
@@ -1264,6 +1264,21 @@
       ],
       "completedAgainstBranchHead": "298864cf0746b3798a1d5b7b0c4c0472dcfb6d5a",
       "notes": "Five 4n Way city variants independently checked against their own Ticketland event pages. All share one sourceHash but each has a distinct itemId/eventPageId; kept separate. No addresses or extra biographical details added. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-12",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "314a6886-1792-4d54-adcc-4e84d2ba5c9c",
+        "862992bb-a275-4ae3-b7e7-2b4168dd94ea",
+        "a6b6fc12-cab3-4caa-9900-3a549108a6ff",
+        "ae3d0548-6a07-44a6-8b19-3dd6b3e7c0f8",
+        "d897f46c-d81c-40c7-8b1e-ff0acc9cc932"
+      ],
+      "completedAgainstBranchHead": "0c8890c64b74a5def6ada37b3e08172942445808",
+      "notes": "All five verified. Marina duration 270 min corroborated by Kassir. ASYLUM's complete 35-artist lineup, five showcases, three dance floors, venue/address and 23:00–10:00 window restored in the description from the original event copy and RA. No changes to 51 approved allowlist entries."
     }
   ]
 }
