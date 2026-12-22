@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 69,
+    "passSource": 74,
     "fix": 4,
-    "hold": 62,
+    "hold": 57,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -439,40 +439,40 @@
       "itemId": "fd3bb7b16050d8410b5cb8cc",
       "city": "Ставрополь",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ставрополе",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "9eb75857-82c3-47f6-a8c6-43375bf40a51",
       "itemId": "804373de2441ae23cd6a53f9",
       "city": "Новосибирск",
       "title": "Б.А.У. — концерт в Новосибирске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "7f2bafc2-dda2-4fbd-9c41-23bac13fe074",
       "itemId": "eae681ec24fcf9672d2f99b7",
       "city": "Красноярск",
       "title": "Б.А.У. — концерт в Красноярске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "b7b8e28a-6f28-4088-8762-7e2c1c9a4926",
       "itemId": "04efb8b12e868e39a7f338ab",
       "city": "Рязань",
       "title": "Костя Кулясов и группа «АнимациЯ» — акустика, все хиты",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "d04e9b84-457b-4229-9140-a671e4f879c0",
       "itemId": "29b7f582044aa826b4e2ccdd",
       "city": "Владимир",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» во Владимире",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "0f35bfe4-f1d9-4c3d-a3c4-fde1af8e4ee6",
@@ -1159,6 +1159,21 @@
       ],
       "completedAgainstBranchHead": "432737a51ca99f39b3d348b90a85f8b83c26fa4b",
       "notes": "All five verified. For RKS, 22–23 May dates verified against official SMP F4/Formula K calendars; the 22 May 10:00 Ticketland session and separate start-grid ticket category verified. No child-price claims added. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-05",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "df6b4783-a647-46fa-b014-05747cc746a4",
+        "9eb75857-82c3-47f6-a8c6-43375bf40a51",
+        "7f2bafc2-dda2-4fbd-9c41-23bac13fe074",
+        "b7b8e28a-6f28-4088-8762-7e2c1c9a4926",
+        "d04e9b84-457b-4229-9140-a671e4f879c0"
+      ],
+      "completedAgainstBranchHead": "968b2d884134243a0e2e8fdeac346f6d46b8c865",
+      "notes": "All five verified against exact Ticketland event pages. Two B.A.U. city records share sourceHash but have distinct itemId and eventPageId; kept separate. No changes to 51 approved allowlist entries."
     }
   ]
 }
