@@ -1,0 +1,248 @@
+#!/usr/bin/env node
+// Standalone observer: no source/API requests, publisher lock acquisition, or pointer writes.
+import {openSync,closeSync,readSync,fstatSync,lstatSync,writeFileSync,renameSync,fsyncSync,constants,realpathSync} from 'node:fs';
+import {join,dirname,isAbsolute,relative,sep,resolve} from 'node:path';
+import {parseEnv} from 'node:util';
+import {createHash,randomUUID} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+
+const MINUTE=60_000, MAX_XML=8*1024*1024, MAX_LOG=2*1024*1024;
+const digest=/^[a-f0-9]{64}$/, identifier=/^[a-zA-Z0-9_-]{1,96}$/;
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const int=v=>Number.isSafeInteger(v)&&v>=0;
+const require=(ok,label)=>{if(!ok)throw Error(label);};
+const code=(error)=>error?.code;
+function bounded(path,cap){
+ const f=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
+ try {
+  const s=fstatSync(f);require(s.isFile()&&s.size>0&&s.size<=cap,'invalid_file');
+  const b=Buffer.alloc(s.size);require(readSync(f,b,0,b.length,0)===b.length,'short_file');return b;
+ }finally{closeSync(f);}
+}
+const parse=(path,cap=8192)=>JSON.parse(bounded(path,cap).toString('utf8'));
+function refValid(r){return r&&int(r.sequence)&&identifier.test(r.directory)&&r.directory.startsWith('events-')&&digest.test(r.manifestSha256);}
+function candidate(dir,scope,ref,now){
+ try {
+  require(refValid(ref),'invalid_ref');
+  const d=join(dir,ref.directory);require(lstatSync(d).isDirectory(),'invalid_generation_directory');
+  const mb=bounded(join(d,'manifest.json'),8192);require(sha(mb)===ref.manifestSha256,'manifest_digest');
+  const m=JSON.parse(mb.toString('utf8')), x=m.xml?.events;
+  require(m.version===1&&m.scope===scope&&m.sequence===ref.sequence&&int(m.validFrom)&&int(m.validUntil)&&m.validFrom<=now&&m.validUntil>now
+    &&m.validUntil>m.validFrom&&m.revisions&&Object.keys(m.revisions).length===4&&['r2','freshness','eventPage','calendar'].every(k=>digest.test(m.revisions[k]))
+    &&m.counts&&Object.keys(m.counts).length===3&&['catalogItems','freshness','eventPages'].every(k=>int(m.counts[k]))&&x&&digest.test(x.sha256)&&int(x.bytes)&&x.bytes>0&&x.bytes<=MAX_XML,'ineligible_manifest');
+  const xml=bounded(join(d,'events.xml'),MAX_XML);require(xml.length===x.bytes&&sha(xml)===x.sha256,'xml_digest');
+  return {sequence:m.sequence,validFrom:m.validFrom,remainingSeconds:Math.floor((m.validUntil-now)/1000)};
+ }catch{return null;}
+}
+export function inspectLease(dir,scope,now=Date.now()){
+ require(isAbsolute(dir)&&identifier.test(scope),'observer_config');
+ let lockPresent=false,lockAgeSeconds=null,lockUnknown=false;
+ try {const s=lstatSync(join(dir,'publisher.lock'));lockPresent=true;lockAgeSeconds=Math.max(0,Math.floor((now-s.mtimeMs)/1000));}
+ catch(e){if(code(e)!=='ENOENT')lockUnknown=true;}
+ let current=null,previous=null,role=null,selected=null,watermark=null;
+ try {
+  const p=parse(join(dir,'pointer.json'));require(p.version===1&&int(p.watermark)&&refValid(p.current)&&p.watermark>=p.current.sequence
+   &&(p.previous===null||refValid(p.previous)&&p.previous.sequence<=p.watermark&&p.previous.sequence!==p.current.sequence&&p.previous.directory!==p.current.directory),'invalid_pointer');
+  watermark=p.watermark;current=candidate(dir,scope,p.current,now);
+  if(p.previous)previous=candidate(dir,scope,p.previous,now);
+  selected=current??previous;role=current?'current':previous?'previous':null;
+ }catch{/* no eligible bundle */}
+ return {watermark,current:current?.sequence??null,previous:previous?.sequence??null,selected:selected?.sequence??null,role,validFrom:selected?.validFrom??null,remainingSeconds:selected?.remainingSeconds??0,lockPresent,lockAgeSeconds,lockUnknown};
+}
+export function parseSystemctl(text){return Object.fromEntries(text.trim().split('\n').filter(x=>x.includes('=')).map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]));}
+export function systemdTime(value){
+ // Explicit UTC requested from systemctl. Unknown locale/zone is not success.
+ const m=/^(?:[A-Za-z]{3} )?(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})(?:\.\d+)? UTC$/.exec(value??'');
+ return m?Date.parse(m[1]+'T'+m[2]+'Z'):null;
+}
+function show(unit,properties){
+ require(/^[a-zA-Z0-9_.@-]{1,120}\.(service|timer)$/.test(unit),'invalid_unit');
+ const r=spawnSync('systemctl',['show',unit,...properties.flatMap(x=>['-p',x])],{encoding:'utf8',maxBuffer:32768,timeout:3000,env:{PATH:process.env.PATH,TZ:'UTC',LC_ALL:'C',SYSTEMD_COLORS:'0'}});
+ if(r.error||r.status!==0)throw Error('systemd_read_failed');
+ return parseSystemctl(r.stdout);
+}
+export function observeCycle(service,timer){
+ try {
+  const s=show(service,['ActiveState','SubState','Result','ExecMainStatus','ExecMainStartTimestamp','ExecMainExitTimestamp']);
+  const t=show(timer,['ActiveState','SubState','UnitFileState','LastTriggerUSec']);
+  return {service:s,timer:t};
+ }catch{return null;}
+}
+function timestamp(value){
+ const m=/^(\d\d)\/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\/(\d{4}):(\d\d:\d\d:\d\d) ([+-]\d{4})$/.exec(value);
+ if(!m)return null;
+ const month=String(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[2])+1).padStart(2,'0');
+ const d=Date.parse(m[3]+'-'+month+'-'+m[1]+'T'+m[4]+m[5].slice(0,3)+':'+m[5].slice(3));return Number.isFinite(d)?d:null;
+}
+export function scanSitemapLines(lines,since,until){
+ let oldest=null,count=0;
+ const statuses={};
+ for(const line of lines){
+  const m=/\[([^\]]+)\]\s+"\S+\s+([^"\s]+)[^"]*"\s+(\d{3})\s/.exec(line);
+  if(!m)continue;const at=timestamp(m[1]);if(at===null)continue;
+  oldest=oldest===null?at:Math.min(oldest,at);
+  const path=m[2].split(/[?#]/,1)[0],status=Number(m[3]);
+  if(at>=since&&at<until&&status>=500&&status<600&&(path==='/sitemaps/events.xml'||path==='/sitemaps/events')){
+   count++;statuses[status]=(statuses[status]??0)+1;
+  }
+ }
+ return {oldest,count,statuses};
+}
+function tail(path){
+ const f=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0));
+ try{
+  const s=fstatSync(f);require(s.isFile(),'log_invalid');
+  const n=Math.min(s.size,MAX_LOG),b=Buffer.alloc(n);
+  if(n)require(readSync(f,b,0,n,s.size-n)===n,'log_short');
+  const lines=b.toString('utf8').split('\n');if(s.size>n)lines.shift();
+  // Ignore trailing incomplete line from an active writer.
+  if(lines.at(-1))lines.pop();
+  return {lines,complete:s.size<=n};
+ }finally{closeSync(f);}
+}
+export function passiveSitemap5xx(log,now=Date.now()){
+ const until=Math.floor(now/1000)*1000-MINUTE,since=until-10*MINUTE;
+ let count=0,statuses={},covered=false,readable=true;
+ for(const path of [log,log+'.1']){
+  try{
+   const t=tail(path),r=scanSitemapLines(t.lines,since,until);
+   count+=r.count;for(const [k,v] of Object.entries(r.statuses))statuses[k]=(statuses[k]??0)+v;
+   if(r.oldest!==null&&r.oldest<=since)covered=true;
+   if(covered)break;
+  }catch(e){if(path===log||code(e)!=='ENOENT')readable=false;}
+ }
+ return {count,statuses,covered:covered&&readable};
+}
+const finding=(severity,summary)=>({severity,summary});
+export function findingsFor(lease,cycle,passive,now,intervalMinutes=10){
+ const out={};
+ if(!lease.selected)out.lease=finding('critical','No valid Events XML generation; fail-closed expected');
+ else if(lease.role==='previous')out.lease=finding('warning','Current invalid; serving verified previous (>0 lease)');
+ else if(lease.remainingSeconds<=900)out.lease=finding('warning','Events XML lease <=15 min; remaining '+lease.remainingSeconds+'s');
+ if(lease.lockUnknown||lease.lockPresent&&lease.lockAgeSeconds>=300)
+  out.publisher_lock=finding('warning',lease.lockUnknown?'Publisher lock state unreadable':'Publisher lock >=5 min; age '+lease.lockAgeSeconds+'s');
+ if(!cycle)out.cycle=finding('critical','Cannot read configured cycle/timer systemd state');
+ else {
+  const s=cycle.service,t=cycle.timer,trigger=systemdTime(t.LastTriggerUSec),exit=systemdTime(s.ExecMainExitTimestamp),start=systemdTime(s.ExecMainStartTimestamp);
+  const running=s.ActiveState==='activating'||s.ActiveState==='active'&&s.SubState==='running';
+  if(t.ActiveState!=='active'||!['enabled','enabled-runtime'].includes(t.UnitFileState))
+   out.cycle=finding('critical','Cycle timer not active/enabled');
+  else if((!running&&(s.Result!=='success'||s.ExecMainStatus!=='0'))||
+   running&&(!start||now-start>5*MINUTE))
+   out.cycle=finding('critical','Cycle failed or running >5 min');
+  else if(!trigger||!exit&&!running||trigger>now+MINUTE||exit!==null&&exit>now+MINUTE)
+   out.cycle=finding('warning','Cycle timestamps missing or inconsistent');
+  else {
+   const lag=now-(running?trigger:Math.min(trigger,exit));
+   if(lag>(intervalMinutes+15)*MINUTE)out.cycle=finding('critical','Cycle overdue >'+(intervalMinutes+15)+' min');
+   else if(lag>(intervalMinutes+5)*MINUTE)out.cycle=finding('warning','Cycle overdue >'+(intervalMinutes+5)+' min');
+   else if(lease.role==='current'&&lease.validFrom!==null&&now-lease.validFrom>(intervalMinutes+5)*MINUTE)
+    out.cycle=finding('warning','Cycle reports success but generation age >'+(intervalMinutes+5)+' min');
+  }
+ }
+ if(passive){
+  if(passive.count>0)out.sitemap_5xx=finding('critical','Events sitemap 5xx in passive 10min window: '+passive.count);
+  else if(!passive.covered)out.sitemap_5xx=null; // unknown is never recovery
+  if(!passive.covered)out.passive_log=finding('warning','Passive nginx log window incomplete; 5xx absence unverified');
+ }else out.sitemap_5xx=null;
+ return out;
+}
+const initial=()=>({version:1,active:{},queue:[]});
+const signalNames=new Set(['lease','publisher_lock','cycle','sitemap_5xx','passive_log']);
+const level={warning:1,critical:2};
+function nextEvent(name,incident,kind,summary,now){return {id:incident.id+'/'+kind,signal:name,kind,summary,at:now};}
+export function updateIncidents(state,findings,now){
+ require(state.version===1&&state.active&&typeof state.active==='object'&&Array.isArray(state.queue)&&state.queue.length<=200
+  &&Object.entries(state.active).every(([k,v])=>signalNames.has(k)&&v&&/^[a-z0-9_-]+$/.test(v.id)&&level[v.severity]&&int(v.since))
+  &&state.queue.every(v=>v&&signalNames.has(v.signal)&&/^[a-z0-9_/-]+$/.test(v.id)&&['warning','critical','recovery'].includes(v.kind)&&typeof v.summary==='string'&&v.summary.length<=200&&int(v.at)), 'observer_state_invalid');
+ for(const name of signalNames){
+  const f=findings[name],old=state.active[name];
+  if(f===null)continue;
+  if(f&&!old){
+   const incident={id:name+'-'+now+'-'+randomUUID().slice(0,8),severity:f.severity,since:now};
+   state.active[name]=incident;state.queue.push(nextEvent(name,incident,f.severity,f.summary,now));
+  }else if(f&&old&&level[f.severity]>level[old.severity]){
+   old.severity=f.severity;state.queue.push(nextEvent(name,old,f.severity,f.summary,now));
+  }else if(!f&&old){
+   state.queue.push(nextEvent(name,old,'recovery','Recovered: '+name,now));delete state.active[name];
+  }
+ }
+ require(state.queue.length<=200,'observer_outbox_full');return state;
+}
+function readState(file){
+ try {const s=lstatSync(file);require(s.isFile(),'observer_state_invalid');return parse(file,256*1024);}
+ catch(e){if(code(e)==='ENOENT')return initial();throw Error('observer_state_invalid');}
+}
+function persist(file,state){
+ const tmp=file+'.'+randomUUID()+'.tmp', fd=openSync(tmp,'wx',0o600);
+ try{writeFileSync(fd,JSON.stringify(state));fsyncSync(fd);}finally{closeSync(fd);}
+ renameSync(tmp,file);
+ // Directory fsync where supported; Windows fixture cannot open directories this way.
+ if(process.platform!=='win32'){const d=openSync(dirname(file),'r');try{fsyncSync(d);}finally{closeSync(d);}}
+}
+export function makeTelegramSender(token,chatId,fetchImpl=fetch){
+ require(typeof token==='string'&&/^[0-9]+:[A-Za-z0-9_-]+$/.test(token)&&typeof chatId==='string'&&/^-?[0-9]+$/.test(chatId),'telegram_config');
+ return async text=>{
+  try{
+   const response=await fetchImpl('https://api.telegram.org/bot'+token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chatId,text}),signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw Error('response');
+   const body=await response.json();
+   if(body?.ok!==true||!int(body?.result?.message_id))throw Error('response');
+  }catch{throw Error('telegram_delivery_failed');}
+ };
+}
+async function flush(state,stateFile,send){
+ if(!state.queue.length)return 0;
+ const batch=state.queue.slice(0,10);
+ const text='Daibilet Events sitemap monitor\n'+batch.map(e=>e.kind.toUpperCase()+' '+e.summary+' ['+e.id+']').join('\n');
+ require(Buffer.byteLength(text)<=3900,'observer_message_cap');
+ await send(text);
+ state.queue.splice(0,batch.length);persist(stateFile,state);
+ return batch.length;
+}
+export async function runObserver({stateFile,findings,now=Date.now(),send}){
+ require(isAbsolute(stateFile),'state_path');
+ // systemd ExecStart uses OS flock; automatic lock release on crash.
+ const state=updateIncidents(readState(stateFile),Object.fromEntries([...signalNames].map(k=>[k,null])),now);
+ // If prolonged failed delivery fills the bounded queue, drain one batch FIRST.
+ // Otherwise new transitions would prevent retries forever after recovery.
+ const drained=state.queue.length>190?await flush(state,stateFile,send):0;
+ updateIncidents(state,findings,now);
+ persist(stateFile,state); // pending durable BEFORE any send
+ const sent=drained||await flush(state,stateFile,send);
+ return {pending:state.queue.length,active:Object.keys(state.active).length,sent};
+}
+export async function main(){
+ const e=process.env;
+ const inspectOnly=process.argv.slice(2).includes('--inspect-only');
+ require(inspectOnly||e.DAIBILET_SITEMAP_ALERT_ENABLED==='1','explicit_observer_opt_in');
+ const dir=e.DAIBILET_PREPARED_EVENTS_SITEMAP_DIR,scope=e.DAIBILET_PREPARED_EVENTS_SITEMAP_SCOPE,stateFile=e.DAIBILET_SITEMAP_ALERT_STATE;
+ require(dir&&scope&&isAbsolute(dir),'observer_config');
+ if(!inspectOnly){
+  require(stateFile&&isAbsolute(stateFile),'state_path');
+  const stateParent=realpathSync(dirname(stateFile));
+  let bundle;try{bundle=realpathSync(dir);}catch(e){if(code(e)!=='ENOENT')throw e;bundle=resolve(dir);}
+  const rel=relative(bundle,stateParent);
+  require(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel),'observer_state_must_be_outside_bundle');
+ }
+ const interval=Number(e.DAIBILET_SITEMAP_CYCLE_INTERVAL_MINUTES??10);
+ require(Number.isInteger(interval)&&interval>=1&&interval<=60,'interval_config');
+ const now=Date.now(),lease=inspectLease(dir,scope,now);
+ const cycle=observeCycle(e.DAIBILET_SITEMAP_CYCLE_SERVICE??'daibilet-events-sitemap-cycle.service',e.DAIBILET_SITEMAP_CYCLE_TIMER??'daibilet-events-sitemap-cycle.timer');
+ require(!e.DAIBILET_SITEMAP_ACCESS_LOG||isAbsolute(e.DAIBILET_SITEMAP_ACCESS_LOG),'absolute_log_path_required');
+ const passive=e.DAIBILET_SITEMAP_ACCESS_LOG?passiveSitemap5xx(e.DAIBILET_SITEMAP_ACCESS_LOG,now):null;
+ const findings=findingsFor(lease,cycle,passive,now,interval);
+ if(inspectOnly){console.info(JSON.stringify({event:'prepared_events_sitemap_alert_inspect_only',lease,findings,passive}));return;}
+ const result=await runObserver({stateFile,findings,now,send:async text=>{
+   // systemd loads existing protected source as a service credential; parse but never
+   // export unrelated .env values to child process, state, argv or logs.
+   const credential=e.CREDENTIALS_DIRECTORY;
+   require(credential&&isAbsolute(credential),'telegram_credential_unavailable');
+   const parsed=parseEnv(bounded(join(credential,'telegram-source'),65536).toString('utf8'));
+   await makeTelegramSender(parsed.TELEGRAM_BOT_TOKEN,parsed.TELEGRAM_CHAT_ID)(text);
+  }});
+ console.info(JSON.stringify({event:'prepared_events_sitemap_alert_observed',lease,cycleSignals:Object.keys(findings).filter(k=>findings[k]),...result}));
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
+ main().catch(()=>{console.error('prepared_events_sitemap_alert_observer_failed');process.exitCode=1;});
