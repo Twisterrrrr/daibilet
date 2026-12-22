@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { isPlaceType } from '@daibilet/contracts/place-pdp';
-import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.ts';
+import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.ts';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -87,6 +88,8 @@ import {
 } from './landing-rules.ts';
 import { pickCatalogSubcategories } from './public-catalog.mapper.ts';
 import { buildPublicLandings as buildPublicLandingsFromSessions } from './public-city-landings.ts';
+import { isPhysicalSeasonalLanding, resolvePhysicalSeasonalDateRange } from '@daibilet/contracts/seasonal-landing-window';
+import { selectSeasonalLandingPhysicalCards } from './public-seasonal-landing-slots.ts';
 import {
   LANDING_PAGE_SESSION_LIMIT,
   scopePublicCatalogSessions,
@@ -4807,19 +4810,31 @@ async function selectDatedLandingSessions(sessions, rule, day, pinnedIds = new S
   });
 }
 
+async function selectUndatedSeasonalLandingSessions(candidates, range) {
+  if (!candidates.length) return [];
+  const { loadPublicCatalogDateRangeSlots } = await import('./public-catalog.dto.js');
+  return selectSeasonalLandingPhysicalCards(candidates, range, (ids) =>
+    loadPublicCatalogDateRangeSlots(candidates, ids, range.from, range.to, { physicalHoliday: true }));
+}
+
 /** @param {string | null} [scheduleDay] */
 export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', scheduleDay = null) {
   const rule = resolveLandingRuleBySlug(landingSlug);
   if (!rule) return null;
 
   const catalogSessions = await publicCatalogSessions(db);
-  const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session));
+  const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session) && !isTemporaryHpComboListingExcluded(session));
+  const seasonalRange = !scheduleDay && isPhysicalSeasonalLanding(rule.slug) ? resolvePhysicalSeasonalDateRange(rule.slug) : null;
   const landingRows = scheduleDay
     ? await selectDatedLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), rule, scheduleDay)
-    : filterSessionsForLandingRule(scoped, rule);
+    : seasonalRange
+      ? await selectUndatedSeasonalLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), seasonalRange)
+      : filterSessionsForLandingRule(scoped, rule);
   const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   // Lean SSR: city-scoped first, then card budget - avoid national top-N starving city URLs.
-  const sessions = pageSessions.map((session) => toPublicCatalogListItem(session));
+  const sessions = pageSessions.map((session) => seasonalRange
+    ? { ...toPublicCatalogListItem(session), timeZone: session.timeZone }
+    : toPublicCatalogListItem(session));
   const prices = matchedSessions
     .flatMap((session) => [session.priceFrom, session.priceTo])
     .filter((price) => Number.isFinite(price) && price >= MIN_DISPLAY_PRICE_RUB);
@@ -4905,20 +4920,23 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   const pinnedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'PINNED').map((row) => row.eventId));
   const excludedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'EXCLUDED').map((row) => row.eventId));
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
+  const seasonalRange = !scheduleDay && isPhysicalSeasonalLanding(rule.slug) ? resolvePhysicalSeasonalDateRange(rule.slug) : null;
   const candidates = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => {
     // Global catalog exclusions win over PINNED, including stale cache reads.
-    if (isPublicCatalogExcludedMuseumAdmission(session)) return false;
+    if (isPublicCatalogExcludedMuseumAdmission(session) || isTemporaryHpComboListingExcluded(session)) return false;
     const ids = sessionGroupIds(session);
     if (ids.some((id) => excludedIds.has(id))) return false;
     if (ids.some((id) => pinnedIds.has(id))) return true;
-    return matchesLandingRule(session, rule) && (Boolean(scheduleDay) || sessionMatchesLandingSchedule(session, rule));
+    return matchesLandingRule(session, rule) && (Boolean(scheduleDay || seasonalRange) || sessionMatchesLandingSchedule(session, rule));
   });
   const landingRows = scheduleDay
     ? await selectDatedLandingSessions(candidates, rule, scheduleDay, pinnedIds)
-    : candidates.map((session) => {
-      const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
-      return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
-    });
+    : seasonalRange
+      ? await selectUndatedSeasonalLandingSessions(candidates, seasonalRange)
+      : candidates.map((session) => {
+        const pinned = sessionGroupIds(session).some((id) => pinnedIds.has(id));
+        return pinned ? session : applyLandingScheduleToSession(session, rule) || session;
+      });
   const { matchedSessions, pageSessions, matchCount } = selectLandingScheduleSessions(landingRows, scheduleDay);
   const sessions = pageSessions.map((session) => {
       const base = {
@@ -4929,6 +4947,7 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
       return {
         ...toPublicCatalogListItem(base),
         manualLandingStatus: base.manualLandingStatus,
+        ...(seasonalRange ? { timeZone: session.timeZone } : {}),
       };
     });
   const prices = matchedSessions
@@ -5055,6 +5074,7 @@ export async function buildPublicEventPage(
         e."seoDescription",
         e."canonicalPath",
         e."isIndexable",
+        e."seoImportPending",
         e."priceFromRub",
         e."ticketsVacant",
         cat.title as category,
@@ -5440,6 +5460,7 @@ export async function buildPublicEventPage(
   return {
     generatedAt: new Date().toISOString(),
     event: baseEvent,
+    ...(!eventPageRoute && event.seoImportPending === true ? { seoImportPending: true } : {}),
     sessionsOffset: pageOffset,
     sessionsNextOffset: pageOffset + pageLimit,
     sessionsHasMore: pageOffset + pageSessions.length < totalSessionCount,
@@ -7029,7 +7050,10 @@ export async function publicCatalogSessions(db, forceRefresh = false) {
   // INC.504.4 / INC.504.5: serve ANY previous sessions immediately; refresh only via
   // canonical public-catalog.dto (child/disk/single-flight) - never a second SQL rebuild.
   if (cached?.sessions?.length) {
-    void schedulePublicCatalogRebuild(db, now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
+    const refresh = schedulePublicCatalogRebuild(db, now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
+    // The R2 request already has usable data; the scheduler logs any refresh failure.
+    if (process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1') void refresh.catch(() => {});
+    else void refresh;
     return cached.sessions;
   }
 
@@ -7081,6 +7105,11 @@ async function loadCanonicalPublicCatalogSessions(db, reason) {
         `Canonical catalog load failed (${reason}), serving stale legacy cache (${stale.length} sessions): ${detail}`,
       );
       return { rows: stale, indexState: null };
+    }
+
+    if (process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1') {
+      // Never rebuild via inline SQL when the committed snapshot is the authority.
+      throw new PublicCatalogUnavailableError();
     }
 
     const now = Date.now();
@@ -7251,6 +7280,7 @@ async function publicCatalogSessionsFast(db) {
           e.description,
           e.kind,
           e."sourceStatus",
+          e."seoImportPending",
           e."ageLimit",
           e."imageUrl",
           e."priceFromRub",
@@ -7473,6 +7503,7 @@ async function publicCatalogSessionsFast(db) {
         rep."offerDeeplinkUrl",
         rep.kind,
         rep."sourceStatus",
+        rep."seoImportPending",
         rep."ageLimit",
         rep."startsAt",
         rep.tags,

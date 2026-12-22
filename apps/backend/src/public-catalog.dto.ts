@@ -25,7 +25,7 @@ import {
   regroupMappedPublicCatalogSessions,
   sessionHasCoverImage,
 } from './public-catalog-grouping.js';
-import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
+import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.js';
 import { withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import {
@@ -113,6 +113,7 @@ export async function loadPublicCatalogDateRangeSlots(
   eventIds: string[],
   from?: string | null,
   to?: string | null,
+  options: { physicalHoliday?: boolean } = {},
 ): Promise<CatalogDateRangeSlot[]> {
   const wanted = new Set(eventIds);
   const targetsByKey = new Map<string, { eventId: string; timeZone: string }>();
@@ -133,6 +134,7 @@ export async function loadPublicCatalogDateRangeSlots(
     localDatePredicates.push(sql`(slot."startsAt" at time zone 'UTC' at time zone target."timeZone")::date <= ${to}::date`);
   }
 
+  const physicalColumns = options.physicalHoliday ? sql`, "priceFromRub", "ticketsVacant"` : sql``;
   const rows = await prisma.$queryRaw<CatalogDateRangeSlot[]>(sql`
     with target as (
       select * from unnest(
@@ -147,9 +149,11 @@ export async function loadPublicCatalogDateRangeSlots(
         slot."startsAt",
         slot."endsAt",
         slot."sourceStatus"
+        ${options.physicalHoliday ? sql`, slot."priceFromRub", slot."ticketsVacant"` : sql``}
       from target
       join "EventSession" slot on slot."eventId" = target."eventId"
       where slot."isActive" = true
+        ${options.physicalHoliday ? sql`and slot."archivedAt" is null and (slot."ticketsVacant" is null or slot."ticketsVacant" > 0)` : sql``}
         and slot."cancelledAt" is null
         and slot."startsAt" is not null
         and lower(coalesce(slot."sourceStatus", '')) not in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)})
@@ -163,7 +167,7 @@ export async function loadPublicCatalogDateRangeSlots(
         )
         and ${join(localDatePredicates, ' and ')}
     )
-    select id, "eventId", "startsAt", "endsAt", "sourceStatus"
+    select id, "eventId", "startsAt", "endsAt", "sourceStatus" ${physicalColumns}
     from matching
     order by "startsAt" asc, id asc
   `);
@@ -511,17 +515,23 @@ export async function filterPublicCatalogSessionsByDateRange(
   });
 }
 
-async function resolveCatalogSelection(query: PublicCatalogQuery) {
+async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCandidates = false) {
   // Base catalog cache omits heavy slot hydration; hydrate only when ranking needs it.
   const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
-    (session) => !isPublicCatalogExcludedMuseumAdmission(session),
+    (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
   );
   // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
   let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
   let dateFilteredByDb = false;
   if (query.from || query.to) {
+    // The count label has no sibling facets. Under a v3 snapshot, prune only
+    // by the same non-date predicates used below; a retained group's physical
+    // IDs and timezone never change. Keep old snapshots/rebuild behavior intact.
+    if (narrowDateCandidates && catalogCache?.snapshotVersion === 3) {
+      sourceSessions = sourceSessions.filter((session) => matchesCatalogQuery(session, query, { date: true }));
+    }
     sourceSessions = await filterPublicCatalogSessionsByDateRange(sourceSessions, {
       ...(query.from ? { from: query.from } : {}),
       ...(query.to ? { to: query.to } : {}),
@@ -538,8 +548,11 @@ function hydrateCatalogBeforeRanking(query: PublicCatalogQuery, filteredCount: n
   return Boolean(query.city) || filteredCount <= 600;
 }
 
-export async function buildPublicCatalogCountDto(query: PublicCatalogQuery): Promise<{ total: number }> {
-  const { filtered } = await resolveCatalogSelection(query);
+export async function buildPublicCatalogCountDto(
+  query: PublicCatalogQuery,
+  options?: { narrowDateCandidates?: boolean },
+): Promise<{ total: number }> {
+  const { filtered } = await resolveCatalogSelection(query, options?.narrowDateCandidates === true);
   const sortKey = query.sort || 'time';
   // Most sorts only order/spread cards. Popular/random can change cardinality
   // (and hydration can affect the dedup winner), so keep their exact ranking path.
@@ -1116,6 +1129,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
         event.description,
         event.kind,
         event."sourceStatus",
+        event."seoImportPending",
         event."ageLimit",
         event."imageUrl",
         event."priceFromRub",
@@ -1390,6 +1404,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
       representative.description,
       representative.kind,
       representative."sourceStatus",
+      representative."seoImportPending",
       representative."ageLimit",
       representative."imageUrl",
       representative.category,

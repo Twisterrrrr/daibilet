@@ -4,13 +4,13 @@ import { EventCard } from '@/components/EventCard';
 import { ExpiredEventSessionNotice } from '@/components/ExpiredEventSessionNotice.client';
 import { EventBuyCard, EventHero } from '@/components/EventPage.client';
 import { EventPageScheduleNotice } from '@/components/EventPageScheduleNotice';
-import { EventPdpBody } from '@/components/EventPdpBody.client';
+import { EventPdpBody } from '@/components/EventPdpBody';
 import { VenuePdpContent } from '@/components/VenuePdpContent.client';
 import { EventTags, EventTrustStrip } from '@/components/EventPageSections';
 import { JsonLdScripts } from '@/components/JsonLdScripts';
 import { SiteLayout } from '@/components/SiteLayout';
 import '@/lib/env';
-import { toEventPageClientPayload } from '@/lib/event-page-client-props';
+import { toEventPageClientPayload, toEventPageExtrasDocument } from '@/lib/event-page-client-props';
 import {
   buildConcertLead,
   displayEventDescription,
@@ -57,22 +57,6 @@ function decodeEventParamSlug(slug: string): string {
   }
 }
 
-function EventUnavailablePage({ slug }: { slug: string }) {
-  return (
-    <SiteLayout>
-      <main className="container-page py-16">
-        <h1 className="font-display text-2xl font-bold text-slate-900 sm:text-3xl">
-          Событие временно недоступно
-        </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-          Не удалось загрузить карточку. Обновите страницу через минуту.
-        </p>
-        <p className="mt-2 text-xs text-slate-400">{slug}</p>
-      </main>
-    </SiteLayout>
-  );
-}
-
 /**
  * Prebuild top-N popular/upcoming events (MSK 8Gi). Rest fill via ISR on first hit.
  * Cap: EVENT_SSG_TOP_N (default 40, max 500; 0 = skip event SSG).
@@ -92,12 +76,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const decodedSlug = decodeEventParamSlug(slug);
   const loaded = await loadEventDto(decodedSlug);
   if (loaded.kind === 'miss') safeNotFound();
-  if (loaded.kind === 'unavailable') {
-    return {
-      title: pageTitle('Событие временно недоступно'),
-      robots: { index: false, follow: false },
-    };
-  }
+  // Do not cache an availability failure as an index policy decision.
+  if (loaded.kind === 'unavailable') throw loaded.error;
 
   try {
     const event = loaded.payload.event;
@@ -112,6 +92,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         ? { slug: loaded.payload.publishedEventPageAliasSlug }
         : null),
       availability: loaded.payload.availability,
+      seoImportPending: loaded.payload.seoImportPending,
     });
     const hasPublishedStablePage = urlPolicy.hasPublishedStablePage;
     const stablePageTitle = String(linkedEventPage?.seoTitle || linkedEventPage?.title || '').trim();
@@ -188,9 +169,7 @@ export default async function EventDetailPage({ params }: PageProps) {
   const decodedSlug = decodeEventParamSlug(slug);
   const loaded = await loadEventDto(decodedSlug);
   if (loaded.kind === 'miss') safeNotFound();
-  if (loaded.kind === 'unavailable') {
-    return <EventUnavailablePage slug={decodedSlug} />;
-  }
+  if (loaded.kind === 'unavailable') throw loaded.error;
 
   const payload = loaded.payload;
   const { event, related } = payload;
@@ -219,7 +198,7 @@ export default async function EventDetailPage({ params }: PageProps) {
     <>
       {/* Outside SiteLayout client boundary so crawlers see scripts in View Source */}
       <JsonLdScripts blocks={jsonLdBlocks} idPrefix="event-jsonld" />
-      <SiteLayout>
+      <SiteLayout preparedScope="event-page">
         <EventHero payload={clientPayload} aggregate={aggregate} peers={payload.peerEvents} />
         <ExpiredEventSessionNotice context={clientPayload.requestedSessionContext} />
         <EventPageScheduleNotice
@@ -231,9 +210,9 @@ export default async function EventDetailPage({ params }: PageProps) {
         <div className="container-page py-8 sm:py-10 lg:py-14">
           <div className="grid min-w-0 gap-8 lg:grid-cols-3 lg:gap-12">
             <div className="min-w-0 space-y-6 lg:col-span-2">
-              <EventPdpBody event={event} payload={clientPayload} />
+              <EventPdpBody event={event} payload={payload} />
               {payload.eventPage
-                ? <VenuePdpContent document={{ variant: 'event', content: payload.eventPage.content }} showSummary={false} showSections={false} />
+                ? <VenuePdpContent document={toEventPageExtrasDocument(payload.eventPage.content)} showSummary={false} showSections={false} />
                 : <VenuePdpContent document={payload.pdp} />}
               <EventTags event={event} />
               <EventTrustStrip />

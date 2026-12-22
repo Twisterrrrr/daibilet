@@ -31,6 +31,7 @@ export function toPublicCatalogListItem(session: PublicSessionDto): PublicCatalo
     })),
   };
 
+  if (session.seoImportPending === true) item.seoImportPending = true;
   if (session.slug != null) item.slug = session.slug;
   if (session.eventPageSlug != null) item.eventPageSlug = session.eventPageSlug;
   if (session.eventPagePublishedSlug != null) item.eventPagePublishedSlug = session.eventPagePublishedSlug;
@@ -101,6 +102,7 @@ export function toPublicHomeCardSession(session: PublicSessionDto): PublicCatalo
     ...(base.eventPageSlug != null ? { eventPageSlug: base.eventPageSlug } : {}),
     ...(base.eventPagePublishedSlug != null ? { eventPagePublishedSlug: base.eventPagePublishedSlug } : {}),
     ...(base.eventPageIndexableSlug != null ? { eventPageIndexableSlug: base.eventPageIndexableSlug } : {}),
+    ...(base.seoImportPending === true ? { seoImportPending: true as const } : {}),
     ...(base.citySlug != null ? { citySlug: base.citySlug } : {}),
     ...(base.venueSlug != null ? { venueSlug: base.venueSlug } : {}),
     ...(base.venueMetroStation != null ? { venueMetroStation: base.venueMetroStation } : {}),

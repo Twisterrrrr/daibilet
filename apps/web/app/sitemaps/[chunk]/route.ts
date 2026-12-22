@@ -1,4 +1,5 @@
 import '@/lib/env';
+import { preparedSitemapResponse } from '@/lib/prepared-events-sitemap';
 import {
   SITEMAP_CHUNKS,
   SITEMAP_RESPONSE_HEADERS,
@@ -29,6 +30,13 @@ export async function GET(
   const chunk = normalizeSitemapChunkParam(rawChunk);
   if (!chunk) {
     return new Response('Not Found', { status: 404 });
+  }
+
+  // Explicit opt-in; invalid installation fails closed without calling the stock builder.
+  const eventsDir = process.env.DAIBILET_PREPARED_EVENTS_SITEMAP_DIR;
+  if (eventsDir !== undefined && chunk === 'events') {
+    return preparedSitemapResponse(eventsDir, process.env.DAIBILET_PREPARED_EVENTS_SITEMAP_SCOPE ?? '',
+      'events', sitemapResponseHeaders(chunk), 300);
   }
 
   try {

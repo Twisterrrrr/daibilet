@@ -1,3 +1,4 @@
+import type { SitemapReceipt } from './prepared-events-sitemap';
 import type { PublicCatalogDto, PublicVenueDto, PublicVenuePageDto } from '@daibilet/contracts/public';
 import { prisma } from '@daibilet/db';
 
@@ -21,6 +22,7 @@ import {
 } from '@/lib/catalog-intent-routes';
 import { isEventsCatalogSitemapEligibleUrl } from '@/lib/events-catalog-indexing';
 import { isLandingRouteIndexable } from '@/lib/landing-indexability';
+import { lowSignalPilotSitemapSlug } from './low-signal-seo-pilot';
 import { evaluateListingIndexability, MIN_LISTING_OFFERS_FOR_INDEX } from '@/lib/seo-listing-meta';
 import { buildPodborkiCityCanonicalPath, isPodborkiSeoPilotCitySlug, PODBORKI_SEO_PILOT_CITY_SLUGS } from '@/lib/podborki-city-seo';
 import { lookupEventRedirect } from '@/server/event-redirect-index';
@@ -276,7 +278,7 @@ export async function buildStaticSitemapEntries(): Promise<SitemapEntry[]> {
   ];
 }
 
-export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
+export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]): Promise<SitemapEntry[]> {
   const seen = new Set<string>();
   const entries: SitemapEntry[] = [];
   const limit = 200;
@@ -292,6 +294,7 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
   const freshnessPayload = await fetchPublicApiJson<{ freshness: Record<string, string> }>(
     '/api/public/events/freshness', { timeoutMs: 10_000 },
   ).catch((error: unknown) => {
+    if (proof) throw error;
     console.error(
       '[sitemap] event freshness API failed; event lastmod will be omitted',
       error,
@@ -299,6 +302,11 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     return { freshness: {} as Record<string, string> };
   });
   const freshness = freshnessPayload.freshness;
+  if (proof && (!freshness || typeof freshness !== "object" || Array.isArray(freshness)
+    || Object.keys(freshness).length !== proof.freshness || Object.values(freshness).some(x => typeof x !== "string" || !Number.isFinite(Date.parse(x))))) {
+    throw new Error("Sitemap freshness source count or timestamps did not match receipt");
+  }
+  const itemIds = new Set<string>();
   if (Object.keys(freshness).length === 0) {
     console.warn('[sitemap] event freshness API returned 0 rows; event lastmod will be omitted');
   }
@@ -307,9 +315,24 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     const page = await fetchPublicApiJson<PublicCatalogDto>('/api/public/events', {
       searchParams: { limit, offset }, timeoutMs: 30_000,
     });
+    if (proof) {
+      const expectedLength = Math.min(limit, Math.max(0, proof.catalogItems - offset));
+      if (proof.catalogItems >= MAX_EVENTS || !Array.isArray(page.items) || page.total !== proof.catalogItems
+        || page.offset !== offset || page.limit !== limit || page.items.length !== expectedLength
+        || page.hasMore !== (offset + expectedLength < proof.catalogItems)) {
+        throw new Error("Incomplete sitemap catalog pagination");
+      }
+      for (const row of page.items) {
+        if (!row.id || itemIds.has(row.id)) throw new Error("Repeated sitemap catalog item");
+        itemIds.add(row.id);
+      }
+    }
     for (const event of page.items || []) {
       if (entries.length >= MAX_EVENTS) break;
-      const slug = eventSitemapSlug(event);
+      const defaultSlug = eventSitemapSlug(event);
+      const slug = defaultSlug && defaultSlug === event.eventPageIndexableSlug
+        ? lowSignalPilotSitemapSlug(event)
+        : defaultSlug;
       if (!slug || seen.has(slug) || lookupEventRedirect(`/events/${encodeURIComponent(slug)}`)) continue;
       seen.add(slug);
       entries.push(
@@ -318,6 +341,8 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
     }
     if (!page.hasMore || !page.items?.length || entries.length >= MAX_EVENTS) break;
   }
+
+  if (proof && itemIds.size !== proof.catalogItems) throw new Error("Sitemap catalog count mismatch");
 
   // Some rewritten EventPages are intentionally not the representative row of
   // a grouped catalog card (for example, a specific dated product in a series).
@@ -335,8 +360,10 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
       select: { slug: true, updatedAt: true, publishedAt: true },
       orderBy: { slug: 'asc' },
     });
+    if (proof && pages.length !== proof.eventPages) throw new Error("Sitemap EventPage count mismatch");
     for (const page of pages) {
       const slug = String(page.slug || '').trim();
+      if (proof && (!slug || entries.length >= MAX_EVENTS)) throw new Error("Sitemap EventPage safety limit or invalid slug");
       if (!slug || seen.has(slug) || entries.length >= MAX_EVENTS || lookupEventRedirect(`/events/${encodeURIComponent(slug)}`)) continue;
       seen.add(slug);
       entries.push(
@@ -349,6 +376,7 @@ export async function buildEventsSitemapEntries(): Promise<SitemapEntry[]> {
       );
     }
   } catch (error) {
+    if (proof) throw error;
     console.error('[sitemap] indexable EventPage lookup failed', error);
   }
 

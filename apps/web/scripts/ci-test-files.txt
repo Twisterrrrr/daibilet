@@ -52,6 +52,8 @@ src/lib/og-image.test.ts
 src/lib/city-faq-ssr.test.tsx
 src/lib/city-suburbs-ssr.test.tsx
 src/lib/city-hub-lazy.test.ts
+src/lib/city-hub-config.test.ts
+src/lib/city-hero-season-ssr.test.tsx
 src/lib/new-year-preview-order.test.ts
 src/lib/landing-region.test.ts
 src/lib/new-year-preview-relevance.test.ts
@@ -81,3 +83,7 @@ src/lib/thematic-preview.test.ts
 src/lib/usable-destinations.test.ts
 src/lib/venue-catalog-feed.test.ts
 src/lib/places-seo.test.ts
+src/lib/event-page-client-props.test.ts
+src/lib/prepared-events-sitemap.test.ts
+src/server/eventpage-prepared-reader.test.ts
+src/server/eventpage-ssr-http-status.test.ts

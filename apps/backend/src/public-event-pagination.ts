@@ -1,3 +1,5 @@
+import type { PublicEventPageDto } from './types/public.js';
+
 export const PUBLIC_EVENT_SESSION_PAGE_SIZE = 32;
 
 export interface PublicEventPagination {
@@ -37,3 +39,14 @@ export function paginatePublicEventSessions<T>(
   };
 }
 
+
+export type PublicEventSchedulePage = Pick<PublicEventPageDto, 'sessions'> & PublicEventPaginationMetadata & {
+  scheduleVersion: 'v1';
+  sessionsTotal: number;
+};
+
+interface PublicEventPaginationMetadata {
+  sessionsOffset: number;
+  sessionsNextOffset: number;
+  sessionsHasMore: boolean;
+}

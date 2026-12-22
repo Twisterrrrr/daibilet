@@ -28,3 +28,12 @@ test('old snapshots and draft associations do not take over public links', () =>
   assert.equal(eventSitemapSlug({ ...event, eventPagePublishedSlug: 'noindex-page' }), null);
   assert.equal(eventSitemapSlug({ ...event, eventPageIndexableSlug: 'index-page' }), 'index-page');
 });
+
+test('sitemap excludes a pending physical fallback without changing access or a stable page', () => {
+  const event = { id: 'pending-event', slug: 'physical-tc', title: 'Show' };
+  const pending = { ...event, seoImportPending: true } as const;
+  assert.equal(eventHref(pending), '/events/physical-tc');
+  assert.equal(eventSitemapSlug(pending), null);
+  assert.equal(eventSitemapSlug(event), 'physical-tc');
+  assert.equal(eventSitemapSlug({ ...pending, eventPageIndexableSlug: 'stable' }), 'stable');
+});

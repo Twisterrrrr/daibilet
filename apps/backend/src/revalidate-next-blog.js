@@ -49,6 +49,50 @@ export async function revalidateNextEventPage({ slug, reason = 'event update' } 
   return revalidateNextPaths({ tags, paths, slug: eventSlug || undefined, reason });
 }
 
+const MAX_PUBLISHED_EVENT_REVALIDATE_PATHS = 40;
+const PUBLIC_EVENT_ALIAS_KINDS = new Set(['CURRENT', 'HISTORICAL']);
+
+function normalizePublicEventRevalidatePath(raw) {
+  if (typeof raw !== 'string') return null;
+  const match = /^\/events\/([^/?#]+)$/.exec(raw.trim());
+  if (!match) return null;
+  try {
+    const slug = decodeURIComponent(match[1]);
+    if (!/^[\p{L}\p{N}\p{M}_.~-]+$/u.test(slug) || slug.includes('..') || slug === '.') return null;
+    const path = '/events/' + encodeURIComponent(slug);
+    return path.length <= 500 ? path : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Only invalidate routes that belong to the newly published EventPage. */
+export function collectPublishedEventPageRevalidatePaths({ slug, canonicalPath, routes } = {}) {
+  const paths = new Set();
+  const add = (value) => {
+    const path = normalizePublicEventRevalidatePath(value);
+    if (path) paths.add(path);
+  };
+  if (typeof slug === 'string') add('/events/' + encodeURIComponent(slug.trim()));
+  add(canonicalPath);
+  for (const route of Array.isArray(routes) ? routes : []) {
+    if (PUBLIC_EVENT_ALIAS_KINDS.has(route?.kind)) add(route.path);
+  }
+  return {
+    paths: [...paths].slice(0, MAX_PUBLISHED_EVENT_REVALIDATE_PATHS),
+    omitted: Math.max(0, paths.size - MAX_PUBLISHED_EVENT_REVALIDATE_PATHS),
+  };
+}
+
+export async function revalidatePublishedEventPage(page, reason = 'event page published') {
+  const { paths, omitted } = collectPublishedEventPageRevalidatePaths(page);
+  if (omitted) console.warn('[revalidate-next] EventPage alias cap exceeded:', { omitted, reason });
+  if (!paths.length) return { ok: false, skipped: true, reason: 'missing_public_event_paths' };
+  // The ordinary publisher notification for /events remains unchanged. Do not notify aliases to IndexNow.
+  const tags = paths.map((path) => 'event-page:' + decodeURIComponent(path.slice('/events/'.length)));
+  return revalidateNextPaths({ paths, tags, reason, skipIndexNow: true });
+}
+
 /** Revalidate changed published EventPages and notify IndexNow only for indexable ones. */
 export async function revalidateEventPageIndexabilityChanges(changes = [], reason = 'eventpage-indexability') {
   const results = [];
