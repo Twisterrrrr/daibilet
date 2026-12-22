@@ -12,8 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 135,
-    "hold": 0,
+    "passSource": 51,
+    "fix": 4,
+    "hold": 80,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -22,8 +23,8 @@
       "itemId": "8c33f6f9d4ba3d8a470ccb36",
       "city": "Омск",
       "title": "«Контент завод»",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-17"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "ee2c6dc1-643b-4ba3-b334-b4abc5c3d885",
@@ -31,7 +32,7 @@
       "city": "Санкт-Петербург",
       "title": "Новогоднее комбо «Все включено»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "ed60f2e3-1667-4a24-a62c-5e4c764f338f",
@@ -39,7 +40,7 @@
       "city": "Санкт-Петербург",
       "title": "Новогоднее комбо 2",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "df441b00-2b3c-430d-9579-db0ba81c71fd",
@@ -47,7 +48,7 @@
       "city": "Санкт-Петербург",
       "title": "Новогоднее комбо 1",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "6811f8e4-34ae-46a9-bf5c-6e182afe02e9",
@@ -55,7 +56,7 @@
       "city": "Санкт-Петербург",
       "title": "Богемный арт-бранч: «Порочный Петербург: Империя 18+»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "e922f34a-a15e-4f51-805e-7822ffb2aaed",
@@ -63,7 +64,7 @@
       "city": "Москва",
       "title": "Premium Выпускной на теплоходе 2027 «Легенда»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "95207797-679d-4397-8d6a-7dc318983e06",
@@ -71,7 +72,7 @@
       "city": "Москва",
       "title": "Premium Последний звонок 2027 на теплоходе «Легенда»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "934bbf0b-9126-4ac9-8311-9d83d22310f8",
@@ -79,31 +80,31 @@
       "city": "Москва",
       "title": "Вечерний выпускной 2027 на панорамном теплоходе «Артурс»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "4262f526-959d-44df-85ad-0ad8254d08e2",
       "itemId": "8f0389fc918f96ebfecb377d",
       "city": "Москва",
       "title": "Вечерняя прогулка на теплоходе «Императрица» с музыкальным сопровождением",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-01"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "a563a70a-29aa-4e27-a5dd-ae2a2fc19fcc",
       "itemId": "4199d067be2c86a4274d6191",
       "city": "Москва",
       "title": "Выпускной 2027 на теплоходе «Легенда» с ужином и дискотекой",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "sourceQaStatus": "FIX",
+      "reviewBatch": "OWNER-FIX-cc9e04c"
     },
     {
       "eventPageId": "cc975eb7-32c9-4b14-98fc-d361d37f4e2a",
       "itemId": "05cf017859f0de72c405f02c",
       "city": "Москва",
       "title": "Выпускной вечер 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-01"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "8860c590-d7bb-4ef8-8079-60c3a613b3c6",
@@ -111,7 +112,7 @@
       "city": "Санкт-Петербург",
       "title": "Индивидуальная аренда большой яхты Sunseeker Pallada 70",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "f35ecd04-b247-4d8d-bb2b-e71ea75ef4a2",
@@ -119,7 +120,7 @@
       "city": "Санкт-Петербург",
       "title": "Индивидуальная аренда катера «Эфир» до 11 персон",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "ce40967e-1239-4e91-9a24-f65001abad02",
@@ -127,7 +128,7 @@
       "city": "Санкт-Петербург",
       "title": "Индивидуальная аренда яхты Princess Nord Star до 12 персон",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "bbf9f12b-cb9a-4e4e-b505-b7e298db2009",
@@ -135,47 +136,47 @@
       "city": "Санкт-Петербург",
       "title": "Индивидуальная аренда яхты Princess 50 LEON до 12 гостей",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "27febeb7-579f-45ec-b3b3-f24f4db71d50",
       "itemId": "0341b199397cc6de1948d948",
       "city": "Москва",
       "title": "«Новогоднее настроение»: прогулка на электроходе от причала Китай-город",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-01"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "fe8e5e0e-9fcd-43ee-933e-17062237c789",
       "itemId": "c089eec6a5f002b7f1584e30",
       "city": "Москва",
       "title": "Ночной выпускной на теплоходе «Ривьера»",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-17"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "acd0a7cb-907c-450a-bd16-40076d749a38",
       "itemId": "34e93283735dbe828adc16ed",
       "city": "Москва",
       "title": "Последний звонок 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-17"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "beb85c7a-1c76-4178-90d9-637abc6ff99c",
       "itemId": "d0ddca355ca2aebdfc7fda27",
       "city": "Москва",
       "title": "Последний звонок 2027 на теплоходе «Легенда» с ужином и дискотекой",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "sourceQaStatus": "FIX",
+      "reviewBatch": "OWNER-FIX-cc9e04c"
     },
     {
       "eventPageId": "a23cc82f-08ee-40ea-9979-44b6162940ab",
       "itemId": "656781969ef58269808da4ea",
       "city": "Москва",
       "title": "Последний звонок и выпускной 2027 с дискотекой, живой музыкой, ведущим и фуршетом",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-17"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "61f52363-a3a5-4b6d-9260-d0240bcc0075",
@@ -183,23 +184,23 @@
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Александрия» 21 и 22 июня 2027",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "b7fbcfda-1e52-4f8b-b07c-7d6812ff928d",
       "itemId": "0b43431f6f9a9ea073737b98",
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Александрия» 23 и 24 июня 2027",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-02"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "490319d5-b954-4063-99b7-a8822ae04953",
       "itemId": "1ab32580ce6d661f434d0e59",
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Александрия» 25, 26 и 27 июня 2027",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-02"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "2056c1cc-2cf0-42f1-bde6-843704515189",
@@ -207,7 +208,7 @@
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Ривьера» 23, 24, 25, 26 и 27 июня 2027",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "d56f8687-0caa-44f0-a62b-246ddef98d0d",
@@ -215,7 +216,7 @@
       "city": "Санкт-Петербург",
       "title": "«Анютины глазки» — водевиль",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "ee15c70a-9687-48c7-823d-5b6c5e31c6e7",
@@ -223,7 +224,7 @@
       "city": "Москва",
       "title": "«Баба Шанель» — спектакль по пьесе Николая Коляды",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "056a68f8-5f7e-4d1d-8956-27640aeb6ae3",
@@ -231,7 +232,7 @@
       "city": "Москва",
       "title": "«Бахыт-Компот» — новогодний концерт",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "b45570d1-f10f-482b-aa67-ab3bd7cf037b",
@@ -239,7 +240,7 @@
       "city": "Санкт-Петербург",
       "title": "«Бородатые агамы»: интерактивное знакомство с экзотическими животными",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "f6bd6607-adf9-499a-b7e0-e7b9084bf60b",
@@ -247,15 +248,15 @@
       "city": "Санкт-Петербург",
       "title": "«Весёлое закулисье» — оперная интерактивная вечеринка",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "dab2106c-743a-4170-b590-3bb44ceb19f5",
       "itemId": "7b38e29073d5364f8ca18356",
       "city": "Санкт-Петербург",
       "title": "«Зимняя серенада» — концерт камерной музыки",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-02"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "cceac7c4-d26e-4b13-9527-6659b1902da5",
@@ -263,7 +264,7 @@
       "city": "Нижний Новгород",
       "title": "«Любите ли вы летать?» — фортепианная романтическая неоклассика",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "63f62a61-f2e8-47d9-9c63-2663b443a189",
@@ -271,7 +272,7 @@
       "city": "Санкт-Петербург",
       "title": "«Любовный напиток» — оперная интерактивная вечеринка",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "44ffa4ff-7266-4f7d-ac93-2e7e080d1500",
@@ -279,23 +280,23 @@
       "city": "Симферополь",
       "title": "«Мэрилин Монро. Как паутина на ветру…»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "7287213b-1743-4143-82be-5f18d320a539",
       "itemId": "707ec8583f517a66541ade80",
       "city": "Санкт-Петербург",
       "title": "«Новогоднее приветствие» — Николай Попов, флейта",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-03"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "d3285238-ad6b-4eec-b0e6-f364539170ab",
       "itemId": "1ed25f6ef106f5977341773c",
       "city": "Санкт-Петербург",
       "title": "«ОГЭ по ЛИТРЕ»",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-18"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "8593cfac-3bd0-45e4-aa83-a3b7184bf354",
@@ -303,7 +304,7 @@
       "city": "Санкт-Петербург",
       "title": "«Он не придёт. Кажется» — спектакль в духе Беккета",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "9893475d-baed-48ed-bdca-c8542d443861",
@@ -311,15 +312,15 @@
       "city": "Краснодар",
       "title": "«Пока она умирала» по пьесе Надежды Птушкиной",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "6592d8dc-9e4b-4c39-8be6-f8c1b2568e51",
       "itemId": "567263a4fceba4e6c100e872",
       "city": "Санкт-Петербург",
       "title": "«Рок-хиты MTV» — новогодний огонёк на Старый Новый год",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-03"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "daec989f-ac25-487a-918b-6c389cfdba1f",
@@ -327,15 +328,15 @@
       "city": "Выборг",
       "title": "«Рок-хиты MTV» — новогодний шоу-концерт-дискотека",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "8c1d1554-d351-48fc-9921-4f82c1e662b7",
       "itemId": "07cfb9053fc473577bb442b4",
       "city": "Санкт-Петербург",
       "title": "«Рок-хиты MTV» — предновогодний шоу-концерт",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-03"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "5c9591b9-e101-4622-bcce-b86924b9a16b",
@@ -343,23 +344,23 @@
       "city": "Санкт-Петербург",
       "title": "«Рок-хиты MTV» — шоу-концерт",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "3ce6bc55-cbc0-4cf8-ab09-b2c6bb3c3066",
       "itemId": "6f711a9c82c0dd8639021d60",
       "city": "Санкт-Петербург",
       "title": "«У нас в Пютюрбюрге» — литературно-музыкальный спектакль по рассказам Чехова",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-03"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "f3c4b88d-7922-4657-a139-d91896d83949",
       "itemId": "ee12ea73b68514a695941ab3",
       "city": "Санкт-Петербург",
       "title": "«Фрёкен Жюли» — спектакль театра Vertumn по пьесе Стриндберга",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "sourceQaStatus": "FIX",
+      "reviewBatch": "OWNER-FIX-cc9e04c"
     },
     {
       "eventPageId": "4abb9458-179d-45d3-9582-5655f5aed448",
@@ -367,7 +368,7 @@
       "city": "Москва",
       "title": "«Чиж и Ко против Чайф» — трибьют-шоу-концерт",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "b5f44b04-1433-4acb-ab31-a3ef24d93067",
@@ -375,7 +376,7 @@
       "city": "Тольятти",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "46d0f9ac-0dc5-489f-b085-59586ec9156f",
@@ -383,7 +384,7 @@
       "city": "Самара",
       "title": "«Невский проспект» — «Ленинградашоу» в баре «Куйбышев»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "1b2cd6d3-2f0c-440e-82ae-8fe0615312cf",
@@ -391,119 +392,119 @@
       "city": "Челябинск",
       "title": "Ирина Ежова — концерт шансона в ресторане Montebrau",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "e46aa2d5-b7a2-4f1e-a705-8a6e99652d8e",
       "itemId": "f2173064891eb082b80a668f",
       "city": "Санкт-Петербург",
       "title": "«Трэшмания» — третья метал-вечеринка",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-04"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "9d48bd88-432c-4380-88a0-07214227b71a",
       "itemId": "40426b50a36a83cb08acf170",
       "city": "Томск",
       "title": "Б.А.У. — концерт в Томске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-04"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "c05f0ab7-59ee-41da-aee4-7c23d35dbe5e",
       "itemId": "70104f537247e612a43a487d",
       "city": "Раменское",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Раменском",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-04"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "acd10b6f-fc95-4ed7-bc00-8d125a479eab",
       "itemId": "ac9df1e843e0f167185a8b48",
       "city": "Москва",
       "title": "1 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-04"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "91f7bf1f-de4e-4ae0-b7e0-b1142617045e",
       "itemId": "13a550785f61534ebda6e67e",
       "city": "Санкт-Петербург",
       "title": "ШТЫКНОЖ — «Звёздная Пыль»",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-04"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "df6b4783-a647-46fa-b014-05747cc746a4",
       "itemId": "fd3bb7b16050d8410b5cb8cc",
       "city": "Ставрополь",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ставрополе",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-05"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "9eb75857-82c3-47f6-a8c6-43375bf40a51",
       "itemId": "804373de2441ae23cd6a53f9",
       "city": "Новосибирск",
       "title": "Б.А.У. — концерт в Новосибирске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-05"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "7f2bafc2-dda2-4fbd-9c41-23bac13fe074",
       "itemId": "eae681ec24fcf9672d2f99b7",
       "city": "Красноярск",
       "title": "Б.А.У. — концерт в Красноярске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-05"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "b7b8e28a-6f28-4088-8762-7e2c1c9a4926",
       "itemId": "04efb8b12e868e39a7f338ab",
       "city": "Рязань",
       "title": "Костя Кулясов и группа «АнимациЯ» — акустика, все хиты",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-05"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "d04e9b84-457b-4229-9140-a671e4f879c0",
       "itemId": "29b7f582044aa826b4e2ccdd",
       "city": "Владимир",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» во Владимире",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-05"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "0f35bfe4-f1d9-4c3d-a3c4-fde1af8e4ee6",
       "itemId": "6be11af3bc95f57373d68b21",
       "city": "Санкт-Петербург",
       "title": "«Обними Кита. Концерт-Свидание» — Евгения Рыбакова и группа",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-06"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "82a8c57a-05e8-4001-a643-fa61fa9f9788",
       "itemId": "5bad63e22433c502751036ff",
       "city": "Ижевск",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ижевске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-06"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "dd8a4b2f-13a1-4ed5-bef0-de2b9fb15926",
       "itemId": "36cbff0b2d78fe5845655c36",
       "city": "Казань",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» в Казани",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-06"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "8b9e40a4-ead0-4734-ad33-8014fa9bea7e",
       "itemId": "f22df0297a9d429382951552",
       "city": "Оренбург",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Оренбурге",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-06"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "d990e599-a6fa-4189-8485-1f358309f2c0",
@@ -511,55 +512,55 @@
       "city": "Ульяновск",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» в Ульяновске",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "28fe8a33-f6a9-4fed-992a-0201052507b6",
       "itemId": "f2dddf0f24213da11f37426e",
       "city": "Москва",
       "title": "Slipknot Russian — трибьют-шоу в клубе «Урбан»",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-06"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "21d33b83-6ad2-4f69-ad73-e226cadb4593",
       "itemId": "9a421dddb11d5063faa15cc2",
       "city": "Нижний Новгород",
       "title": "Slipknot Russian — трибьют-шоу в клубе Alcatraz",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-07"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "04a425b5-f8e6-4fe0-8430-b3e6e9654303",
       "itemId": "f736e2baf1717b9b9f76dd17",
       "city": "Сыктывкар",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Сыктывкаре",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-07"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "695bcdba-db4c-41b1-be23-9a74f7245fda",
       "itemId": "73f4e712d9516e5615276f5f",
       "city": "Киров (Кировская область)",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Кирове",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-07"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "49f29e66-9cc3-4506-99b6-348159e2e477",
       "itemId": "9eb77816cd8ddd08b6f8c075",
       "city": "Санкт-Петербург",
       "title": "Galper — первый сольный концерт в Санкт-Петербурге",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-07"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "47fd07ce-e790-4c21-b6b9-357124f63d8b",
       "itemId": "c0bd4b0bb4561a79045f9d1c",
       "city": "Казань",
       "title": "2 этап РКС: Formula-4, GT4, LADA Iskra Cup",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-07"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "7456db34-9495-4281-ab96-d1cf5674f2f0",
@@ -567,39 +568,39 @@
       "city": "Новосибирск",
       "title": "ChipaChip — презентация альбома «Близко к сердцу» в Новосибирске",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "f614a8ed-fcb0-44dc-8395-c3127c293252",
       "itemId": "19e0008d5aa640da124cfa10",
       "city": "Москва",
       "title": "El Mental — 11 лет и День пельменей",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-08"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "2cc0c00f-754c-45cb-bcc8-21fbf10b8a68",
       "itemId": "640387b6eb8493ceee6821d2",
       "city": "Челябинск",
       "title": "Канцлер Ги — сольный концерт в Челябинске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-08"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "72291716-7eba-4bfc-af95-a1cc42764f64",
       "itemId": "4f112517cda3b7c034a257db",
       "city": "Коломна",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Коломне",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-08"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "9ef71195-b83e-42ce-a852-a08e159d197e",
       "itemId": "4fc7c5d137630a532f927fa1",
       "city": "Краснодар",
       "title": "«Чёрный Кофе» — 40 лет альбому «Переступи порог»",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "sourceQaStatus": "FIX",
+      "reviewBatch": "OWNER-FIX-cc9e04c"
     },
     {
       "eventPageId": "27690ed7-c56b-4e50-81f8-780ddbbbdf5b",
@@ -607,15 +608,15 @@
       "city": "Курск",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» в Курске",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "8338b764-d353-4e4e-b353-c21c4e200999",
       "itemId": "a5eecd7edc3cee6da6366c3d",
       "city": "Зеленоград",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Зеленограде",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-17"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "afd2d4e0-67a6-4760-ab4d-bea848a0336e",
@@ -623,23 +624,23 @@
       "city": "Владимир",
       "title": "ChipaChip — тур «Совершеннолетний» во Владимире",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "5b910744-c6de-48c5-bf97-ed834f993c38",
       "itemId": "18f4a7db4b764b10ffa96080",
       "city": "Санкт-Петербург",
       "title": "Slipknot Russian — трибьют-шоу в клубе «Ласточка»",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-08"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "5bcacc82-8e48-484f-b99c-0ae66268148c",
       "itemId": "ba2a8784f0bad5fde3aa6d04",
       "city": "Брянск",
       "title": "ChipaChip — тур «Совершеннолетний» в Брянске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-09"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "4f246a12-3e2b-4963-9a4b-fd038692d1a2",
@@ -647,7 +648,7 @@
       "city": "Саратов",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Саратове",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "d6b1fb9a-a9c7-4638-bbc0-0e52da141eac",
@@ -655,23 +656,23 @@
       "city": "Тольятти",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Тольятти",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "8de9dabe-0faa-4056-931d-3533b9b2ac19",
       "itemId": "3d5ff5c270aca83319350814",
       "city": "Чита",
       "title": "Жека Басотский — концерт в Чите",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-09"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "4cb85261-fd52-4aae-8877-4d454bb55722",
       "itemId": "0e4e510e649584950137ca7f",
       "city": "Ульяновск",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ульяновске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-09"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "47b46d02-71a4-4ab1-99f9-21142a668e43",
@@ -679,7 +680,7 @@
       "city": "Санкт-Петербург",
       "title": "ICEGERGERT + BABY CUTE — Happy New Year в клубе SOUND",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "a86643b3-594b-4420-a63f-8baaefb9f4a4",
@@ -687,7 +688,7 @@
       "city": "Орёл",
       "title": "Костя Кулясов — акустический концерт «Все хиты» в Орле",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "1a37deb8-3a29-44c6-96c1-eb51a7c2790b",
@@ -695,15 +696,15 @@
       "city": "Москва",
       "title": "Летяга — концерт 3 февраля в клубе «16 Тонн Арбат»",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "2870a5bc-7b04-4d9d-8fa4-efea8d552986",
       "itemId": "c4d6446fdb501f847789aea4",
       "city": "Санкт-Петербург",
       "title": "3 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-09"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "61da9024-aa21-4bed-b96c-40b59aca948c",
@@ -711,15 +712,15 @@
       "city": "Красноярск",
       "title": "ChipaChip — презентация альбома «Близко к сердцу» в Красноярске",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "8d2d4552-ac3e-4e5e-ae91-6a3cfa5ebe58",
       "itemId": "e203eb97223416243f226c24",
       "city": "Краснодар",
       "title": "Metal-корпоратив от Dark Secret Love",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-09"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "0514beeb-e033-4e4a-ba25-aa4c7c15bb1c",
@@ -727,23 +728,23 @@
       "city": "Саратов",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» в Саратове",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "223f5d67-c419-445e-bea6-8a87a3c5061c",
       "itemId": "2a7670799e23de4603867136",
       "city": "Белгород",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Белгороде",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-17"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "51165cbc-6a31-46d5-83a5-d4a2299da27c",
       "itemId": "eb6c92e92bdeb8e1f14f5391",
       "city": "Серпухов",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Серпухове",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-10"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "aaf571ba-6f91-4eaa-9ed8-afc540e948fb",
@@ -751,79 +752,79 @@
       "city": "Брянск",
       "title": "Костя Кулясов — акустический концерт «Все хиты» в Брянске",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "54c21cd1-44bb-4983-9676-ef953fb6da9b",
       "itemId": "c2791fef657053b3147ca935",
       "city": "Москва",
       "title": "4 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-10"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "ff0fba21-bc8e-4f7e-96a8-addb1f1d1929",
       "itemId": "922d3309cde68265a0e28b25",
       "city": "Екатеринбург",
       "title": "«451 градус по Фаренгейту» — спектакль по роману Рэя Брэдбери",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-10"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "6ca2bf0e-5b27-466f-9ac2-0ba5b2c58be9",
       "itemId": "3c82b79e3bb456eb417df01c",
       "city": "Воронеж",
       "title": "4n Way — сольный концерт в Воронеже",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-10"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "9f37b6dc-3174-4483-89cf-86af74123ab6",
       "itemId": "425ca447165a12f7e9078081",
       "city": "Екатеринбург",
       "title": "4n Way — сольный концерт в Екатеринбурге",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-11"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "6aae0f24-e040-43b3-a434-175608439f3f",
       "itemId": "e9b404f04ede7ee6556f3f70",
       "city": "Казань",
       "title": "4n Way — сольный концерт в Казани",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-11"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "bbcdc848-4897-4033-8466-569cbfbf13b5",
       "itemId": "f3419f5f74e034da034f7c11",
       "city": "Краснодар",
       "title": "4n Way — сольный концерт в Краснодаре",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-11"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "3cb4e11e-358a-4961-a3d6-ceeb755498eb",
       "itemId": "ed0224b5756dec5d51404de7",
       "city": "Нижний Новгород",
       "title": "4n Way — сольный концерт в Нижнем Новгороде",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-11"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "80225c31-83f2-4def-9fb5-67a61b7442d0",
       "itemId": "04e33702b3f04bde458c33a9",
       "city": "Новосибирск",
       "title": "4n Way — сольный концерт в Новосибирске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-11"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "314a6886-1792-4d54-adcc-4e84d2ba5c9c",
       "itemId": "93764f8f5c119f59ff5d19a5",
       "city": "Саратов",
       "title": "Marina — металкор-концерт в Machine Head",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-12"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "21349ca0-6b70-4c5b-9b75-659832fc80d7",
@@ -831,7 +832,7 @@
       "city": "Самара",
       "title": "Marina — презентация нового альбома в Самаре",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "378cbbaf-9114-4fb3-9a76-f2bbd8661718",
@@ -839,15 +840,15 @@
       "city": "Москва",
       "title": "ALGORITHM — джаз и соул из Камеруна и России",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "862992bb-a275-4ae3-b7e7-2b4168dd94ea",
       "itemId": "2042087ab86e7acb302b7275",
       "city": "Тверь",
       "title": "Ambient на Тьмаке — вечер ambient и drone",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-12"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "9b25b127-f3e5-4fd7-8a68-6d5f525d6e8d",
@@ -855,7 +856,7 @@
       "city": "Москва",
       "title": "ARTHARD & MOSCOW ROCK CITY — новогодний рок-концерт",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "f953c00a-e48d-45b6-9226-89fd5dad7db6",
@@ -863,39 +864,39 @@
       "city": "Санкт-Петербург",
       "title": "Astor Tango Trio — концерт Пьяццоллы в Музее ностальгии",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "a6b6fc12-cab3-4caa-9900-3a549108a6ff",
       "itemId": "c4576f2d2d1cf2fac60bc119",
       "city": "Москва",
       "title": "ASYLUM / АСАЙЛУМ — новогодняя электронная ночь",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-12"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "ae3d0548-6a07-44a6-8b19-3dd6b3e7c0f8",
       "itemId": "6589298060dbaf4dcf7320c3",
       "city": "Москва",
       "title": "dotla. — поп-панк-концерт в Москве",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-12"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "d897f46c-d81c-40c7-8b1e-ff0acc9cc932",
       "itemId": "8634a30d7c2ea29485f10ef8",
       "city": "Тверь",
       "title": "DRAGON FLY — ирландские мелодии, песни и танцы",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-12"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "2911ea05-9ad6-48f0-a9e7-f06d7a04e4b4",
       "itemId": "3694c4d6edfdb78e57149ae9",
       "city": "Красноярск",
       "title": "Dругой Ветер — концерт в Красноярске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-13"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "736274d6-e3e8-48d5-adc1-86f5e691adaf",
@@ -903,31 +904,31 @@
       "city": "Москва",
       "title": "ESH SAMBA JAZZ QUINTET — бразильский джаз и самба",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "74ec6c9d-2b35-437b-b900-89b51529f101",
       "itemId": "6a9c8d0f51c285cee53799a1",
       "city": "Москва",
       "title": "Evanescence — концертный фильм Synthesis Live",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-13"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "9d5c3c98-08c7-4ca6-889f-ef91875338b5",
       "itemId": "af7dadeccc213587b76c5b6c",
       "city": "Санкт-Петербург",
       "title": "Farewell Orchestra, Alienations, Diploe и Parsec Away — тёмный рок-вечер",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-13"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "d7cd67ed-fc56-4512-b41d-564c1c019fd7",
       "itemId": "1d7768827286eee3efe6888c",
       "city": "Москва",
       "title": "FRIDAY NIGHT: BETTY BOOP LOVERS & ЕЛЕНА МОИСЕЕНКО",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-13"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "8349d957-299a-478e-9b04-a41e8e1c4719",
@@ -935,7 +936,7 @@
       "city": "Москва",
       "title": "FRIDAY NIGHT: CARLOS HECHAVARRIA (КУБА) & JAZZ PARK",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "8fbdae4c-f872-4ee9-8150-4736dd6d56d3",
@@ -943,79 +944,79 @@
       "city": "Москва",
       "title": "FRIDAY NIGHT: JAZZPLAY & МАРГАРИТА СИМАНОВА",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "ffe03abe-1141-465f-aa16-d0f58ed239aa",
       "itemId": "417c32f3ada435ebb318f307",
       "city": "Орёл",
       "title": "LIZER — концерт тура 2027/28 в Орле",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-13"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "913f9cdb-29c1-49e8-a739-ab88322f1413",
       "itemId": "5d1b8b65f75ef58bd14d8754",
       "city": "Краснодар",
       "title": "LIZER — концерт тура 2027/28 в Краснодаре",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-14"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "5ebeb86b-e518-4f40-86ee-b2e53093c179",
       "itemId": "8bd4dba58badde5cb129031e",
       "city": "Липецк",
       "title": "LIZER — концерт тура 2027/28 в Липецке",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-14"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "71d36138-ca64-4aa7-9737-c134f7cacbf9",
       "itemId": "8c3b312a21562394e99d18bf",
       "city": "Киров (Кировская область)",
       "title": "LIZER — концерт тура 2027/28 в Кирове",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-14"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "0397c44b-9b54-41eb-9263-c060a3c37d02",
       "itemId": "fc8bd5ce6fe4c612d530ae8c",
       "city": "Ростов-на-Дону",
       "title": "LIZER — концерт тура 2027/28 в Ростове-на-Дону",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-14"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "416f03b5-da2b-4966-ae04-91d6673e1be4",
       "itemId": "3e6b7519fb00304ca37b86a5",
       "city": "Воронеж",
       "title": "LIZER — концерт тура 2027/28 в Воронеже",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-14"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "ece1fb60-37c2-4e01-b648-2a40685e6a74",
       "itemId": "335054f1893817af6b36fbb7",
       "city": "Тула",
       "title": "LIZER — концерт тура 2027/28 в Туле",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-15"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "99683437-1ce3-4e85-81e9-fee680e6e39a",
       "itemId": "0a591ace1786c4557026bfd6",
       "city": "Смоленск",
       "title": "LIZER — концерт тура 2027/28 в Смоленске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-15"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "a2163ab7-f045-45ac-83f0-19952ab66f78",
       "itemId": "7763e942c3eec0b890ac343c",
       "city": "Пермь",
       "title": "LIZER — концерт тура 2027/28 в Перми",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-15"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "7000f111-7a1d-480e-94c6-82d26ed42629",
@@ -1023,63 +1024,63 @@
       "city": "Омск",
       "title": "LIZER — специальный осенний концерт в Омске",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "FIX-01–06"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "02704760-563d-4678-b1b5-5f9444fd0277",
       "itemId": "154d2b21b3f1513fc45759f8",
       "city": "Томск",
       "title": "LIZER — концерт тура 2027/28 в Томске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-15"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "ca8162b0-0861-4f67-99a3-47f40c3869e8",
       "itemId": "cd7c3f870fdc15e72424846b",
       "city": "Ижевск",
       "title": "LIZER — концерт тура 2027/28 в Ижевске",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-15"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "c246e680-c17a-4783-94eb-bf47c4f4d576",
       "itemId": "9e6df8d8e8f78a800881c7c0",
       "city": "Кемерово",
       "title": "LIZER — концерт тура 2027/28 в Кемерове",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-16"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "5bc8cfc6-dade-479c-a1d6-1c7b740dfdb0",
       "itemId": "25fd5f44c3244fcab9ac3d16",
       "city": "Нижний Новгород",
       "title": "LIZER — концерт тура 2027/28 в Нижнем Новгороде",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-16"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "ce3a3fbc-eb46-495c-b2c0-be761379fde0",
       "itemId": "be50ccf40e495a5bc24f882c",
       "city": "Казань",
       "title": "LIZER — концерт тура 2027/28 в Казани",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-16"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "43b07d79-2288-4209-b237-a7cb3d4090c5",
       "itemId": "34982c1e450c0a301d6fa6d6",
       "city": "Чебоксары",
       "title": "LIZER — концерт тура 2027/28 в Чебоксарах",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-16"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "701f615e-0fb1-4851-9729-38b55def8654",
       "itemId": "b5689d3a1b441ce966756cb1",
       "city": "Санкт-Петербург",
       "title": "LOW SIGNAL — Dubstep Night",
-      "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "HOLD-16"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "PENDING-REVIEW"
     },
     {
       "eventPageId": "bae98183-df2a-4444-b184-e57dbe7bcb5d",
@@ -1087,7 +1088,7 @@
       "city": "Москва",
       "title": "Maison Suzanna Bars — показ коллекции MEIN TAL 1919",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     },
     {
       "eventPageId": "5747e9fe-0c3d-469f-a3a8-53c8268ae478",
@@ -1095,7 +1096,7 @@
       "city": "Москва",
       "title": "maNga — большой сольный концерт в Москве",
       "sourceQaStatus": "PASS_SOURCE",
-      "reviewBatch": "INITIAL-PASS-29"
+      "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
     }
   ]
 }
