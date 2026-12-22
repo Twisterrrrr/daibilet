@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 134,
-    "hold": 1,
+    "passSource": 135,
+    "hold": 0,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -271,8 +271,8 @@
       "itemId": "1ed25f6ef106f5977341773c",
       "city": "Санкт-Петербург",
       "title": "«ОГЭ по ЛИТРЕ»",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "HOLD-03"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-18"
     },
     {
       "eventPageId": "8593cfac-3bd0-45e4-aa83-a3b7184bf354",
