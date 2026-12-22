@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 74,
+    "passSource": 79,
     "fix": 4,
-    "hold": 57,
+    "hold": 52,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -479,32 +479,32 @@
       "itemId": "6be11af3bc95f57373d68b21",
       "city": "Санкт-Петербург",
       "title": "«Обними Кита. Концерт-Свидание» — Евгения Рыбакова и группа",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-06"
     },
     {
       "eventPageId": "82a8c57a-05e8-4001-a643-fa61fa9f9788",
       "itemId": "5bad63e22433c502751036ff",
       "city": "Ижевск",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ижевске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-06"
     },
     {
       "eventPageId": "dd8a4b2f-13a1-4ed5-bef0-de2b9fb15926",
       "itemId": "36cbff0b2d78fe5845655c36",
       "city": "Казань",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» в Казани",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-06"
     },
     {
       "eventPageId": "8b9e40a4-ead0-4734-ad33-8014fa9bea7e",
       "itemId": "f22df0297a9d429382951552",
       "city": "Оренбург",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Оренбурге",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-06"
     },
     {
       "eventPageId": "d990e599-a6fa-4189-8485-1f358309f2c0",
@@ -519,8 +519,8 @@
       "itemId": "f2dddf0f24213da11f37426e",
       "city": "Москва",
       "title": "Slipknot Russian — трибьют-шоу в клубе «Урбан»",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-06"
     },
     {
       "eventPageId": "21d33b83-6ad2-4f69-ad73-e226cadb4593",
@@ -1174,6 +1174,21 @@
       ],
       "completedAgainstBranchHead": "968b2d884134243a0e2e8fdeac346f6d46b8c865",
       "notes": "All five verified against exact Ticketland event pages. Two B.A.U. city records share sourceHash but have distinct itemId and eventPageId; kept separate. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-06",
+      "reviewed": 5,
+      "passSource": 5,
+      "hold": 0,
+      "eventPageIds": [
+        "0f35bfe4-f1d9-4c3d-a3c4-fde1af8e4ee6",
+        "82a8c57a-05e8-4001-a643-fa61fa9f9788",
+        "dd8a4b2f-13a1-4ed5-bef0-de2b9fb15926",
+        "8b9e40a4-ead0-4734-ad33-8014fa9bea7e",
+        "28fe8a33-f6a9-4fed-992a-0201052507b6"
+      ],
+      "completedAgainstBranchHead": "eec8d043fefaa40f426ca58bcd6498aeff9bd02c",
+      "notes": "All five verified against exact ticket pages; Kassir additionally confirms two-hour duration for Irina Yezhova in Kazan and four-hour duration for Slipknot Russian. No changes to 51 approved allowlist entries."
     }
   ]
 }
