@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 121,
-    "fix": 4,
+    "passSource": 125,
+    "fix": 0,
     "hold": 10,
     "originalHoldOutsideScope": 45
   },
@@ -95,8 +95,8 @@
       "itemId": "4199d067be2c86a4274d6191",
       "city": "Москва",
       "title": "Выпускной 2027 на теплоходе «Легенда» с ужином и дискотекой",
-      "sourceQaStatus": "FIX",
-      "reviewBatch": "OWNER-FIX-cc9e04c"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "FIX-VERIFY-01"
     },
     {
       "eventPageId": "cc975eb7-32c9-4b14-98fc-d361d37f4e2a",
@@ -167,8 +167,8 @@
       "itemId": "d0ddca355ca2aebdfc7fda27",
       "city": "Москва",
       "title": "Последний звонок 2027 на теплоходе «Легенда» с ужином и дискотекой",
-      "sourceQaStatus": "FIX",
-      "reviewBatch": "OWNER-FIX-cc9e04c"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "FIX-VERIFY-01"
     },
     {
       "eventPageId": "a23cc82f-08ee-40ea-9979-44b6162940ab",
@@ -359,8 +359,8 @@
       "itemId": "ee12ea73b68514a695941ab3",
       "city": "Санкт-Петербург",
       "title": "«Фрёкен Жюли» — спектакль театра Vertumn по пьесе Стриндберга",
-      "sourceQaStatus": "FIX",
-      "reviewBatch": "OWNER-FIX-cc9e04c"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "FIX-VERIFY-01"
     },
     {
       "eventPageId": "4abb9458-179d-45d3-9582-5655f5aed448",
@@ -599,8 +599,8 @@
       "itemId": "4fc7c5d137630a532f927fa1",
       "city": "Краснодар",
       "title": "«Чёрный Кофе» — 40 лет альбому «Переступи порог»",
-      "sourceQaStatus": "FIX",
-      "reviewBatch": "OWNER-FIX-cc9e04c"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "FIX-VERIFY-01"
     },
     {
       "eventPageId": "27690ed7-c56b-4e50-81f8-780ddbbbdf5b",
@@ -1339,6 +1339,20 @@
       ],
       "completedAgainstBranchHead": "1a00be937544b76561770d7876706ed336cccaa7",
       "notes": "All five verified. Four Qtickets LIZER city pages explicitly identify the tour as 2027/28 and align with the artist's official schedule. LOW SIGNAL ticket page confirms 3 Jan 23:50, 18+, venue/address and dubstep-night description. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "FIX-VERIFY-01",
+      "reviewed": 4,
+      "passSource": 4,
+      "hold": 0,
+      "eventPageIds": [
+        "a563a70a-29aa-4e27-a5dd-ae2a2fc19fcc",
+        "beb85c7a-1c76-4178-90d9-637abc6ff99c",
+        "f3c4b88d-7922-4657-a139-d91896d83949",
+        "9ef71195-b83e-42ce-a852-a08e159d197e"
+      ],
+      "completedAgainstBranchHead": "dc9a5dfd8ee88f7f933623e021fffce7ffe488b9",
+      "notes": "Four FIX descriptions cleaned of service/editorial notes and independently rechecked. Cruise facts preserved; Fröken Julie source content retained in a concise form; Chorny Kofe street address corrected to ul. Gorkogo, 104 and songs framed as mentioned in promo, not guaranteed setlist. These four are PASS_SOURCE but are not added to the pinned 51-item import allowlist."
     }
   ]
 }
