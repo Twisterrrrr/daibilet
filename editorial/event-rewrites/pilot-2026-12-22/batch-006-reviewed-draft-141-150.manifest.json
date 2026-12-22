@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-006.jsonl",
+  "range": {
+    "first": 141,
+    "last": 150,
+    "count": 10
+  },
+  "status": "mixed_draft_and_hold",
+  "summary": {
+    "draftForIndependentQA": 7,
+    "hold": 3,
+    "holdReasons": {
+      "scheduleConflict": 2,
+      "locationConflict": 1
+    }
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-006-reviewed-draft-141-150.jsonl",
+      "rows": 10,
+      "gitBlobSha": "55d3d9e06cbafa129b5693a9a09de90d97180a0a"
+    }
+  ],
+  "preflight": {
+    "eventPageIdMatches": 10,
+    "sourceHashMatches": 10,
+    "draftDescriptionsNotShorter": 7,
+    "draftDescriptionsAtLeastTwoParagraphs": 7,
+    "structuralFailures": 0
+  },
+  "holds": [
+    {
+      "itemId": "a9a356248d5588807863fa14",
+      "reason": "Ticketland/Tbank top-level time 19:00 conflicts with description's general entry 19:10 and concert start 20:00."
+    },
+    {
+      "itemId": "6bcca048ab88b65cf92eed61",
+      "reason": "Ticketland 19:00 conflicts with Tbank 21:00 for Alpert Brass."
+    },
+    {
+      "itemId": "4ab853998c8fb638ca821366",
+      "reason": "Ticketland/Ticketscloud venue TBA conflicts with alternate current organizer listing K-30."
+    }
+  ],
+  "acceptance": {
+    "independentQa": "pending",
+    "productionImport": false
+  },
+  "note": "Structural preflight only. Seven drafts are not independently accepted or import-ready. Three records remain HOLD. No production changes."
+}
