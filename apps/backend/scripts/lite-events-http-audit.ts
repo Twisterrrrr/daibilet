@@ -763,15 +763,17 @@ async function scenarioCorrupt(snapshot: PublicSessionDto[]): Promise<void> {
     await resetArm(lite.port);
     const manifestRecovered = await readArm(lite.port, url, r2.port);
 
+    const corruptServed = (entry: FallbackRead): number => Number(entry.service.servedLite ?? 0);
     record(
       'corrupt',
       tampered.identical
         && Number(tampered.service.fallbackError) >= 1
         && recovered.identical
-        && Number(recovered.service.servedLite) === 1
+        && corruptServed(recovered) > corruptServed(tampered)
         && manifestBroken.identical
         && Number(manifestBroken.service.fallbackNoGeneration) >= 1
-        && Number(manifestRecovered.service.servedLite) === 1,
+        && manifestRecovered.identical
+        && corruptServed(manifestRecovered) > corruptServed(manifestBroken),
       {
       healthyServed: healthy.service.servedLite,
       tamperedCity: {
@@ -896,14 +898,19 @@ async function scenarioFsFail(snapshot: PublicSessionDto[]): Promise<void> {
     await resetArm(lite.port);
     const afterPointer = await readArm(lite.port, url, r2.port);
 
+    // `servedLite` is monotonic per reader process: recovery means the counter grows
+    // after the file/pointer is restored (no restart involved).
+    const servedLite = (entry: FallbackRead): number => Number(entry.service.servedLite ?? 0);
     record(
       'fsfail',
       removed.identical
         && Number(removed.service.fallbackError) >= 1
-        && Number(afterRemoved.service.servedLite) === 1
+        && afterRemoved.identical
+        && servedLite(afterRemoved) > servedLite(removed)
         && pointerDir.identical
         && Number(pointerDir.service.fallbackNoGeneration) >= 1
-        && Number(afterPointer.service.servedLite) === 1,
+        && afterPointer.identical
+        && servedLite(afterPointer) > servedLite(pointerDir),
       {
       healthyServed: healthy.service.servedLite,
       documentRemoved: {
