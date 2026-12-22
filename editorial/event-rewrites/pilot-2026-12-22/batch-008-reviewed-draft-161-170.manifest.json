@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-008.jsonl",
+  "range": {
+    "first": 161,
+    "last": 170,
+    "count": 10
+  },
+  "status": "draft_for_independent_qa",
+  "summary": {
+    "draftForIndependentQA": 10,
+    "hold": 0
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-008-reviewed-draft-161-170.jsonl",
+      "rows": 10,
+      "gitBlobSha": "212b0e41b9e07f309ca9408d394c2e5bf1539767"
+    }
+  ],
+  "preflight": {
+    "eventPageIdMatches": 10,
+    "sourceHashMatches": 10,
+    "draftDescriptionsNotShorter": 10,
+    "draftDescriptionsAtLeastTwoParagraphs": 10,
+    "structuralFailures": 0
+  },
+  "notes": [
+    "LIZER tour is presented on the official artist site as 2027/28; Tula and Smolensk dates are confirmed for January 2028, not 2027.",
+    "Omsk uses its specific event copy: special autumn concert; do not replace it with generic tour wording."
+  ],
+  "acceptance": {
+    "independentQa": "pending",
+    "productionImport": false
+  },
+  "note": "Structural preflight only. Ten drafts are not independently accepted or import-ready. No production changes."
+}
