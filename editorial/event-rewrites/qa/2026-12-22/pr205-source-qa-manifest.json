@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 89,
-    "hold": 46,
+    "passSource": 94,
+    "hold": 41,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -601,7 +601,8 @@
       "itemId": "ba2a8784f0bad5fde3aa6d04",
       "city": "Брянск",
       "title": "ChipaChip — тур «Совершеннолетний» в Брянске",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "4f246a12-3e2b-4963-9a4b-fd038692d1a2",
@@ -622,14 +623,16 @@
       "itemId": "3d5ff5c270aca83319350814",
       "city": "Чита",
       "title": "Жека Басотский — концерт в Чите",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "4cb85261-fd52-4aae-8877-4d454bb55722",
       "itemId": "0e4e510e649584950137ca7f",
       "city": "Ульяновск",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ульяновске",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "47b46d02-71a4-4ab1-99f9-21142a668e43",
@@ -657,7 +660,8 @@
       "itemId": "c4d6446fdb501f847789aea4",
       "city": "Санкт-Петербург",
       "title": "3 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "61da9024-aa21-4bed-b96c-40b59aca948c",
@@ -671,7 +675,8 @@
       "itemId": "e203eb97223416243f226c24",
       "city": "Краснодар",
       "title": "Metal-корпоратив от Dark Secret Love",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-09"
     },
     {
       "eventPageId": "0514beeb-e033-4e4a-ba25-aa4c7c15bb1c",
