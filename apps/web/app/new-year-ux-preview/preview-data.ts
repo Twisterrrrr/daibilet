@@ -5,9 +5,8 @@ import { parseSessionStartsAt } from '@/lib/datetime';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
 import {
-  buildThematicCatalogSnapshot,
   isUsableCatalogPage,
-  plannedCatalogOffsets,
+  loadThematicCatalogSnapshot,
   ThematicCatalogSnapshotError,
 } from '@/lib/thematic-catalog-snapshot';
 import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
@@ -205,12 +204,6 @@ const NEW_YEAR_CITY_REGION_OVERRIDES: Record<string, string> = {
   Рязань: 'Рязанская область',
   Смоленск: 'Смоленская область',
   Сочи: 'Краснодарский край',
-};
-
-const EMPTY_CATALOG_SNAPSHOT: PreviewCatalogSnapshot = {
-  events: [],
-  total: 0,
-  generatedAt: null,
 };
 
 function cityRegion(city?: string | null): string | null {
@@ -494,11 +487,23 @@ function allowEmptyThematicCatalog(): boolean {
   return process.env.DAIBILET_CI_ALLOW_EMPTY_NEW_YEAR === '1' && isProductionBuildPhase();
 }
 
-async function fetchCatalogPage(landingSlug: string, offset: number): Promise<EventsResponse | null> {
+async function fetchCatalogPage(
+  landingSlug: string,
+  offset: number,
+  options: { bypassCache?: boolean } = {},
+): Promise<EventsResponse | null> {
   const allowCiBuildFallback = allowEmptyThematicCatalog();
 
   const page = await fetchPublicApiJson<EventsResponse | null>('/api/public/events', {
-    searchParams: { landing: landingSlug, limit: 200, offset },
+    searchParams: {
+      landing: landingSlug,
+      limit: 200,
+      offset,
+      // Cache-busting retry key: every cache layer (unstable_cache + Next fetch
+      // data cache) is keyed by the URL, so the fresh retry fetches a different
+      // URL instead of replaying the poisoned entry from the same 300 s window.
+      ...(options.bypassCache ? { _fresh: String(Date.now()) } : {}),
+    },
     timeoutMs: 60_000,
     revalidateSeconds: 300,
     // The generic CI build has no API process. In that build only, render an
@@ -530,41 +535,23 @@ const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable
 async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalogSnapshot> {
   const allowCiBuildFallback = allowEmptyThematicCatalog();
 
-  const readPage = async (offset: number): Promise<EventsResponse | null> => {
-    try {
-      return await fetchCachedCatalogPage(landingSlug, offset);
-    } catch (error) {
-      if (allowCiBuildFallback || !(error instanceof ThematicCatalogSnapshotError)) throw error;
-      // The 300 s data-cache entry may hold a transient empty response from an
-      // API hiccup: retry once directly, bypassing unstable_cache.
-      return fetchCatalogPage(landingSlug, offset);
-    }
-  };
-
-  const first = await readPage(0);
-  if (!first) {
-    // Only reachable for the CI fixture build (allowEmptyThematicCatalog()).
-    return EMPTY_CATALOG_SNAPSHOT;
-  }
-  if (!isUsableCatalogPage(first)) {
-    if (allowCiBuildFallback) return EMPTY_CATALOG_SNAPSHOT;
-    throw new ThematicCatalogSnapshotError(landingSlug, 0);
-  }
-  const total = Number(first.total) || (first.items ? first.items.length : 0);
-  const pageSize = Number(first.limit) || 200;
-  const offsets = plannedCatalogOffsets(total, pageSize);
-  // Cache pages separately. A whole thematic catalog can exceed Next's 2 MB
-  // per-item data-cache limit even though each API page is safely below it.
-  const remainingPages: Array<EventsResponse | null> = [];
-  for (const offset of offsets) {
-    remainingPages.push(await readPage(offset));
-  }
-  return buildThematicCatalogSnapshot<PreviewEvent>({
+  // Pages are cached separately (a whole thematic catalog can exceed Next's
+  // 2 MB per-item data-cache limit even though each API page is below it).
+  // A missing/null/{} cached page is retried through fetchCatalogPage with
+  // bypassCache: true — a different URL key, so the retry really leaves both
+  // unstable_cache and the Next fetch data cache instead of re-reading them.
+  const loaded = await loadThematicCatalogSnapshot<PreviewEvent>({
     landingSlug,
-    first,
-    rest: remainingPages,
     allowEmpty: allowCiBuildFallback,
+    readCachedPage: (offset) => fetchCachedCatalogPage(landingSlug, offset),
+    readFreshPage: (offset) => fetchCatalogPage(landingSlug, offset, { bypassCache: true }),
   });
+  if (loaded.freshRetryOffsets.length) {
+    console.warn(
+      `[thematic-preview] fresh retry for ${landingSlug} offsets ${loaded.freshRetryOffsets.join(',')}`,
+    );
+  }
+  return { events: loaded.events, total: loaded.total, generatedAt: loaded.generatedAt };
 }
 
 export async function buildThematicPreviewData(landingSlug: PreviewTheme, filters: PreviewFilters = {}) {

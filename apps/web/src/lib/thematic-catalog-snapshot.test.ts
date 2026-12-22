@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   buildThematicCatalogSnapshot,
   isUsableCatalogPage,
+  loadThematicCatalogSnapshot,
   plannedCatalogOffsets,
   ThematicCatalogSnapshotError,
 } from './thematic-catalog-snapshot.ts';
@@ -89,3 +90,99 @@ test('usable page detection distinguishes a real API page from a malformed paylo
   assert.equal(isUsableCatalogPage({ total: 10 }), false);
   assert.equal(isUsableCatalogPage('nope'), false);
 });
+
+test('retry really bypasses the cache: a cached null/{} page is re-read via readFreshPage, never re-read from the cache', async () => {
+  const calls: Array<{ reader: 'cached' | 'fresh'; offset: number }> = [];
+  const loaded = await loadThematicCatalogSnapshot<{ id: string }>({
+    landingSlug: 'new-year',
+    readCachedPage: async (offset) => {
+      calls.push({ reader: 'cached', offset });
+      return null;
+    },
+    readFreshPage: async (offset) => {
+      calls.push({ reader: 'fresh', offset });
+      return { items: [{ id: 'a' }], total: 1, limit: 200, generatedAt: '2026-12-22T00:00:00.000Z' };
+    },
+  });
+  assert.deepEqual(calls, [{ reader: 'cached', offset: 0 }, { reader: 'fresh', offset: 0 }]);
+  assert.equal(loaded.total, 1);
+  assert.equal(loaded.events.length, 1);
+  assert.equal(loaded.usedFreshRetry, true);
+  assert.deepEqual(loaded.freshRetryOffsets, [0]);
+});
+
+test('retry bypasses the cache when the cached reader throws ThematicCatalogSnapshotError', async () => {
+  const calls: string[] = [];
+  const loaded = await loadThematicCatalogSnapshot<{ id: string }>({
+    landingSlug: 'new-year',
+    readCachedPage: async () => {
+      calls.push('cached');
+      throw new ThematicCatalogSnapshotError('new-year', 0);
+    },
+    readFreshPage: async () => {
+      calls.push('fresh');
+      return { items: [{ id: 'a' }], total: 1, limit: 200, generatedAt: '2026-12-22T00:00:00.000Z' };
+    },
+  });
+  assert.deepEqual(calls, ['cached', 'fresh']);
+  assert.equal(loaded.usedFreshRetry, true);
+  assert.equal(loaded.total, 1);
+});
+
+test('no fresh retry when the cached page is usable', async () => {
+  let freshCalls = 0;
+  const loaded = await loadThematicCatalogSnapshot<{ id: string }>({
+    landingSlug: 'new-year',
+    readCachedPage: async () => ({ items: [{ id: 'a' }], total: 1, limit: 200, generatedAt: '2026-12-22T00:00:00.000Z' }),
+    readFreshPage: async () => {
+      freshCalls += 1;
+      return null;
+    },
+  });
+  assert.equal(freshCalls, 0);
+  assert.equal(loaded.usedFreshRetry, false);
+  assert.deepEqual(loaded.freshRetryOffsets, []);
+});
+
+test('fresh retry is per offset and still throws when the fresh page is unusable too', async () => {
+  const freshOffsets: number[] = [];
+  const okFirst = { items: [{ id: 'a' }], total: 450, limit: 200, generatedAt: '2026-12-22T00:00:00.000Z' };
+  const okRest = { items: [{ id: 'b' }], total: 450, limit: 200 };
+  const loaded = await loadThematicCatalogSnapshot<{ id: string }>({
+    landingSlug: 'concerts-genre',
+    readCachedPage: async (offset) => (offset === 0 ? okFirst : offset === 200 ? null : okRest),
+    readFreshPage: async (offset) => {
+      freshOffsets.push(offset);
+      return okRest;
+    },
+  });
+  assert.deepEqual(freshOffsets, [200]);
+  assert.deepEqual(loaded.freshRetryOffsets, [200]);
+  assert.equal(loaded.events.length, 3);
+
+  await assert.rejects(
+    () =>
+      loadThematicCatalogSnapshot({
+        landingSlug: 'family-kids',
+        readCachedPage: async () => null,
+        readFreshPage: async () => null,
+      }),
+    (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.landingSlug === 'family-kids',
+  );
+});
+
+test('allowEmpty (CI fixture) never calls the fresh reader and returns an empty snapshot', async () => {
+  let freshCalls = 0;
+  const loaded = await loadThematicCatalogSnapshot({
+    landingSlug: 'new-year',
+    allowEmpty: true,
+    readCachedPage: async () => null,
+    readFreshPage: async () => {
+      freshCalls += 1;
+      return null;
+    },
+  });
+  assert.equal(freshCalls, 0);
+  assert.deepEqual(loaded, { events: [], total: 0, generatedAt: null, usedFreshRetry: false, freshRetryOffsets: [] });
+});
+

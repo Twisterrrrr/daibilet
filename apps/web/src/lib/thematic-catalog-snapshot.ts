@@ -129,3 +129,83 @@ export function buildThematicCatalogSnapshot<T = unknown>(
     generatedAt: typeof head.generatedAt === 'string' && head.generatedAt.trim() !== '' ? head.generatedAt : null,
   };
 }
+
+export interface ThematicCatalogLoaderDeps<T = unknown> {
+  landingSlug: string;
+  /** CI fixture build: empty snapshot is allowed instead of throwing. */
+  allowEmpty?: boolean;
+  /** Cached page reader (unstable_cache + Next fetch data cache). */
+  readCachedPage: (offset: number) => Promise<ThematicCatalogPageLike>;
+  /**
+   * Fresh page reader that bypasses every cache layer. It must NOT reuse the
+   * cached URL/entry (the retry uses a different cache key), otherwise it just
+   * replays the same poisoned response.
+   */
+  readFreshPage: (offset: number) => Promise<ThematicCatalogPageLike>;
+}
+
+export interface ThematicCatalogLoadResult<T = unknown> extends ThematicCatalogSnapshot<T> {
+  usedFreshRetry: boolean;
+  freshRetryOffsets: number[];
+}
+
+/**
+ * Load a thematic catalog snapshot page by page.
+ *
+ * A cached page that is missing, null/{} or throws ThematicCatalogSnapshotError
+ * is retried through `readFreshPage` (a different cache key), never re-read from
+ * the same cache entry; `freshRetryOffsets` records what was retried.
+ */
+export async function loadThematicCatalogSnapshot<T = unknown>(
+  deps: ThematicCatalogLoaderDeps<T>,
+): Promise<ThematicCatalogLoadResult<T>> {
+  const { landingSlug, allowEmpty = false } = deps;
+  const freshRetryOffsets: number[] = [];
+
+  const readPage = async (offset: number): Promise<ThematicCatalogPageLike> => {
+    let cached: ThematicCatalogPageLike;
+    try {
+      cached = await deps.readCachedPage(offset);
+    } catch (error) {
+      if (allowEmpty || !(error instanceof ThematicCatalogSnapshotError)) throw error;
+      freshRetryOffsets.push(offset);
+      return deps.readFreshPage(offset);
+    }
+    if (!allowEmpty && !isUsableCatalogPage(cached)) {
+      freshRetryOffsets.push(offset);
+      return deps.readFreshPage(offset);
+    }
+    return cached;
+  };
+
+  const first = await readPage(0);
+  if (!first || !isUsableCatalogPage(first)) {
+    if (allowEmpty) {
+      return {
+        events: [],
+        total: 0,
+        generatedAt: null,
+        usedFreshRetry: freshRetryOffsets.length > 0,
+        freshRetryOffsets,
+      };
+    }
+    throw new ThematicCatalogSnapshotError(landingSlug, 0);
+  }
+
+  const head = first as { items?: T[] | null; total?: number | string | null; limit?: number | string | null };
+  const total = Number(head.total) || (Array.isArray(head.items) ? head.items.length : 0);
+  const pageSize = Number(head.limit) || DEFAULT_THEMATIC_PAGE_SIZE;
+  const offsets = plannedCatalogOffsets(total, pageSize);
+  const rest: ThematicCatalogPageLike[] = [];
+  for (const offset of offsets) {
+    rest.push(await readPage(offset));
+  }
+
+  const snapshot = buildThematicCatalogSnapshot<T>({ landingSlug, first, rest, allowEmpty });
+  return {
+    ...snapshot,
+    usedFreshRetry: freshRetryOffsets.length > 0,
+    freshRetryOffsets,
+  };
+}
+
