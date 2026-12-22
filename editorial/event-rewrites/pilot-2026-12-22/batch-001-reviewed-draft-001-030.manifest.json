@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-001.jsonl",
+  "sourceSnapshot": {
+    "epoch": 572,
+    "sha256": "69465ad72a0f24bae823f25633e46c41b12d290b3dca25a40494811267b37e63"
+  },
+  "range": {
+    "first": 1,
+    "last": 30,
+    "count": 30
+  },
+  "status": "draft_for_independent_qa",
+  "acceptance": {
+    "independentQa": "pending",
+    "minimumParagraphs": 2,
+    "minimumLength": "rewrite description length >= source description length",
+    "sourceHashPreserved": true,
+    "productionImport": false
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-001-reviewed-draft-001-010.jsonl",
+      "rows": 10,
+      "gitBlobSha": "b8878d8f2e4079014e7bd40a3d900b6fd1dfdb59"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-001-reviewed-draft-011-020.jsonl",
+      "rows": 10,
+      "gitBlobSha": "9e95200ba45b3c929444b04c29f36492351a908f"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-001-reviewed-draft-021-030.jsonl",
+      "rows": 10,
+      "gitBlobSha": "17d50e37d9157b0a0d92f548bf3694fe3f7198d2"
+    }
+  ],
+  "preflight": {
+    "idMatches": 30,
+    "sourceHashMatches": 30,
+    "notShorterThanSource": 30,
+    "atLeastTwoParagraphs": 30,
+    "failures": 0
+  },
+  "note": "Structural preflight only. These drafts are not independently accepted, not import-ready, and do not authorize production changes."
+}
