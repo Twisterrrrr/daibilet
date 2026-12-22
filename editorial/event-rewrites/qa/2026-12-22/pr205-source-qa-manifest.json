@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 113,
-    "hold": 22,
+    "passSource": 118,
+    "hold": 17,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -906,35 +906,40 @@
       "itemId": "5d1b8b65f75ef58bd14d8754",
       "city": "Краснодар",
       "title": "LIZER — концерт тура 2027/28 в Краснодаре",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "5ebeb86b-e518-4f40-86ee-b2e53093c179",
       "itemId": "8bd4dba58badde5cb129031e",
       "city": "Липецк",
       "title": "LIZER — концерт тура 2027/28 в Липецке",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "71d36138-ca64-4aa7-9737-c134f7cacbf9",
       "itemId": "8c3b312a21562394e99d18bf",
       "city": "Киров (Кировская область)",
       "title": "LIZER — концерт тура 2027/28 в Кирове",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "0397c44b-9b54-41eb-9263-c060a3c37d02",
       "itemId": "fc8bd5ce6fe4c612d530ae8c",
       "city": "Ростов-на-Дону",
       "title": "LIZER — концерт тура 2027/28 в Ростове-на-Дону",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "416f03b5-da2b-4966-ae04-91d6673e1be4",
       "itemId": "3e6b7519fb00304ca37b86a5",
       "city": "Воронеж",
       "title": "LIZER — концерт тура 2027/28 в Воронеже",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "ece1fb60-37c2-4e01-b648-2a40685e6a74",
