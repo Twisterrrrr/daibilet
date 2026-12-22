@@ -122,7 +122,7 @@ async function readBundle(dir: string, selected: Ref, scope: string, now: number
     requireValue(xml.length === item.bytes && sha(xml) === item.sha256, 'Sitemap XML digest mismatch');
     result[chunk] = xml;
   }
-  return { result, validUntil: manifest.validUntil };
+  return { result, validUntil: manifest.validUntil, manifestBytes: bytes };
 }
 export async function readPreparedSitemap(dir: string, scope: string, chunk: PreparedChunk, clock = Date.now) {
   try {
@@ -282,4 +282,42 @@ export async function renewPreparedEventsSitemap(input: Parameters<typeof buildP
   requireValue(eligible(accepted, scope, clock()), 'Renewal receipt expired, future or wrong routing scope');
   if (state.watermark !== null && accepted.sequence <= state.watermark) return null;
   return buildPreparedEventsSitemap({ ...input, minRemainingSeconds: input.minRemainingSeconds ?? 900 });
+}
+
+/** Receive a transferred bundle without API/DB reads or changing its lease.
+ * The trusted publisher must provide the manifest SHA independently of the inbox. */
+export async function acceptPreparedEventsSitemapBundle(input: {
+  dir: string; sourceDir: string; scope: string; manifestSha256: string;
+  clock?: () => number; minRemainingSeconds?: number;
+}) {
+  const {dir, sourceDir, scope, manifestSha256, clock=Date.now, minRemainingSeconds=900}=input;
+  requireRoot(dir); requireRoot(sourceDir);
+  requireValue(dir!==sourceDir && revision(manifestSha256) && uint(minRemainingSeconds), 'Invalid sitemap receiver configuration');
+  return serialized(dir, async()=>{
+    const source=await pointer(sourceDir);
+    requireValue(source.current.manifestSha256===manifestSha256,'Untrusted transferred manifest');
+    const received=await readBundle(sourceDir,source.current,scope,clock());
+    const enough=()=>received.validUntil-clock()>minRemainingSeconds*1000;
+    requireValue(enough(),'Transferred sitemap lease too short');
+    let old:Pointer|null=null;
+    try { old=await pointer(dir); } catch(error) {
+      if((error as NodeJS.ErrnoException).code!=='ENOENT') throw error;
+    }
+    requireValue(!old||source.current.sequence>old.watermark,'Transferred sitemap generation not newer');
+    const directory='events-'+randomUUID();
+    const folder=join(dir,directory);
+    await mkdir(folder,{mode:0o750});
+    await syncWrite(join(folder,'events.xml'),received.result.events);
+    await syncWrite(join(folder,'manifest.json'),received.manifestBytes);
+    const next={...source.current,directory};
+    await readBundle(dir,next,scope,clock());
+    let previous:Ref|null=null;
+    for(const candidate of old?[old.current,old.previous]:[]) {
+      if(!candidate) continue;
+      try { await readBundle(dir,candidate,scope,clock()); previous=candidate; break; } catch { /* invalid */ }
+    }
+    requireValue(enough(),'Transferred sitemap lease expired before activation');
+    await switchPointer(dir,{version:1,watermark:next.sequence,current:next,previous});
+    return next.sequence;
+  });
 }

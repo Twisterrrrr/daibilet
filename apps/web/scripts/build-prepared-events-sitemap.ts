@@ -1,7 +1,7 @@
 import { open } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { buildPreparedEventsSitemap, rollbackPreparedEventsSitemap, renewPreparedEventsSitemap,
-  inspectPreparedEventsSitemapLease } from '../src/lib/prepared-events-sitemap';
+  inspectPreparedEventsSitemapLease, acceptPreparedEventsSitemapBundle } from '../src/lib/prepared-events-sitemap';
 
 
 function local(value: string, protocols: string[], description: string) {
@@ -36,6 +36,16 @@ async function main() {
     else console.info(JSON.stringify(event));
   };
   if (mode === 'monitor') { await monitor(); return; }
+  if (mode === 'accept') {
+    // Separate explicit receiver authorization: no database or catalog access.
+    if(process.env.DAIBILET_SITEMAP_TRANSFER_RECEIVER !== '1' || !receiptFile || !pin)
+      throw new Error('Transfer receiver requires explicit opt-in, absolute source dir and independent manifest pin');
+    try {
+      const sequence=await acceptPreparedEventsSitemapBundle({dir,scope,sourceDir:receiptFile,manifestSha256:await authorityPin(pin)});
+      console.info(JSON.stringify({event:'prepared_events_sitemap_accepted',sequence}));
+    } finally { await monitor(); }
+    return;
+  }
   if (process.env.DAIBILET_SITEMAP_OFFLINE_PRODUCER !== '1'
     || !['build','rollback','renew'].includes(mode)) throw new Error('Offline sitemap producer requires explicit mode, directory and scope');
   if (mode === 'rollback') {

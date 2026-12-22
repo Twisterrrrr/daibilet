@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { buildPreparedEventsSitemap, preparedSitemapResponse, readPreparedSitemap,
-  rollbackPreparedEventsSitemap, inspectPreparedEventsSitemapLease, renewPreparedEventsSitemap, type SitemapReceipt } from './prepared-events-sitemap';
+  rollbackPreparedEventsSitemap, acceptPreparedEventsSitemapBundle, inspectPreparedEventsSitemapLease, renewPreparedEventsSitemap, type SitemapReceipt } from './prepared-events-sitemap';
 
 const sha = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
 const xml = (tag: string) => '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -122,4 +122,43 @@ test('warn before expiry; never activate renewal with insufficient duration or s
   f.setClock(f.clock()+900_000);
   await assert.rejects(renew(async()=>({events:xml('expired')})),/expired/);
   assert.equal(await f.get(),null);
+});
+
+test('receiver validates pinned bytes, preserves reserve, rejects duplicate/concurrent publication',async t=>{
+ const dest=await fixture(t);const src=await fixture(t);
+ const clock=dest.clock;
+ await dest.set(dest.receipt(1,clock()+1_200_000));await dest.publish('old');
+ await src.set(src.receipt(2,clock()+1_800_000));await src.publish('new');
+ const p=await src.pointer();
+ const receive=(pin=p.current.manifestSha256)=>acceptPreparedEventsSitemapBundle({dir:dest.dir,sourceDir:src.dir,scope:dest.scope,
+   manifestSha256:pin,clock});
+ await assert.rejects(receive('f'.repeat(64)),/Untrusted/);
+ assert.equal((await dest.get())?.xml.toString(),xml('old'));
+ const attempts=await Promise.allSettled([receive(),receive()]);
+ assert.equal(attempts.filter(x=>x.status==='fulfilled').length,1);
+ assert.equal(attempts.filter(x=>x.status==='rejected').length,1);
+ assert.equal((await dest.get())?.xml.toString(),xml('new'));
+ const selected=await dest.pointer();assert.equal(selected.previous.sequence,1);
+ await assert.rejects(receive(),/not newer/);
+ await writeFile(join(dest.dir,selected.current.directory,'events.xml'),xml('corrupt'));
+ assert.equal((await dest.get())?.xml.toString(),xml('old'));
+ await writeFile(join(dest.dir,selected.previous.directory,'manifest.json'),'{}');
+ assert.equal(await dest.get(),null);
+});
+test('missed cycle expiry, invalid transfer and subsequent fresh generation recover',async t=>{
+ const dest=await fixture(t);const src=await fixture(t);
+ const clock=dest.clock;
+ await dest.set(dest.receipt(1,clock()+1_000_000));await dest.publish('old');
+ dest.setClock(clock()+1_000_001);
+ assert.equal((await inspectPreparedEventsSitemapLease(dest.dir,dest.scope,900,clock)).severity,'critical');
+ assert.equal(await dest.get(),null);
+ src.setClock(clock());await src.set(src.receipt(2,clock()+1_500_000));await src.publish('candidate');
+ let p=await src.pointer();
+ const receive=()=>acceptPreparedEventsSitemapBundle({dir:dest.dir,sourceDir:src.dir,scope:dest.scope,manifestSha256:p.current.manifestSha256,clock});
+ await writeFile(join(src.dir,p.current.directory,'events.xml'),xml('truncated'));
+ await assert.rejects(receive(),/digest mismatch/);
+ assert.equal(await dest.get(),null);assert.equal((await dest.pointer()).watermark,1);
+ await src.set(src.receipt(3,clock()+1_500_000));await src.publish('healed');p=await src.pointer();
+ await receive();assert.equal((await dest.get())?.xml.toString(),xml('healed'));
+ assert.equal((await dest.pointer()).previous,null);
 });
