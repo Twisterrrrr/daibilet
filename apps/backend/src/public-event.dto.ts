@@ -1,4 +1,5 @@
 import { createPublicEventDtoCache } from './public-event-dto-cache.js';
+import { resolveNumberedHpOfferScope, verifiedExactTcSessionUrl } from './hp-combo-direct-scope.js';
 import type { Prisma } from '@daibilet/db';
 import { prisma } from '@daibilet/db';
 import { join } from '@daibilet/db/sql';
@@ -394,8 +395,23 @@ async function loadPublicEventDto(
         include: eventInclude,
       })
     : [];
-  const mergeGroupMembers = await loadMergeGroupMembers([requestedEvent, ...stablePageEvents]);
-  const metaGroupMembers = await loadMetaGroupMembers(requestedEvent);
+  const hpScope = stablePagePublished || stablePageBySlug ? null : resolveNumberedHpOfferScope({
+    venueId: requestedEvent.venueId, cityId: requestedEvent.primaryCityId, title: requestedEvent.title,
+    physicalId: requestedEvent.id, sourceLinks: requestedEvent.sourceLinks.map(link => ({
+      sourceId: link.sourceId, sourceCode: link.source.code, externalId: link.externalId, metaExternalId: link.metaExternalId,
+    })),
+  });
+  const hpSelectedSession = hpScope ? await selectNumberedHpSession(requestedEvent, hpScope, new Date()) : null;
+  // Keep intentionally hidden/draft content private. A cancelled historical physical
+  // record may only expose a verified same-product replacement; no automatic 410.
+  if (hpScope && (requestedEvent.status === 'DRAFT' || (requestedEvent.status === 'HIDDEN' &&
+    (!hpSelectedSession || !/^cancell?ed$/i.test(String(requestedEvent.sourceStatus || '').trim()))))) return null;
+  const hpPeer = hpSelectedSession && hpSelectedSession.eventId !== requestedEvent.id
+    ? await prisma.event.findUnique({ where: { id: hpSelectedSession.eventId }, include: eventInclude })
+    : null;
+  // Never fall back to the entire merge when a physical museum admission cannot be sold.
+  const mergeGroupMembers = hpScope ? [] : await loadMergeGroupMembers([requestedEvent, ...stablePageEvents]);
+  const metaGroupMembers = hpScope ? (hpPeer ? [hpPeer] : []) : await loadMetaGroupMembers(requestedEvent);
   const requestedSessionContext = inheritedSessionContext === undefined
     ? mergeGroupMembers.length || metaGroupMembers.length
       ? await loadRequestedSessionContext(requestedEvent)
@@ -430,13 +446,13 @@ async function loadPublicEventDto(
     ...mergeGroupMembers.map((member) => member.id),
     ...metaGroupMembers.map((member) => member.id),
   ])];
-  const representative = eventsById.get(purchaseGroupEventIds[0] || '') || requestedEvent;
+  const representative = hpScope ? (hpPeer || requestedEvent) : eventsById.get(purchaseGroupEventIds[0] || '') || requestedEvent;
   // Tariff rows come from the opened product, its representative, explicit
   // editorial merge peers, and the first EventPage purchase option. EventPage
   // membership can contain hundreds of dated TC slots; their tariff set is
   // duplicated per slot, so one linked purchase option is enough to recover
   // the named categories without letting those duplicates crowd out results.
-  const tariffOfferEventIds = resolveTicketTariffEventIds(
+  const tariffOfferEventIds = hpScope ? (hpSelectedSession ? [hpSelectedSession.eventId] : []) : resolveTicketTariffEventIds(
     requestedEvent.id,
     representative.id,
     mergeGroupMembers.map((member) => member.id),
@@ -447,6 +463,7 @@ async function loadPublicEventDto(
   // Prefer live sibling when the opened slug itself is STAND_BY/closed (meta TC children).
   if (
     allowSoftRedirect &&
+    !hpScope &&
     !stablePagePublished &&
     !isPublicSessionRowOnSale({ sourceStatus: requestedEvent.sourceStatus })
   ) {
@@ -457,8 +474,9 @@ async function loadPublicEventDto(
       return loadPublicEventDto(nearestSibling, false, requestedSessionContext, pagination, false, seoImportPending);
     }
   }
-  const readFullSessionRows = () => prisma.eventSession.findMany({
+  const readFullSessionRows = () => hpScope && !hpSelectedSession ? Promise.resolve([] as SessionRecord[]) : prisma.eventSession.findMany({
       where: {
+        ...(hpSelectedSession ? { id: hpSelectedSession.id } : {}),
         eventId: { in: offerScopeEventIds },
         isActive: true,
         cancelledAt: null,
@@ -493,6 +511,7 @@ async function loadPublicEventDto(
     prisma.eventOffer.findMany({
       where: {
         eventId: { in: tariffOfferEventIds },
+        ...(hpScope ? { sourceCode: 'TICKETSCLOUD' as const } : {}),
         active: true,
         priceRub: { gte: MIN_DISPLAY_PRICE_RUB },
       },
@@ -526,9 +545,10 @@ async function loadPublicEventDto(
   const mapPublicSession = (session: SessionRecord) => mapSession(
     session,
     eventsById.get(session.eventId) || requestedEvent,
-    primaryOffers.get(session.eventId) || representativeOffer,
-    eventPurchaseUrl,
+    primaryOffers.get(session.eventId) || (hpScope ? null : representativeOffer),
+    hpScope ? null : eventPurchaseUrl,
     requestedEvent,
+    Boolean(hpScope),
   );
   if (tryCertifiedSchedule) {
     const eligibleEventIds = offerScopeEventIds.filter((id) =>
@@ -560,7 +580,8 @@ async function loadPublicEventDto(
     undefined,
   );
   const allSessions = dedupePublicEventSessionsByStartsAt(
-    publicSessions.length ? publicSessions : widgetOnlySessions,
+    hpScope ? publicSessions.filter(session => session.purchaseReady && session.purchaseUrl && (session.vacant == null || session.vacant > 0))
+      : publicSessions.length ? publicSessions : widgetOnlySessions,
   );
   const { sessions, ...sessionPagination } = paginatePublicEventSessions(allSessions, pagination);
   const sessionHistory = allSessions.length ? null : await prisma.eventSession.aggregate({
@@ -574,7 +595,7 @@ async function loadPublicEventDto(
     : null;
   const availability = resolvePublicEventAvailability(allSessions.length > 0, lastSessionAt);
   const hasEndedFallback = allSessions.length === 0 && lastSessionAt != null;
-  const primaryPurchase = pickPrimarySessionPurchase(allSessions, eventPurchaseUrl, requestedIdentity.externalId);
+  const primaryPurchase = pickPrimarySessionPurchase(allSessions, hpScope ? null : eventPurchaseUrl, hpScope ? null : requestedIdentity.externalId);
   const tags = orderedEventTags(requestedEvent);
   const subcategories = pickCatalogSubcategories({
     category: requestedEvent.category?.title || null,
@@ -585,9 +606,9 @@ async function loadPublicEventDto(
   });
   const destination = eventDestination(requestedEvent);
   const priceFrom = displayPriceFrom(
-    requestedEvent.priceFromRub,
+    hpScope ? null : requestedEvent.priceFromRub,
     ...allSessions.map((session) => session.priceFrom),
-    ...offers.map((offer) => offer.priceRub),
+    ...(hpScope && !allSessions.length ? [] : offers.map((offer) => offer.priceRub)),
   );
   const title = formatPublicEventTitle(requestedEvent.override?.title || requestedEvent.title);
   const landingSlugs = matchingLandingSlugs({
@@ -643,9 +664,9 @@ async function loadPublicEventDto(
     timeZone: eventTimeZone,
   }));
   const event: PublicEventDto = {
-    id: representative.id,
-    slug: publicSlug(representative.slug),
-    sourceSlug: representative.slug,
+    id: hpScope ? requestedEvent.id : representative.id,
+    slug: publicSlug(hpScope ? requestedEvent.slug : representative.slug),
+    sourceSlug: hpScope ? requestedEvent.slug : representative.slug,
     sourceCode: eventSourceCode,
     externalId: primaryPurchase.externalId,
     widgetProvider: providerForSource(eventSourceCode),
@@ -706,7 +727,7 @@ async function loadPublicEventDto(
     })(),
     ageLimit: requestedEvent.ageLimit,
     priceFrom,
-    vacant: requestedEvent.ticketsVacant,
+    vacant: hpScope ? allSessions[0]?.vacant ?? null : requestedEvent.ticketsVacant,
     eventType: requestedEvent.kind.toLowerCase(),
     landingSlugs,
     groupKey: eventGroupKey(requestedEvent, requestedIdentity),
@@ -716,11 +737,11 @@ async function loadPublicEventDto(
     ])],
     sessionCount: allSessions.length,
     purchaseUrl: primaryPurchase.purchaseUrl,
-    widgetUrl: representativeOffer?.widgetUrl || primaryPurchase.purchaseUrl,
-    deeplinkUrl: representativeOffer?.deeplinkUrl || null,
-    purchaseReady: eventPurchase.ready || Boolean(primaryPurchase.purchaseUrl),
-    purchaseMode: eventPurchase.mode,
-    purchaseProvider: eventPurchase.provider,
+    widgetUrl: hpScope ? primaryPurchase.purchaseUrl : representativeOffer?.widgetUrl || primaryPurchase.purchaseUrl,
+    deeplinkUrl: hpScope ? null : representativeOffer?.deeplinkUrl || null,
+    purchaseReady: hpScope ? Boolean(primaryPurchase.purchaseUrl) : eventPurchase.ready || Boolean(primaryPurchase.purchaseUrl),
+    purchaseMode: hpScope && !primaryPurchase.purchaseUrl ? 'unavailable' : eventPurchase.mode,
+    purchaseProvider: hpScope && !primaryPurchase.purchaseUrl ? null : eventPurchase.provider,
     purchaseUrlSource: primaryPurchase.urlSource || eventPurchase.urlSource,
     seoH1: requestedEvent.override?.seoH1 || requestedEvent.seoH1 || title,
     seoTitle: requestedEvent.override?.seoTitle || requestedEvent.seoTitle || (() => {
@@ -733,7 +754,7 @@ async function loadPublicEventDto(
     })(),
     seoDescription: cleanImportedDescription(requestedEvent.override?.seoDescription || requestedEvent.seoDescription) ||
       `Расписание, цены и билеты на ${title}. Покупка через виджет билетной системы.`,
-    canonicalPath: requestedEvent.override?.canonicalPath || requestedEvent.canonicalPath || `/events/${publicSlug(representative.slug)}`,
+    canonicalPath: requestedEvent.override?.canonicalPath || requestedEvent.canonicalPath || `/events/${publicSlug(hpScope ? requestedEvent.slug : representative.slug)}`,
     isIndexable: requestedEvent.override?.isIndexable ?? requestedEvent.isIndexable,
   };
   if (hasEndedFallback) {
@@ -746,7 +767,9 @@ async function loadPublicEventDto(
     event.purchaseMode = 'unavailable';
     event.purchaseProvider = null;
   }
-  const publicOffers = hasEndedFallback ? [] : offers;
+  const publicOffers = hasEndedFallback || (hpScope && !allSessions.length) ? [] : hpScope
+    ? offers.map(offer => ({ ...offer, widgetUrl: verifiedExactTcSessionUrl(primaryPurchase.externalId, offer.widgetUrl ?? null) || primaryPurchase.purchaseUrl, deeplinkUrl: null }))
+    : offers;
   const pdp = await attachReadyEventPdp(requestedEvent.id);
   const [ratingSummary, reviews] = await loadPublicEventReviews(groupEventIds);
   const pdpSections = pdp?.content.sections || [];
@@ -767,13 +790,13 @@ async function loadPublicEventDto(
   const purchaseOptionEvents = stablePagePublished && stablePageEvents.length > 1
     ? stablePageEvents
     : mergedGroupEvents;
-  const purchaseOptions = await buildMergedPurchaseOptions(
+  const purchaseOptions = hpScope ? [] : await buildMergedPurchaseOptions(
     purchaseOptionEvents,
     publicOffers,
     requestedEvent,
     eventPurchaseUrl,
   );
-  const related = await loadRelatedSessionsFromDb(requestedEvent, groupEventIds, 12);
+  const related = await loadRelatedSessionsFromDb(requestedEvent, groupEventIds, 12, Boolean(hpScope));
   const explicitTour = await loadPublishedTourPeers(requestedEvent.id);
   const inferredPeerCandidates = mergedGroupEvents.filter((peer) =>
     peer.id !== requestedEvent.id && peer.primaryCityId && peer.primaryCityId !== requestedEvent.primaryCityId,
@@ -815,7 +838,7 @@ async function loadPublicEventDto(
   const scheduleSourceStatus = scheduleSource && 'sourceStatus' in scheduleSource
     ? scheduleSource.sourceStatus
     : requestedEvent.sourceStatus;
-  if (!stablePagePublished && !hasEndedFallback && !isSaleableEventForPublic({
+  if (!hpScope && !stablePagePublished && !hasEndedFallback && !isSaleableEventForPublic({
     kind: requestedEvent.kind,
     sourceStatus: scheduleSourceStatus,
     startsAt: scheduleSource && 'startsAt' in scheduleSource ? scheduleSource.startsAt : null,
@@ -834,7 +857,7 @@ async function loadPublicEventDto(
     return null;
   }
 
-  const publishedEventPageAliasSlug = !stablePage && (
+  const publishedEventPageAliasSlug = !hpScope && !stablePage && (
     requestedEvent.override?.mergeGroupKey || requestedEvent.sourceLinks.some((link) => link.metaExternalId)
   ) ? (await resolveEventPageSlugsForEventIds([requestedEvent.id], {
     query: async (query, params) => ({
@@ -1124,8 +1147,9 @@ function mapSession(
   offer: MappedOffer | null,
   eventPurchaseUrl: string | null,
   requestedEvent: EventRecord,
+  requireExactTcSession = false,
 ): PublicEventSession {
-  const sessionLink = session.providerLinks[0];
+  const sessionLink = requireExactTcSession ? session.providerLinks.find(link => link.sourceId === 'src_ticketscloud' && link.externalId === event.id.replace(/^evt_/, '') && event.sourceLinks.some(row => row.sourceId === link.sourceId && row.externalId === link.externalId)) : session.providerLinks[0];
   const identity = eventIdentity(event);
   const sourceCode = sessionLink?.source.code || offer?.sourceCode || identity.sourceCode;
   const externalId = resolveSessionPurchaseExternalId({
@@ -1148,10 +1172,10 @@ function mapSession(
     offerSourceCode: offer?.sourceCode,
     externalId,
   });
-  const resolvedPurchaseUrl =
-    (providerForSource(sourceCode) === 'TICKETSCLOUD' && rebuiltPurchaseUrl) ||
-    purchase.url ||
-    eventPurchaseUrl;
+  const exactTcId = sessionLink?.source.code.toUpperCase() === 'TICKETSCLOUD' ? sessionLink.externalId : null;
+  const resolvedPurchaseUrl = requireExactTcSession
+    ? verifiedExactTcSessionUrl(exactTcId, rebuiltPurchaseUrl, purchase.url)
+    : (providerForSource(sourceCode) === 'TICKETSCLOUD' && rebuiltPurchaseUrl) || purchase.url || eventPurchaseUrl;
   const openDate = requestedEvent.kind === 'OPEN_DATE' || session.sourceStatus?.toLowerCase() === 'open_date';
   const wideLifetime = isWideLifetimeSession(session.startsAt, session.endsAt);
   const startsAt = openDate || wideLifetime ? null : normalizeStartsAt(session.startsAt);
@@ -1176,7 +1200,7 @@ function mapSession(
     priceFrom: displayPriceFrom(session.priceFromRub, offer?.priceRub),
     vacant: session.ticketsVacant,
     purchaseUrl: resolvedPurchaseUrl,
-    purchaseReady: purchase.ready || Boolean(resolvedPurchaseUrl),
+    purchaseReady: requireExactTcSession ? Boolean(resolvedPurchaseUrl) : purchase.ready || Boolean(resolvedPurchaseUrl),
     purchaseUrlSource: purchase.urlSource,
   };
 }
@@ -1364,6 +1388,42 @@ function normalizeMergeGroupKey(value: string | null | undefined): string | null
   if (!raw) return null;
   const normalized = raw.replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
   return normalized || null;
+}
+
+async function selectNumberedHpSession(
+  event: EventRecord, scope: NonNullable<ReturnType<typeof resolveNumberedHpOfferScope>>, now: Date,
+): Promise<{ id: string; eventId: string } | null> {
+  const rows = await prisma.$queryRaw<Array<{ id: string; eventId: string }>>`
+    WITH eligible AS MATERIALIZED (
+      SELECT e.id FROM "Event" e WHERE e.id = ${event.id}
+      UNION
+      SELECT sl."eventId" FROM "EventSourceLink" sl JOIN "Event" e ON e.id = sl."eventId"
+      WHERE ${scope.allowSameProductFallback} AND sl."sourceId" = ${scope.sourceId}
+        AND sl."metaExternalId" = ${scope.metaExternalId}
+        AND lower(trim(e.title)) = lower(trim(${event.title}))
+    )
+    SELECT s.id, s."eventId"
+    FROM eligible JOIN "Event" e ON e.id = eligible.id
+    JOIN "EventSession" s ON s."eventId" = e.id
+    WHERE e."primaryCityId" = ${event.primaryCityId} AND e."venueId" = ${event.venueId}
+      AND e.status NOT IN ('HIDDEN', 'DRAFT')
+      AND lower(trim(coalesce(e."sourceStatus", ''))) NOT IN (${join(PUBLIC_SALES_BLOCKED_STATUSES)})
+      AND lower(trim(coalesce(s."sourceStatus", ''))) NOT IN (${join(PUBLIC_SALES_BLOCKED_STATUSES)})
+      AND s."isActive" = true AND s."cancelledAt" IS NULL AND s."archivedAt" IS NULL
+      AND (s."ticketsVacant" IS NULL OR s."ticketsVacant" > 0)
+      AND s."startsAt" >= ${now}
+      AND EXISTS (
+        SELECT 1 FROM "ProviderLink" pl
+        WHERE pl."sessionId" = s.id AND pl."entityKind" = 'SESSION'
+          AND pl."sourceId" = ${scope.sourceId} AND pl."externalId" ~ '^[a-f0-9]{24}$'
+          AND (e.id = 'evt_' || pl."externalId" OR e.id = pl."externalId")
+          AND EXISTS (SELECT 1 FROM "EventSourceLink" sl WHERE sl."eventId" = e.id
+            AND sl."sourceId" = pl."sourceId" AND sl."externalId" = pl."externalId")
+      )
+    ORDER BY (s."eventId" = ${event.id}) DESC, s."startsAt" ASC NULLS LAST, s.id ASC
+    LIMIT 1
+  `;
+  return rows[0] ?? null;
 }
 
 async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<EventRecord[]> {
@@ -1837,6 +1897,7 @@ async function loadRelatedSessionsFromDb(
   event: EventRecord,
   excludeEventIds: string[],
   limit: number,
+  excludeHpMerge = false,
 ): Promise<PublicSessionDto[]> {
   const exclude = new Set(excludeEventIds.map(String));
   const now = new Date();
@@ -1846,6 +1907,7 @@ async function loadRelatedSessionsFromDb(
   const rows = await prisma.event.findMany({
     where: {
       id: { notIn: [...exclude] },
+      ...(excludeHpMerge && event.override?.mergeGroupKey ? { NOT: { venueId: event.venueId, override: { mergeGroupKey: event.override.mergeGroupKey } } } : {}),
       status: { in: ['READY', 'PUBLISHED'] },
       primaryCityId: event.primaryCityId,
       sessions: {
