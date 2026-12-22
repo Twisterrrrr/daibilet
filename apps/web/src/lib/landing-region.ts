@@ -1,11 +1,7 @@
-import cityRouting from '../../../../data/geo/city-routing.ru.json';
-import regionHubs from '../../../../data/geo/region-hubs.ru.json';
 import { citySlug } from './routes';
+import { listLandingRegionNames } from './landing-city-geo';
 
-const REGION_NAMES = [...new Set([
-  ...Object.values(cityRouting.cityToRegion),
-  ...regionHubs.regionCenters.map((item) => item.regionName),
-])];
+const REGION_NAMES = listLandingRegionNames();
 
 export function resolveLandingRegionName(regionSlug?: string | null): string | null {
   const key = String(regionSlug || '').trim().toLowerCase();

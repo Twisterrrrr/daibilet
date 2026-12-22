@@ -211,7 +211,7 @@ export function deriveNewYearPreviewData(
     const sample = index.events.find((event) => normalizeThematicPreviewCity(event.city) === name)!;
     const count = cityCounts.get(name) || 0;
     // Keep regional centers separate; fold other mapped settlements into their region.
-    return { name, count, region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : sample.region || undefined, filterable: !sample.region || sample.regionCenter };
+    return { name, count, region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : sample.region || undefined, filterable: sample.regionCenter };
   })];
   const regionFacets = [...regionCounts.keys()].sort((a, b) => (regionCounts.get(b) || 0) - (regionCounts.get(a) || 0) || a.localeCompare(b, 'ru'))
     .map((name) => ({ name, count: regionCounts.get(name) || 0 }));

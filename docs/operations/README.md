@@ -24,4 +24,5 @@
 
 ## Прочее
 
+- [Городские чипы лендингов: региональные центры и области](./landing-city-region-gazetteer.md)
 - [Production readiness handoff](./codex-prod-readiness-handoff.md)
