@@ -1,0 +1,267 @@
+/**
+ * DAIBILET Lite (Events read path): in-process generation store.
+ *
+ * Keeps one active generation and lazily loads only the requested city document
+ * (point read). Every document is verified against the manifest sha256 before
+ * it is parsed, and a cache entry never outlives its generation: on a switch
+ * the previous generation's documents are dropped, so two generations are not
+ * kept alive at the same time. Pointer re-checks are single-flight and gated by
+ * a stat of `pointer.json`.
+ */
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import {
+  LITE_EVENTS_POINTER_FILE,
+  liteEventsGenerationPath,
+  resolveLiteEventsGeneration,
+  LiteEventsGenerationError,
+} from './lite-events-generation.js';
+import {
+  LITE_EVENTS_CITY_SCHEMA,
+  LITE_EVENTS_FACETS_SCHEMA,
+  liteEventsSha256,
+  type LiteCityDocument,
+  type LiteEventsManifest,
+  type LiteFacetsDocument,
+  type LiteGenerationRef,
+} from './lite-events-types.js';
+
+const MAX_CITY_DOCUMENT_BYTES = 32 * 1024 * 1024;
+const MAX_FACETS_DOCUMENT_BYTES = 64 * 1024 * 1024;
+const DEFAULT_MAX_CACHED_CITIES = 8;
+
+export interface LiteEventsStoreMetrics {
+  pointerChecks: number;
+  pointerReloads: number;
+  generationSwitches: number;
+  cityDocumentLoads: number;
+  cityDocumentCacheHits: number;
+  facetDocumentLoads: number;
+  facetDocumentCacheHits: number;
+  documentParses: number;
+  bytesRead: number;
+  lastAdoptMs: number;
+}
+
+export interface LiteEventsStoreOptions {
+  dir: string;
+  now?: () => number;
+  /** Parsed city documents kept in memory for the active generation. */
+  maxCachedCities?: number;
+}
+
+export type LiteActiveGeneration =
+  | { status: 'ok'; source: 'current' | 'previous'; ref: LiteGenerationRef; manifest: LiteEventsManifest }
+  | { status: 'missing' | 'corrupt' | 'expired' };
+
+function assertCityDocument(value: unknown, file: string): LiteCityDocument {
+  const doc = value as Partial<LiteCityDocument> | null;
+  if (!doc || typeof doc !== 'object' || doc.schema !== LITE_EVENTS_CITY_SCHEMA || !Array.isArray(doc.rows)) {
+    throw new LiteEventsGenerationError('document_corrupt', `city document ${file} has an unexpected shape`);
+  }
+  return doc as LiteCityDocument;
+}
+
+function assertFacetsDocument(value: unknown, file: string): LiteFacetsDocument {
+  const doc = value as Partial<LiteFacetsDocument> | null;
+  if (!doc || typeof doc !== 'object' || doc.schema !== LITE_EVENTS_FACETS_SCHEMA || !Array.isArray(doc.rows)) {
+    throw new LiteEventsGenerationError('document_corrupt', `facets document ${file} has an unexpected shape`);
+  }
+  return doc as LiteFacetsDocument;
+}
+
+export class LiteEventsGenerationStore {
+  readonly #dir: string;
+  readonly #now: () => number;
+  readonly #maxCachedCities: number;
+  readonly #metrics: LiteEventsStoreMetrics = {
+    pointerChecks: 0,
+    pointerReloads: 0,
+    generationSwitches: 0,
+    cityDocumentLoads: 0,
+    cityDocumentCacheHits: 0,
+    facetDocumentLoads: 0,
+    facetDocumentCacheHits: 0,
+    documentParses: 0,
+    bytesRead: 0,
+    lastAdoptMs: 0,
+  };
+  #pointerStamp: string | null = null;
+  #active: LiteActiveGeneration | null = null;
+  #resolvePromise: Promise<LiteActiveGeneration> | null = null;
+  #activeSequence = 0;
+  #cityDocs = new Map<string, LiteCityDocument>();
+  #cityPromises = new Map<string, Promise<LiteCityDocument | null>>();
+  #facetsDoc: LiteFacetsDocument | null = null;
+  #facetsSequence = 0;
+  #facetsPromise: Promise<LiteFacetsDocument> | null = null;
+  #facetsPromiseSequence = 0;
+
+  constructor(options: LiteEventsStoreOptions) {
+    this.#dir = options.dir;
+    this.#now = options.now ?? (() => Date.now());
+    this.#maxCachedCities = Math.max(1, options.maxCachedCities ?? DEFAULT_MAX_CACHED_CITIES);
+  }
+
+  get metrics(): LiteEventsStoreMetrics {
+    return { ...this.#metrics };
+  }
+
+  async resolveActive(): Promise<LiteActiveGeneration> {
+    if (this.#resolvePromise) return this.#resolvePromise;
+    this.#resolvePromise = this.#resolveActiveOnce().finally(() => {
+      this.#resolvePromise = null;
+    });
+    return this.#resolvePromise;
+  }
+
+  async #resolveActiveOnce(): Promise<LiteActiveGeneration> {
+    const started = performance.now();
+    const now = this.#now();
+    this.#metrics.pointerChecks += 1;
+    const pointerPath = path.join(this.#dir, LITE_EVENTS_POINTER_FILE);
+    let stamp: string | null = null;
+    try {
+      const stat = await fsp.stat(pointerPath);
+      stamp = `${stat.mtimeMs}:${stat.size}`;
+    } catch {
+      stamp = null;
+    }
+    const cached = this.#active;
+    if (cached && stamp === this.#pointerStamp) {
+      if (cached.status === 'ok' && now >= cached.ref.validFrom && now < cached.ref.validUntil) return cached;
+    }
+    this.#pointerStamp = stamp;
+    this.#metrics.pointerReloads += 1;
+    const resolved = resolveLiteEventsGeneration(this.#dir, now);
+    if (resolved.status !== 'ok') {
+      this.#active = { status: resolved.status };
+      return this.#active;
+    }
+    const active: LiteActiveGeneration = {
+      status: 'ok',
+      source: resolved.source,
+      ref: resolved.ref,
+      manifest: resolved.manifest,
+    };
+    this.#active = active;
+    if (this.#activeSequence !== resolved.ref.sequence) {
+      this.#activeSequence = resolved.ref.sequence;
+      this.#metrics.generationSwitches += 1;
+      this.#dropStaleDocuments(resolved.ref.sequence);
+      this.#metrics.lastAdoptMs = Math.round((performance.now() - started) * 1000) / 1000;
+    }
+    return active;
+  }
+
+  #dropStaleDocuments(sequence: number): void {
+    for (const key of [...this.#cityDocs.keys()]) {
+      if (!key.startsWith(`${sequence}|`)) this.#cityDocs.delete(key);
+    }
+    if (this.#facetsSequence !== sequence) {
+      this.#facetsDoc = null;
+      this.#facetsSequence = 0;
+    }
+  }
+
+  /** Manifest entry for a query `city` key: exact match first, then lowercase slug. */
+  cityFileRef(active: Extract<LiteActiveGeneration, { status: 'ok' }>, cityKey: string) {
+    const exact = active.manifest.cities[cityKey];
+    if (exact) return exact;
+    return active.manifest.cities[cityKey.trim().toLowerCase()] ?? null;
+  }
+
+  async #readJson(ref: LiteGenerationRef, file: string, expectedSha256: string, maxBytes: number): Promise<unknown> {
+    const full = path.join(liteEventsGenerationPath(this.#dir, ref), file);
+    const raw = await fsp.readFile(full);
+    if (raw.length > maxBytes) {
+      throw new LiteEventsGenerationError('document_corrupt', `${file} exceeds ${maxBytes} bytes`);
+    }
+    this.#metrics.bytesRead += raw.length;
+    if (liteEventsSha256(raw) !== expectedSha256) {
+      throw new LiteEventsGenerationError('document_corrupt', `sha256 mismatch for ${file}`);
+    }
+    this.#metrics.documentParses += 1;
+    return JSON.parse(raw.toString('utf8'));
+  }
+
+  #rememberCity(cacheKey: string, document: LiteCityDocument): void {
+    while (this.#cityDocs.size >= this.#maxCachedCities) {
+      const oldest = this.#cityDocs.keys().next().value;
+      if (oldest === undefined) break;
+      this.#cityDocs.delete(oldest);
+    }
+    this.#cityDocs.set(cacheKey, document);
+  }
+
+  /** Point read of one city document; `null` when the key is unknown to the generation. */
+  async loadCityDocument(
+    active: Extract<LiteActiveGeneration, { status: 'ok' }>,
+    cityKey: string,
+  ): Promise<LiteCityDocument | null> {
+    const ref = this.cityFileRef(active, cityKey);
+    if (!ref) return null;
+    const cacheKey = `${active.ref.sequence}|${ref.file}`;
+    const cached = this.#cityDocs.get(cacheKey);
+    if (cached) {
+      this.#metrics.cityDocumentCacheHits += 1;
+      this.#cityDocs.delete(cacheKey);
+      this.#cityDocs.set(cacheKey, cached);
+      return cached;
+    }
+    const inflight = this.#cityPromises.get(cacheKey);
+    if (inflight) return inflight;
+    this.#metrics.cityDocumentLoads += 1;
+    const promise = (async () => {
+      const parsed = assertCityDocument(
+        await this.#readJson(active.ref, ref.file, ref.sha256, MAX_CITY_DOCUMENT_BYTES),
+        ref.file,
+      );
+      // Do not resurrect a document of a generation that was switched out while loading.
+      if (cacheKey.startsWith(`${this.#activeSequence}|`)) this.#rememberCity(cacheKey, parsed);
+      return parsed;
+    })().finally(() => {
+      this.#cityPromises.delete(cacheKey);
+    });
+    this.#cityPromises.set(cacheKey, promise);
+    return promise;
+  }
+
+  /** Load the national facet index of the active generation (cached per sequence). */
+  async loadFacetsDocument(active: Extract<LiteActiveGeneration, { status: 'ok' }>): Promise<LiteFacetsDocument> {
+    if (this.#facetsDoc && this.#facetsSequence === active.ref.sequence) {
+      this.#metrics.facetDocumentCacheHits += 1;
+      return this.#facetsDoc;
+    }
+    if (this.#facetsPromise && this.#facetsPromiseSequence === active.ref.sequence) return this.#facetsPromise;
+    this.#metrics.facetDocumentLoads += 1;
+    this.#facetsPromiseSequence = active.ref.sequence;
+    const promise = (async () => {
+      const ref = active.manifest.facets;
+      const parsed = assertFacetsDocument(
+        await this.#readJson(active.ref, ref.file, ref.sha256, MAX_FACETS_DOCUMENT_BYTES),
+        ref.file,
+      );
+      // A generation switch while loading must not resurrect the old index.
+      if (this.#activeSequence === active.ref.sequence) {
+        this.#facetsDoc = parsed;
+        this.#facetsSequence = active.ref.sequence;
+      }
+      return parsed;
+    })().finally(() => {
+      if (this.#facetsPromiseSequence === active.ref.sequence) this.#facetsPromise = null;
+    });
+    this.#facetsPromise = promise;
+    return promise;
+  }
+
+  /** Drop every cached document (tests, manual maintenance). */
+  clearCaches(): void {
+    this.#cityDocs.clear();
+    this.#facetsDoc = null;
+    this.#facetsSequence = 0;
+    this.#pointerStamp = null;
+    this.#active = null;
+  }
+}
