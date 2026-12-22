@@ -41,3 +41,8 @@
 - [Локальная инвентаризация рабочих копий, 10.11](./2026/local-workspace-inventory-2026-11-10.md)
 - [Сверка Tours и Daibilet, 10.11](./2026/tours-vs-daibilet-audit-2026-11-10.md)
 - [Повторная сверка Tours и Daibilet, 16.11](./2026/tours-vs-daibilet-audit-2026-11-16.md)
+
+### Идеи: лендинги и редакционные подборки
+
+- [Аудит лендингов и редакционных подборок, раздел «Идеи», 22.12](./2026/ideas-section-audit-2026-12-22.md) и [реестр проверенных URL](./2026/ideas-section-url-inventory-2026-12-22.csv)
+- [P0-стабилизация лендингов: итог и handoff, 22.12](./2026/ideas-p0-stabilization-2026-12-22.md)
