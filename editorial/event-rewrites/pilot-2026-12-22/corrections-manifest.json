@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-PILOT-CORRECTIONS",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-corrections-2026-12-22",
+  "sourceBranch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceSnapshot": {
+    "epoch": 572,
+    "sha256": "69465ad72a0f24bae823f25633e46c41b12d290b3dca25a40494811267b37e63"
+  },
+  "output": {
+    "path": "editorial/event-rewrites/pilot-2026-12-22/corrected-pilot-001-180.jsonl",
+    "rows": 180,
+    "commit": "ee2a6fd38c246c96fb0a4a0121e3caf6380b1c86"
+  },
+  "statusCounts": {
+    "draft_for_independent_qa": 135,
+    "hold_fact_conflict": 2,
+    "hold_not_standalone_addon": 4,
+    "hold_schedule_conflict": 34,
+    "hold_insufficient_event_details": 1,
+    "hold_location_conflict": 2,
+    "hold_date_conflict": 1,
+    "hold_venue_age_conflict": 1
+  },
+  "corrections": {
+    "editorialMetaRemoved": "Removed editorial/QA wording from public descriptions, including EventPage references and cross-card comparisons.",
+    "repeatedCopy": [
+      2,
+      3,
+      4,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140
+    ],
+    "touringCopy": [
+      "B.A.У. Tomsk and Novosibirsk rewritten with shared verified tour facts and distinct local date/venue details.",
+      "4n Way city entries 135-140 reduced to city-specific date, venue, start time, duration where verified and age limit."
+    ],
+    "scheduleConflicts": {
+      "count": 34,
+      "publicDescriptionConflictTextRemoved": true,
+      "qaNotesPreserved": true,
+      "statusPreserved": true
+    },
+    "specialCases": {
+      "alexandria": "21-22 June entry retains 300 minutes.",
+      "rockHitsMtv": "14 January 2027 St Petersburg entry remains Douglas, not Money Honey.",
+      "monasteryWell": "Remains HOLD: 150 vs 160 minutes; duration removed from public description."
+    },
+    "cityBindings": {
+      "restoredFromSource": 4,
+      "values": [
+        "Благовещенск (Амурская область)",
+        "Киров (Кировская область)"
+      ],
+      "note": "City values are source binding fields and were restored, not editorially normalized."
+    }
+  },
+  "invariants": {
+    "itemIdPreserved": true,
+    "eventPageIdPreserved": true,
+    "sourceHashPreserved": true,
+    "editorialStatusPreserved": true,
+    "productionImport": false,
+    "mainBranchChanged": false
+  },
+  "acceptance": {
+    "independentQa": "pending",
+    "scores90PlusClaimed": false,
+    "productionImport": false
+  },
+  "note": "This is a corrected editorial draft snapshot. 135 records remain pending independent QA; 45 remain HOLD. No production, sitemap, indexing, or main-branch changes."
+}
