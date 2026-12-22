@@ -1,6 +1,6 @@
 import { sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { visibleThematicFormatNames, type PreviewTheme } from './preview-format';
-import { normalizeThematicPreviewCity } from './preview-geo';
+import { cleanThematicPreviewCityName, normalizeThematicPreviewCity } from './preview-geo';
 import type { PreviewEvent, PreviewSlot } from './preview-data';
 
 export type CompactPreviewSlot = PreviewSlot & { dayKey: string };
@@ -208,7 +208,15 @@ export function deriveNewYearPreviewData(
   }
   const cities = [...new Set(index.events.map((event) => normalizeThematicPreviewCity(event.city)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
   const cityFacets: Facet[] = [{ name: 'Вся Россия', count: allGeoCount, filterable: true }, ...cities.map((name) => {
-    const sample = index.events.find((event) => normalizeThematicPreviewCity(event.city) === name)!;
+    // A normalized city group can start with a grouped suburb: e.g. "Пушкин" is
+    // normalized into "Санкт-Петербург" with regionCenter=false and
+    // region="Санкт-Петербург". Taking that first event as the sample flipped
+    // filterable to false after the compact index loaded, so the СПб chip
+    // disappeared from the Hero ~1s after mount (incident 22.12). Prefer the
+    // city itself as the representative sample.
+    const sample =
+      index.events.find((event) => cleanThematicPreviewCityName(event.city) === name) ??
+      index.events.find((event) => normalizeThematicPreviewCity(event.city) === name)!;
     const count = cityCounts.get(name) || 0;
     // Keep regional centers separate; fold other mapped settlements into their region.
     return { name, count, region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : sample.region || undefined, filterable: !sample.region || sample.regionCenter };

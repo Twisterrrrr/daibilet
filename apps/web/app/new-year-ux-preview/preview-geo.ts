@@ -9,6 +9,10 @@ function cleanCityName(city?: string | null): string {
   return String(city || '').replace(/\s*\([^)]*\)\s*$/u, '').trim();
 }
 
+export function cleanThematicPreviewCityName(city?: string | null): string {
+  return cleanCityName(city);
+}
+
 export function normalizeThematicPreviewCity(city?: string | null): string {
   const clean = cleanCityName(city);
   return CITY_GROUPS[clean] || clean;
