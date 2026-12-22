@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 51,
+    "passSource": 54,
     "fix": 4,
-    "hold": 80,
+    "hold": 77,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -24,7 +24,7 @@
       "city": "Омск",
       "title": "«Контент завод»",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "ee2c6dc1-643b-4ba3-b334-b4abc5c3d885",
@@ -87,8 +87,8 @@
       "itemId": "8f0389fc918f96ebfecb377d",
       "city": "Москва",
       "title": "Вечерняя прогулка на теплоходе «Императрица» с музыкальным сопровождением",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "a563a70a-29aa-4e27-a5dd-ae2a2fc19fcc",
@@ -103,8 +103,8 @@
       "itemId": "05cf017859f0de72c405f02c",
       "city": "Москва",
       "title": "Выпускной вечер 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "8860c590-d7bb-4ef8-8079-60c3a613b3c6",
@@ -143,8 +143,8 @@
       "itemId": "0341b199397cc6de1948d948",
       "city": "Москва",
       "title": "«Новогоднее настроение»: прогулка на электроходе от причала Китай-город",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "fe8e5e0e-9fcd-43ee-933e-17062237c789",
@@ -152,7 +152,7 @@
       "city": "Москва",
       "title": "Ночной выпускной на теплоходе «Ривьера»",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-01"
     },
     {
       "eventPageId": "acd0a7cb-907c-450a-bd16-40076d749a38",
@@ -1097,6 +1097,23 @@
       "title": "maNga — большой сольный концерт в Москве",
       "sourceQaStatus": "PASS_SOURCE",
       "reviewBatch": "OWNER-ALLOWLIST-cc9e04c"
+    }
+  ],
+  "reviewBatches": [
+    {
+      "batch": "HOLD-01",
+      "reviewed": 5,
+      "passSource": 3,
+      "hold": 2,
+      "eventPageIds": [
+        "aefc202a-bf94-4343-b659-03689394c250",
+        "4262f526-959d-44df-85ad-0ad8254d08e2",
+        "cc975eb7-32c9-4b14-98fc-d361d37f4e2a",
+        "27febeb7-579f-45ec-b3b3-f24f4db71d50",
+        "fe8e5e0e-9fcd-43ee-933e-17062237c789"
+      ],
+      "completedAgainstBranchHead": "e07bdd037f2eb62e86fe1c71545d750f1b776bb5",
+      "notes": "Three PASS_SOURCE, two HOLD. No changes to 51 approved allowlist entries."
     }
   ]
 }
