@@ -3,6 +3,10 @@ import test from 'node:test';
 
 import { createPublicEventRouteHandler } from './public-event-handler.js';
 import { createPublicEventDtoCache } from './public-event-dto-cache.js';
+import {
+  PublicEventBuildUnavailableError,
+  PublicEventRequestAbortedError,
+} from './public-event-build-errors.js';
 import type { PublicEventPageDto } from './types/public.js';
 import type { RouteContext } from './routing.js';
 
@@ -148,4 +152,103 @@ test('schedule-v1 is opt-in and does not invoke the full EventPage builder', asy
   assert.deepEqual(received, ['example', { sessionsOffset: 716, sessionsLimit: 32 }]);
   assert.deepEqual(Object.keys(JSON.parse(body[0]!)).sort(),
     ['scheduleVersion', 'sessions', 'sessionsOffset', 'sessionsNextOffset', 'sessionsHasMore', 'sessionsTotal'].sort());
+});
+
+test('overload and build timeout map to 503 with Retry-After and no-store', async () => {
+  for (const code of ['event_build_overloaded', 'event_build_timeout'] as const) {
+    const handler = createPublicEventRouteHandler({
+      buildPublicEvent: async () => { throw new PublicEventBuildUnavailableError(code, { retryAfterSeconds: 2 }); },
+    });
+    let status: number | undefined;
+    let headers: Record<string, string> = {};
+    let body = '';
+    const context = {
+      method: 'GET',
+      pathname: '/api/public/events/overloaded',
+      searchParams: new URLSearchParams(),
+      response: {
+        writeHead: (value: number, responseHeaders: Record<string, string>) => {
+          status = value;
+          headers = responseHeaders;
+        },
+        end: (value: string) => { body = value; },
+      },
+    } as unknown as RouteContext;
+    assert.equal(await handler(context), true);
+    assert.equal(status, 503);
+    assert.equal(headers['retry-after'], '2');
+    assert.equal(headers['cache-control'], 'no-store');
+    assert.deepEqual(JSON.parse(body), { error: code });
+  }
+});
+
+test('transient store failures map to 503 while unexpected errors stay 500-class', async () => {
+  const transient = Object.assign(new Error("Can't reach database server at 127.0.0.1:55432"), { code: 'P2010' });
+  const transientHandler = createPublicEventRouteHandler({
+    buildPublicEvent: async () => { throw transient; },
+  });
+  let status: number | undefined;
+  let headers: Record<string, string> = {};
+  let body = '';
+  const context = {
+    method: 'GET',
+    pathname: '/api/public/events/db-down',
+    searchParams: new URLSearchParams(),
+    response: {
+      writeHead: (value: number, responseHeaders: Record<string, string>) => {
+        status = value;
+        headers = responseHeaders;
+      },
+      end: (value: string) => { body = value; },
+    },
+  } as unknown as RouteContext;
+  assert.equal(await transientHandler(context), true);
+  assert.equal(status, 503);
+  assert.equal(headers['retry-after'], '1');
+  assert.equal(headers['cache-control'], 'no-store');
+  assert.deepEqual(JSON.parse(body), { error: 'event_store_unavailable' });
+
+  const bugHandler = createPublicEventRouteHandler({
+    buildPublicEvent: async () => { throw new Error('unexpected programming error'); },
+  });
+  await assert.rejects(async () => { await bugHandler(context); }, /unexpected programming error/);
+});
+
+test('client disconnect aborts waiting and writes no response', async () => {
+  const listeners = new Map<string, () => void>();
+  let status: number | undefined;
+  let wrote = false;
+  let receivedSignal: AbortSignal | undefined;
+  let rejectBuild!: (error: unknown) => void;
+  const buildPromise = new Promise<never>((_resolve, reject) => { rejectBuild = reject; });
+  const handler = createPublicEventRouteHandler({
+    buildPublicEvent: (_slug, _refresh, _pagination, options) => {
+      receivedSignal = options?.signal;
+      options?.signal?.addEventListener('abort', () => rejectBuild(new PublicEventRequestAbortedError()));
+      return buildPromise;
+    },
+  });
+  const response = {
+    writableEnded: false,
+    on: (event: string, listener: () => void) => { listeners.set(event, listener); },
+    off: (event: string) => { listeners.delete(event); },
+    writeHead: () => { wrote = true; status = 503; },
+    end: () => { wrote = true; },
+  };
+  const context = {
+    method: 'GET',
+    pathname: '/api/public/events/aborted',
+    searchParams: new URLSearchParams(),
+    response,
+    request: { once: () => undefined, off: () => undefined },
+  } as unknown as RouteContext;
+
+  const pending = handler(context);
+  assert.ok(receivedSignal, 'request abort signal must be forwarded');
+  assert.equal(receivedSignal!.aborted, false);
+  listeners.get('close')?.();
+  assert.equal(receivedSignal!.aborted, true);
+  assert.equal(await pending, true);
+  assert.equal(wrote, false);
+  assert.equal(status, undefined);
 });

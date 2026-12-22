@@ -1,4 +1,8 @@
-import { createPublicEventDtoCache } from './public-event-dto-cache.js';
+import {
+  createPublicEventDtoCache,
+  resolvePublicEventBuildLimits,
+  type PublicEventDtoCacheStats,
+} from './public-event-dto-cache.js';
 import type { Prisma } from '@daibilet/db';
 import { prisma } from '@daibilet/db';
 import { join } from '@daibilet/db/sql';
@@ -118,7 +122,9 @@ interface MappedOffer extends PublicOfferDto {
 type PublicEventSession = PublicEventPageDto['sessions'][number];
 type RequestedSessionContext = NonNullable<PublicEventPageDto['requestedSessionContext']>;
 
-const eventDtoCache = createPublicEventDtoCache<PublicEventPageDto | null>();
+const eventDtoCache = createPublicEventDtoCache<PublicEventPageDto | null>(
+  resolvePublicEventBuildLimits(),
+);
 
 type PublicTourPeer = NonNullable<PublicEventPageDto['peerEvents']>[number];
 
@@ -327,14 +333,25 @@ export function clearPublicEventDtoCache(): void {
   eventDtoCache.clear();
 }
 
+/** Process-local diagnostics for EventPage build concurrency/queue/limits. */
+export function getPublicEventDtoCacheStats(): PublicEventDtoCacheStats {
+  return eventDtoCache.stats();
+}
+
 export async function buildPublicEventDto(
   eventSlugOrId: string,
   forceRefresh = false,
   paginationInput?: PublicEventPagination,
+  options?: { signal?: AbortSignal },
 ): Promise<PublicEventPageDto | null> {
   const pagination = normalizePublicEventPagination(paginationInput);
   const key = `${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
-  return eventDtoCache.read(key, () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination), forceRefresh);
+  return eventDtoCache.read(
+    key,
+    () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination),
+    forceRefresh,
+    options?.signal ? { signal: options.signal } : {},
+  );
 }
 
 export async function buildPublicEventSchedulePage(
