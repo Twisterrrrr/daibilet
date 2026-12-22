@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 58,
-    "hold": 77,
+    "passSource": 61,
+    "hold": 74,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -146,7 +146,8 @@
       "itemId": "34e93283735dbe828adc16ed",
       "city": "Москва",
       "title": "Последний звонок 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "beb85c7a-1c76-4178-90d9-637abc6ff99c",
@@ -160,7 +161,8 @@
       "itemId": "656781969ef58269808da4ea",
       "city": "Москва",
       "title": "Последний звонок и выпускной 2027 с дискотекой, живой музыкой, ведущим и фуршетом",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "61f52363-a3a5-4b6d-9260-d0240bcc0075",
@@ -174,14 +176,16 @@
       "itemId": "0b43431f6f9a9ea073737b98",
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Александрия» 23 и 24 июня 2027",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "490319d5-b954-4063-99b7-a8822ae04953",
       "itemId": "1ab32580ce6d661f434d0e59",
       "city": "Москва",
       "title": "Премиум выпускной на теплоходе «Александрия» 25, 26 и 27 июня 2027",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "2056c1cc-2cf0-42f1-bde6-843704515189",
@@ -230,7 +234,8 @@
       "itemId": "7b38e29073d5364f8ca18356",
       "city": "Санкт-Петербург",
       "title": "«Зимняя серенада» — концерт камерной музыки",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-02"
     },
     {
       "eventPageId": "cceac7c4-d26e-4b13-9527-6659b1902da5",
