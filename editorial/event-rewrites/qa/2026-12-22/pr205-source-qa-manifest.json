@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 108,
-    "hold": 27,
+    "passSource": 113,
+    "hold": 22,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -845,7 +845,8 @@
       "itemId": "3694c4d6edfdb78e57149ae9",
       "city": "Красноярск",
       "title": "Dругой Ветер — концерт в Красноярске",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "736274d6-e3e8-48d5-adc1-86f5e691adaf",
@@ -859,21 +860,24 @@
       "itemId": "6a9c8d0f51c285cee53799a1",
       "city": "Москва",
       "title": "Evanescence — концертный фильм Synthesis Live",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "9d5c3c98-08c7-4ca6-889f-ef91875338b5",
       "itemId": "af7dadeccc213587b76c5b6c",
       "city": "Санкт-Петербург",
       "title": "Farewell Orchestra, Alienations, Diploe и Parsec Away — тёмный рок-вечер",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "d7cd67ed-fc56-4512-b41d-564c1c019fd7",
       "itemId": "1d7768827286eee3efe6888c",
       "city": "Москва",
       "title": "FRIDAY NIGHT: BETTY BOOP LOVERS & ЕЛЕНА МОИСЕЕНКО",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "8349d957-299a-478e-9b04-a41e8e1c4719",
@@ -894,7 +898,8 @@
       "itemId": "417c32f3ada435ebb318f307",
       "city": "Орёл",
       "title": "LIZER — концерт тура 2027/28 в Орле",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "913f9cdb-29c1-49e8-a739-ab88322f1413",
