@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 70,
-    "hold": 65,
+    "passSource": 75,
+    "hold": 60,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -406,35 +406,40 @@
       "itemId": "fd3bb7b16050d8410b5cb8cc",
       "city": "Ставрополь",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Ставрополе",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "9eb75857-82c3-47f6-a8c6-43375bf40a51",
       "itemId": "804373de2441ae23cd6a53f9",
       "city": "Новосибирск",
       "title": "Б.А.У. — концерт в Новосибирске",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "7f2bafc2-dda2-4fbd-9c41-23bac13fe074",
       "itemId": "eae681ec24fcf9672d2f99b7",
       "city": "Красноярск",
       "title": "Б.А.У. — концерт в Красноярске",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "b7b8e28a-6f28-4088-8762-7e2c1c9a4926",
       "itemId": "04efb8b12e868e39a7f338ab",
       "city": "Рязань",
       "title": "Костя Кулясов и группа «АнимациЯ» — акустика, все хиты",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "d04e9b84-457b-4229-9140-a671e4f879c0",
       "itemId": "29b7f582044aa826b4e2ccdd",
       "city": "Владимир",
       "title": "Ирина Ежова — 30 лет альбому «Малолетка» во Владимире",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-05"
     },
     {
       "eventPageId": "0f35bfe4-f1d9-4c3d-a3c4-fde1af8e4ee6",
