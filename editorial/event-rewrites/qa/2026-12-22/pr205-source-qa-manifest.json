@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 110,
+    "passSource": 113,
     "fix": 4,
-    "hold": 20,
+    "hold": 18,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -958,41 +958,41 @@
       "eventPageId": "913f9cdb-29c1-49e8-a739-ab88322f1413",
       "itemId": "5d1b8b65f75ef58bd14d8754",
       "city": "Краснодар",
-      "title": "LIZER — концерт тура 2027/28 в Краснодаре",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "title": "LIZER — концерт тура 2027/28 в Краснодар",
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "5ebeb86b-e518-4f40-86ee-b2e53093c179",
       "itemId": "8bd4dba58badde5cb129031e",
       "city": "Липецк",
-      "title": "LIZER — концерт тура 2027/28 в Липецке",
+      "title": "LIZER — концерт в Липецк",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "71d36138-ca64-4aa7-9737-c134f7cacbf9",
       "itemId": "8c3b312a21562394e99d18bf",
       "city": "Киров (Кировская область)",
-      "title": "LIZER — концерт тура 2027/28 в Кирове",
+      "title": "LIZER — концерт в Киров",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "0397c44b-9b54-41eb-9263-c060a3c37d02",
       "itemId": "fc8bd5ce6fe4c612d530ae8c",
       "city": "Ростов-на-Дону",
-      "title": "LIZER — концерт тура 2027/28 в Ростове-на-Дону",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "title": "LIZER — концерт тура 2027/28 в Ростов-на-Дону",
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "416f03b5-da2b-4966-ae04-91d6673e1be4",
       "itemId": "3e6b7519fb00304ca37b86a5",
       "city": "Воронеж",
-      "title": "LIZER — концерт тура 2027/28 в Воронеже",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "title": "LIZER — концерт тура 2027/28 в Воронеж",
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-14"
     },
     {
       "eventPageId": "ece1fb60-37c2-4e01-b648-2a40685e6a74",
@@ -1294,6 +1294,21 @@
       ],
       "completedAgainstBranchHead": "5ced8bb2a4fb90fbbaa45758b17e4c70f38647c3",
       "notes": "Four verified. LIZER remains HOLD: Ticketland says tour '2027', artist official site labels same 18 Sep 2027 Orel date under '2027/28'. Removed disputed tour label from public title/description pending organizer clarification. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-14",
+      "reviewed": 5,
+      "passSource": 3,
+      "hold": 2,
+      "eventPageIds": [
+        "913f9cdb-29c1-49e8-a739-ab88322f1413",
+        "5ebeb86b-e518-4f40-86ee-b2e53093c179",
+        "71d36138-ca64-4aa7-9737-c134f7cacbf9",
+        "0397c44b-9b54-41eb-9263-c060a3c37d02",
+        "416f03b5-da2b-4966-ae04-91d6673e1be4"
+      ],
+      "completedAgainstBranchHead": "3d31d50c7016cf9db73f8fbaa8ea579ca3fe6c4a",
+      "notes": "Three Qtickets city pages explicitly title the event 'LIZER 2027/28' and match official artist tour schedule; PASS. Lipetsk and Kirov Ticketland pages explicitly call it 'tour 2027' while official artist site says 2027/28; both remain HOLD and public copy removes the disputed tour label. No changes to 51 approved allowlist entries."
     }
   ]
 }
