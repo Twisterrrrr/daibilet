@@ -273,7 +273,54 @@ test('a failing build releases its slot and does not cache the error', async () 
   assert.equal(await cache.read('a', async () => 'A-recovered'), 'A-recovered');
 });
 
-test('build timeout frees the slot, rejects 503 and ignores late completion', async () => {
+test('build timeout rejects waiters but keeps its slot until the underlying build settles', async () => {
+  const cache = createPublicEventDtoCache<string>({
+    now: () => 120_000,
+    concurrency: 1,
+    queueLimit: 5,
+    buildTimeoutMs: 30,
+  });
+  const hung = deferred<string>();
+  const next = deferred<string>();
+  let nextLoads = 0;
+  const readHung = cache.read('hung', () => hung.promise);
+  const readNext = cache.read('next', () => {
+    nextLoads += 1;
+    return next.promise;
+  });
+  await assert.rejects(readHung, (error: unknown) => {
+    assert.ok(error instanceof PublicEventBuildUnavailableError);
+    assert.equal(error.code, 'event_build_timeout');
+    assert.equal(error.statusCode, 503);
+    return true;
+  });
+  assert.equal(cache.stats().buildTimeouts, 1);
+  assert.equal(cache.stats().timedOutActive, 1);
+  assert.equal(cache.stats().active, 1, 'timed-out build still occupies the only slot');
+  assert.equal(cache.stats().queued, 1);
+  assert.equal(cache.stats().started, 1);
+  assert.equal(nextLoads, 0, 'queued build must not start while the timed-out load is running');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(cache.stats().active, 1);
+  assert.equal(cache.stats().started, 1);
+  assert.equal(nextLoads, 0, 'timeout itself must not release the concurrency slot');
+
+  // Only the actual completion of the timed-out load frees the slot.
+  hung.resolve('LATE');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(cache.stats().active, 1);
+  assert.equal(cache.stats().queued, 0);
+  assert.equal(cache.stats().started, 2);
+  assert.equal(cache.stats().timedOutActive, 0);
+  assert.equal(nextLoads, 1);
+  next.resolve('NEXT');
+  assert.equal(await readNext, 'NEXT');
+  assert.equal(cache.stats().active, 0);
+  // Late completion of the timed-out build must not populate the cache.
+  assert.equal(await cache.read('hung', async () => 'HUNG-FRESH'), 'HUNG-FRESH');
+});
+
+test('late rejection of a timed-out build releases its held slot', async () => {
   const cache = createPublicEventDtoCache<string>({
     now: () => 120_000,
     concurrency: 1,
@@ -287,21 +334,94 @@ test('build timeout frees the slot, rejects 503 and ignores late completion', as
   await assert.rejects(readHung, (error: unknown) => {
     assert.ok(error instanceof PublicEventBuildUnavailableError);
     assert.equal(error.code, 'event_build_timeout');
-    assert.equal(error.statusCode, 503);
     return true;
   });
-  assert.equal(cache.stats().buildTimeouts, 1);
-  assert.equal(cache.stats().active, 1, 'slot is handed to the queued build after timeout');
-  assert.equal(cache.stats().queued, 0);
-  assert.equal(cache.stats().started, 2, 'slot must be released for the queued build');
+  assert.equal(cache.stats().active, 1);
+  assert.equal(cache.stats().queued, 1);
+  assert.equal(cache.stats().timedOutActive, 1);
 
+  hung.reject(new Error('late database error'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(cache.stats().active, 1, 'queued build starts only after the late load settles');
+  assert.equal(cache.stats().queued, 0);
+  assert.equal(cache.stats().started, 2);
+  assert.equal(cache.stats().timedOutActive, 0);
+  assert.equal(cache.stats().failed, 0, 'late failure of a timed-out build is not double counted');
   next.resolve('NEXT');
   assert.equal(await readNext, 'NEXT');
   assert.equal(cache.stats().active, 0);
-  // Late completion of the timed-out build must not populate the cache.
-  hung.resolve('LATE');
-  await Promise.resolve();
-  assert.equal(await cache.read('hung', async () => 'HUNG-FRESH'), 'HUNG-FRESH');
+  assert.equal(cache.stats().completed, 1);
+});
+
+test('build timeouts never let more than concurrency underlying loads run', async () => {
+  const cache = createPublicEventDtoCache<string>({
+    now: () => 120_000,
+    concurrency: 2,
+    queueLimit: 16,
+    waitTimeoutMs: 0,
+    buildTimeoutMs: 30,
+  });
+  const keys = ['k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7'];
+  const loads = new Map<string, ReturnType<typeof deferred<string>>>();
+  const started: string[] = [];
+  let running = 0;
+  let maxRunning = 0;
+  const reads = keys.map((key) => {
+    const load = deferred<string>();
+    loads.set(key, load);
+    return cache.read(key, () => {
+      started.push(key);
+      running += 1;
+      maxRunning = Math.max(maxRunning, running);
+      return load.promise.finally(() => {
+        running -= 1;
+      });
+    });
+  });
+  // Attach rejection handlers immediately: waiters may time out before the
+  // later assertions run.
+  const allReadsSettled = Promise.allSettled(reads);
+  const firstWaveSettled = Promise.allSettled(reads.slice(0, 2));
+
+  // The first two builds time out, but their underlying loads keep running.
+  await new Promise((resolve) => setTimeout(resolve, 120));
+  assert.deepEqual(started, ['k0', 'k1']);
+  assert.equal(maxRunning, 2);
+  assert.equal(cache.stats().active, 2);
+  assert.equal(cache.stats().queued, 6);
+  assert.equal(cache.stats().started, 2);
+  assert.equal(cache.stats().buildTimeouts, 2);
+  assert.equal(cache.stats().timedOutActive, 2);
+  const firstWave = await firstWaveSettled;
+  for (const result of firstWave) {
+    assert.equal(result.status, 'rejected');
+    if (result.status === 'rejected') {
+      assert.ok(result.reason instanceof PublicEventBuildUnavailableError);
+      assert.equal(result.reason.code, 'event_build_timeout');
+    }
+  }
+
+  // Releasing the two timed-out loads starts only two queued builds.
+  for (const key of keys.slice(0, 2)) {
+    loads.get(key)!.resolve(`LATE-${key}`);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  assert.deepEqual(started, ['k0', 'k1', 'k2', 'k3']);
+  assert.equal(maxRunning, 2);
+  assert.equal(cache.stats().active, 2);
+
+  for (const key of keys.slice(2)) {
+    loads.get(key)!.resolve(`VALUE-${key}`);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+  await allReadsSettled;
+  assert.equal(maxRunning, 2, 'underlying load concurrency must never exceed the configured limit');
+  assert.equal(cache.stats().active, 0);
+  assert.equal(cache.stats().timedOutActive, 0);
+  assert.equal(cache.stats().started, keys.length);
+  assert.equal(cache.stats().completed, 6, 'only non-timed-out builds are delivered and cached');
+  assert.equal(await cache.read('k0', async () => 'FRESH-K0'), 'FRESH-K0');
+  assert.equal(await cache.read('k1', async () => 'FRESH-K1'), 'FRESH-K1');
 });
 
 test('single-flight dedupes a queued slug while different slugs stay isolated', async () => {

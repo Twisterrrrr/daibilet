@@ -19,7 +19,7 @@ export interface PublicEventBuildLimits {
   queueLimit: number;
   /** Max total wait (queue + active build) for one caller; 0 = disabled. */
   waitTimeoutMs: number;
-  /** Max run time of one started build before it is rejected and slot freed; 0 = disabled. */
+  /** Max run time of one started build before waiters are rejected; the slot stays held until the underlying load settles. 0 = disabled. */
   buildTimeoutMs: number;
 }
 
@@ -28,6 +28,7 @@ export interface PublicEventDtoCacheOptions extends Partial<PublicEventBuildLimi
 }
 
 export interface PublicEventDtoCacheStats extends PublicEventBuildLimits {
+  /** Underlying loads still running, including timed-out builds that hold a slot until they settle. */
   active: number;
   queued: number;
   entries: number;
@@ -39,6 +40,8 @@ export interface PublicEventDtoCacheStats extends PublicEventBuildLimits {
   completed: number;
   failed: number;
   buildTimeouts: number;
+  /** Timed-out builds whose underlying load has not settled yet and still occupies a concurrency slot. */
+  timedOutActive: number;
   rejectedOverload: number;
   rejectedWaitTimeout: number;
   abortedWaiters: number;
@@ -113,6 +116,8 @@ interface Flight<T> {
   started: boolean;
   settled: boolean;
   canceled: boolean;
+  timedOut: boolean;
+  loadFinished: boolean;
   enqueuedAt: number;
   startedAt: number;
   buildTimer: ReturnType<typeof setTimeout> | null;
@@ -155,6 +160,7 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
     completed: 0,
     failed: 0,
     buildTimeouts: 0,
+    timedOutActive: 0,
     rejectedOverload: 0,
     rejectedWaitTimeout: 0,
     abortedWaiters: 0,
@@ -181,20 +187,34 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
     }
   }
 
-  function settleFlight(
+  function clearBuildTimer(flight: Flight<T>): void {
+    if (!flight.buildTimer) return;
+    clearTimeout(flight.buildTimer);
+    flight.buildTimer = null;
+  }
+
+  function finishWaiters(
     flight: Flight<T>,
     outcome: { ok: true; value: T } | { ok: false; error: unknown },
   ): void {
     if (flight.settled) return;
     flight.settled = true;
-    if (flight.buildTimer) {
-      clearTimeout(flight.buildTimer);
-      flight.buildTimer = null;
-    }
-    if (builds.get(flight.key) === flight) builds.delete(flight.key);
-    if (flight.started) active -= 1;
+    clearBuildTimer(flight);
     if (outcome.ok) flight.deferred.resolve(outcome.value);
     else flight.deferred.reject(outcome.error);
+  }
+
+  /**
+   * Release the concurrency slot only after the underlying load actually
+   * settled. A build timeout rejects waiters, but the work keeps running and
+   * must keep occupying its slot or the limiter would allow unbounded
+   * concurrent builds.
+   */
+  function releaseSlot(flight: Flight<T>): void {
+    if (flight.loadFinished) return;
+    flight.loadFinished = true;
+    if (flight.timedOut) stats.timedOutActive = Math.max(0, stats.timedOutActive - 1);
+    if (flight.started) active = Math.max(0, active - 1);
     pump();
   }
 
@@ -209,6 +229,49 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
     }
   }
 
+  function completeFlight(flight: Flight<T>, payload: T): void {
+    if (flight.timedOut) {
+      // Late completion of a timed-out build is neither resolved nor cached;
+      // it only frees the slot it still occupied.
+      releaseSlot(flight);
+      return;
+    }
+    if (!flight.settled) {
+      storePayload(flight, payload);
+      stats.completed += 1;
+      finishWaiters(flight, { ok: true, value: payload });
+    }
+    if (builds.get(flight.key) === flight) builds.delete(flight.key);
+    releaseSlot(flight);
+  }
+
+  function failFlight(flight: Flight<T>, error: unknown): void {
+    if (flight.timedOut) {
+      releaseSlot(flight);
+      return;
+    }
+    if (!flight.settled) {
+      stats.failed += 1;
+      finishWaiters(flight, { ok: false, error });
+    }
+    if (builds.get(flight.key) === flight) builds.delete(flight.key);
+    releaseSlot(flight);
+  }
+
+  function timeOutFlight(flight: Flight<T>): void {
+    if (flight.settled || flight.loadFinished || !flight.started) return;
+    stats.buildTimeouts += 1;
+    flight.timedOut = true;
+    stats.timedOutActive += 1;
+    // Detach from single-flight immediately so a later request is not joined
+    // to an already timed-out build; the underlying load still holds its slot.
+    if (builds.get(flight.key) === flight) builds.delete(flight.key);
+    finishWaiters(flight, {
+      ok: false,
+      error: new PublicEventBuildUnavailableError('event_build_timeout', { retryAfterSeconds: 1 }),
+    });
+  }
+
   function startFlight(flight: Flight<T>): void {
     flight.started = true;
     flight.startedAt = now();
@@ -220,35 +283,18 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
       stats.queueWaitMaxMs = Math.max(stats.queueWaitMaxMs, queueWait);
     }
     if (buildTimeoutMs > 0) {
-      flight.buildTimer = (setTimeout(() => {
-        if (flight.settled) return;
-        stats.buildTimeouts += 1;
-        settleFlight(flight, {
-          ok: false,
-          error: new PublicEventBuildUnavailableError('event_build_timeout', { retryAfterSeconds: 1 }),
-        });
-      }, buildTimeoutMs));
+      flight.buildTimer = setTimeout(() => timeOutFlight(flight), buildTimeoutMs);
     }
     let loadResult: Promise<T>;
     try {
       loadResult = Promise.resolve(flight.load());
     } catch (error) {
-      stats.failed += 1;
-      settleFlight(flight, { ok: false, error });
+      failFlight(flight, error);
       return;
     }
     loadResult.then(
-      (payload) => {
-        if (flight.settled) return;
-        storePayload(flight, payload);
-        stats.completed += 1;
-        settleFlight(flight, { ok: true, value: payload });
-      },
-      (error) => {
-        if (flight.settled) return;
-        stats.failed += 1;
-        settleFlight(flight, { ok: false, error });
-      },
+      (payload) => completeFlight(flight, payload),
+      (error) => failFlight(flight, error),
     );
   }
 
@@ -270,6 +316,8 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
       started: false,
       settled: false,
       canceled: false,
+      timedOut: false,
+      loadFinished: false,
       enqueuedAt: 0,
       startedAt: 0,
       buildTimer: null,
