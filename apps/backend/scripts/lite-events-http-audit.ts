@@ -274,7 +274,13 @@ function publishFromSessions(
   dir: string,
   sessions: PublicSessionDto[],
   sequence: number,
-  options: { leaseMs?: number; now?: number; filterSessions?: PublicSessionDto[] } = {},
+  options: {
+    leaseMs?: number;
+    now?: number;
+    filterSessions?: PublicSessionDto[];
+    /** Overrides the source timestamp (defaults to `builtAt`); used to fake an old snapshot. */
+    sourceBuiltAt?: number;
+  } = {},
 ): PublishedGeneration {
   const builtAt = options.now ?? Date.now();
   const buildStarted = performance.now();
@@ -282,6 +288,7 @@ function publishFromSessions(
     sessions,
     ...(options.filterSessions ? { filterSessions: options.filterSessions } : {}),
     sequence,
+    sourceBuiltAt: options.sourceBuiltAt ?? builtAt,
     builtAt,
   });
   const buildMs = performance.now() - buildStarted;
@@ -968,7 +975,7 @@ async function scenarioSource(snapshot: PublicSessionDto[]): Promise<void> {
     const pointerBefore = fs.readFileSync(pointerFile);
     let producerError = 'none';
     try {
-      const projection = buildLiteEventsProjection({ sessions: snapshot, sequence: 9, builtAt: Date.now() });
+      const projection = buildLiteEventsProjection({ sessions: snapshot, sequence: 9, sourceBuiltAt: Date.now(), builtAt: Date.now() });
       publishLiteEventsGeneration(dir, { manifest: projection.manifest, files: new Map(), leaseMs, now: Date.now() });
     } catch (error) {
       producerError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -1008,6 +1015,58 @@ async function scenarioSource(snapshot: PublicSessionDto[]): Promise<void> {
     await stopArm(lite);
     await stopArm(r2a);
     await stopArm(r2b);
+  }
+}
+
+async function scenarioStale(snapshot: PublicSessionDto[]): Promise<void> {
+  if (!wants('stale')) return;
+  const dir = path.join(workDir, 'stale');
+  fs.rmSync(dir, { recursive: true, force: true });
+  const source = prepareGenerationSessions(snapshot);
+  const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000;
+  // Lease still covers "now" (6 h) but the snapshot behind the generation is 2 h
+  // old: the reader must reject it as stale instead of serving old catalog data.
+  publishFromSessions(dir, source.sessions, 1, {
+    filterSessions: source.filterSessions,
+    now: twoHoursAgo,
+    sourceBuiltAt: twoHoursAgo,
+    leaseMs: 6 * 60 * 60 * 1000,
+  });
+  // Republishing the same old snapshot with a fresh lease must be refused.
+  let republishRefusal = 'none';
+  try {
+    publishFromSessions(dir, source.sessions, 2, {
+      filterSessions: source.filterSessions,
+      sourceBuiltAt: twoHoursAgo,
+    });
+  } catch (error) {
+    republishRefusal = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  }
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
+  try {
+    const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
+    const stale = await readArm(lite.port, url, r2.port);
+    record(
+      'stale',
+      stale.status === 200 &&
+        stale.identical &&
+        Number(stale.service.fallbackNoGeneration) >= 1 &&
+        stale.service.lastFallbackReason === 'generation:stale' &&
+        republishRefusal !== 'none',
+      {
+        status: stale.status,
+        identicalToR2: stale.identical,
+        fallbackNoGeneration: stale.service.fallbackNoGeneration,
+        fallbackGenerationReasons: stale.service.fallbackGenerationReasons,
+        lastFallbackReason: stale.service.lastFallbackReason,
+        servedLite: stale.service.servedLite,
+        republishRefusal,
+      },
+    );
+  } finally {
+    await stopArm(lite);
+    await stopArm(r2);
   }
 }
 
@@ -1078,6 +1137,7 @@ async function main(): Promise<void> {
     ['missing', () => scenarioMissing()],
     ['corrupt', () => scenarioCorrupt(snapshot)],
     ['lease', () => scenarioLease(snapshot)],
+    ['stale', () => scenarioStale(snapshot)],
     ['fsfail', () => scenarioFsFail(snapshot)],
     ['source', () => scenarioSource(snapshot)],
   ];

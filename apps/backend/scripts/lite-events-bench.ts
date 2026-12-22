@@ -242,6 +242,7 @@ async function main(): Promise<void> {
     sessions,
     filterSessions: snapshotSessions,
     sequence: 1,
+    sourceBuiltAt: builtAt,
     builtAt,
   });
   const buildMs = round3(performance.now() - projectStarted);
@@ -360,7 +361,7 @@ async function main(): Promise<void> {
   for (let index = 1; index <= switchCount; index += 1) {
     const sequence = index + 1;
     const started = performance.now();
-    const nextProjection = buildLiteEventsProjection({ sessions: switchSessions, sequence, builtAt: Date.now() });
+    const nextProjection = buildLiteEventsProjection({ sessions: switchSessions, sequence, sourceBuiltAt: Date.now(), builtAt: Date.now() });
     const nextPublished = publishLiteEventsGeneration(outDir, {
       manifest: nextProjection.manifest,
       files: nextProjection.files,

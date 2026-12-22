@@ -32,6 +32,7 @@ function publish(dir: string, sequence: number, now = Date.now()) {
   const projection = buildLiteEventsProjection({
     sessions: buildLiteEventsFixtureSessions(),
     sequence,
+    sourceBuiltAt: now,
     builtAt: now,
   });
   return publishLiteEventsGeneration(dir, {

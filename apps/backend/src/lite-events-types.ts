@@ -18,9 +18,9 @@ export function liteEventsSha256(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v2';
-export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v2';
-export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v2';
+export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v3';
+export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v3';
+export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v3';
 
 /**
  * Compact session projection: only the fields `matchesCatalogQuery`,
@@ -107,6 +107,13 @@ export interface LiteEventsCityRef extends LiteEventsFileRef {
 export interface LiteEventsManifest {
   schema: typeof LITE_EVENTS_MANIFEST_SCHEMA;
   sequence: number;
+  /**
+   * Build time of the R2 snapshot this generation was projected from. The lease
+   * can be renewed, this cannot: the reader rejects a generation whose *source*
+   * is older than the allowed age, so an old snapshot cannot be republished as
+   * fresh just by extending `validFrom`/`validUntil`.
+   */
+  sourceBuiltAt: number;
   builtAt: number;
   validFrom: number;
   validUntil: number;
@@ -119,15 +126,23 @@ export interface LiteEventsManifest {
 export interface LiteGenerationRef {
   sequence: number;
   manifestSha256: string;
+  sourceBuiltAt: number;
   builtAt: number;
   validFrom: number;
   validUntil: number;
 }
 
+/** A generation the pointer no longer serves; `retiredAt` drives the prune grace window. */
+export interface LiteRetiredGeneration {
+  ref: LiteGenerationRef;
+  retiredAt: number;
+}
+
 export interface LitePointer {
-  version: 1;
+  version: 2;
   current: LiteGenerationRef | null;
   previous: LiteGenerationRef | null;
+  retired: LiteRetiredGeneration[];
 }
 
 export function isLiteGenerationRef(value: unknown): value is LiteGenerationRef {
@@ -139,6 +154,9 @@ export function isLiteGenerationRef(value: unknown): value is LiteGenerationRef 
     ref.sequence > 0 &&
     typeof ref.manifestSha256 === 'string' &&
     /^[a-f0-9]{64}$/.test(ref.manifestSha256) &&
+    typeof ref.sourceBuiltAt === 'number' &&
+    Number.isFinite(ref.sourceBuiltAt) &&
+    ref.sourceBuiltAt > 0 &&
     typeof ref.builtAt === 'number' &&
     Number.isFinite(ref.builtAt) &&
     ref.builtAt > 0 &&

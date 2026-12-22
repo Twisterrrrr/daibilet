@@ -49,11 +49,13 @@ export interface LiteEventsStoreOptions {
   now?: () => number;
   /** Parsed city documents kept in memory for the active generation. */
   maxCachedCities?: number;
+  /** Maximum age of the snapshot behind a generation (see `resolveLiteEventsGeneration`). */
+  maxSourceAgeMs?: number;
 }
 
 export type LiteActiveGeneration =
   | { status: 'ok'; source: 'current' | 'previous'; ref: LiteGenerationRef; manifest: LiteEventsManifest }
-  | { status: 'missing' | 'corrupt' | 'expired' };
+  | { status: 'missing' | 'corrupt' | 'expired' | 'stale' };
 
 function assertCityDocument(value: unknown, file: string): LiteCityDocument {
   const doc = value as Partial<LiteCityDocument> | null;
@@ -75,6 +77,7 @@ export class LiteEventsGenerationStore {
   readonly #dir: string;
   readonly #now: () => number;
   readonly #maxCachedCities: number;
+  readonly #maxSourceAgeMs: number | undefined;
   readonly #metrics: LiteEventsStoreMetrics = {
     pointerChecks: 0,
     pointerReloads: 0,
@@ -102,6 +105,7 @@ export class LiteEventsGenerationStore {
     this.#dir = options.dir;
     this.#now = options.now ?? (() => Date.now());
     this.#maxCachedCities = Math.max(1, options.maxCachedCities ?? DEFAULT_MAX_CACHED_CITIES);
+    this.#maxSourceAgeMs = options.maxSourceAgeMs;
   }
 
   get metrics(): LiteEventsStoreMetrics {
@@ -134,7 +138,11 @@ export class LiteEventsGenerationStore {
     }
     this.#pointerStamp = stamp;
     this.#metrics.pointerReloads += 1;
-    const resolved = resolveLiteEventsGeneration(this.#dir, now);
+    const resolved = resolveLiteEventsGeneration(
+      this.#dir,
+      now,
+      this.#maxSourceAgeMs != null ? { maxSourceAgeMs: this.#maxSourceAgeMs } : {},
+    );
     if (resolved.status !== 'ok') {
       this.#active = { status: resolved.status };
       return this.#active;
@@ -183,7 +191,16 @@ export class LiteEventsGenerationStore {
       throw new LiteEventsGenerationError('document_corrupt', `sha256 mismatch for ${file}`);
     }
     this.#metrics.documentParses += 1;
-    return JSON.parse(raw.toString('utf8'));
+    try {
+      return JSON.parse(raw.toString('utf8'));
+    } catch (error) {
+      // A digest match with unparsable content is still a corrupt document, not a
+      // reader crash: the caller counts it as a fallback instead of throwing a SyntaxError.
+      throw new LiteEventsGenerationError(
+        'document_corrupt',
+        `${file} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   #rememberCity(cacheKey: string, document: LiteCityDocument): void {

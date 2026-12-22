@@ -148,6 +148,8 @@ export interface LiteEventsProjectionInput {
    * When omitted, `sessions` is used for filtering too.
    */
   filterSessions?: PublicSessionDto[];
+  /** Build time of the R2 snapshot (its own `builtAt`); bounded by the reader. */
+  sourceBuiltAt: number;
   sequence: number;
   builtAt: number;
 }
@@ -220,6 +222,7 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
   const manifest: LiteEventsManifest = {
     schema: LITE_EVENTS_MANIFEST_SCHEMA,
     sequence: input.sequence,
+    sourceBuiltAt: input.sourceBuiltAt,
     builtAt: input.builtAt,
     validFrom: input.builtAt,
     validUntil: input.builtAt,

@@ -33,7 +33,7 @@ function watermark(): number {
 
 function buildFiles(sequence: number, tag: string) {
   const sessions = baseSessions.map((session) => ({ ...session, title: `${session.title} ${tag}` }));
-  return buildLiteEventsProjection({ sessions, sequence, builtAt: Date.now() });
+  return buildLiteEventsProjection({ sessions, sequence, sourceBuiltAt: Date.now(), builtAt: Date.now() });
 }
 
 let published: { ok: boolean; sequence: number | null; code: string | null } = {

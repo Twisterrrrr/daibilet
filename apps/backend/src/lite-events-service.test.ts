@@ -35,7 +35,7 @@ const emptyPayload = (): PublicCatalogDto => ({
 
 function publishFixture(dir: string, sequence: number, now: number) {
   const sessions = buildLiteEventsFixtureSessions();
-  const projection = buildLiteEventsProjection({ sessions, sequence, builtAt: now });
+  const projection = buildLiteEventsProjection({ sessions, sequence, sourceBuiltAt: now, builtAt: now });
   const published = publishLiteEventsGeneration(dir, { manifest: projection.manifest, files: projection.files, leaseMs: 120_000, now });
   return { sessions, manifest: projection.manifest, ...published };
 }

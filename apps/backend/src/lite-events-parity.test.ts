@@ -26,7 +26,7 @@ function normalized(payload: PublicCatalogDto): string {
 async function publishFixture(sessions: ReturnType<typeof buildLiteEventsFixtureSessions>) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'daibilet-lite-parity-'));
   const now = Date.now();
-  const projection = buildLiteEventsProjection({ sessions, sequence: 1, builtAt: now });
+  const projection = buildLiteEventsProjection({ sessions, sequence: 1, sourceBuiltAt: now, builtAt: now });
   publishLiteEventsGeneration(dir, {
     manifest: projection.manifest,
     files: projection.files,

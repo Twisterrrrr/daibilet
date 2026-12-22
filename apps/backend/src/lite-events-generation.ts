@@ -35,19 +35,30 @@ import {
   type LiteFacetsDocument,
   type LiteGenerationRef,
   type LitePointer,
+  type LiteRetiredGeneration,
 } from './lite-events-types.js';
 
 export const LITE_EVENTS_POINTER_FILE = 'pointer.json';
 export const LITE_EVENTS_GENERATIONS_DIR = 'generations';
 export const LITE_EVENTS_LOCK_FILE = 'publisher.lock';
 
-const MAX_POINTER_BYTES = 32 * 1024;
+const MAX_POINTER_BYTES = 256 * 1024;
 const MAX_MANIFEST_BYTES = 8 * 1024 * 1024;
 const MAX_CITY_DOC_BYTES = 32 * 1024 * 1024;
 const MAX_FACETS_DOC_BYTES = 64 * 1024 * 1024;
 const DEFAULT_LOCK_STALE_MS = 10 * 60 * 1000;
 /** Superseded generations are kept this long after the pointer moved past them. */
 const DEFAULT_PRUNE_GRACE_MS = 10 * 60 * 1000;
+/**
+ * How old the R2 snapshot behind a generation may be. A lease can be renewed by
+ * republishing the same snapshot; this bound cannot, so stale catalog data cannot
+ * be served as fresh by extending `validFrom`/`validUntil`.
+ */
+export const DEFAULT_MAX_SOURCE_AGE_MS = 60 * 60 * 1000;
+/** Hard cap on retired pointer entries, so a fast publisher cannot grow the pointer without bound. */
+const MAX_RETIRED_ENTRIES = 64;
+/** Tolerated clock skew between the snapshot producer and the publisher. */
+const SOURCE_CLOCK_SKEW_MS = 5 * 60 * 1000;
 const GENERATION_DIR_RE = /^gen-\d+-[a-f0-9]{16}$/;
 
 export type LiteEventsGenerationErrorCode =
@@ -111,6 +122,12 @@ export type LitePointerRead =
   | { status: 'missing' }
   | { status: 'corrupt' };
 
+function isRetiredEntry(value: unknown): value is LiteRetiredGeneration {
+  if (!isPlainObject(value)) return false;
+  if (!isLiteGenerationRef(value.ref)) return false;
+  return typeof value.retiredAt === 'number' && Number.isFinite(value.retiredAt) && value.retiredAt > 0;
+}
+
 export function readLiteEventsPointerState(dir: string): LitePointerRead {
   let raw: Buffer | null;
   try {
@@ -125,12 +142,22 @@ export function readLiteEventsPointerState(dir: string): LitePointerRead {
   } catch {
     return { status: 'corrupt' };
   }
-  if (!isPlainObject(parsed) || parsed.version !== 1) return { status: 'corrupt' };
+  if (!isPlainObject(parsed) || parsed.version !== 2) return { status: 'corrupt' };
   const current = parsed.current ?? null;
   const previous = parsed.previous ?? null;
   if (current !== null && !isLiteGenerationRef(current)) return { status: 'corrupt' };
   if (previous !== null && !isLiteGenerationRef(previous)) return { status: 'corrupt' };
-  return { status: 'ok', pointer: { version: 1, current: current as LiteGenerationRef | null, previous: previous as LiteGenerationRef | null } };
+  const retiredRaw = parsed.retired ?? [];
+  if (!Array.isArray(retiredRaw) || !retiredRaw.every(isRetiredEntry)) return { status: 'corrupt' };
+  return {
+    status: 'ok',
+    pointer: {
+      version: 2,
+      current: current as LiteGenerationRef | null,
+      previous: previous as LiteGenerationRef | null,
+      retired: retiredRaw as LiteRetiredGeneration[],
+    },
+  };
 }
 
 /** Convenience read for CLIs/tests: a corrupt pointer reads as `null`. */
@@ -180,8 +207,14 @@ export function validateLiteEventsManifest(value: unknown): LiteEventsManifest {
     throw new LiteEventsGenerationError('invalid_manifest', `unsupported schema ${String(value.schema)}`);
   }
   if (!isPositiveInt(value.sequence)) throw new LiteEventsGenerationError('invalid_sequence', 'sequence must be a positive integer');
+  if (typeof value.sourceBuiltAt !== 'number' || !Number.isFinite(value.sourceBuiltAt) || value.sourceBuiltAt <= 0) {
+    throw new LiteEventsGenerationError('invalid_manifest', 'sourceBuiltAt must be a positive epoch ms');
+  }
   if (typeof value.builtAt !== 'number' || !Number.isFinite(value.builtAt) || value.builtAt <= 0) {
     throw new LiteEventsGenerationError('invalid_manifest', 'builtAt must be a positive epoch ms');
+  }
+  if (value.sourceBuiltAt > value.builtAt + SOURCE_CLOCK_SKEW_MS) {
+    throw new LiteEventsGenerationError('invalid_manifest', 'sourceBuiltAt must not be in the future of builtAt');
   }
   if (
     typeof value.validFrom !== 'number' ||
@@ -220,6 +253,7 @@ function readManifestForRef(dir: string, ref: LiteGenerationRef): { status: 'ok'
   try {
     const manifest = validateLiteEventsManifest(JSON.parse(raw.toString('utf8')));
     if (manifest.sequence !== ref.sequence) return { status: 'corrupt' };
+    if (manifest.sourceBuiltAt !== ref.sourceBuiltAt) return { status: 'corrupt' };
     if (manifest.validFrom !== ref.validFrom || manifest.validUntil !== ref.validUntil) return { status: 'corrupt' };
     return { status: 'ok', manifest };
   } catch {
@@ -231,16 +265,34 @@ export type LiteGenerationResolution =
   | { status: 'ok'; source: 'current' | 'previous'; ref: LiteGenerationRef; manifest: LiteEventsManifest }
   | { status: 'missing' }
   | { status: 'corrupt' }
-  | { status: 'expired' };
+  | { status: 'expired' }
+  | { status: 'stale' };
 
-/** Resolve the generation a reader should serve now (current, else previous). */
-export function resolveLiteEventsGeneration(dir: string, now = Date.now()): LiteGenerationResolution {
+export interface ResolveLiteGenerationOptions {
+  /** Maximum age of the R2 snapshot behind a generation (default {@link DEFAULT_MAX_SOURCE_AGE_MS}). */
+  maxSourceAgeMs?: number;
+}
+
+/**
+ * Resolve the generation a reader should serve now (current, else previous).
+ *
+ * A generation is usable only while its lease covers `now` **and** its source
+ * snapshot is not older than `maxSourceAgeMs`: republishing an old snapshot with a
+ * fresh lease therefore does not make it servable (`status: 'stale'`).
+ */
+export function resolveLiteEventsGeneration(
+  dir: string,
+  now = Date.now(),
+  options: ResolveLiteGenerationOptions = {},
+): LiteGenerationResolution {
+  const maxSourceAgeMs = Math.max(1, options.maxSourceAgeMs ?? DEFAULT_MAX_SOURCE_AGE_MS);
   const state = readLiteEventsPointerState(dir);
   if (state.status === 'missing') return { status: 'missing' };
   if (state.status === 'corrupt') return { status: 'corrupt' };
   const { pointer } = state;
   if (!pointer.current && !pointer.previous) return { status: 'missing' };
   let sawExpired = false;
+  let sawStale = false;
   const candidates: Array<['current' | 'previous', LiteGenerationRef | null]> = [
     ['current', pointer.current],
     ['previous', pointer.previous],
@@ -253,9 +305,15 @@ export function resolveLiteEventsGeneration(dir: string, now = Date.now()): Lite
       sawExpired = true;
       continue;
     }
+    if (now - ref.sourceBuiltAt > maxSourceAgeMs) {
+      sawStale = true;
+      continue;
+    }
     return { status: 'ok', source, ref, manifest: loaded.manifest };
   }
-  return sawExpired ? { status: 'expired' } : { status: 'corrupt' };
+  if (sawExpired) return { status: 'expired' };
+  if (sawStale) return { status: 'stale' };
+  return { status: 'corrupt' };
 }
 
 function writePointer(dir: string, pointer: LitePointer): void {
@@ -376,8 +434,10 @@ export interface PublishLiteEventsGenerationInput {
   /** Explicit recovery: lets a publication replace an unreadable pointer (no previous kept). */
   recover?: boolean;
   lockStaleMs?: number;
-  /** Unreferenced generation directories younger than this are kept (readers may still use them). */
+  /** Generations dropped from the pointer younger than this are kept (readers may still use them). */
   pruneGraceMs?: number;
+  /** Rejects a publication whose source snapshot is older than this (default {@link DEFAULT_MAX_SOURCE_AGE_MS}). */
+  maxSourceAgeMs?: number;
 }
 
 export interface PublishLiteEventsGenerationResult {
@@ -390,19 +450,24 @@ export interface PublishLiteEventsGenerationResult {
 export interface PruneLiteEventsResult {
   removed: string[];
   kept: string[];
+  /** Retired entries dropped from the pointer (their directories are gone or never existed). */
+  retiredEntriesRemoved: number;
+  /** Pointer with the retired list already filtered to entries still inside the grace window. */
+  pointer: LitePointer;
 }
 
 /**
- * Remove generation directories that the pointer no longer references, plus
- * abandoned `.tmp-*` directories from crashed publishers. Only `current` and
- * `previous` stay addressable, so keeping older directories only grows the disk:
- * a real generation is tens of megabytes and is rebuilt on every publication.
+ * Remove generation directories the pointer no longer serves, plus abandoned
+ * `.tmp-*` directories from crashed publishers.
  *
- * Directories younger than `graceMs` are kept: a reader that resolved the
- * previous pointer can still be loading a document from the generation that was
- * just dropped (it then falls back to R2, which is fail-closed, but the grace
- * window avoids the fallback entirely). Anything that is not a generation or a
- * temporary directory is left alone, and a failed removal never fails a publish.
+ * The grace window is measured from the moment a generation was **dropped from the
+ * pointer** (`retired[].retiredAt` written by the publisher), not from the
+ * directory mtime: a generation built 40 minutes ago and replaced one second ago
+ * must survive long enough for a reader that resolved the previous pointer to
+ * finish loading its documents. A directory that is not reachable and not tracked
+ * as retired (crash leftovers) is removed once its mtime is older than the window.
+ * Anything that is not a generation or a temporary directory is left alone, and a
+ * failed removal never fails a publish.
  */
 export function pruneLiteEventsGenerations(
   dir: string,
@@ -412,17 +477,49 @@ export function pruneLiteEventsGenerations(
   const now = options.now ?? Date.now();
   const graceMs = Math.max(0, options.graceMs ?? DEFAULT_PRUNE_GRACE_MS);
   const root = path.join(dir, LITE_EVENTS_GENERATIONS_DIR);
+  const removed: string[] = [];
+  const kept: string[] = [];
   const reachable = new Set<string>();
   for (const ref of [pointer.current, pointer.previous]) {
     if (ref) reachable.add(liteEventsGenerationDirName(ref.sequence, ref.manifestSha256));
   }
-  const removed: string[] = [];
-  const kept: string[] = [];
-  let entries: fs.Dirent[];
+
+  // 1. Serve the grace window for retired generations; drop those past it.
+  const retiredKept: LiteRetiredGeneration[] = [];
+  let retiredEntriesRemoved = 0;
+  for (const entry of pointer.retired) {
+    const name = liteEventsGenerationDirName(entry.ref.sequence, entry.ref.manifestSha256);
+    if (reachable.has(name)) {
+      retiredEntriesRemoved += 1;
+      continue;
+    }
+    if (now - entry.retiredAt < graceMs) {
+      retiredKept.push(entry);
+      continue;
+    }
+    try {
+      fs.rmSync(path.join(root, name), { recursive: true, force: true });
+      removed.push(name);
+      retiredEntriesRemoved += 1;
+    } catch {
+      // Could not remove it now: keep the retired entry so the next publish retries
+      // instead of leaving an untracked directory behind.
+      retiredKept.push(entry);
+    }
+  }
+  if (retiredKept.length > MAX_RETIRED_ENTRIES) {
+    retiredKept.splice(0, retiredKept.length - MAX_RETIRED_ENTRIES);
+  }
+  const retiredNames = new Set(
+    retiredKept.map((entry) => liteEventsGenerationDirName(entry.ref.sequence, entry.ref.manifestSha256)),
+  );
+
+  // 2. Remove unreachable, untracked directories (crash leftovers) and abandoned temp dirs.
+  let entries: fs.Dirent[] = [];
   try {
     entries = fs.readdirSync(root, { withFileTypes: true });
   } catch {
-    return { removed, kept };
+    entries = [];
   }
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
@@ -430,7 +527,7 @@ export function pruneLiteEventsGenerations(
     const isGeneration = GENERATION_DIR_RE.test(name);
     const isTemporary = name.startsWith('.tmp-');
     if (!isGeneration && !isTemporary) continue;
-    if (isGeneration && reachable.has(name)) {
+    if (isGeneration && (reachable.has(name) || retiredNames.has(name))) {
       kept.push(name);
       continue;
     }
@@ -446,7 +543,48 @@ export function pruneLiteEventsGenerations(
       kept.push(name);
     }
   }
-  return { removed, kept };
+  const nextPointer: LitePointer = { ...pointer, retired: retiredKept };
+  return { removed, kept, retiredEntriesRemoved, pointer: nextPointer };
+}
+
+function parsePayloadDocument(file: string, body: string | Buffer): unknown {
+  try {
+    return JSON.parse(typeof body === 'string' ? body : body.toString('utf8'));
+  } catch (error) {
+    throw new LiteEventsGenerationError('invalid_payload', `${file} is not valid JSON: ${(error as Error).message}`);
+  }
+}
+
+function findCityEvents(manifest: LiteEventsManifest, file: string): number | null {
+  for (const entry of Object.values(manifest.cities)) {
+    if (entry.file === file) return entry.events;
+  }
+  return null;
+}
+
+/**
+ * Reject a payload that would only fail at read time: the document must parse as
+ * JSON, carry the expected schema and hold exactly the row count the manifest
+ * declares. Without this a producer bug publishes a generation whose every request
+ * dies on a reader-side parse error.
+ */
+function validatePayloadDocument(file: string, body: string | Buffer, manifest: LiteEventsManifest): void {
+  const parsed = parsePayloadDocument(file, body);
+  if (!isPlainObject(parsed) || !Array.isArray(parsed.rows)) {
+    throw new LiteEventsGenerationError('invalid_payload', `${file} is not a generation document`);
+  }
+  const isFacets = file === manifest.facets.file;
+  const expectedSchema = isFacets ? LITE_EVENTS_FACETS_SCHEMA : LITE_EVENTS_CITY_SCHEMA;
+  if (parsed.schema !== expectedSchema) {
+    throw new LiteEventsGenerationError('invalid_payload', `${file} schema ${String(parsed.schema)} is not ${expectedSchema}`);
+  }
+  const declared = isFacets ? manifest.facets.events : findCityEvents(manifest, file);
+  if (declared === null) {
+    throw new LiteEventsGenerationError('invalid_payload', `${file} is not referenced by the manifest`);
+  }
+  if (parsed.rows.length !== declared) {
+    throw new LiteEventsGenerationError('invalid_payload', `${file} holds ${parsed.rows.length} rows, manifest declares ${declared}`);
+  }
 }
 
 export function publishLiteEventsGeneration(
@@ -466,6 +604,15 @@ export function publishLiteEventsGeneration(
   if (input.leaseMs == null && (manifest.validFrom > now || manifest.validUntil <= now)) {
     throw new LiteEventsGenerationError('invalid_lease', 'lease must cover now');
   }
+  // A fresh lease does not make an old snapshot fresh: the source age is bounded
+  // independently of validFrom/validUntil.
+  const maxSourceAgeMs = Math.max(1, input.maxSourceAgeMs ?? DEFAULT_MAX_SOURCE_AGE_MS);
+  if (now - manifest.sourceBuiltAt > maxSourceAgeMs) {
+    throw new LiteEventsGenerationError(
+      'invalid_manifest',
+      `source snapshot is ${Math.round((now - manifest.sourceBuiltAt) / 1000)} s old (limit ${Math.round(maxSourceAgeMs / 1000)} s)`,
+    );
+  }
 
   const shaByFile = new Map<string, string>([[manifest.facets.file, manifest.facets.sha256]]);
   for (const entry of Object.values(manifest.cities)) shaByFile.set(entry.file, entry.sha256);
@@ -474,6 +621,7 @@ export function publishLiteEventsGeneration(
     if (body === undefined) throw new LiteEventsGenerationError('invalid_payload', `missing file ${file}`);
     const digest = liteEventsSha256(typeof body === 'string' ? Buffer.from(body, 'utf8') : body);
     if (digest !== expected) throw new LiteEventsGenerationError('validation_failed', `sha256 mismatch for ${file}`);
+    validatePayloadDocument(file, body, manifest);
   }
 
   const lock = acquirePublisherLock(dir, input.lockStaleMs ?? DEFAULT_LOCK_STALE_MS);
@@ -507,6 +655,7 @@ export function publishLiteEventsGeneration(
       const ref: LiteGenerationRef = {
         sequence: manifest.sequence,
         manifestSha256,
+        sourceBuiltAt: manifest.sourceBuiltAt,
         builtAt: manifest.builtAt,
         validFrom: manifest.validFrom,
         validUntil: manifest.validUntil,
@@ -521,12 +670,33 @@ export function publishLiteEventsGeneration(
         if ((error as NodeJS.ErrnoException).code === 'EEXIST') fs.rmSync(tmpDir, { recursive: true, force: true });
         else throw error;
       }
-      const nextPointer: LitePointer = {
-        version: 1,
-        current: ref,
-        previous: previousPointer?.current ?? previousPointer?.previous ?? null,
+      // Keep the list of dropped generations, each with the moment it left the
+      // pointer: the prune grace window is measured from that moment, not from the
+      // directory mtime.
+      const retired = [...(previousPointer?.retired ?? [])];
+      const retiredAt = Date.now();
+      const nextCurrent = ref;
+      const nextPrevious = previousPointer?.current ?? previousPointer?.previous ?? null;
+      const droppedRef = previousPointer?.previous ?? null;
+      if (droppedRef) {
+        const droppedName = liteEventsGenerationDirName(droppedRef.sequence, droppedRef.manifestSha256);
+        const keepName = nextPrevious ? liteEventsGenerationDirName(nextPrevious.sequence, nextPrevious.manifestSha256) : null;
+        if (droppedName !== keepName) retired.push({ ref: droppedRef, retiredAt });
+      }
+      const candidatePointer: LitePointer = {
+        version: 2,
+        current: nextCurrent,
+        previous: nextPrevious,
+        retired,
       };
-      writePointer(dir, nextPointer);
+      // Drop the retired entries whose grace window is over (and their directories)
+      // before the pointer is written, so a reader never sees a retired entry whose
+      // directory is already gone.
+      const prunedState = pruneLiteEventsGenerations(dir, candidatePointer, {
+        now: retiredAt,
+        graceMs: input.pruneGraceMs ?? DEFAULT_PRUNE_GRACE_MS,
+      });
+      writePointer(dir, prunedState.pointer);
       const verify = readLiteEventsPointerState(dir);
       if (
         verify.status !== 'ok' ||
@@ -543,11 +713,7 @@ export function publishLiteEventsGeneration(
         }
         throw new LiteEventsGenerationError('adopt_verify_failed', 'pointer did not confirm the new generation');
       }
-      const pruned = pruneLiteEventsGenerations(dir, verify.pointer, {
-        now: Date.now(),
-        graceMs: input.pruneGraceMs ?? DEFAULT_PRUNE_GRACE_MS,
-      }).removed;
-      return { ref, pointer: verify.pointer, pruned };
+      return { ref, pointer: verify.pointer, pruned: prunedState.removed };
     } catch (error) {
       try {
         fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -577,11 +743,22 @@ export interface RollbackLiteEventsGenerationResult {
   restored: LiteGenerationRef;
 }
 
-/** Switch the pointer back to `previous`; the replaced generation stays as `previous`. */
+/**
+ * Switch the pointer back to `previous`; the replaced generation becomes retired
+ * (not `previous`) so the grace window and the prune treat it like any other
+ * dropped generation.
+ *
+ * Rollback refuses a generation that the reader would reject anyway: the target
+ * must cover `now` with its lease and its source snapshot must still be fresh.
+ * Otherwise the pointer would move, the reader would fall back to R2, and the CLI
+ * would report a rollback that serves nothing.
+ */
 export function rollbackLiteEventsGeneration(
   dir: string,
-  options: { lockStaleMs?: number } = {},
+  options: { lockStaleMs?: number; now?: number; maxSourceAgeMs?: number } = {},
 ): RollbackLiteEventsGenerationResult {
+  const now = options.now ?? Date.now();
+  const maxSourceAgeMs = Math.max(1, options.maxSourceAgeMs ?? DEFAULT_MAX_SOURCE_AGE_MS);
   // Same exclusive lock as a publication: a rollback racing a publish would
   // otherwise silently overwrite the pointer that the publish just adopted.
   const lock = acquirePublisherLock(dir, options.lockStaleMs ?? DEFAULT_LOCK_STALE_MS);
@@ -590,9 +767,31 @@ export function rollbackLiteEventsGeneration(
     if (state.status !== 'ok') throw new LiteEventsGenerationError('pointer_corrupt', `pointer is ${state.status}`);
     const { pointer } = state;
     if (!pointer.previous) throw new LiteEventsGenerationError('invalid_payload', 'no previous generation to roll back to');
-    const loaded = readManifestForRef(dir, pointer.previous);
+    const target = pointer.previous;
+    const loaded = readManifestForRef(dir, target);
     if (loaded.status !== 'ok') throw new LiteEventsGenerationError('validation_failed', 'previous generation manifest is unreadable');
-    const next: LitePointer = { version: 1, current: pointer.previous, previous: pointer.current };
+    if (now < target.validFrom || now >= target.validUntil) {
+      throw new LiteEventsGenerationError(
+        'invalid_lease',
+        `previous generation lease does not cover now (validUntil ${target.validUntil}, now ${now})`,
+      );
+    }
+    if (now - target.sourceBuiltAt > maxSourceAgeMs) {
+      throw new LiteEventsGenerationError(
+        'invalid_lease',
+        `previous generation source is too old (${Math.round((now - target.sourceBuiltAt) / 1000)} s)`,
+      );
+    }
+    const retired = [...pointer.retired];
+    const dropped = pointer.current;
+    if (dropped) {
+      const droppedName = liteEventsGenerationDirName(dropped.sequence, dropped.manifestSha256);
+      const currentName = liteEventsGenerationDirName(target.sequence, target.manifestSha256);
+      if (droppedName !== currentName && !retired.some((entry) => liteEventsGenerationDirName(entry.ref.sequence, entry.ref.manifestSha256) === droppedName)) {
+        retired.push({ ref: dropped, retiredAt: now });
+      }
+    }
+    const next: LitePointer = { version: 2, current: target, previous: null, retired };
     writePointer(dir, next);
     const verify = readLiteEventsPointerState(dir);
     if (verify.status !== 'ok' || verify.pointer.current?.sequence !== next.current!.sequence) {

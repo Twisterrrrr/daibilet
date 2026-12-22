@@ -61,6 +61,7 @@ test('date presets keep R2 filter semantics when the producer hydrates the card 
       sessions: hydrated,
       filterSessions: snapshot,
       sequence: 1,
+      sourceBuiltAt: now,
       builtAt: now,
     });
     publishLiteEventsGeneration(dir, {

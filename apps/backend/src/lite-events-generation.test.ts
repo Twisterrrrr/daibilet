@@ -19,6 +19,11 @@ import {
 import { buildLiteEventsFixtureSessions } from './lite-events-fixture.js';
 import { buildLiteEventsProjection } from './lite-events-projection.js';
 import { LiteEventsGenerationStore } from './lite-events-store.js';
+import {
+  liteEventsSha256,
+  type LiteEventsManifest,
+  type LitePointer,
+} from './lite-events-types.js';
 
 const T0 = 1_800_000_000_000;
 
@@ -28,7 +33,7 @@ function tempDir(): string {
 
 function publish(dir: string, sequence: number, now: number, leaseMs = 60_000) {
   const sessions = buildLiteEventsFixtureSessions();
-  const projection = buildLiteEventsProjection({ sessions, sequence, builtAt: now });
+  const projection = buildLiteEventsProjection({ sessions, sequence, sourceBuiltAt: now, builtAt: now });
   return {
     ...publishLiteEventsGeneration(dir, { manifest: projection.manifest, files: projection.files, leaseMs, now }),
     manifest: projection.manifest,
@@ -60,10 +65,11 @@ test('publish, resolve, rollback and sequence rules', () => {
     assert.throws(() => publish(dir, 2, T0 + 7_000), isCode('sequence_not_newer'));
     assert.throws(() => publish(dir, 1, T0 + 7_000), isCode('sequence_not_newer'));
 
-    const rolled = rollbackLiteEventsGeneration(dir);
+    const rolled = rollbackLiteEventsGeneration(dir, { now: T0 + 7_000 });
     assert.equal(rolled.restored.sequence, 1);
     assert.equal(readLiteEventsPointer(dir)?.current?.sequence, 1);
-    assert.equal(readLiteEventsPointer(dir)?.previous?.sequence, 2);
+    assert.equal(readLiteEventsPointer(dir)?.previous, null, 'the replaced generation becomes retired, not previous');
+    assert.equal(readLiteEventsPointer(dir)?.retired.some((entry) => entry.ref.sequence === 2), true);
     const afterRollback = resolveLiteEventsGeneration(dir, T0 + 8_000);
     assert.equal(afterRollback.status, 'ok');
     if (afterRollback.status === 'ok') assert.equal(afterRollback.ref.sequence, 1);
@@ -115,6 +121,7 @@ test('publisher lock is exclusive, stale locks are reclaimed, corrupt pointer ne
     const projection = buildLiteEventsProjection({
       sessions: buildLiteEventsFixtureSessions(),
       sequence: 3,
+      sourceBuiltAt: realNow + 2_000,
       builtAt: realNow + 2_000,
     });
     const recovered = publishLiteEventsGeneration(dir, {
@@ -169,31 +176,57 @@ test('superseded generations are pruned and the grace window protects fresh ones
     const generationsRoot = path.join(dir, 'generations');
     const nameOf = (ref: { sequence: number; manifestSha256: string }) =>
       path.basename(liteEventsGenerationPath(dir, ref));
+    const publishWithGrace = (sequence: number, now: number, pruneGraceMs: number) => {
+      const projection = buildLiteEventsProjection({
+        sessions: buildLiteEventsFixtureSessions(),
+        sequence,
+        sourceBuiltAt: now,
+        builtAt: now,
+      });
+      return publishLiteEventsGeneration(dir, {
+        manifest: projection.manifest,
+        files: projection.files,
+        leaseMs: 60_000,
+        now,
+        pruneGraceMs,
+      });
+    };
 
-    // Default grace: nothing unreferenced is deleted while it is younger than the window.
-    const third = publish(dir, 3, T0 + 2_000);
+    // Default grace: gen1 becomes retired when gen3 is published and stays on disk.
+    const third = publishWithGrace(3, T0 + 2_000, 10 * 60_000);
     assert.deepEqual(third.pruned, [], 'fresh generations must survive the grace window');
     assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(first.ref))), true);
-
-    // Age the dropped generations, keep the reachable ones untouched.
-    const old = new Date(Date.now() - 60 * 60 * 1000);
-    for (const ref of [first.ref, second.ref]) {
-      fs.utimesSync(path.join(generationsRoot, nameOf(ref)), old, old);
-    }
-    const fourth = publish(dir, 4, T0 + 3_000);
     assert.deepEqual(
-      [...fourth.pruned].sort(),
-      [nameOf(first.ref), nameOf(second.ref)].sort(),
-      'generations outside current/previous must be removed',
+      readLiteEventsPointer(dir)?.retired.map((entry) => entry.ref.sequence),
+      [1],
+      'a generation dropped from the pointer is tracked as retired',
     );
-    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(third.ref))), true, 'previous generation stays');
-    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(fourth.ref))), true, 'current generation stays');
+
+    // Counterexample 5: the directory of a generation dropped a moment ago is old
+    // (built an hour ago). The grace window runs from the moment it left the
+    // pointer, so the directory must survive this publication.
+    const old = new Date(Date.now() - 60 * 60 * 1000);
+    fs.utimesSync(path.join(generationsRoot, nameOf(first.ref)), old, old);
+    const fourth = publishWithGrace(4, T0 + 3_000, 10 * 60_000);
+    assert.deepEqual(fourth.pruned, [], 'a recently retired generation must survive an old directory mtime');
+    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(first.ref))), true);
+
+    // The grace window runs out: the next publication removes every retired generation.
+    const fifth = publishWithGrace(5, T0 + 4_000, 0);
+    assert.deepEqual(
+      [...fifth.pruned].sort(),
+      [nameOf(first.ref), nameOf(second.ref), nameOf(third.ref)].sort(),
+      'retired generations must be removed once the grace window is over',
+    );
+    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(fourth.ref))), true, 'previous generation stays');
+    assert.equal(fs.existsSync(path.join(generationsRoot, nameOf(fifth.ref))), true, 'current generation stays');
+    assert.deepEqual(readLiteEventsPointer(dir)?.retired, [], 'pruned entries leave the pointer');
 
     // The surviving pair still resolves, and rollback still works after pruning.
-    const resolved = resolveLiteEventsGeneration(dir, T0 + 4_000);
+    const resolved = resolveLiteEventsGeneration(dir, T0 + 5_000);
     assert.equal(resolved.status, 'ok');
-    if (resolved.status === 'ok') assert.equal(resolved.ref.sequence, 4);
-    assert.equal(rollbackLiteEventsGeneration(dir).restored.sequence, 3);
+    if (resolved.status === 'ok') assert.equal(resolved.ref.sequence, 5);
+    assert.equal(rollbackLiteEventsGeneration(dir, { now: T0 + 5_000 }).restored.sequence, 4);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -217,6 +250,7 @@ test('abandoned temporary generation directories are cleaned up after the grace 
         const projection = buildLiteEventsProjection({
           sessions: buildLiteEventsFixtureSessions(),
           sequence: 2,
+          sourceBuiltAt: T0 + 1_000,
           builtAt: T0 + 1_000,
         });
         return { manifest: projection.manifest, files: projection.files };
@@ -279,3 +313,192 @@ test('city documents load single-flight, cache per generation and drop on switch
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a fresh lease cannot make an old source snapshot servable', () => {
+  const dir = tempDir();
+  try {
+    // Generation published from a snapshot that was built at T0.
+    publish(dir, 1, T0, 24 * 60 * 60_000);
+    assert.equal(resolveLiteEventsGeneration(dir, T0 + 30 * 60_000).status, 'ok');
+
+    // Past the source age limit the reader refuses the generation even though the
+    // lease still covers `now`: republishing the same snapshot with a fresh lease
+    // does not make the data fresh.
+    const stale = resolveLiteEventsGeneration(dir, T0 + 2 * 60 * 60_000);
+    assert.equal(stale.status, 'stale');
+    assert.equal(resolveLiteEventsGeneration(dir, T0 + 2 * 60 * 60_000, { maxSourceAgeMs: 3 * 60 * 60_000 }).status, 'ok');
+
+    // The publisher rejects an old source at publication time as well.
+    const oldSource = buildLiteEventsProjection({
+      sessions: buildLiteEventsFixtureSessions(),
+      sequence: 2,
+      sourceBuiltAt: T0,
+      builtAt: T0 + 2 * 60 * 60_000,
+    });
+    assert.throws(
+      () =>
+        publishLiteEventsGeneration(dir, {
+          manifest: oldSource.manifest,
+          files: oldSource.files,
+          leaseMs: 60_000,
+          now: T0 + 2 * 60 * 60_000,
+        }),
+      isCode('invalid_manifest'),
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('rollback refuses a generation whose lease no longer covers now', () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0, 60_000);
+    publish(dir, 2, T0 + 1_000, 300_000);
+    const before = readLiteEventsPointer(dir);
+    const rollbackNow = T0 + 70_000; // gen1 lease ended at T0 + 60_000
+
+    assert.throws(() => rollbackLiteEventsGeneration(dir, { now: rollbackNow }), isCode('invalid_lease'));
+    const after = readLiteEventsPointer(dir);
+    assert.equal(after?.current?.sequence, before?.current?.sequence, 'pointer must not move on a refused rollback');
+    assert.equal(after?.previous?.sequence, before?.previous?.sequence);
+    // The reader agrees: the expired previous is not servable, current still is.
+    assert.equal(resolveLiteEventsGeneration(dir, rollbackNow).status, 'ok');
+    // Inside the lease the rollback works.
+    assert.equal(rollbackLiteEventsGeneration(dir, { now: T0 + 2_000 }).restored.sequence, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a payload that is not a generation document is rejected at publication', () => {
+  const dir = tempDir();
+  try {
+    const build = () => buildLiteEventsProjection({
+      sessions: buildLiteEventsFixtureSessions(),
+      sequence: 1,
+      sourceBuiltAt: T0,
+      builtAt: T0,
+    });
+
+    // 1. invalid JSON with a matching sha256
+    const brokenJson = build();
+    const cityFile = brokenJson.manifest.cities.moskva!.file;
+    const brokenBody = '{"schema":"daibilet-lite-events-city-v3","rows":[';
+    brokenJson.files.set(cityFile, brokenBody);
+    for (const [key, entry] of Object.entries(brokenJson.manifest.cities)) {
+      if (entry.file === cityFile) {
+        brokenJson.manifest.cities[key] = { ...entry, sha256: liteEventsSha256(brokenBody), bytes: Buffer.byteLength(brokenBody) };
+      }
+    }
+    assert.throws(
+      () => publishLiteEventsGeneration(dir, { manifest: brokenJson.manifest, files: brokenJson.files, leaseMs: 60_000, now: T0 }),
+      isCode('invalid_payload'),
+    );
+
+    // 2. valid JSON, wrong document shape (a facets schema in a city file)
+    const wrongShape = build();
+    const wrongBody = JSON.stringify({ schema: 'daibilet-lite-events-facets-v3', generation: { sequence: 1, builtAt: T0 }, rows: [] });
+    wrongShape.files.set(cityFile, wrongBody);
+    for (const [key, entry] of Object.entries(wrongShape.manifest.cities)) {
+      if (entry.file === cityFile) {
+        wrongShape.manifest.cities[key] = { ...entry, sha256: liteEventsSha256(wrongBody), bytes: Buffer.byteLength(wrongBody) };
+      }
+    }
+    assert.throws(
+      () => publishLiteEventsGeneration(dir, { manifest: wrongShape.manifest, files: wrongShape.files, leaseMs: 60_000, now: T0 }),
+      isCode('invalid_payload'),
+    );
+
+    // 3. row count that does not match the manifest
+    const truncated = build();
+    const doc = JSON.parse(truncated.files.get(cityFile)!) as { rows: unknown[] };
+    doc.rows = doc.rows.slice(0, 1);
+    const truncatedBody = JSON.stringify(doc);
+    truncated.files.set(cityFile, truncatedBody);
+    for (const [key, entry] of Object.entries(truncated.manifest.cities)) {
+      if (entry.file === cityFile) {
+        truncated.manifest.cities[key] = { ...entry, sha256: liteEventsSha256(truncatedBody), bytes: Buffer.byteLength(truncatedBody) };
+      }
+    }
+    assert.throws(
+      () => publishLiteEventsGeneration(dir, { manifest: truncated.manifest, files: truncated.files, leaseMs: 60_000, now: T0 }),
+      isCode('invalid_payload'),
+    );
+
+    // Nothing was published by the rejected attempts.
+    assert.equal(readLiteEventsPointer(dir), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a document that is not valid JSON is reported as document_corrupt, not a SyntaxError', async () => {
+  const dir = tempDir();
+  try {
+    const projection = buildLiteEventsProjection({
+      sessions: buildLiteEventsFixtureSessions(),
+      sequence: 1,
+      sourceBuiltAt: T0,
+      builtAt: T0,
+    });
+    const manifest = structuredClone(projection.manifest) as LiteEventsManifest;
+    const files = new Map(projection.files);
+    const cityFile = manifest.cities.moskva!.file;
+    const brokenBody = '{"schema":"daibilet-lite-events-city-v3","rows":[';
+    files.set(cityFile, brokenBody);
+    const brokenSha = liteEventsSha256(brokenBody);
+    // The manifest matches the broken bytes, so the digest check passes and only
+    // the parse can fail - exactly what a buggy producer would have written.
+    for (const [key, entry] of Object.entries(manifest.cities)) {
+      if (entry.file === cityFile) {
+        manifest.cities[key] = { ...entry, sha256: brokenSha, bytes: Buffer.byteLength(brokenBody) };
+      }
+    }
+    manifest.validFrom = T0;
+    manifest.validUntil = T0 + 60_000;
+
+    const manifestBody = `${JSON.stringify(manifest)}\n`;
+    const manifestSha256 = liteEventsSha256(manifestBody);
+    const generationDir = liteEventsGenerationPath(dir, { sequence: 1, manifestSha256 });
+    fs.mkdirSync(path.join(generationDir, 'cities'), { recursive: true });
+    for (const [file, body] of files) {
+      const full = path.join(generationDir, file);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, body);
+    }
+    fs.writeFileSync(path.join(generationDir, 'manifest.json'), manifestBody);
+    const pointer: LitePointer = {
+      version: 2,
+      current: {
+        sequence: 1,
+        manifestSha256,
+        sourceBuiltAt: T0,
+        builtAt: T0,
+        validFrom: T0,
+        validUntil: T0 + 60_000,
+      },
+      previous: null,
+      retired: [],
+    };
+    fs.writeFileSync(path.join(dir, 'pointer.json'), `${JSON.stringify(pointer)}\n`);
+
+    const store = new LiteEventsGenerationStore({ dir, now: () => T0 + 1_000 });
+    const active = await store.resolveActive();
+    assert.equal(active.status, 'ok', 'the manifest itself is valid');
+    if (active.status !== 'ok') throw new Error('unreachable');
+    await assert.rejects(
+      () => store.loadCityDocument(active, 'moskva'),
+      (error: unknown) =>
+        error instanceof LiteEventsGenerationError &&
+        error.code === 'document_corrupt' &&
+        /not valid JSON/.test(error.message),
+    );
+    // A healthy city document of the same generation still loads.
+    const healthy = await store.loadCityDocument(active, 'kazan');
+    assert.ok(healthy && healthy.rows.length > 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+

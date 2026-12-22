@@ -54,7 +54,16 @@ async function main(): Promise<void> {
   const buildStartedAt = performance.now();
   // The card/ranking rows come from the hydrated sessions, but the filter inputs
   // stay those of the snapshot: R2 filters before it hydrates (`hydrateCatalogBeforeRanking`).
-  const projection = buildLiteEventsProjection({ sessions, filterSessions: snapshot.sessions, sequence, builtAt });
+  // `sourceBuiltAt` is the snapshot's own build time: the reader bounds the age of
+  // the data by it, so an old snapshot cannot be published as fresh.
+  const sourceBuiltAt = typeof snapshot.builtAt === 'number' && snapshot.builtAt > 0 ? snapshot.builtAt : builtAt;
+  const projection = buildLiteEventsProjection({
+    sessions,
+    filterSessions: snapshot.sessions,
+    sourceBuiltAt,
+    sequence,
+    builtAt,
+  });
   const buildMs = Math.round(performance.now() - buildStartedAt);
 
   const leaseMs = values['lease-ms']
