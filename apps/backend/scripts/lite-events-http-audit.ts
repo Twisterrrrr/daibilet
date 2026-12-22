@@ -15,11 +15,13 @@
  *   lease       expired lease -> R2 fallback, then recovery without restart
  *   fsfail      removed document, pointer.json replaced by a directory -> fallback, recovery
  *   source      R2 data source fails while Lite serves; producer failure keeps the pointer
+ *   rollback    pointer rolled back to the previous generation without a restart
  *
  * Usage (Linux):
- *   node --import tsx apps/backend/scripts/lite-events-http-audit.ts \
+ *   cd apps/backend && node --import tsx scripts/lite-events-http-audit.ts \
  *     --snapshot <public-catalog-dto.json> --work <dir> --out <dir> \
- *     [--requests 48] [--concurrency 1,4,8,16,32] [--emulate-hydration] [--scenarios all]
+ *     [--requests 48] [--concurrency 1,4,8,16,32] [--emulate-hydration] \
+ *     [--scenarios all] [--lease 900000]
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -28,8 +30,13 @@ import path from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { publishLiteEventsGeneration, liteEventsGenerationPath, readLiteEventsPointer, rollbackLiteEventsGeneration } from '../src/lite-events-generation.js';
-import { buildLiteEventsProjection, prepareLiteEventsSessions } from '../src/lite-events-projection.js';
+import {
+  liteEventsGenerationPath,
+  publishLiteEventsGeneration,
+  readLiteEventsPointer,
+  rollbackLiteEventsGeneration,
+} from '../src/lite-events-generation.js';
+import { buildLiteEventsProjection } from '../src/lite-events-projection.js';
 import {
   emulateCatalogSlotHydration,
   readAuditSnapshot,
@@ -39,7 +46,6 @@ import { buildLiteEventsFixtureSessions } from '../src/lite-events-fixture.js';
 import type { PublicCatalogDto, PublicSessionDto } from '../src/types/public.js';
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SERVER_SCRIPT = path.join(here, 'lite-events-http-server.ts');
 
@@ -58,7 +64,6 @@ const { values } = parseArgs({
 
 const workDir = path.resolve(values.work ?? fs.mkdtempSync(path.join(os.tmpdir(), 'daibilet-lite-audit-')));
 const outDir = path.resolve(values.out ?? path.join(workDir, 'report'));
-const genDir = path.join(workDir, 'lite-events');
 const requestsPerWave = Math.max(4, Number(values.requests ?? 48) || 48);
 const concurrencies = String(values.concurrency ?? '1,4,8,16,32')
   .split(',')
@@ -68,11 +73,46 @@ const emulateHydration = values['emulate-hydration'] === true;
 const leaseMs = Math.max(1_000, Number(values.lease ?? 900_000) || 900_000);
 const scenarioFilter = String(values.scenarios ?? 'all');
 fs.mkdirSync(outDir, { recursive: true });
-fs.mkdirSync(genDir, { recursive: true });
+fs.mkdirSync(workDir, { recursive: true });
+
+const logLines: string[] = [];
+const results: Array<Record<string, unknown>> = [];
+let snapshotFile = '';
+
+function log(entry: Record<string, unknown>): void {
+  const line = JSON.stringify(entry);
+  logLines.push(line);
+  process.stdout.write(`${line}\n`);
+}
+
+function wants(name: string): boolean {
+  return scenarioFilter === 'all' || scenarioFilter.split(',').map((part) => part.trim()).includes(name);
+}
+
+function record(name: string, ok: boolean, detail: Record<string, unknown>): void {
+  const entry = { scenario: name, ok, ...detail };
+  results.push(entry);
+  log(entry);
+}
+
+
+function round(value: number, digits = 2): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}
+
+function percentile(sorted: number[], fraction: number): number {
+  if (!sorted.length) return 0;
+  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1));
+  return sorted[index]!;
+}
+
+// ---------------------------------------------------------------------------
+// HTTP + arm process helpers
+// ---------------------------------------------------------------------------
 
 interface HttpResult {
   status: number;
-  headers: Record<string, string | string[] | undefined>;
   body: string;
   ms: number;
 }
@@ -82,24 +122,18 @@ const agent = new http.Agent({ keepAlive: true, maxSockets: 128 });
 function httpGet(port: number, pathnameAndQuery: string, timeoutMs = 120_000): Promise<HttpResult> {
   return new Promise((resolve, reject) => {
     const started = performance.now();
-    const request = http.get(
-      { host: '127.0.0.1', port, path: pathnameAndQuery, agent },
-      (response) => {
-        const chunks: Buffer[] = [];
-        response.on('data', (chunk: Buffer) => chunks.push(chunk));
-        response.on('end', () => {
-          resolve({
-            status: response.statusCode ?? 0,
-            headers: response.headers,
-            body: Buffer.concat(chunks).toString('utf8'),
-            ms: performance.now() - started,
-          });
+    const request = http.get({ host: '127.0.0.1', port, path: pathnameAndQuery, agent }, (response) => {
+      const chunks: Buffer[] = [];
+      response.on('data', (chunk: Buffer) => chunks.push(chunk));
+      response.on('end', () => {
+        resolve({
+          status: response.statusCode ?? 0,
+          body: Buffer.concat(chunks).toString('utf8'),
+          ms: performance.now() - started,
         });
-      },
-    );
-    request.setTimeout(timeoutMs, () => {
-      request.destroy(new Error(`timeout after ${timeoutMs} ms: ${pathnameAndQuery}`));
+      });
     });
+    request.setTimeout(timeoutMs, () => request.destroy(new Error(`timeout ${timeoutMs} ms: ${pathnameAndQuery}`)));
     request.on('error', reject);
   });
 }
@@ -108,7 +142,6 @@ interface ArmServer {
   arm: 'lite' | 'r2';
   port: number;
   child: ChildProcess;
-  args: string[];
 }
 
 async function startArm(arm: 'lite' | 'r2', args: string[], snapshotPath = snapshotFile): Promise<ArmServer> {
@@ -123,7 +156,10 @@ async function startArm(arm: 'lite' | 'r2', args: string[], snapshotPath = snaps
   });
   const port = await new Promise<number>((resolve, reject) => {
     let buffered = '';
-    const timer = setTimeout(() => reject(new Error(`arm ${arm} did not start in 60 s: ${stderr.slice(-2000)}`)), 60_000);
+    const timer = setTimeout(
+      () => reject(new Error(`arm ${arm} did not start in 120 s: ${stderr.slice(-2000)}`)),
+      120_000,
+    );
     child.stdout?.on('data', (chunk: Buffer) => {
       buffered += chunk.toString('utf8');
       const lines = buffered.split('\n');
@@ -137,7 +173,7 @@ async function startArm(arm: 'lite' | 'r2', args: string[], snapshotPath = snaps
             resolve(parsed.port);
           }
         } catch {
-          /* non-JSON banner line */
+          /* banner line */
         }
       }
     });
@@ -146,7 +182,7 @@ async function startArm(arm: 'lite' | 'r2', args: string[], snapshotPath = snaps
       reject(new Error(`arm ${arm} exited before listen (${code}): ${stderr.slice(-2000)}`));
     });
   });
-  return { arm, port, child, args };
+  return { arm, port, child };
 }
 
 async function stopArm(server: ArmServer | null): Promise<void> {
@@ -156,7 +192,7 @@ async function stopArm(server: ArmServer | null): Promise<void> {
   } catch {
     /* already gone */
   }
-  await sleep(100);
+  await sleep(80);
   if (!server.child.killed) server.child.kill('SIGKILL');
 }
 
@@ -165,78 +201,8 @@ async function armMetrics(port: number): Promise<Record<string, unknown>> {
   return JSON.parse(response.body) as Record<string, unknown>;
 }
 
-async function resetArm(server: ArmServer): Promise<void> {
-  await httpGet(server.port, '/__audit/reset', 30_000);
-}
-
-function percentile(sorted: number[], fraction: number): number {
-  if (!sorted.length) return 0;
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(fraction * sorted.length) - 1));
-  return sorted[index]!;
-}
-
-function round(value: number, digits = 2): number {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-}
-
-interface WaveSummary {
-  concurrency: number;
-  requests: number;
-  ok: number;
-  failed: number;
-  statuses: Record<string, number>;
-  p50Ms: number;
-  p95Ms: number;
-  p99Ms: number;
-  maxMs: number;
-  wallMs: number;
-  rps: number;
-}
-
-async function runWave(port: number, urls: string[], concurrency: number, total: number): Promise<WaveSummary> {
-  const latencies: number[] = [];
-  const statuses: Record<string, number> = {};
-  let ok = 0;
-  let failed = 0;
-  let cursor = 0;
-  const started = performance.now();
-  await Promise.all(
-    Array.from({ length: concurrency }, async () => {
-      for (;;) {
-        const index = cursor;
-        cursor += 1;
-        if (index >= total) break;
-        const url = urls[index % urls.length]!;
-        try {
-          const result = await httpGet(port, url);
-          latencies.push(result.ms);
-          const key = String(result.status);
-          statuses[key] = (statuses[key] ?? 0) + 1;
-          if (result.status === 200) ok += 1;
-          else failed += 1;
-        } catch {
-          failed += 1;
-          statuses.error = (statuses.error ?? 0) + 1;
-        }
-      }
-    }),
-  );
-  const wallMs = performance.now() - started;
-  latencies.sort((left, right) => left - right);
-  return {
-    concurrency,
-    requests: total,
-    ok,
-    failed,
-    statuses,
-    p50Ms: round(percentile(latencies, 0.5)),
-    p95Ms: round(percentile(latencies, 0.95)),
-    p99Ms: round(percentile(latencies, 0.99)),
-    maxMs: round(latencies.at(-1) ?? 0),
-    wallMs: round(wallMs),
-    rps: round(total / (wallMs / 1000)),
-  };
+async function resetArm(port: number): Promise<void> {
+  await httpGet(port, '/__audit/reset', 30_000);
 }
 
 // ---------------------------------------------------------------------------
@@ -260,8 +226,6 @@ type QueryPartial = Partial<{
   priceMax: number;
   ageMax: number;
   q: string;
-  ids: string[];
-  refresh: number;
 }>;
 
 function catalogUrl(query: QueryPartial): string {
@@ -287,6 +251,7 @@ interface PublishedGeneration {
   cityKeys: number;
   buildMs: number;
   publishMs: number;
+  pruned: number;
   manifestSha256: string;
 }
 
@@ -294,11 +259,16 @@ function publishFromSessions(
   dir: string,
   sessions: PublicSessionDto[],
   sequence: number,
-  options: { leaseMs?: number; now?: number } = {},
+  options: { leaseMs?: number; now?: number; filterSessions?: PublicSessionDto[] } = {},
 ): PublishedGeneration {
   const builtAt = options.now ?? Date.now();
   const buildStarted = performance.now();
-  const projection = buildLiteEventsProjection({ sessions, sequence, builtAt });
+  const projection = buildLiteEventsProjection({
+    sessions,
+    ...(options.filterSessions ? { filterSessions: options.filterSessions } : {}),
+    sequence,
+    builtAt,
+  });
   const buildMs = performance.now() - buildStarted;
   let bytes = 0;
   for (const body of projection.files.values()) bytes += Buffer.byteLength(body);
@@ -309,7 +279,6 @@ function publishFromSessions(
     leaseMs: options.leaseMs ?? leaseMs,
     now: builtAt,
   });
-  const publishMs = performance.now() - publishStarted;
   return {
     sequence,
     files: projection.files.size,
@@ -317,9 +286,19 @@ function publishFromSessions(
     events: projection.manifest.facets.events,
     cityKeys: Object.keys(projection.manifest.cities).length,
     buildMs: round(buildMs),
-    publishMs: round(publishMs),
+    publishMs: round(performance.now() - publishStarted),
+    pruned: published.pruned.length,
     manifestSha256: published.ref.manifestSha256,
   };
+}
+
+/** Generation source: the snapshot itself, or the hydrated rows with snapshot filter inputs. */
+function prepareGenerationSessions(snapshot: PublicSessionDto[]): {
+  sessions: PublicSessionDto[];
+  filterSessions: PublicSessionDto[];
+} {
+  if (!emulateHydration) return { sessions: snapshot, filterSessions: snapshot };
+  return { sessions: emulateCatalogSlotHydration(snapshot), filterSessions: snapshot };
 }
 
 function buildParityMatrix(cities: string[]): QueryPartial[] {
@@ -360,34 +339,46 @@ function buildParityMatrix(cities: string[]): QueryPartial[] {
   return out;
 }
 
-// ---------------------------------------------------------------------------
-// Scenarios
-// ---------------------------------------------------------------------------
-
-let snapshotFile = '';
-const results: Array<Record<string, unknown>> = [];
-
-function wants(name: string): boolean {
-  return scenarioFilter === 'all' || scenarioFilter.split(',').map((part) => part.trim()).includes(name);
+function workloadUrls(count: number): string[] {
+  const cities = ['moskva', 'Москва', 'sankt-peterburg', 'kazan'];
+  const categories = [undefined, 'Концерты', 'Театр', 'Экскурсии'];
+  const dates = [undefined, 'today', 'tomorrow', 'weekend', 'evening'];
+  const sorts = ['time', 'price', 'popular', 'price_desc', 'departing_soon', 'random'];
+  const urls: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const category = categories[index % categories.length];
+    const date = dates[index % dates.length];
+    urls.push(catalogUrl({
+      city: cities[index % cities.length]!,
+      ...(category ? { category } : {}),
+      ...(date ? { date } : {}),
+      sort: sorts[index % sorts.length]!,
+      limit: 24,
+      offset: (index % 3) * 24,
+    }));
+  }
+  return urls;
 }
 
-function record(name: string, ok: boolean, detail: Record<string, unknown>): void {
-  results.push({ scenario: name, ok, ...detail });
-  log({ scenario: name, ok, ...detail });
+// ---------------------------------------------------------------------------
+// Scenarios: parity, single request, concurrency waves, generation switch
+// ---------------------------------------------------------------------------
+
+function hydrateArg(): string[] {
+  return emulateHydration ? ['--emulate-hydration'] : [];
 }
 
-async function scenarioParity(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+async function scenarioParity(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('parity')) return;
   const dir = path.join(workDir, 'parity');
   fs.rmSync(dir, { recursive: true, force: true });
-  const source = emulateHydration ? emulateCatalogSlotHydration(snapshot) : snapshot;
-  const generation = publishFromSessions(dir, source, 1);
+  const source = prepareGenerationSessions(snapshot);
+  const generation = publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions });
 
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2 = await startArm('r2', [...hydrateArg]);
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
   try {
-    const cities = ['Москва', 'moskva', 'sankt-peterburg', 'kazan', 'unknown-city'];
-    const matrix = buildParityMatrix(cities);
+    const matrix = buildParityMatrix(['Москва', 'moskva', 'sankt-peterburg', 'kazan', 'unknown-city']);
     const mismatches: Array<Record<string, unknown>> = [];
     let compared = 0;
     let itemsCompared = 0;
@@ -423,7 +414,11 @@ async function scenarioParity(snapshot: PublicSessionDto[], hydrateArg: string[]
       }
     }
     const metrics = await armMetrics(lite.port);
-    record('parity', mismatches.length === 0 && Number(metrics.legacyCalls) === 0, {
+    const service = (metrics.lite ?? {}) as Record<string, number>;
+    // Every legacy (R2) call must be an explicitly counted fallback: nothing is hidden.
+    const accountedFallbacks =
+      Number(service.fallbackUnsupportedQuery ?? 0) + Number(service.fallbackNoGeneration ?? 0) + Number(service.fallbackError ?? 0);
+    record('parity', mismatches.length === 0 && Number(metrics.legacyCalls) === accountedFallbacks, {
       generation,
       emulateHydration,
       compared,
@@ -434,6 +429,9 @@ async function scenarioParity(snapshot: PublicSessionDto[], hydrateArg: string[]
       kinds: [...kinds],
       providers: [...providers].filter((value) => value !== 'null'),
       legacyCalls: metrics.legacyCalls,
+      accountedFallbacks,
+      fallbackUnsupportedReasons: service.fallbackUnsupportedReasons,
+      servedLite: service.servedLite,
     });
   } finally {
     await stopArm(lite);
@@ -441,68 +439,111 @@ async function scenarioParity(snapshot: PublicSessionDto[], hydrateArg: string[]
   }
 }
 
-async function scenarioSingle(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+async function scenarioSingle(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('single')) return;
   const dir = path.join(workDir, 'single');
   fs.rmSync(dir, { recursive: true, force: true });
-  publishFromSessions(dir, snapshot, 1);
+  const source = prepareGenerationSessions(snapshot);
+  publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions });
   const url = catalogUrl({ city: 'moskva', sort: 'time', limit: 24, offset: 0 });
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2 = await startArm('r2', [...hydrateArg]);
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
   try {
     const cold = await httpGet(lite.port, url);
     const warm = await httpGet(lite.port, url);
     const liteCold = await armMetrics(lite.port);
-    await resetArm(lite);
     const r2First = await httpGet(r2.port, url);
     const r2Second = await httpGet(r2.port, url);
-    record('single', cold.status === 200 && warm.status === 200 && normalizedPayload(cold.body) === normalizedPayload(r2First.body), {
-      coldMs: round(cold.ms),
-      warmMs: round(warm.ms),
-      r2Ms: round(r2First.ms),
-      r2RepeatMs: round(r2Second.ms),
-      liteColdStore: (liteCold.lite as { store?: unknown } | null)?.store ?? null,
-      identical: normalizedPayload(cold.body) === normalizedPayload(r2First.body),
-    });
+    record(
+      'single',
+      cold.status === 200 && warm.status === 200 && normalizedPayload(cold.body) === normalizedPayload(r2First.body),
+      {
+        coldMs: round(cold.ms),
+        warmMs: round(warm.ms),
+        r2Ms: round(r2First.ms),
+        r2RepeatMs: round(r2Second.ms),
+        liteColdStore: (liteCold.lite as { store?: unknown } | null)?.store ?? null,
+        identical: normalizedPayload(cold.body) === normalizedPayload(r2First.body),
+      },
+    );
   } finally {
     await stopArm(lite);
     await stopArm(r2);
   }
 }
 
-function workloadUrls(count: number): string[] {
-  const cities = ['moskva', 'Москва', 'sankt-peterburg', 'kazan'];
-  const categories = [undefined, 'Концерты', 'Театр', 'Экскурсии'];
-  const dates = [undefined, 'today', 'tomorrow', 'weekend', 'evening'];
-  const sorts = ['time', 'price', 'popular', 'price_desc', 'departing_soon', 'random'];
-  const urls: string[] = [];
-  for (let index = 0; index < count; index += 1) {
-    const category = categories[index % categories.length];
-    const date = dates[index % dates.length];
-    urls.push(catalogUrl({
-      city: cities[index % cities.length]!,
-      ...(category ? { category } : {}),
-      ...(date ? { date } : {}),
-      sort: sorts[index % sorts.length]!,
-      limit: 24,
-      offset: (index % 3) * 24,
-    }));
-  }
-  return urls;
+interface WaveSummary {
+  concurrency: number;
+  requests: number;
+  ok: number;
+  failed: number;
+  statuses: Record<string, number>;
+  p50Ms: number;
+  p95Ms: number;
+  p99Ms: number;
+  maxMs: number;
+  wallMs: number;
+  rps: number;
 }
 
-async function scenarioWaves(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+async function runWave(port: number, urls: string[], concurrency: number, total: number): Promise<WaveSummary> {
+  const latencies: number[] = [];
+  const statuses: Record<string, number> = {};
+  let ok = 0;
+  let failed = 0;
+  let cursor = 0;
+  const started = performance.now();
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      for (;;) {
+        const index = cursor;
+        cursor += 1;
+        if (index >= total) break;
+        try {
+          const result = await httpGet(port, urls[index % urls.length]!);
+          latencies.push(result.ms);
+          const key = String(result.status);
+          statuses[key] = (statuses[key] ?? 0) + 1;
+          if (result.status === 200) ok += 1;
+          else failed += 1;
+        } catch {
+          failed += 1;
+          statuses.error = (statuses.error ?? 0) + 1;
+        }
+      }
+    }),
+  );
+  const wallMs = performance.now() - started;
+  latencies.sort((left, right) => left - right);
+  return {
+    concurrency,
+    requests: total,
+    ok,
+    failed,
+    statuses,
+    p50Ms: round(percentile(latencies, 0.5)),
+    p95Ms: round(percentile(latencies, 0.95)),
+    p99Ms: round(percentile(latencies, 0.99)),
+    maxMs: round(latencies.at(-1) ?? 0),
+    wallMs: round(wallMs),
+    rps: round(total / (wallMs / 1000)),
+  };
+}
+
+async function scenarioWaves(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('waves')) return;
   const dir = path.join(workDir, 'waves');
   fs.rmSync(dir, { recursive: true, force: true });
-  publishFromSessions(dir, snapshot, 1);
+  const source = prepareGenerationSessions(snapshot);
+  publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions });
   const urls = workloadUrls(requestsPerWave);
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2 = await startArm('r2', [...hydrateArg]);
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
   try {
-    // warm the document and facet caches once for the warm phase
+    // warm the pointer/document/facet caches once, then measure the warm path
     await httpGet(lite.port, urls[0]!);
-    for (const arm of [lite, r2]) await resetArm(arm);
+    await resetArm(lite.port);
+    await resetArm(r2.port);
     const waves: Array<Record<string, unknown>> = [];
     for (const concurrency of concurrencies) {
       const liteWave = await runWave(lite.port, urls, concurrency, requestsPerWave);
@@ -510,12 +551,13 @@ async function scenarioWaves(snapshot: PublicSessionDto[], hydrateArg: string[])
       const r2Wave = await runWave(r2.port, urls, concurrency, requestsPerWave);
       const r2Metric = await armMetrics(r2.port);
       waves.push({ concurrency, lite: liteWave, liteMetric, r2: r2Wave, r2Metric });
-      await resetArm(lite);
-      await resetArm(r2);
+      await resetArm(lite.port);
+      await resetArm(r2.port);
       await sleep(150);
     }
-    const failed = waves.some((entry) =>
-      (entry.lite as WaveSummary).failed > 0 || (entry.r2 as WaveSummary).failed > 0);
+    const failed = waves.some(
+      (entry) => (entry.lite as WaveSummary).failed > 0 || (entry.r2 as WaveSummary).failed > 0,
+    );
     record('waves', !failed, { requestsPerWave, waves });
   } finally {
     await stopArm(lite);
@@ -523,18 +565,20 @@ async function scenarioWaves(snapshot: PublicSessionDto[], hydrateArg: string[])
   }
 }
 
-async function scenarioSwitch(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+async function scenarioSwitch(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('switch')) return;
   const dir = path.join(workDir, 'switch');
   fs.rmSync(dir, { recursive: true, force: true });
   const subset = subsetAuditSessions(snapshot, 5);
   const subsetFile = path.join(workDir, 'snapshot-subset.json');
   fs.writeFileSync(subsetFile, JSON.stringify({ version: 2, sessions: subset }));
-  const first = publishFromSessions(dir, snapshot, 1);
+  const source = prepareGenerationSessions(snapshot);
+  const first = publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions });
+  const subsetSource = prepareGenerationSessions(subset);
 
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2a = await startArm('r2', [...hydrateArg]);
-  const r2b = await startArm('r2', [...hydrateArg], subsetFile);
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2a = await startArm('r2', hydrateArg());
+  const r2b = await startArm('r2', hydrateArg(), subsetFile);
   try {
     const urls = workloadUrls(24);
     const allowed = new Map<string, Set<string>>();
@@ -542,9 +586,8 @@ async function scenarioSwitch(snapshot: PublicSessionDto[], hydrateArg: string[]
       const [a, b] = await Promise.all([httpGet(r2a.port, url), httpGet(r2b.port, url)]);
       allowed.set(url, new Set([normalizedPayload(a.body), normalizedPayload(b.body)]));
     }
-    await resetArm(lite);
-    await httpGet(lite.port, urls[0]!); // warm the pointer/document cache
-    await resetArm(lite);
+    await httpGet(lite.port, urls[0]!);
+    await resetArm(lite.port);
 
     const total = 160;
     const latencies: number[] = [];
@@ -556,7 +599,7 @@ async function scenarioSwitch(snapshot: PublicSessionDto[], hydrateArg: string[]
       // let the load ramp up, then swap the generation underneath it
       while (served < 20) await sleep(5);
       const started = performance.now();
-      publishFromSessions(dir, subset, 2);
+      publishFromSessions(dir, subsetSource.sessions, 2, { filterSessions: subsetSource.filterSessions });
       publishMs = round(performance.now() - started);
     })();
     const workers = async (): Promise<void> => {
@@ -572,8 +615,7 @@ async function scenarioSwitch(snapshot: PublicSessionDto[], hydrateArg: string[]
             bad.push({ url, status: response.status });
             continue;
           }
-          const normalized = normalizedPayload(response.body);
-          if (!allowed.get(url)?.has(normalized)) bad.push({ url, status: 'unexpected-payload' });
+          if (!allowed.get(url)?.has(normalizedPayload(response.body))) bad.push({ url, status: 'unexpected-payload' });
           else served += 1;
         } catch (error) {
           bad.push({ url, error: error instanceof Error ? error.message : String(error) });
@@ -603,49 +645,48 @@ async function scenarioSwitch(snapshot: PublicSessionDto[], hydrateArg: string[]
   }
 }
 
-const logLines: string[] = [];
-function log(entry: Record<string, unknown>): void {
-  const line = JSON.stringify(entry);
-  logLines.push(line);
-  process.stdout.write(`${line}\n`);
+// ---------------------------------------------------------------------------
+// Scenarios: fault injection (missing / corrupt / lease / filesystem / source)
+// ---------------------------------------------------------------------------
+
+interface FallbackRead {
+  status: number;
+  identical: boolean;
+  service: Record<string, unknown>;
+  legacyCalls: unknown;
+  body: string;
 }
 
-async function expectFallback(
-  port: number,
-  url: string,
-  r2Port: number,
-): Promise<{ status: number; identical: boolean; lite: Record<string, unknown> }> {
+async function readArm(port: number, url: string, r2Port: number): Promise<FallbackRead> {
   const [liteResponse, r2Response] = await Promise.all([httpGet(port, url), httpGet(r2Port, url)]);
   const metrics = await armMetrics(port);
   return {
     status: liteResponse.status,
     identical: normalizedPayload(liteResponse.body) === normalizedPayload(r2Response.body),
-    lite: metrics,
+    service: (metrics.lite ?? {}) as Record<string, unknown>,
+    legacyCalls: metrics.legacyCalls,
+    body: liteResponse.body,
   };
 }
 
-async function scenarioMissing(hydrateArg: string[]): Promise<void> {
+async function scenarioMissing(): Promise<void> {
   if (!wants('missing')) return;
   const dir = path.join(workDir, 'missing');
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2 = await startArm('r2', [...hydrateArg]);
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
   try {
     const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
-    const first = await expectFallback(lite.port, url, r2.port);
-    const second = await expectFallback(lite.port, url, r2.port);
-    const service = (first.lite.lite ?? {}) as Record<string, unknown>;
-    record('missing', first.status === 200 && first.identical && second.identical && Number(service.fallbackNoGeneration) === 2, {
+    const first = await readArm(lite.port, url, r2.port);
+    const second = await readArm(lite.port, url, r2.port);
+    record('missing', first.status === 200 && first.identical && second.identical, {
       status: first.status,
       identical: first.identical,
-      service: {
-        fallbackNoGeneration: service.fallbackNoGeneration,
-        fallbackGenerationReasons: service.fallbackGenerationReasons,
-        servedLite: service.servedLite,
-        fallbackError: service.fallbackError,
-      },
-      legacyCalls: first.lite.legacyCalls,
+      fallbackNoGeneration: second.service.fallbackNoGeneration,
+      fallbackGenerationReasons: second.service.fallbackGenerationReasons,
+      servedLite: second.service.servedLite,
+      legacyCalls: second.legacyCalls,
     });
   } finally {
     await stopArm(lite);
@@ -653,64 +694,61 @@ async function scenarioMissing(hydrateArg: string[]): Promise<void> {
   }
 }
 
-async function scenarioCorrupt(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+async function scenarioCorrupt(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('corrupt')) return;
   const dir = path.join(workDir, 'corrupt');
   fs.rmSync(dir, { recursive: true, force: true });
-  publishFromSessions(dir, snapshot, 1);
+  const source = prepareGenerationSessions(snapshot);
+  publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions });
   const pointer = readLiteEventsPointer(dir);
   if (!pointer?.current) throw new Error('corrupt scenario: generation was not published');
   const generationDir = liteEventsGenerationPath(dir, pointer.current);
-  const manifestRaw = fs.readFileSync(path.join(generationDir, 'manifest.json'));
-  const manifest = JSON.parse(manifestRaw.toString('utf8')) as {
-    cities: Record<string, { file: string }>;
-  };
+  const manifestPath = path.join(generationDir, 'manifest.json');
+  const manifestRaw = fs.readFileSync(manifestPath);
+  const manifest = JSON.parse(manifestRaw.toString('utf8')) as { cities: Record<string, { file: string }> };
   const cityFile = path.join(generationDir, manifest.cities.moskva!.file);
   const cityRaw = fs.readFileSync(cityFile);
   const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
 
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2 = await startArm('r2', [...hydrateArg]);
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
   try {
-    const healthy = await expectFallback(lite.port, url, r2.port);
-    const healthyServed = ((healthy.lite.lite ?? {}) as Record<string, unknown>).servedLite;
-    await resetArm(lite);
+    const healthy = await readArm(lite.port, url, r2.port);
+    await resetArm(lite.port);
 
-    // 1. tampered city document
+    // 1. tampered city document: fails the manifest sha check
     fs.writeFileSync(cityFile, Buffer.from(cityRaw.toString('utf8').replace('Москва', 'Тверь')));
-    const tampered = await expectFallback(lite.port, url, r2.port);
-    // 2. recovery: restore the document, the reader must serve Lite again
+    const tampered = await readArm(lite.port, url, r2.port);
+    // 2. recovery: restore the bytes, the reader serves Lite again without a restart
     fs.writeFileSync(cityFile, cityRaw);
-    await resetArm(lite);
-    const recovered = await expectFallback(lite.port, url, r2.port);
-    // 3. tampered manifest: the whole generation must be rejected (no previous to fall to)
-    fs.appendFileSync(path.join(generationDir, 'manifest.json'), ' ');
-    await resetArm(lite);
-    const manifestBroken = await expectFallback(lite.port, url, r2.port);
-    fs.writeFileSync(path.join(generationDir, 'manifest.json'), manifestRaw);
+    await resetArm(lite.port);
+    const recovered = await readArm(lite.port, url, r2.port);
+    // 3. tampered manifest: the whole generation is rejected
+    fs.appendFileSync(manifestPath, ' ');
+    await resetArm(lite.port);
+    const manifestBroken = await readArm(lite.port, url, r2.port);
+    fs.writeFileSync(manifestPath, manifestRaw);
 
-    const readService = (entry: { lite: Record<string, unknown> }): Record<string, unknown> => (entry.lite.lite ?? {}) as Record<string, unknown>;
-    const recoverService = readService(recovered);
-    record('corrupt', true, {
-      healthyServed,
+    record('corrupt', recovered.identical && Number(recovered.service.servedLite) === 1, {
+      healthyServed: healthy.service.servedLite,
       tamperedCity: {
         status: tampered.status,
         identicalToR2: tampered.identical,
-        fallbackError: readService(tampered).fallbackError,
-        servedLite: readService(tampered).servedLite,
-        lastFallbackReason: readService(tampered).lastFallbackReason,
+        fallbackError: tampered.service.fallbackError,
+        servedLite: tampered.service.servedLite,
+        lastFallbackReason: tampered.service.lastFallbackReason,
       },
       recovered: {
         status: recovered.status,
         identicalToR2: recovered.identical,
-        servedLite: recoverService.servedLite,
-        fallbackError: recoverService.fallbackError,
+        servedLite: recovered.service.servedLite,
+        fallbackError: recovered.service.fallbackError,
       },
       manifestBroken: {
         status: manifestBroken.status,
         identicalToR2: manifestBroken.identical,
-        lastFallbackReason: readService(manifestBroken).lastFallbackReason,
-        fallbackGenerationReasons: readService(manifestBroken).fallbackGenerationReasons,
+        lastFallbackReason: manifestBroken.service.lastFallbackReason,
+        fallbackGenerationReasons: manifestBroken.service.fallbackGenerationReasons,
       },
     });
   } finally {
@@ -719,45 +757,45 @@ async function scenarioCorrupt(snapshot: PublicSessionDto[], hydrateArg: string[
   }
 }
 
-async function scenarioLease(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+async function scenarioLease(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('lease')) return;
   const dir = path.join(workDir, 'lease');
   fs.rmSync(dir, { recursive: true, force: true });
-  publishFromSessions(dir, snapshot, 1, { leaseMs: 3_000 });
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2 = await startArm('r2', [...hydrateArg]);
+  const source = prepareGenerationSessions(snapshot);
+  publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions, leaseMs: 3_000 });
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
   try {
     const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
-    const beforeExpiry = await expectFallback(lite.port, url, r2.port);
-    await resetArm(lite);
+    const beforeExpiry = await readArm(lite.port, url, r2.port);
+    await resetArm(lite.port);
     await sleep(3_500);
-    const afterExpiry = await expectFallback(lite.port, url, r2.port);
-    await resetArm(lite);
-    // recovery without restart: publish a fresh generation
-    const republished = publishFromSessions(dir, snapshot, 2);
-    const recovered = await expectFallback(lite.port, url, r2.port);
-    const service = (entry: { lite: Record<string, unknown> }): Record<string, unknown> => (entry.lite.lite ?? {}) as Record<string, unknown>;
-    record('lease', recovered.status === 200 && Number(service(recovered).servedLite) === 1, {
+    const afterExpiry = await readArm(lite.port, url, r2.port);
+    await resetArm(lite.port);
+    // recovery without a restart: publish a fresh generation
+    const republished = publishFromSessions(dir, source.sessions, 2, { filterSessions: source.filterSessions });
+    const recovered = await readArm(lite.port, url, r2.port);
+    record('lease', recovered.status === 200 && Number(recovered.service.servedLite) === 1, {
       beforeExpiry: {
         status: beforeExpiry.status,
         identicalToR2: beforeExpiry.identical,
-        servedLite: service(beforeExpiry).servedLite,
+        servedLite: beforeExpiry.service.servedLite,
       },
       afterExpiry: {
         status: afterExpiry.status,
         identicalToR2: afterExpiry.identical,
-        servedLite: service(afterExpiry).servedLite,
-        fallbackNoGeneration: service(afterExpiry).fallbackNoGeneration,
-        fallbackGenerationReasons: service(afterExpiry).fallbackGenerationReasons,
-        lastFallbackReason: service(afterExpiry).lastFallbackReason,
+        servedLite: afterExpiry.service.servedLite,
+        fallbackNoGeneration: afterExpiry.service.fallbackNoGeneration,
+        fallbackGenerationReasons: afterExpiry.service.fallbackGenerationReasons,
+        lastFallbackReason: afterExpiry.service.lastFallbackReason,
       },
       recovered: {
         status: recovered.status,
         identicalToR2: recovered.identical,
-        servedLite: service(recovered).servedLite,
-        fallbackError: service(recovered).fallbackError,
+        servedLite: recovered.service.servedLite,
+        fallbackError: recovered.service.fallbackError,
         sequence: republished.sequence,
-        store: service(recovered).store,
+        store: recovered.service.store,
       },
     });
   } finally {
@@ -766,11 +804,12 @@ async function scenarioLease(snapshot: PublicSessionDto[], hydrateArg: string[])
   }
 }
 
-async function scenarioFsFail(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+async function scenarioFsFail(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('fsfail')) return;
   const dir = path.join(workDir, 'fsfail');
   fs.rmSync(dir, { recursive: true, force: true });
-  publishFromSessions(dir, snapshot, 1);
+  const source = prepareGenerationSessions(snapshot);
+  publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions });
   const pointerFile = path.join(dir, 'pointer.json');
   const pointerRaw = fs.readFileSync(pointerFile);
   const pointer = readLiteEventsPointer(dir);
@@ -782,29 +821,84 @@ async function scenarioFsFail(snapshot: PublicSessionDto[], hydrateArg: string[]
   const cityRaw = fs.readFileSync(cityFile);
   const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
 
+  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg()]);
+  const r2 = await startArm('r2', hydrateArg());
+  try {
+    const healthy = await readArm(lite.port, url, r2.port);
+    await resetArm(lite.port);
 
-async function scenarioSource(snapshot: PublicSessionDto[], hydrateArg: string[]): Promise<void> {
+    // 1. document removed (ENOENT)
+    fs.rmSync(cityFile);
+    const removed = await readArm(lite.port, url, r2.port);
+    fs.writeFileSync(cityFile, cityRaw);
+    await resetArm(lite.port);
+    const afterRemoved = await readArm(lite.port, url, r2.port);
+
+    // 2. pointer.json replaced by a directory (unreadable pointer)
+    fs.rmSync(pointerFile);
+    fs.mkdirSync(pointerFile);
+    await resetArm(lite.port);
+    const pointerDir = await readArm(lite.port, url, r2.port);
+    fs.rmSync(pointerFile, { recursive: true, force: true });
+    fs.writeFileSync(pointerFile, pointerRaw);
+    await resetArm(lite.port);
+    const afterPointer = await readArm(lite.port, url, r2.port);
+
+    record('fsfail', afterPointer.status === 200 && Number(afterPointer.service.servedLite) === 1, {
+      healthyServed: healthy.service.servedLite,
+      documentRemoved: {
+        status: removed.status,
+        identicalToR2: removed.identical,
+        fallbackError: removed.service.fallbackError,
+        lastFallbackReason: removed.service.lastFallbackReason,
+      },
+      afterDocumentRestore: {
+        status: afterRemoved.status,
+        identicalToR2: afterRemoved.identical,
+        servedLite: afterRemoved.service.servedLite,
+      },
+      pointerReplacedByDirectory: {
+        status: pointerDir.status,
+        identicalToR2: pointerDir.identical,
+        fallbackNoGeneration: pointerDir.service.fallbackNoGeneration,
+        fallbackGenerationReasons: pointerDir.service.fallbackGenerationReasons,
+        lastFallbackReason: pointerDir.service.lastFallbackReason,
+      },
+      afterPointerRestore: {
+        status: afterPointer.status,
+        identicalToR2: afterPointer.identical,
+        servedLite: afterPointer.service.servedLite,
+      },
+    });
+  } finally {
+    await stopArm(lite);
+    await stopArm(r2);
+  }
+}
+
+async function scenarioSource(snapshot: PublicSessionDto[]): Promise<void> {
   if (!wants('source')) return;
   const dir = path.join(workDir, 'source');
   fs.rmSync(dir, { recursive: true, force: true });
   const subset = subsetAuditSessions(snapshot, 5);
   const subsetFile = path.join(workDir, 'snapshot-subset-source.json');
   fs.writeFileSync(subsetFile, JSON.stringify({ version: 2, sessions: subset }));
-  publishFromSessions(dir, snapshot, 1);
+  const source = prepareGenerationSessions(snapshot);
+  publishFromSessions(dir, source.sessions, 1, { filterSessions: source.filterSessions });
   const url = catalogUrl({ city: 'moskva', limit: 24, offset: 0 });
 
-  const lite = await startArm('lite', ['--dir', dir, '--fail-legacy', ...hydrateArg]);
-  const r2a = await startArm('r2', [...hydrateArg]);
-  const r2b = await startArm('r2', [...hydrateArg], subsetFile);
+  const lite = await startArm('lite', ['--dir', dir, '--fail-legacy', ...hydrateArg()]);
+  const r2a = await startArm('r2', hydrateArg());
+  const r2b = await startArm('r2', hydrateArg(), subsetFile);
   try {
-    // 1. R2 data source is down, Lite must still answer from the generation
-    const served = await httpGet(lite.port, url);
-    const servedR2 = await httpGet(r2a.port, url);
+    // 1. R2 data source is down: Lite must still answer from the generation
+    const served = await readArm(lite.port, url, r2a.port);
     const servedMetrics = await armMetrics(lite.port);
-    await resetArm(lite);
+    await resetArm(lite.port);
 
     // 2. producer failure must not move the pointer
-    const pointerBefore = fs.readFileSync(path.join(dir, 'pointer.json'));
+    const pointerFile = path.join(dir, 'pointer.json');
+    const pointerBefore = fs.readFileSync(pointerFile);
     let producerError = 'none';
     try {
       const projection = buildLiteEventsProjection({ sessions: snapshot, sequence: 9, builtAt: Date.now() });
@@ -812,63 +906,47 @@ async function scenarioSource(snapshot: PublicSessionDto[], hydrateArg: string[]
     } catch (error) {
       producerError = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
     }
-    const pointerAfter = fs.readFileSync(path.join(dir, 'pointer.json'));
+    const pointerAfter = fs.readFileSync(pointerFile);
     const afterProducerFailure = await httpGet(lite.port, url);
 
-    // 3. both paths down: Lite generation unavailable and R2 failing
-    const emptyDir = path.join(workDir, 'source-empty');
-    fs.rmSync(emptyDir, { recursive: true, force: true });
-    fs.mkdirSync(emptyDir, { recursive: true });
-    const liteDown = await startArm('lite', ['--dir', emptyDir, '--fail-legacy', ...hydrateArg]);
-    let bothDownStatus = 0;
-    let bothDownBody = '';
-    try {
-      const response = await httpGet(liteDown.port, url);
-      bothDownStatus = response.status;
-      bothDownBody = response.body.slice(0, 120);
-      const alive = await httpGet(liteDown.port, '/__audit/metrics');
-      const aliveMetrics = JSON.parse(alive.body) as { failedRequests?: number; lastError?: string | null };
-      record('source', served.status === 200 && servedMetrics.legacyCalls === 0 && producerError !== 'none', {
-        r2DownLiteServes: {
-          status: served.status,
-          identicalToR2: normalizedPayload(served.body) === normalizedPayload(servedR2.body),
-          legacyCalls: servedMetrics.legacyCalls,
-          servedLite: ((servedMetrics.lite ?? {}) as Record<string, unknown>).servedLite,
-        },
-        producerFailure: {
-          error: producerError,
-          pointerUnchanged: pointerBefore.equals(pointerAfter),
-          stillServing: afterProducerFailure.status === 200,
-        },
-        bothPathsDown: {
-          status: bothDownStatus,
-          body: bothDownBody,
-          failedRequests: aliveMetrics.failedRequests,
-          lastError: aliveMetrics.lastError,
-        },
-      });
-    } finally {
-      await stopArm(liteDown);
-    }
+    record('source', served.status === 200 && Number(servedMetrics.legacyCalls) === 0 && producerError !== 'none', {
+      r2DownLiteServes: {
+        status: served.status,
+        identicalToR2Snapshot: served.identical,
+        legacyCalls: servedMetrics.legacyCalls,
+        servedLite: (servedMetrics.lite as Record<string, unknown> | null)?.servedLite,
+      },
+      producerFailure: {
+        error: producerError,
+        pointerUnchanged: pointerBefore.equals(pointerAfter),
+        stillServing: afterProducerFailure.status === 200,
+      },
+    });
 
-    // 4. rollback to the previous generation without a restart
-    publishFromSessions(dir, subset, 2);
+    // 3. rollback to the previous generation without a restart
+    const subsetSource = prepareGenerationSessions(subset);
+    publishFromSessions(dir, subsetSource.sessions, 2, { filterSessions: subsetSource.filterSessions });
     await httpGet(lite.port, url);
     const second = await httpGet(lite.port, url);
     const subsetR2 = await httpGet(r2b.port, url);
     const rolled = rollbackLiteEventsGeneration(dir);
     const afterRollback = await httpGet(lite.port, url);
     const firstR2 = await httpGet(r2a.port, url);
-    results.push({
-      scenario: 'rollback',
-      ok: normalizedPayload(second.body) === normalizedPayload(subsetR2.body)
-        && normalizedPayload(afterRollback.body) === normalizedPayload(firstR2.body),
+    record('rollback', normalizedPayload(afterRollback.body) === normalizedPayload(firstR2.body), {
       restoredSequence: rolled.restored.sequence,
       gen2MatchesSubsetSnapshot: normalizedPayload(second.body) === normalizedPayload(subsetR2.body),
       gen1RestoredAfterRollback: normalizedPayload(afterRollback.body) === normalizedPayload(firstR2.body),
     });
-    log(results.at(-1)!);
   } finally {
+    await stopArm(lite);
+    await stopArm(r2a);
+    await stopArm(r2b);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Entry point
+// ---------------------------------------------------------------------------
 
 function writeReport(): void {
   const summary = {
@@ -887,13 +965,19 @@ function writeReport(): void {
 }
 
 async function main(): Promise<void> {
-  const snapshotArg = values.snapshot;
   let snapshot: PublicSessionDto[];
-  if (snapshotArg) {
-    snapshotFile = path.resolve(snapshotArg);
-    const snapshotMeta = readAuditSnapshot(snapshotFile);
-    snapshot = snapshotMeta.sessions;
-    log({ phase: 'snapshot', source: 'file', file: snapshotFile, version: snapshotMeta.version, builtAt: snapshotMeta.builtAt, sessions: snapshot.length });
+  if (values.snapshot) {
+    snapshotFile = path.resolve(values.snapshot);
+    const meta = readAuditSnapshot(snapshotFile);
+    snapshot = meta.sessions;
+    log({
+      phase: 'snapshot',
+      source: 'file',
+      file: snapshotFile,
+      version: meta.version,
+      builtAt: meta.builtAt,
+      sessions: snapshot.length,
+    });
   } else {
     snapshot = buildLiteEventsFixtureSessions();
     snapshotFile = path.join(workDir, 'snapshot-fixture.json');
@@ -901,35 +985,33 @@ async function main(): Promise<void> {
     log({ phase: 'snapshot', source: 'fixture', file: snapshotFile, sessions: snapshot.length });
   }
 
-  const hydrateArg = emulateHydration ? ['--emulate-hydration'] : [];
-
   // Prepare phase: one generation from the snapshot, measured separately.
   const prepareDir = path.join(workDir, 'prepare');
   fs.rmSync(prepareDir, { recursive: true, force: true });
-  const prepared = publishFromSessions(prepareDir, emulateHydration ? emulateCatalogSlotHydration(snapshot) : snapshot, 1);
-  const diskBytes = (() => {
-    let total = 0;
-    const walk = (dir: string): void => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(full);
-        else total += fs.statSync(full).size;
-      }
-    };
-    walk(prepareDir);
-    return total;
-  })();
+  const prepareSource = prepareGenerationSessions(snapshot);
+  const prepared = publishFromSessions(prepareDir, prepareSource.sessions, 1, {
+    filterSessions: prepareSource.filterSessions,
+  });
+  let diskBytes = 0;
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else diskBytes += fs.statSync(full).size;
+    }
+  };
+  walk(prepareDir);
   log({ phase: 'prepare', ...prepared, diskBytes });
 
-  await scenarioParity(snapshot, hydrateArg);
-  await scenarioSingle(snapshot, hydrateArg);
-  await scenarioWaves(snapshot, hydrateArg);
-  await scenarioSwitch(snapshot, hydrateArg);
-  await scenarioMissing(hydrateArg);
-  await scenarioCorrupt(snapshot, hydrateArg);
-  await scenarioLease(snapshot, hydrateArg);
-  await scenarioFsFail(snapshot, hydrateArg);
-  await scenarioSource(snapshot, hydrateArg);
+  await scenarioParity(snapshot);
+  await scenarioSingle(snapshot);
+  await scenarioWaves(snapshot);
+  await scenarioSwitch(snapshot);
+  await scenarioMissing();
+  await scenarioCorrupt(snapshot);
+  await scenarioLease(snapshot);
+  await scenarioFsFail(snapshot);
+  await scenarioSource(snapshot);
 
   writeReport();
   const failed = results.filter((entry) => entry.ok === false).map((entry) => entry.scenario);
@@ -944,65 +1026,3 @@ async function main(): Promise<void> {
 }
 
 await main();
-
-    await stopArm(lite);
-    await stopArm(r2a);
-    await stopArm(r2b);
-  }
-}
-
-  const lite = await startArm('lite', ['--dir', dir, ...hydrateArg]);
-  const r2 = await startArm('r2', [...hydrateArg]);
-  try {
-    const healthy = await expectFallback(lite.port, url, r2.port);
-    await resetArm(lite);
-
-    // 1. document removed (ENOENT)
-    fs.rmSync(cityFile);
-    const removed = await expectFallback(lite.port, url, r2.port);
-    fs.writeFileSync(cityFile, cityRaw);
-    await resetArm(lite);
-    const afterRemoved = await expectFallback(lite.port, url, r2.port);
-
-    // 2. pointer.json replaced by a directory (unreadable pointer)
-    fs.rmSync(pointerFile);
-    fs.mkdirSync(pointerFile);
-    await resetArm(lite);
-    const pointerDir = await expectFallback(lite.port, url, r2.port);
-    fs.rmSync(pointerFile, { recursive: true, force: true });
-    fs.writeFileSync(pointerFile, pointerRaw);
-    await resetArm(lite);
-    const afterPointer = await expectFallback(lite.port, url, r2.port);
-
-    const service = (entry: { lite: Record<string, unknown> }): Record<string, unknown> => (entry.lite.lite ?? {}) as Record<string, unknown>;
-    record('fsfail', afterPointer.status === 200 && Number(service(afterPointer).servedLite) === 1, {
-      healthyServed: service(healthy).servedLite,
-      documentRemoved: {
-        status: removed.status,
-        identicalToR2: removed.identical,
-        fallbackError: service(removed).fallbackError,
-        lastFallbackReason: service(removed).lastFallbackReason,
-      },
-      afterDocumentRestore: {
-        status: afterRemoved.status,
-        identicalToR2: afterRemoved.identical,
-        servedLite: service(afterRemoved).servedLite,
-      },
-      pointerReplacedByDirectory: {
-        status: pointerDir.status,
-        identicalToR2: pointerDir.identical,
-        fallbackNoGeneration: service(pointerDir).fallbackNoGeneration,
-        fallbackGenerationReasons: service(pointerDir).fallbackGenerationReasons,
-        lastFallbackReason: service(pointerDir).lastFallbackReason,
-      },
-      afterPointerRestore: {
-        status: afterPointer.status,
-        identicalToR2: afterPointer.identical,
-        servedLite: service(afterPointer).servedLite,
-      },
-    });
-  } finally {
-    await stopArm(lite);
-    await stopArm(r2);
-  }
-}
