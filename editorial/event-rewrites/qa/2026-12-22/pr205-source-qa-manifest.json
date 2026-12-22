@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 113,
+    "passSource": 116,
     "fix": 4,
-    "hold": 18,
+    "hold": 15,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -999,24 +999,24 @@
       "itemId": "335054f1893817af6b36fbb7",
       "city": "Тула",
       "title": "LIZER — концерт тура 2027/28 в Туле",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-15"
     },
     {
       "eventPageId": "99683437-1ce3-4e85-81e9-fee680e6e39a",
       "itemId": "0a591ace1786c4557026bfd6",
       "city": "Смоленск",
       "title": "LIZER — концерт тура 2027/28 в Смоленске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-15"
     },
     {
       "eventPageId": "a2163ab7-f045-45ac-83f0-19952ab66f78",
       "itemId": "7763e942c3eec0b890ac343c",
       "city": "Пермь",
-      "title": "LIZER — концерт тура 2027/28 в Перми",
+      "title": "LIZER — концерт в Перми",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-15"
     },
     {
       "eventPageId": "7000f111-7a1d-480e-94c6-82d26ed42629",
@@ -1031,16 +1031,16 @@
       "itemId": "154d2b21b3f1513fc45759f8",
       "city": "Томск",
       "title": "LIZER — концерт тура 2027/28 в Томске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-15"
     },
     {
       "eventPageId": "ca8162b0-0861-4f67-99a3-47f40c3869e8",
       "itemId": "cd7c3f870fdc15e72424846b",
       "city": "Ижевск",
-      "title": "LIZER — концерт тура 2027/28 в Ижевске",
+      "title": "LIZER — концерт в Ижевске",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-15"
     },
     {
       "eventPageId": "c246e680-c17a-4783-94eb-bf47c4f4d576",
@@ -1309,6 +1309,21 @@
       ],
       "completedAgainstBranchHead": "3d31d50c7016cf9db73f8fbaa8ea579ca3fe6c4a",
       "notes": "Three Qtickets city pages explicitly title the event 'LIZER 2027/28' and match official artist tour schedule; PASS. Lipetsk and Kirov Ticketland pages explicitly call it 'tour 2027' while official artist site says 2027/28; both remain HOLD and public copy removes the disputed tour label. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-15",
+      "reviewed": 5,
+      "passSource": 3,
+      "hold": 2,
+      "eventPageIds": [
+        "ece1fb60-37c2-4e01-b648-2a40685e6a74",
+        "99683437-1ce3-4e85-81e9-fee680e6e39a",
+        "a2163ab7-f045-45ac-83f0-19952ab66f78",
+        "02704760-563d-4678-b1b5-5f9444fd0277",
+        "ca8162b0-0861-4f67-99a3-47f40c3869e8"
+      ],
+      "completedAgainstBranchHead": "9b77f678416053d54260b128f10ac28445ef9e70",
+      "notes": "Tula and Smolensk verified by Yandex Afisha plus official artist site; Tomsk Qtickets explicitly labels tour 2027/28. Perm and Izhevsk Ticketland event pages explicitly label tour '2027' while official artist site lists same dates/cities in tour 2027/28; both remain HOLD and public copy removes disputed label. No changes to 51 approved allowlist entries."
     }
   ]
 }
