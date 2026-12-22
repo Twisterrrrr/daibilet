@@ -5,6 +5,7 @@
 - **Дата проверки:** 22.12.2026, 19:20-19:40 UTC
 - **Режим:** read-only аудит. Production не изменялся: миграции, рестарты сервисов, DNS, nginx, firewall и systemd не трогались. Секреты, приватные ключи и пароли в отчёт не выводились.
 - **Вердикт:** **HOLD** - см. §10.
+- **Уточнение владельца (22.12.2026):** до мая 2027 - не более 100 городов; далее переход на VDS 32 GB RAM + 2×480 GB NVMe. Оценка ресурсов и этапы обновлены в §5-§7.
 
 Связанные документы: [AGENTS.md](../../../AGENTS.md), [current-state.md](../../current-state.md), [decision-log.md](../../decision-log.md), [spb-finance-host.md](../../spb-finance-host.md), [migration-spb-to-msk.md](../../migration-spb-to-msk.md), [production-network-and-disk-diagnostics.md](../../operations/production-network-and-disk-diagnostics.md), [prepared-events-sitemap.md](../../prepared-events-sitemap.md), [prepared-events-sitemap-alert-observer.md](../../prepared-events-sitemap-alert-observer.md), [catalog-dto-rebuild-stability-2026-11-29.md](./catalog-dto-rebuild-stability-2026-11-29.md), ветка `feat/lite-events-readpath-20261222` @ `816648c85`.
 
@@ -267,7 +268,7 @@ flowchart LR
 
 | ID | Область | Что изменить/решить | Кто | Блокирует |
 |---|---|---|---|---|
-| DEC-1 | Размещение compute | Решить: отдельная SPB VM/контейнер под compute (рекомендуется) или явное изменение lock для `.159` (изолированный сервис/пользователь, отдельные секреты, cgroup-лимиты, без доступа к finance). Текущий lock запрещает TC/TEP secrets и catalog sync на finance-хосте | owner | все фазы cutover |
+| DEC-1 | Размещение compute | Решить: отдельная SPB VM/контейнер под compute (рекомендуется) или явное изменение lock для `.159` (изолированный сервис/пользователь, отдельные секреты, cgroup-лимиты, без доступа к finance). Текущий lock запрещает TC/TEP secrets и catalog sync на finance-хосте. Уточнение владельца: до мая 2027 <=100 городов, далее VDS 32 GB / 2×480 GB NVMe | owner | все фазы cutover |
 | DEC-2 | Доступ к каталогу БД | Каталог остается на MSK. Определить топологию: (A) выделенная least-privilege роль + SSH-туннель к MSK PG; (B) read-only replica SPB + отдельный write-back контракт; (C) импорт/TC sync пока оставить на MSK, на SPB переносить только stateless-артефакты. Нужны роли/гранты и миграционный план (Codex) | owner + Codex | импорт/TC sync/типизация |
 | BASE-1 | Baseline production | Зафиксировать и версионировать фактический production overlay: `/opt/daibilet` detached `d42ceb398` + 72 грязных файла; `catalog-pointer.sql`, `publish-local-catalog-pointer.mjs`, изменения `public-catalog.dto.ts`/`server-entry.ts`, systemd drop-ins `90-catalog-pointer-r2.conf`, `reader.env`/`writer.env` (схема, без секретов). Без этого SPB-сборка не гарантирует совместимость с MSK reader | owner + Cline/Codex | фазы 2+ |
 | ACC-1..6 | Доступы | См. §2.4: новый ключ/expiry для `dotspb19` (если нужен), отдельный transport-ключ pull, отдельный compute-пользователь, DB-роль, при необходимости host-route/UFW source IP | owner | фазы 1+ |
@@ -276,7 +277,8 @@ flowchart LR
 | CODE-3 | Lite/sitemap | Приём и валидация внешних generations на MSK (manifest SHA/counts/lease/sequence, pointer swap), CLI rollback; ветку Lite Events отревьюить и смержить отдельно, флаг оставить OFF | Cline | фаза 5 |
 | CODE-4 | SPB сервисы | Отдельный пользователь/workspace `/opt/daibilet-compute`, systemd-юниты и таймеры для compute, cgroup `MemoryMax/CPUQuota`, `Nice/ionice`, swap, единый compute-lock; секреты отдельным `0600` EnvironmentFile; pnpm зафиксировать `11.7.0` через corepack | owner/ops | фазы 1+ |
 | SEC-1 | Безопасность | MSK: включить UFW/ограничить 5437 (bind 127.0.0.1 + туннель либо allowlist), проверить доступность из интернета; SPB: пересмотреть `PasswordAuthentication yes` и `deploy NOPASSWD: ALL`; NTP-синхронизация на обоих хостах (`NTPSynchronized=no`) | owner | до фазы 4 |
-| OPS-1 | Ресурсы MSK | Довести `/` до <=70% (сейчас 78%, 18 GB free) по runbook, без удаления активных volumes/`.next`/`.next.prev`/исходников/бэкапов; заложить retention для inbox/artifact и 300-городов | owner/ops | до фазы 4 |
+| OPS-1 | Ресурсы MSK | Довести `/` до <=70% (сейчас 78%, 18 GB free) по runbook, без удаления активных volumes/`.next`/`.next.prev`/исходников/бэкапов; заложить retention для inbox/artifact и роста каталога (100 городов до мая, 300 после VDS) | owner/ops | до фазы 4 |
+| HW-1 | Переход на VDS | К маю подготовить VDS 32 GB RAM / 2×480 GB NVMe (CPU уточнить, рекомендуется >=8 vCPU), повторить Phase 1-2 и перенести compute-юниты; протоколы публикации не менять | owner/ops | после мая |
 | MERGE-1 | Ветки | Отдельные review/merge gates: `feat/lite-events-readpath-20261222` @ `816648c85`; prepared sitemap изменения; production drift reconciliation | owner/Cline | фаза 5 |
 | VERIFY-1 | Приёмка | Матрица parity/производительности: DTO semantic/sha + HTTP parity; Lite vs R2 JSON; sitemap loc/lastmod; image HTTP/quality; RSS/PSS/CPU/время; 24h наблюдение | Cline/Codex | каждая фаза |
 
@@ -311,7 +313,7 @@ flowchart LR
   - DTO: sha256/semantic (без builtAt/expiresAt/staleUntil), counts/cities/слотов; HTTP parity на одинаковом входе (главная, /events, city hub, фильтры/пагинация/фасеты, EventPage).
   - Lite: JSON parity с R2 по билетным данным, сортировкам, фильтрам, пагинации, фасетам (по ветке); память/время.
   - Sitemap: loc/lastmod/counts/XML SHA (при одинаковых revisions), время цикла.
-- Замеры RSS/PSS/CPU/время/пиковый размер на SPB при фиксированном входе; проверить отсутствие OOM при 300-городском сценарии (см. §6).
+- Замеры RSS/PSS/CPU/время/пиковый размер на SPB при фиксированном входе; проверить отсутствие OOM на целевом срезе до 100 городов (до мая) и отдельно на 300-городском сценарии для VDS после мая (см. §6).
 - Выход: parity=0 расхождений (или документированные ожидаемые), ресурсы в пределах; подписанный отчёт.
 - Rollback: выключить SPB-таймеры; MSK продолжает штатную работу.
 
@@ -355,10 +357,18 @@ flowchart LR
 - Документировать runbook эксплуатации (кто/what/rollback для каждого kind), обновить `docs/current-state.md`/`decision-log.md` после фактического решения владельца.
 - Поддерживать готовность возврата на MSK (§8) и периодический drill rollback.
 
+### Phase 8 - Переход на VDS 32 GB / 2×480 GB NVMe (к маю / после мая 2027)
+
+- До мая 2027 удерживать не более 100 городов и собирать фактические метрики на этом срезе; это подтверждает sizing и снимает необходимость 300-городского прогона до переезда.
+- Provision нового VDS: 32 GB RAM, 2×480 GB NVMe (CPU в уточнении не указан; рекомендуется >=8 vCPU), отдельные каталоги/диски под workspace и artifacts/cache, swap 4 GB, cgroup-лимиты, NTP, те же restricted-ключи и firewall-политику. Compute остаётся без publish-прав и без finance-секретов.
+- Повторить Phase 1-2 на VDS (baseline, parity, 300-городской benchmark), затем перенести compute-юниты/таймеры на VDS в согласованное окно; MSK-путь остаётся standby до 24h подтверждения. Протоколы публикации (DTO R2/Lite/sitemap/images) не меняются.
+- Rollback: вернуть compute-юниты на прежний SPB-узел; MSK продолжает serving/publication.
+
+
 
 ---
 
-## 6. Оценка ресурсов при 300 городах
+## 6. Оценка ресурсов: до мая - 100 городов, далее VDS 32 GB / 2×480 GB NVMe
 
 ### 6.1 Базовые измерения 22.12.2026 (не прогноз)
 
@@ -369,36 +379,61 @@ flowchart LR
 - SPB свободно: 66 GB диска, 6911 MiB RAM, 4 vCPU, swap 0; finance занимает ~400 MiB + PG.
 - RTT SPB <-> MSK ~10-12 ms.
 
-### 6.2 Сценарии масштабирования (оценка, требует benchmark в Phase 2)
+### 6.2 Ближайший период: до мая 2027 - не более 100 городов (оценка, требует benchmark в Phase 2)
 
-Допущения: 300 city keys = +49% к текущим 201; рост сессий зависит от размера новых городов. Три сценария: low (+5-10% sessions), expected (+25-30%), high (линейно +49%). Оценки экстраполированы от текущих измерений, а не измерены на 300 городах.
+Допущения: активный DTO ограничен <=100 city keys (сейчас 201); исторические данные в БД не удаляются, поэтому размер БД MSK не уменьшится автоматически, а оценка отражает активный каталог. Сценарии: low - 100 компактных городов, expected - средний профиль, high - 100 городов с плотным каталогом (как сейчас по числу сессий).
+
+| Метрика | Сейчас (201) | 100 low | 100 expected | 100 high |
+|---|---:|---:|---:|---:|
+| City keys в DTO | 201 | 100 | 100 | 100 |
+| Sessions в DTO | 4 096 | ~1 800 | 2 600-3 200 | 3 600-4 100 |
+| Размер DTO v3 | 25.1 MiB | 11-13 MiB | 15-19 MiB | 21-25 MiB |
+| DTO build время (4 vCPU) | 21 s | 10-16 s | 15-28 s | 20-35 s |
+| DTO пик RAM (оценка) | ~1.5-2.5 GiB (истор. 2.5) | 1.5-2.0 GiB | 2.0-3.0 GiB | 2.5-3.2 GiB |
+| Lite generation (все city docs + facets) | 24.8 MiB (на 3852/187) | 12-15 MiB | 17-21 MiB | 23-26 MiB |
+| Lite city doc max | ~6.2 MiB (Москва, 3852) | 3-4 MiB | 4-6 MiB | 6-7 MiB |
+| Sitemap events.xml | 973 KB (4072/1942) | 450-550 KB | 600-800 KB | 850 KB-1.0 MB |
+| Sitemap цикл | 13 s / 10 мин | 8-12 s | 10-18 s | 12-22 s |
+| DB размер MSK (история не удаляется) | 4.1 GB | 4.1-4.2 GB | 4.1-4.5 GB | 4.3-4.8 GB |
+| Images tree | 2.8 GB | 2.8-2.9 GB | 2.8-3.0 GB | 2.9-3.2 GB |
+| Входящий трафик DTO/цикл | 25 MiB | 11-15 MiB | 15-21 MiB | 21-25 MiB |
+| Sitemap трафик | ~1 MB / 10 мин (~140 MB/сут) | ~65-80 MB/сут | ~85-115 MB/сут | ~120-145 MB/сут |
+| SPB рабочий диск (repo+deps+2 поколения+inbox/логи) | - | 6-8 GB | 7-10 GB | 8-12 GB |
+| MSK свободный диск | 18 GB (78% used) | требуется >=6 GB освободить до cutover | то же | то же |
+
+Вывод для ближайшего периода: текущий SPB (4 vCPU / 8 GiB, 66 GB free) выдерживает 100-городской срез при изоляции и добавленном swap/cgroup; без swap остаётся риск OOM на пике 2.5-3.2 GiB. Finance-контур и lock `.159` остаются отдельным blocking-вопросом DEC-1.
+
+
+### 6.3 После мая: VDS 32 GB RAM + 2×480 GB NVMe, сценарий 300 городов
+
+VDS 32 GB RAM снимает риск OOM: даже high-сценарий 300 городов оценивается в 4-5 GiB пика DTO, остаётся большой запас (cgroup-лимиты и расписание всё равно нужны, чтобы не конкурировать с image batch/TC sync). 2×480 GB NVMe (960 GB raw) дают запас по диску и I/O: рабочий набор 300 городов - 15-28 GB; можно разделить workspace и artifacts/cache, хранить baseline images/generations/локальные копии. CPU в уточнении не указан; для 300 городов рекомендуется >=8 vCPU, если планируется совмещать DTO+Lite+images+sync. SPB/VDS остаётся compute-контуром, не источником истины каталога: БД и публикация остаются на MSK, поэтому очистка диска MSK до <=70% требуется независимо от VDS.
 
 | Метрика | Сейчас (201) | 300 low | 300 expected | 300 high |
 |---|---:|---:|---:|---:|
 | City keys в DTO | 201 | 300 | 300 | 300 |
 | Sessions в DTO | 4 096 | 4 300-4 500 | 4 900-5 300 | 6 100 |
 | Размер DTO v3 | 25.1 MiB | 27-29 MiB | 31-35 MiB | 38-40 MiB |
-| DTO build время (4 vCPU) | 21 s | 25-35 s | 35-50 s | 55-75 s |
+| DTO build время (оценка, >=8 vCPU) | 21 s (4 vCPU) | ~15-25 s | ~20-35 s | ~30-50 s |
 | DTO пик RAM (оценка) | ~1.5-2.5 GiB (истор. 2.5) | 2.5-3.2 GiB | 3.2-4.0 GiB | 4.0-5.0 GiB |
-| Lite generation (полный набор city docs + facets) | 24.8 MiB (на 3852/187 по отчёту) | 28-31 MiB | 33-38 MiB | 40-44 MiB |
+| Lite generation (все city docs + facets) | 24.8 MiB (на 3852/187) | 28-31 MiB | 33-38 MiB | 40-44 MiB |
 | Lite city doc max | ~6.2 MiB (Москва, 3852) | 7-8 MiB | 8-10 MiB | 10-12 MiB |
 | Sitemap events.xml | 973 KB (4072/1942) | 1.0-1.1 MB | 1.15-1.3 MB | 1.3-1.5 MB |
 | Sitemap цикл | 13 s / 10 мин | 12-18 s | 15-25 s | 20-35 s |
 | DB размер MSK | 4.1 GB | 5.5-6.0 GB | 6.5-7.5 GB | 8.0-9.0 GB |
 | Images tree | 2.8 GB | 3.2-3.5 GB | 3.8-4.2 GB | 4.5-5.0 GB |
 | Входящий трафик DTO/цикл | 25 MiB | 27-29 MiB | 31-35 MiB | 38-40 MiB |
-| Sitemap трафик | ~1 MB / 10 мин (~140 MB/сут) | ~150 MB/сут | ~180 MB/сут | ~210 MB/сут |
-| SPB рабочий диск (repo+deps+2 поколения+inbox/логи) | - | 10-12 GB | 12-15 GB | 15-18 GB (с images baseline до ~22 GB) |
-| MSK свободный диск | 18 GB (78% used) | требуется >=6 GB освободить до cutover | то же | то же + запас на рост БД/бэкапов |
+| VDS рабочий набор (workspace+images+2 поколения+логи) | - | 12-16 GB | 15-22 GB | 20-28 GB (из 960 GB raw) |
 
+Оценки 300 городов - экстраполяция; подтверждаются benchmark на VDS в Phase 8.
 
-### 6.3 Рекомендуемые ресурсы и расписание
+### 6.4 Рекомендуемые ресурсы и расписание
 
-- **SPB compute**: минимум 4 vCPU / 8 GiB RAM + **4-8 GiB swap** и cgroup-лимиты (DTO job: `MemoryHigh 2.5G / MemoryMax 4G`, `CPUQuota` ~200-250%, nice/ionice 15/7; image batch: `MemoryMax 1.5G`, concurrency 2-4; sitemap/Lite: 1G). Для комфортного 300-городского режима без деградации finance - отдельная VM 8 vCPU / 16 GiB / 80-100 GB (рекомендуется), либо `.159` только после явного изменения lock и с жёсткой изоляцией.
-- **Окна**: не запускать DTO build, image batch, Lite generation и TC/TEP sync одновременно; единый compute-lock/очередь по kind. Ночное окно TC sync (03:20) не совмещать с image batch; DTO - каждые 8-15 мин; sitemap - 10-15 мин; Lite - по частоте публикаций.
-- **Сеть**: 10-12 ms RTT; 40 MiB по SSH на 100 Mbit ~3-5 s, на 20 Mbit ~16-25 s (замерить фактическую полосу перед cutover). Для DTO допустимо сжатие при передаче (gzip/zstd) с проверкой SHA распакованного канонического тела; формат хранения/публикации не менять.
-- **MSK**: сохранить 4 vCPU/8 GiB для web/API/checkout; освободить диск до <=70% (>=6 GB) и заложить рост БД до 9 GB + бэкапы; после переноса compute нагрузка на CPU/RAM MSK снизится (сейчас web+API ~2.7 GB, DTO build конкурирует за диск/CPU).
-- **Ограничения оценки**: нет замера на 300 городах, нет замера реальной пропускной способности SPB<->MSK и фактического прироста сессий от 99 новых городов. Phase 2 обязана подтвердить числа на реалистичном fixture/срезе БД; при превышении лимитов - масштабировать SPB до 8 vCPU/16 GiB или оставить тяжёлый build на MSK.
+- **До мая (<=100 городов):** текущий SPB 4 vCPU / 8 GiB + **4-8 GiB swap** + cgroup-лимиты (DTO: `MemoryHigh 2.2G / MemoryMax 3.5G`, `CPUQuota` ~200-250%, nice/ionice 15/7; image batch: `MemoryMax 1.5G`, concurrency 2-4; sitemap/Lite: 1G) при условии изоляции от finance (DEC-1). Альтернатива - небольшой отдельный узел. Swap и cgroup обязательны: без swap даже 100-городской пик 2.5-3.2 GiB может привести к OOM.
+- **После мая (VDS 32 GB, 2×480 GB NVMe):** 32 GB RAM и 2×480 GB NVMe достаточно для 300 городов с запасом; рекомендуется >=8 vCPU, swap 4 GB, раздельные каталоги/диски под workspace и artifacts, cgroup-лимиты и единый compute-lock. VDS не получает publish-прав и finance-секретов.
+- **Окна:** не запускать DTO build, image batch, Lite generation и TC/TEP sync одновременно; на VDS при >=8 vCPU допустимо совмещать с контролем CPU/IO, на текущем SPB - строго последовательно. Ночное окно TC sync (03:20) не совмещать с image batch; DTO - каждые 8-15 мин; sitemap - 10-15 мин; Lite - по частоте публикаций.
+- **Сеть:** 10-12 ms RTT; 40 MiB по SSH на 100 Mbit ~3-5 s, на 20 Mbit ~16-25 s (замерить фактическую полосу до cutover и заново на VDS). Для DTO допустимо сжатие при передаче (gzip/zstd) с проверкой SHA распакованного канонического тела; формат публикации не менять.
+- **MSK:** сохранить 4 vCPU/8 GiB для web/API/checkout; освободить диск до <=70% (>=6 GB) и заложить рост БД до 9 GB + бэкапы; после переноса compute нагрузка на CPU/RAM MSK снизится (сейчас web+API ~2.7 GB, DTO build конкурирует за диск/CPU).
+- **Ограничения оценки:** до мая benchmark проводится на 100-городском срезе; 300-городской прогон - на VDS после provision. Нет замера реальной пропускной способности канала и точного прироста сессий; при превышении лимитов - масштабировать по CPU/памяти или оставить тяжёлый build на MSK.
 
 ---
 
@@ -406,10 +441,10 @@ flowchart LR
 
 | # | Риск | Влияние | Митигация / gate |
 |---|---|---|---|
-| 1 | SPB - одна VM без HA, 4 vCPU, без swap; делит хост с finance | остановка импорта/сборок; OOM при пике; деградация checkout при конкуренции | отдельная VM или жёсткая изоляция (cgroup, nice/ionice, swap); MSK standby и fallback; монотонные lease и алерты; Phase 2 benchmark |
+| 1 | SPB - одна VM без HA, 4 vCPU, без swap; делит хост с finance; до мая лимит <=100 городов | остановка импорта/сборок; OOM при пике; деградация checkout при конкуренции | до мая - 100-городской срез, swap 4-8 GiB и cgroup-лимиты/изоляция; после мая VDS 32 GB / 2×480 GB NVMe снимает RAM/disk-риск, но HA по-прежнему нет: MSK standby/fallback, lease/алерты; Phase 2/8 benchmark |
 | 2 | Размещение catalog compute на `.159` нарушает lock finance | риск для платежей, TC/TEP secrets на finance, конфликт с Codex | DEC-1: предпочтительно отдельный SPB узел; при исключении - только отдельный пользователь/сервис/секреты и явное решение владельца |
 | 3 | Production overlay не в Git: detached `d42ceb398` + 72 грязных файла; R2-протокол и drop-ins вне репозитория | SPB-сборка/публикация может не совпасть с фактическим reader/publisher; невоспроизводимость | BASE-1: заморозить baseline (файлы+hashes+SQL), отревьюить и внести в Git; запрет деплоя с `git reset --hard` до реконсиляции |
-| 4 | Диск MSK 78% (18 GB free) при росте до 300 городов | заполнение диска -> сбои web/ISR/БД/бэкапов | OPS-1: очистка по runbook до <=70% (не трогая активные volumes/`.next`/`.next.prev`/исходники/бэкапы), retention для inbox/бэкапов, контроль `df -hT` |
+| 4 | Диск MSK 78% (18 GB free) при росте каталога (100 городов до мая, 300 после VDS) и бэкапов | заполнение диска -> сбои web/ISR/БД/бэкапов | OPS-1: очистка по runbook до <=70% (не трогая активные volumes/`.next`/`.next.prev`/исходники/бэкапы), retention для inbox/бэкапов, контроль `df -hT` |
 | 5 | Безопасность БД: MSK UFW inactive, PG `:5437` слушает `0.0.0.0`, доступен из SPB | утечка/компрометация каталога; SPB-компрометация даёт доступ к БД | SEC-1: bind 127.0.0.1 + туннель/allowlist, UFW/панель; отдельная least-privilege роль; не использовать `DATABASE_URL` владельца для publish |
 | 6 | Два активных producer (MSK + SPB) одновременно | конфликт source/epoch, откат поколений, непредсказуемый контент | один активный producer на kind (lease/lock); MSK publisher отклоняет stale/duplicate; на cutover MSK-таймер в standby |
 | 7 | Транспорт/ключи: истёкшие или отсутствующие ключи, обрыв SSH | устаревшие поколения, «тихая» остановка публикаций | отдельные restricted-ключи, сроки и мониторинг; freshness-алерты (возраст DTO/lease sitemap); идемпотентные retry и receipts |
@@ -417,7 +452,7 @@ flowchart LR
 | 9 | Изображения: частичная запись/битый файл/удаление | битые карточки/SEO; 404 на обложках | manifest + SHA-256 + atomic rename + `.prev` + additive-only + HTTP/quality проверка; rollback restore |
 | 10 | Сетевой доступ провайдеров с SPB | срыв TC/TEP sync | проверено TCP/443 22.12; мониторить DNS/egress, держать MSK-путь как fallback до стабилизации |
 | 11 | Повреждение данных при переносе импорта на SPB | потеря/искажение каталога | Phase 6 только после DEC-2 и restore drill; свежий PG dump; малый батч, инварианты, готовность restore |
-| 12 | Отсутствие полного parity на 300 городах | SEO/пользовательские регрессии | Phase 2 shadow parity (DTO/Lite/sitemap), HTTP parity, 24h наблюдение; не включать Lite/sitemap cutover без отдельного GO |
+| 12 | Отсутствие полного parity на целевом срезе (<=100 городов до мая, 300 после VDS) | SEO/пользовательские регрессии | Phase 2 shadow parity (DTO/Lite/sitemap), HTTP parity, 24h наблюдение; не включать Lite/sitemap cutover без отдельного GO |
 
 
 ---
@@ -438,7 +473,7 @@ flowchart LR
 - MSK-код, drop-ins `catalog-pointer-r2`, systemd-юниты/таймеры DTO/TC/TEP/sitemap остаются установленными и проверенными; MSK имеет свободный диск (<=70%) и запас RAM.
 - Секреты провайдеров на MSK не удаляются при переносе (до подтверждённой стабилизации); на SPB-копии секретов не являются единственной копией.
 - Известен последний active DTO digest/epoch, LKG, sitemap pointer/previous, Lite pointer/previous; проверен rollback drill.
-- Известна пропускная способность/лимиты MSK для 300 городов; gate из §6 подтверждён.
+- Известна пропускная способность/лимиты MSK для целевого размера (<=100 городов до мая, 300 после VDS); gate из §6 подтверждён.
 
 ### 8.3 Шаги возврата
 
@@ -472,19 +507,19 @@ flowchart LR
 
 **Итог: `HOLD`.** Схема SPB -> MSK спроектирована на существующих протоколах (DTO R2 `catalog_pointer`/`publish_local`, Lite Events generation, prepared sitemap pointer/manifest, SSH-artifact swap) и не требует параллельной доставки. Однако реализация заблокирована конкретными условиями:
 
-1. **DEC-1 (владелец):** нет решения, где размещать compute. Единственный SPB-хост `.159` - battle finance; действующий lock запрещает TC/TEP secrets и catalog sync на finance-хосте. Нужна отдельная SPB VM/изолированный контур либо явное изменение lock с изоляцией и cgroup-лимитами.
+1. **DEC-1 (владелец):** нет решения, где размещать compute. Единственный SPB-хост `.159` - battle finance; действующий lock запрещает TC/TEP secrets и catalog sync на finance-хосте. Нужна отдельная SPB VM/изолированный контур либо явное изменение lock с изоляцией и cgroup-лимитами. Уточнение владельца: до мая 2027 <=100 городов, далее VDS 32 GB / 2×480 GB NVMe (Phase 8); это снижает ресурсный риск, но не снимает DEC-1.
 2. **DEC-2 (владелец + Codex):** нет топологии доступа SPB к каталогу MSK: на SPB нет каталоговой БД (finance PG 14 MB, 74 таблицы), MSK PG `:5437` сейчас доступен из SPB по сети, но UFW MSK inactive и публичный bind `0.0.0.0`; отсутствуют least-privilege роли/реплика/туннель и write-back контракт для импорта/TC/TEP sync/типизации.
 3. **ACC-2..4:** нет автоматического transport-ключа/канала SPB -> MSK (pull/push restricted), нет отдельного compute-пользователя и DB-ролей. `dotspb19` alias не работает по доказанной причине: ключ `dot-daibilet-spb-stage-20261218` истёк 2026-12-20 08:08:45 UTC (`Refused by key options`), при этом доступ через `deploy` + рабочий ключ + MSK jump есть.
 4. **BASE-1:** production MSK не воспроизводим из Git: detached HEAD `d42ceb398`, 72 грязных файла; `catalog-pointer.sql`, `publish-local-catalog-pointer.mjs`, изменения reader и systemd drop-ins - overlay вне репозитория. Без заморозки baseline SPB-артефакты нельзя гарантированно применять к текущему reader/publisher.
 5. **SEC-1/OPS-1:** диск MSK 78% (>70% порога AGENTS.md, 18 GB free) - до cutover нужно освободить >=6 GB по runbook; MSK UFW inactive/публичный PG 5437; SPB `PasswordAuthentication yes` и `deploy NOPASSWD: ALL`; `NTPSynchronized=no` на обоих хостах; на SPB нет swap.
 6. **CODE-1..3:** транспорт/издатель (manifest/inbox/verify/idempotency/ledger/receipts/rollback) и приём generations на MSK ещё не реализованы и не покрыты тестами; это отдельный PR после решения DEC-1/DEC-2/BASE-1.
-7. **MERGE-1/VERIFY-1:** ветка Lite Events `816648c85` и prepared sitemap изменения требуют отдельных review/merge gates; parity/perf на 300 городах не измерялись (только экстраполяция §6).
+7. **MERGE-1/VERIFY-1:** ветка Lite Events `816648c85` и prepared sitemap изменения требуют отдельных review/merge gates; parity/perf на целевом срезе не измерялись (<=100 городов до мая, 300 после VDS; §6 - экстраполяция).
 
 Условия для перехода в **READY_FOR_IMPLEMENTATION**:
 - приняты DEC-1 и DEC-2 с явными границами (хост, пользователь, секреты, роли БД, транспортные ключи);
 - заморожен и согласован baseline production overlay (BASE-1), проверено совпадение с фактическим reader/publisher;
 - устранены/приняты SEC-1 и OPS-1 (диск MSK <=70%, ограничение PG, NTP, swap/cgroup);
-- согласованы объёмы Phase 2 (shadow parity на реалистичном срезе, включая 300-городской сценарий) и критерии приёмки каждого kind;
+- согласованы объёмы Phase 2 (shadow parity на реалистичном срезе: <=100 городов до мая и отдельный 300-городов прогон на VDS после provision) и критерии приёмки каждого kind;
 - отдельно решены review/merge gates веток Lite/sitemap.
 
 ---
@@ -493,6 +528,6 @@ flowchart LR
 
 **Что проверено фактически:** TCP/SSH/маршруты Windows; SPB `deploy` через MSK jump (read-only команды), systemd/docker/порты/таймеры/БД/диск/RAM/CPU/swap; MSK `deploy` (read-only), systemd/drop-ins/таймеры/БД-метаданные `catalog_pointer`, snapshot/pointer/manifest/SHA-256, PostgreSQL counts/размеры, логи циклов, UFW/sshd; HTTP GET статусы публичных хостов; DNS/TCP egress SPB; RTT.
 
-**Что не выполнялось:** изменения production-конфигов/сервисов/БД/миграций; запись в каталоги артефактов; реальные TC/TEP sync; загрузка/обработка изображений на SPB; полный benchmark 300 городов; тест реальной пропускной способности канала; direct-подключение к PG с правами каталога; проверка содержимого секретов/приватных ключей; стресс-тесты. Числа §6 - оценки на основе текущих измерений, требующие подтверждения в Phase 2.
+**Что не выполнялось:** изменения production-конфигов/сервисов/БД/миграций; запись в каталоги артефактов; реальные TC/TEP sync; загрузка/обработка изображений на SPB; benchmark целевого среза (<=100 городов до мая, 300 после VDS); тест реальной пропускной способности канала; direct-подключение к PG с правами каталога; проверка содержимого секретов/приватных ключей; стресс-тесты. Числа §6 - оценки на основе текущих измерений, требующие подтверждения в Phase 2/8.
 
 **Источники фактов (production, 22.12.2026):** MSK `d42ceb398` (detached, overlay), `catalog_pointer` epoch 674, `var/cache/public-catalog-dto.json`, `var/pointer-r2-prep.6iUNgRZ2/{catalog-pointer.sql,reader.env keys,writer.env keys,pg-committed-lkg.json}`, `/opt/daibilet/var/sitemap-snapshots/.../pointer.json|manifest.json`, systemd drop-ins `daibilet-api.service.d/90-catalog-pointer-r2.conf`, `daibilet-catalog-dto-rebuild.service.d/90-catalog-pointer-r2.conf|memory.conf`, `/opt/daibilet/scripts/publish-local-catalog-pointer.mjs`, SPB `/opt/daibilet-finance/app` @ `bf1de5e`, `/etc/ssh/sshd_config` + `sshd -T`, UFW, Docker/PostgreSQL, файлы `/var/lib/daibilet-dotspb19/.ssh/authorized_keys` (только fingerprints/опции, без ключей).
