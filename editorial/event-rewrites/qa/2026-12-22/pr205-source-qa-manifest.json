@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 128,
-    "hold": 7,
+    "passSource": 134,
+    "hold": 1,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -22,8 +22,8 @@
       "itemId": "8c33f6f9d4ba3d8a470ccb36",
       "city": "Омск",
       "title": "«Контент завод»",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "HOLD-01"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-17"
     },
     {
       "eventPageId": "ee2c6dc1-643b-4ba3-b334-b4abc5c3d885",
@@ -138,16 +138,16 @@
       "itemId": "c089eec6a5f002b7f1584e30",
       "city": "Москва",
       "title": "Ночной выпускной на теплоходе «Ривьера»",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "HOLD-01"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-17"
     },
     {
       "eventPageId": "acd0a7cb-907c-450a-bd16-40076d749a38",
       "itemId": "34e93283735dbe828adc16ed",
       "city": "Москва",
       "title": "Последний звонок 2027 «Муз-экспресс» с ужином и диджеем на борту",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "HOLD-02"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-17"
     },
     {
       "eventPageId": "beb85c7a-1c76-4178-90d9-637abc6ff99c",
@@ -161,8 +161,8 @@
       "itemId": "656781969ef58269808da4ea",
       "city": "Москва",
       "title": "Последний звонок и выпускной 2027 с дискотекой, живой музыкой, ведущим и фуршетом",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "HOLD-02"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-17"
     },
     {
       "eventPageId": "61f52363-a3a5-4b6d-9260-d0240bcc0075",
@@ -578,8 +578,8 @@
       "itemId": "a5eecd7edc3cee6da6366c3d",
       "city": "Зеленоград",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Зеленограде",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "HOLD-08"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-17"
     },
     {
       "eventPageId": "afd2d4e0-67a6-4760-ab4d-bea848a0336e",
@@ -690,8 +690,8 @@
       "itemId": "2a7670799e23de4603867136",
       "city": "Белгород",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Белгороде",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "HOLD-10"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-17"
     },
     {
       "eventPageId": "51165cbc-6a31-46d5-83a5-d4a2299da27c",
