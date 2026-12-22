@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 92,
+    "passSource": 96,
     "fix": 4,
-    "hold": 39,
+    "hold": 35,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -736,15 +736,15 @@
       "city": "Белгород",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Белгороде",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "51165cbc-6a31-46d5-83a5-d4a2299da27c",
       "itemId": "eb6c92e92bdeb8e1f14f5391",
       "city": "Серпухов",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Серпухове",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "aaf571ba-6f91-4eaa-9ed8-afc540e948fb",
@@ -759,24 +759,24 @@
       "itemId": "c2791fef657053b3147ca935",
       "city": "Москва",
       "title": "4 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "ff0fba21-bc8e-4f7e-96a8-addb1f1d1929",
       "itemId": "922d3309cde68265a0e28b25",
       "city": "Екатеринбург",
       "title": "«451 градус по Фаренгейту» — спектакль по роману Рэя Брэдбери",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "6ca2bf0e-5b27-466f-9ac2-0ba5b2c58be9",
       "itemId": "3c82b79e3bb456eb417df01c",
       "city": "Воронеж",
       "title": "4n Way — сольный концерт в Воронеже",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "9f37b6dc-3174-4483-89cf-86af74123ab6",
@@ -1234,6 +1234,21 @@
       ],
       "completedAgainstBranchHead": "e85e95ef41048d4e12508d0c880dbbfb2c3f4564",
       "notes": "Four verified. ChipaChip Bryansk remains HOLD because the exact source body contains 'Вологда — не пропусти' despite the event title, venue and address identifying Bryansk; city/address removed from public description pending source correction. Zheka Basotsky's detailed schedule explicitly lists general entry 19:10, retained despite 19:00 header time. RKS stage date range corrected to 3–4 July, with Ticketland session 3 July 10:00. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-10",
+      "reviewed": 5,
+      "passSource": 4,
+      "hold": 1,
+      "eventPageIds": [
+        "223f5d67-c419-445e-bea6-8a87a3c5061c",
+        "51165cbc-6a31-46d5-83a5-d4a2299da27c",
+        "54c21cd1-44bb-4983-9676-ef953fb6da9b",
+        "ff0fba21-bc8e-4f7e-96a8-addb1f1d1929",
+        "6ca2bf0e-5b27-466f-9ac2-0ba5b2c58be9"
+      ],
+      "completedAgainstBranchHead": "9be56b6951d6a76c4e28780392d1eb86b389908c",
+      "notes": "Four verified. Belgorod remains HOLD because the exact Ticketland event page simultaneously states 30 January 2027 and 'встречаемся 18 декабря'; removed date from public description. RKS stage date range corrected to 7–8 August, separate from 7 August 10:00 Ticketland session. Cast/director details removed from 451 because not listed on the exact event page. No changes to 51 approved allowlist entries."
     }
   ]
 }
