@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 106,
+    "passSource": 110,
     "fix": 4,
-    "hold": 25,
+    "hold": 20,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -895,8 +895,8 @@
       "itemId": "3694c4d6edfdb78e57149ae9",
       "city": "Красноярск",
       "title": "Dругой Ветер — концерт в Красноярске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "736274d6-e3e8-48d5-adc1-86f5e691adaf",
@@ -911,24 +911,24 @@
       "itemId": "6a9c8d0f51c285cee53799a1",
       "city": "Москва",
       "title": "Evanescence — концертный фильм Synthesis Live",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "9d5c3c98-08c7-4ca6-889f-ef91875338b5",
       "itemId": "af7dadeccc213587b76c5b6c",
       "city": "Санкт-Петербург",
       "title": "Farewell Orchestra, Alienations, Diploe и Parsec Away — тёмный рок-вечер",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "d7cd67ed-fc56-4512-b41d-564c1c019fd7",
       "itemId": "1d7768827286eee3efe6888c",
       "city": "Москва",
       "title": "FRIDAY NIGHT: BETTY BOOP LOVERS & ЕЛЕНА МОИСЕЕНКО",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "8349d957-299a-478e-9b04-a41e8e1c4719",
@@ -950,9 +950,9 @@
       "eventPageId": "ffe03abe-1141-465f-aa16-d0f58ed239aa",
       "itemId": "417c32f3ada435ebb318f307",
       "city": "Орёл",
-      "title": "LIZER — концерт тура 2027/28 в Орле",
+      "title": "LIZER — концерт в Орле",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-13"
     },
     {
       "eventPageId": "913f9cdb-29c1-49e8-a739-ab88322f1413",
@@ -1279,6 +1279,21 @@
       ],
       "completedAgainstBranchHead": "0c8890c64b74a5def6ada37b3e08172942445808",
       "notes": "All five verified. Marina duration 270 min corroborated by Kassir. ASYLUM's complete 35-artist lineup, five showcases, three dance floors, venue/address and 23:00–10:00 window restored in the description from the original event copy and RA. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-13",
+      "reviewed": 5,
+      "passSource": 4,
+      "hold": 1,
+      "eventPageIds": [
+        "2911ea05-9ad6-48f0-a9e7-f06d7a04e4b4",
+        "74ec6c9d-2b35-437b-b900-89b51529f101",
+        "9d5c3c98-08c7-4ca6-889f-ef91875338b5",
+        "d7cd67ed-fc56-4512-b41d-564c1c019fd7",
+        "ffe03abe-1141-465f-aa16-d0f58ed239aa"
+      ],
+      "completedAgainstBranchHead": "5ced8bb2a4fb90fbbaa45758b17e4c70f38647c3",
+      "notes": "Four verified. LIZER remains HOLD: Ticketland says tour '2027', artist official site labels same 18 Sep 2027 Orel date under '2027/28'. Removed disputed tour label from public title/description pending organizer clarification. No changes to 51 approved allowlist entries."
     }
   ]
 }
