@@ -10,7 +10,11 @@ import {
 } from './public-event-build-errors.js';
 
 export interface PublicEventHandlerDependencies {
-  buildPublicEventSchedule?: (slugOrId: string, pagination: PublicEventPagination) => Promise<PublicEventSchedulePage | null>;
+  buildPublicEventSchedule?: (
+    slugOrId: string,
+    pagination: PublicEventPagination,
+    options?: { signal?: AbortSignal },
+  ) => Promise<PublicEventSchedulePage | null>;
   buildPublicEvent: (
     slugOrId: string,
     forceRefresh?: boolean,
@@ -75,10 +79,12 @@ export function createPublicEventRouteHandler(
     if (!match?.[0]) return false;
     const pagination = parsePublicEventPagination(context.searchParams);
     const scheduleBuilder = context.searchParams.get('view') === 'schedule-v1' ? deps.buildPublicEventSchedule : undefined;
-    const abortInfo = scheduleBuilder ? { signal: undefined, dispose: () => undefined } : createRequestAbortSignal(context);
+    const abortInfo = createRequestAbortSignal(context);
     try {
       const payload = scheduleBuilder
-        ? await scheduleBuilder(match[0], pagination)
+        ? abortInfo.signal
+          ? await scheduleBuilder(match[0], pagination, { signal: abortInfo.signal })
+          : await scheduleBuilder(match[0], pagination)
         : abortInfo.signal
           ? await deps.buildPublicEvent(match[0], context.searchParams.get('refresh') === '1', pagination, { signal: abortInfo.signal })
           : await deps.buildPublicEvent(match[0], context.searchParams.get('refresh') === '1', pagination);

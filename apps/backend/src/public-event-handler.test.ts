@@ -154,6 +154,44 @@ test('schedule-v1 is opt-in and does not invoke the full EventPage builder', asy
     ['scheduleVersion', 'sessions', 'sessionsOffset', 'sessionsNextOffset', 'sessionsHasMore', 'sessionsTotal'].sort());
 });
 
+test('schedule-v1 receives the request AbortSignal and abort writes no response', async () => {
+  const closeListeners: Array<() => void> = [];
+  let receivedSignal: AbortSignal | undefined;
+  let ended = false;
+  const handler = createPublicEventRouteHandler({
+    buildPublicEvent: async () => { throw new Error('unexpected full builder'); },
+    buildPublicEventSchedule: async (_slug, _pagination, options) => {
+      receivedSignal = options?.signal;
+      return await new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener('abort', () => reject(new PublicEventRequestAbortedError()), { once: true });
+      });
+    },
+  });
+  const context = {
+    method: 'GET',
+    pathname: '/api/public/events/example',
+    searchParams: new URLSearchParams('view=schedule-v1'),
+    response: {
+      writableEnded: false,
+      on: (event: string, listener: () => void) => {
+        if (event === 'close') closeListeners.push(listener);
+      },
+      off: () => undefined,
+      writeHead: () => { throw new Error('must not write after abort'); },
+      end: () => { ended = true; },
+    },
+  } as unknown as RouteContext;
+
+  const pending = handler(context);
+  assert.ok(receivedSignal instanceof AbortSignal);
+  assert.equal(receivedSignal?.aborted, false);
+  assert.equal(closeListeners.length, 1);
+  for (const listener of closeListeners) listener();
+  assert.equal(receivedSignal?.aborted, true);
+  assert.equal(await pending, true);
+  assert.equal(ended, false);
+});
+
 test('overload and build timeout map to 503 with Retry-After and no-store', async () => {
   for (const code of ['event_build_overloaded', 'event_build_timeout'] as const) {
     const handler = createPublicEventRouteHandler({

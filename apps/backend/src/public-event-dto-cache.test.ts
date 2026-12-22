@@ -452,6 +452,28 @@ test('single-flight dedupes a queued slug while different slugs stay isolated', 
   assert.equal(await cache.read('c', unexpectedLoad), 'C');
 });
 
+test('non-cached bounded reads share the limiter and single-flight without storing payload', async () => {
+  const cache = createPublicEventDtoCache<string>({ now: () => 120_000, concurrency: 1, queueLimit: 5 });
+  const pending = deferred<string>();
+  let loads = 0;
+  const read1 = cache.read('schedule:a', () => {
+    loads += 1;
+    return pending.promise;
+  }, false, { cacheResult: false });
+  const read2 = cache.read('schedule:a', unexpectedLoad, false, { cacheResult: false });
+  assert.equal(loads, 1);
+  assert.equal(cache.stats().active, 1);
+  assert.equal(cache.stats().dedupJoins, 1);
+  pending.resolve('PAGE');
+  assert.deepEqual(await Promise.all([read1, read2]), ['PAGE', 'PAGE']);
+  assert.equal(cache.stats().entries, 0);
+  assert.equal(
+    await cache.read('schedule:a', async () => 'FRESH', false, { cacheResult: false }),
+    'FRESH',
+  );
+  assert.equal(cache.stats().entries, 0);
+});
+
 test('warm cache hits bypass the build limiter and expired entries are not served', async () => {
   let now = 120_000;
   const cache = createPublicEventDtoCache<string>({

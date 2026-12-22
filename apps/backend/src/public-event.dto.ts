@@ -122,9 +122,15 @@ interface MappedOffer extends PublicOfferDto {
 type PublicEventSession = PublicEventPageDto['sessions'][number];
 type RequestedSessionContext = NonNullable<PublicEventPageDto['requestedSessionContext']>;
 
-const eventDtoCache = createPublicEventDtoCache<PublicEventPageDto | null>(
+const eventDtoCache = createPublicEventDtoCache<PublicEventPageDto | PublicEventSchedulePage | null>(
   resolvePublicEventBuildLimits(),
 );
+
+function isPublicEventSchedulePage(
+  value: PublicEventPageDto | PublicEventSchedulePage,
+): value is PublicEventSchedulePage {
+  return 'scheduleVersion' in value && (value as { scheduleVersion?: unknown }).scheduleVersion === 'v1';
+}
 
 type PublicTourPeer = NonNullable<PublicEventPageDto['peerEvents']>[number];
 
@@ -346,21 +352,33 @@ export async function buildPublicEventDto(
 ): Promise<PublicEventPageDto | null> {
   const pagination = normalizePublicEventPagination(paginationInput);
   const key = `${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
-  return eventDtoCache.read(
+  const result = await eventDtoCache.read(
     key,
     () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination),
     forceRefresh,
     options?.signal ? { signal: options.signal } : {},
   );
+  return result && !isPublicEventSchedulePage(result) ? result : null;
 }
 
 export async function buildPublicEventSchedulePage(
   eventSlugOrId: string,
   paginationInput?: PublicEventPagination,
+  options?: { signal?: AbortSignal },
 ): Promise<PublicEventSchedulePage | null> {
   const pagination = normalizePublicEventPagination(paginationInput);
-  const result = await loadPublicEventDto(eventSlugOrId, true, undefined, pagination, true);
-  if (!result || 'scheduleVersion' in result) return result;
+  const key = `schedule:${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
+  const result = await eventDtoCache.read(
+    key,
+    () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination, true),
+    false,
+    {
+      ...(options?.signal ? { signal: options.signal } : {}),
+      cacheResult: false,
+    },
+  );
+  if (!result) return null;
+  if (isPublicEventSchedulePage(result)) return result;
   return {
     scheduleVersion: 'v1',
     sessions: result.sessions,

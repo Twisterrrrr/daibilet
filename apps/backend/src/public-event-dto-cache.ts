@@ -111,6 +111,7 @@ interface Deferred<T> {
 interface Flight<T> {
   key: string;
   load: () => Promise<T>;
+  cacheResult: boolean;
   deferred: Deferred<T>;
   waiters: number;
   started: boolean;
@@ -237,7 +238,7 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
       return;
     }
     if (!flight.settled) {
-      storePayload(flight, payload);
+      if (flight.cacheResult) storePayload(flight, payload);
       stats.completed += 1;
       finishWaiters(flight, { ok: true, value: payload });
     }
@@ -298,7 +299,7 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
     );
   }
 
-  function createFlight(key: string, load: () => Promise<T>): Flight<T> {
+  function createFlight(key: string, load: () => Promise<T>, cacheResult: boolean): Flight<T> {
     let resolve!: (value: T) => void;
     let reject!: (error: unknown) => void;
     const promise = new Promise<T>((res, rej) => {
@@ -311,6 +312,7 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
     return {
       key,
       load,
+      cacheResult,
       deferred: { promise, resolve, reject },
       waiters: 0,
       started: false,
@@ -434,15 +436,16 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
       key: string,
       load: () => Promise<T>,
       forceRefresh = false,
-      options: { signal?: AbortSignal; waitTimeoutMs?: number } = {},
+      options: { signal?: AbortSignal; waitTimeoutMs?: number; cacheResult?: boolean } = {},
     ): Promise<T> {
       const signal = options.signal;
       if (signal?.aborted) throw new PublicEventRequestAbortedError();
+      const cacheResult = options.cacheResult !== false;
 
       const current = now();
       sweep(current);
       const cached = entries.get(key);
-      if (!forceRefresh && cached && cached.expiresAt > current) {
+      if (cacheResult && !forceRefresh && cached && cached.expiresAt > current) {
         entries.delete(key);
         entries.set(key, cached);
         stats.cacheHits += 1;
@@ -463,7 +466,7 @@ export function createPublicEventDtoCache<T>(optionsOrNow?: PublicEventDtoCacheO
         throw new PublicEventBuildUnavailableError('event_build_overloaded', { retryAfterSeconds: 1 });
       }
 
-      const flight = createFlight(key, load);
+      const flight = createFlight(key, load, cacheResult);
       builds.set(key, flight);
       if (canStartNow) {
         startFlight(flight);
