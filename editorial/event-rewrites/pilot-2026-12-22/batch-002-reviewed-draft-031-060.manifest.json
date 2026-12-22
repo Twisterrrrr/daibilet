@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "task": "EDITORIAL.REWRITE-BATCHES",
+  "repository": "Twisterrrrr/daibilet",
+  "branch": "editorial/rewrite-pilot-2026-12-22",
+  "sourceBranch": "editorial/event-rewrite-batches-2026-12-22",
+  "sourceBatch": "editorial/event-rewrites/2026-12-22/ready/batch-002.jsonl",
+  "range": {
+    "first": 31,
+    "last": 60,
+    "count": 30
+  },
+  "status": "mixed_draft_and_hold",
+  "summary": {
+    "draftForIndependentQA": 24,
+    "hold": 6,
+    "holdReasons": {
+      "factConflict": 2,
+      "notStandaloneAddon": 1,
+      "scheduleConflict": 3
+    }
+  },
+  "files": [
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-002-reviewed-draft-031-040.jsonl",
+      "rows": 10,
+      "gitBlobSha": "718a92dda8839124e99fee83a94a4cd0985c4ca2"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-002-reviewed-draft-041-050.jsonl",
+      "rows": 10,
+      "gitBlobSha": "119879af76b5a99b8431ee4696453021325a9245"
+    },
+    {
+      "path": "editorial/event-rewrites/pilot-2026-12-22/batch-002-reviewed-draft-051-060.jsonl",
+      "rows": 10,
+      "gitBlobSha": "e3a8889a590342af1935eba980e0ffa122b36665"
+    }
+  ],
+  "preflight": {
+    "eventPageIdMatches": 30,
+    "sourceHashMatches": 30,
+    "draftDescriptionsNotShorter": 24,
+    "draftDescriptionsAtLeastTwoParagraphs": 24,
+    "structuralFailures": 0
+  },
+  "holds": [
+    {
+      "itemId": "d84c3e828772130cb761ca41",
+      "eventPageId": "fa5587f6-84ce-484c-add9-3209d38ea8bd",
+      "reason": "Source description says 150 minutes; current official theatre page says 160 minutes."
+    },
+    {
+      "itemId": "1c41efc989ceea91f0422329",
+      "eventPageId": "493af5b6-d0f3-4019-a2ac-5826767a99c4",
+      "reason": "Original source says 16+; current Ticketland page says 12+."
+    },
+    {
+      "itemId": "00134fd2c6f4b6cb488f92c8",
+      "eventPageId": "15161fb6-0d5a-4502-9957-c76e3d897675",
+      "reason": "Additional ticket options, not a standalone event; link to main RKS EventPage."
+    },
+    {
+      "itemId": "f66bac0383021c02d3c7ea37",
+      "eventPageId": "710debed-aece-46da-b8be-114df348e044",
+      "reason": "Ticketland top-level time 19:00 conflicts with event text showing Meet&Greet 18:30, doors 19:10, concert 20:00."
+    },
+    {
+      "itemId": "7ffa368bf9e70bb6ffe9d0f1",
+      "eventPageId": "b37426da-eeca-43ac-a774-3d954f033695",
+      "reason": "Ticketland/Tbank time 19:00 conflicts with event text showing Meet&Greet 18:30, doors 19:10, concert 20:00."
+    },
+    {
+      "itemId": "8bc1c21069828fc5635a2292",
+      "eventPageId": "f68cc3f1-6d0c-4034-ab46-afe35e1e95a3",
+      "reason": "Ticketland top-level time 19:00 conflicts with event text showing Meet&Greet 18:30, doors 19:10, concert 20:00."
+    }
+  ],
+  "acceptance": {
+    "independentQa": "pending",
+    "productionImport": false
+  },
+  "note": "Structural preflight only. 24 drafts are not independently accepted or import-ready. Six records remain HOLD pending resolution. No production changes."
+}
