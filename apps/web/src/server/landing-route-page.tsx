@@ -33,7 +33,11 @@ import { pageTitle, buildShareMetadata } from '@/lib/seo-meta';
 import { getLandingSeo } from '@/lib/seo/get-landing-seo';
 import { isPodborkiSeoPilotCitySlug } from '@/lib/podborki-city-seo';
 import { buildFaqPageJsonLd, buildLandingPageJsonLd } from '@/lib/structured-data';
-import { fetchLandingPageDto, finalizeLandingPayload } from '@/server/landing-page';
+import {
+  fetchLandingPageDto,
+  finalizeLandingPayload,
+  LANDING_ROUTE_REVALIDATE_SECONDS,
+} from '@/server/landing-page';
 import { loadThinRelatedCardSessions } from '@/server/landing-thin-related';
 import { findSeoOverride } from '@/server/seo-override';
 import { NewYearLandingPage } from '../../app/new-year-ux-preview/landing-page';
@@ -126,7 +130,7 @@ export async function buildLandingMetadata(pathname: string): Promise<Metadata> 
   }
   const seoCitySlug =
     route.citySlug || resolveLandingBoundCitySlug(slug) || null;
-  const payload = await fetchLandingPageDto(slug, route.citySlug, { revalidateSeconds: 3600 });
+  const payload = await fetchLandingPageDto(slug, route.citySlug, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
   if (!payload?.landing) notFound();
 
   const finalized = finalizeLandingPayload(payload, slug, route.citySlug);
@@ -242,7 +246,7 @@ export async function LandingRoutePage({ pathname }: { pathname: string }) {
   }
   const seoCitySlug =
     route.citySlug || resolveLandingBoundCitySlug(slug) || null;
-  const payload = await fetchLandingPageDto(slug, route.citySlug, { revalidateSeconds: 3600 });
+  const payload = await fetchLandingPageDto(slug, route.citySlug, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
   if (!payload?.landing) notFound();
 
   const finalized = finalizeLandingPayload(payload, slug, route.citySlug);

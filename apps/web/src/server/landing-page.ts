@@ -10,6 +10,19 @@ import { filterSessionsByCity, filterSessionsByGenre, resolveLandingCityName } f
 import { resolveSessionTimeZoneForSession } from '@/lib/datetime';
 import { fetchPublicApiJson } from '@/server/public-api-client';
 
+/**
+ * Shared data-cache contract for the landing DTO.
+ *
+ * The ISR landing routes read `/api/public/landings/{slug}` through
+ * `next: { revalidate: LANDING_ROUTE_REVALIDATE_SECONDS }`. Sitemap generation
+ * must use the exact same value: any other value creates a second fetch-cache
+ * entry (or a `no-store` read) and the sitemap then decides indexability from a
+ * fresher payload than the page HTML, emitting URLs whose cached HTML still
+ * says `noindex` (audit 2026-12-22: /aktivnyj-otdyh, /vypusknye,
+ * /improv-i-tribyut/ekaterinburg).
+ */
+export const LANDING_ROUTE_REVALIDATE_SECONDS = 3600;
+
 function collectStartsAt(session: PublicLandingPageDto['sessions'][number]): Array<string | null | undefined> {
   const slots = Array.isArray(session.upcomingSlots) ? session.upcomingSlots : [];
   return [session.startsAt, ...slots.map((slot) => slot?.startsAt)];

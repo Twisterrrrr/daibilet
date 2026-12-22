@@ -32,8 +32,8 @@ import { getCachedCatalogTotalForSitemap } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { fetchPublicApiJson } from '@/server/public-api-client';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
-import { finalizeLandingPayload, fetchLandingPageDto } from '@/server/landing-page';
-import { buildLandingSitemapV2Paths } from './landing-sitemap-v2';
+import { finalizeLandingPayload, fetchLandingPageDto, LANDING_ROUTE_REVALIDATE_SECONDS } from '@/server/landing-page';
+import { buildLandingSitemapV2 } from './landing-sitemap-v2';
 import { newYearLandingSitemapProvider } from './new-year-landing-sitemap-provider';
 import { concertsLandingSitemapProvider, familyLandingSitemapProvider } from './thematic-landing-sitemap-provider';
 
@@ -586,9 +586,30 @@ export async function buildVenuesSitemapEntries(): Promise<SitemapEntry[]> {
   return verifiedEntries;
 }
 
-export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
+export type LandingSitemapChunkResult = {
+  entries: SitemapEntry[];
+  /** pathname -> indexable, from the same resolver the page metadata uses. */
+  decisions: Map<string, boolean>;
+};
+
+/**
+ * Legacy rule-driven layout. Every candidate is decided by
+ * `isLandingRouteIndexable` with the same inputs the route metadata uses
+ * (offers after `finalizeLandingPayload`, bound/pilot city, editorial text),
+ * and the payload is read through the same data-cache entry as the page
+ * (`LANDING_ROUTE_REVALIDATE_SECONDS`). Decisions are returned so
+ * `assertSitemapNoindexInvariant` can reject an emitted `noindex` URL.
+ */
+export async function buildLandingsSitemapChunk(): Promise<LandingSitemapChunkResult> {
   const paths = new Set<string>();
+  const decisions = new Map<string, boolean>();
   const cities = listingSitemapCitySlugs();
+
+  const register = (path: string, indexable: boolean) => {
+    const normalized = path.replace(/\/$/, '') || '/';
+    decisions.set(normalized, indexable);
+    if (indexable) paths.add(normalized);
+  };
 
   for (const slug of Object.keys(LANDING_CATEGORY_PATH_BY_SLUG)) {
     if (['new-year', 'concerts-genre', 'family-kids'].includes(slug)) {
@@ -605,17 +626,18 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
       isLandingCityAllowed(slug, 'kazan')
     ) {
       try {
-        const payload = await fetchLandingPageDto(slug);
+        const payload = await fetchLandingPageDto(slug, null, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
         if (payload?.landing) {
           const finalized = finalizeLandingPayload(payload, slug);
           const seoCity = resolveLandingBoundCitySlug(slug);
-          if (isLandingRouteIndexable({
-            landingSlug: slug,
-            citySlugForSeo: seoCity,
-            offers: finalized.stats?.events ?? 0,
-          })) {
-            paths.add(landingCategoryHref(slug));
-          }
+          register(
+            landingCategoryHref(slug),
+            isLandingRouteIndexable({
+              landingSlug: slug,
+              citySlugForSeo: seoCity,
+              offers: finalized.stats?.events ?? 0,
+            }),
+          );
         }
       } catch {
         // A failed catalog read must not add a URL that the page cannot validate.
@@ -627,18 +649,18 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
       try {
         // Match the page metadata query: a national top-48 payload can undercount
         // city-specific offers after filtering and omit indexable city URLs.
-        const payload = await fetchLandingPageDto(slug, city);
+        const payload = await fetchLandingPageDto(slug, city, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
         if (!payload?.landing) continue;
         const finalized = finalizeLandingPayload(payload, slug, city);
         const offers = finalized.stats?.events ?? 0;
-        if (!isLandingRouteIndexable({
-          landingSlug: slug,
-          citySlugForSeo: city,
-          offers,
-        })) {
-          continue;
-        }
-        paths.add(landingCategoryHref(slug, city));
+        register(
+          landingCategoryHref(slug, city),
+          isLandingRouteIndexable({
+            landingSlug: slug,
+            citySlugForSeo: city,
+            offers,
+          }),
+        );
       } catch {
         // DB unavailable at build - skip city variant rather than ship thin URL.
       }
@@ -649,23 +671,31 @@ export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
     const city = DEFAULT_CITY_BY_LANDING_SLUG[slug];
     if (!cityPathSegment(city)) continue;
     try {
-      const payload = await fetchLandingPageDto(slug, city);
+      const payload = await fetchLandingPageDto(slug, city, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
       if (!payload?.landing) continue;
       const finalized = finalizeLandingPayload(payload, slug, city);
       const offers = finalized.stats?.events ?? 0;
-      if (isLandingRouteIndexable({
-        landingSlug: slug,
-        citySlugForSeo: city,
-        offers,
-      })) {
-        paths.add(landingCategoryHref(slug, city));
-      }
+      register(
+        landingCategoryHref(slug, city),
+        isLandingRouteIndexable({
+          landingSlug: slug,
+          citySlugForSeo: city,
+          offers,
+        }),
+      );
     } catch {
       // Do not emit a URL whose metadata/indexability could not be confirmed.
     }
   }
 
-  return [...paths].map((path) => entry(path.replace(/\/$/, '') || '/', 'weekly', 0.65));
+  return {
+    entries: [...paths].map((path) => entry(path, 'weekly', 0.65)),
+    decisions,
+  };
+}
+
+export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
+  return (await buildLandingsSitemapChunk()).entries;
 }
 
 export async function buildBlogSitemapEntries(): Promise<SitemapEntry[]> {
@@ -691,6 +721,7 @@ export async function buildBlogSitemapEntries(): Promise<SitemapEntry[]> {
 
 export async function buildSitemapChunkEntries(chunk: SitemapChunk): Promise<SitemapEntry[]> {
   let entries: SitemapEntry[];
+  let landingDecisions: ReadonlyMap<string, boolean> | undefined;
   switch (chunk) {
     case 'static':
       entries = await buildStaticSitemapEntries();
@@ -704,30 +735,36 @@ export async function buildSitemapChunkEntries(chunk: SitemapChunk): Promise<Sit
     case 'venues':
       entries = await buildVenuesSitemapEntries();
       break;
-    case 'landings':
-      entries = await buildLandingsSitemapEntries();
+    case 'landings': {
+      const built = await buildLandingsSitemapChunk();
+      entries = built.entries;
+      landingDecisions = built.decisions;
       break;
-    case 'landings-v2':
-      entries = (await buildLandingSitemapV2Paths([
+    }
+    case 'landings-v2': {
+      const built = await buildLandingSitemapV2([
         newYearLandingSitemapProvider,
         concertsLandingSitemapProvider,
         familyLandingSitemapProvider,
-      ]))
-        .map((path) => entry(path, 'weekly', 0.65));
+      ]);
+      entries = built.paths.map((path) => entry(path, 'weekly', 0.65));
+      landingDecisions = built.decisions;
       break;
+    }
     case 'blog':
       entries = await buildBlogSitemapEntries();
       break;
     default:
       entries = [];
   }
-  assertSitemapNoindexInvariant(entries);
+  assertSitemapNoindexInvariant(entries, undefined, landingDecisions);
   return entries;
 }
 
 export function assertSitemapNoindexInvariant(
   entries: readonly SitemapEntry[],
   venueSources?: ReadonlyMap<string, PublicVenueDto>,
+  landingDecisions?: ReadonlyMap<string, boolean>,
 ): void {
   const conflicts = entries
     .map((item) => item.url)
@@ -750,6 +787,18 @@ export function assertSitemapNoindexInvariant(
       .map((item) => item.url);
     if (venueConflicts.length) {
       throw new Error(`Sitemap contains noindex venue URL: ${venueConflicts.join(', ')}`);
+    }
+  }
+  if (landingDecisions) {
+    const landingConflicts = entries
+      .filter((item) => {
+        // Only landing-family chunks pass a decisions map; every emitted URL in
+        // them must come with an explicit `true` decision from the resolver.
+        return landingDecisions.get(new URL(item.url).pathname) !== true;
+      })
+      .map((item) => item.url);
+    if (landingConflicts.length) {
+      throw new Error(`Sitemap contains noindex landing URL: ${landingConflicts.join(', ')}`);
     }
   }
 }
