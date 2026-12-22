@@ -12,8 +12,8 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 94,
-    "hold": 41,
+    "passSource": 98,
+    "hold": 37,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -690,14 +690,16 @@
       "itemId": "2a7670799e23de4603867136",
       "city": "Белгород",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Белгороде",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "HOLD",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "51165cbc-6a31-46d5-83a5-d4a2299da27c",
       "itemId": "eb6c92e92bdeb8e1f14f5391",
       "city": "Серпухов",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Серпухове",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "aaf571ba-6f91-4eaa-9ed8-afc540e948fb",
@@ -711,21 +713,24 @@
       "itemId": "c2791fef657053b3147ca935",
       "city": "Москва",
       "title": "4 этап РКС: Formula-4, GT4, GT3, LADA Iskra Cup",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "ff0fba21-bc8e-4f7e-96a8-addb1f1d1929",
       "itemId": "922d3309cde68265a0e28b25",
       "city": "Екатеринбург",
       "title": "«451 градус по Фаренгейту» — спектакль по роману Рэя Брэдбери",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "6ca2bf0e-5b27-466f-9ac2-0ba5b2c58be9",
       "itemId": "3c82b79e3bb456eb417df01c",
       "city": "Воронеж",
       "title": "4n Way — сольный концерт в Воронеже",
-      "sourceQaStatus": "HOLD"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-10"
     },
     {
       "eventPageId": "9f37b6dc-3174-4483-89cf-86af74123ab6",
