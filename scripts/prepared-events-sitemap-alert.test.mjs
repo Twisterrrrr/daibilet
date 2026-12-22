@@ -104,3 +104,9 @@ test('full retry backlog drains before new transitions',async t=>{
  assert.equal(sent.length,1);assert.equal(res.sent,10);assert.equal(res.pending,182);
  const state=JSON.parse(readFileSync(f.state));assert.equal(state.queue.at(-1).signal,'cycle');
 });
+
+test('disabling optional passive scan does not report bogus log recovery',t=>{
+ const f=fixture(t);f.pointer(f.put(1,now+45*MIN));
+ const findings=findingsFor(inspectLease(f.bundle,'fixture',now),healthyCycle(),null,now);
+ assert.equal(findings.sitemap_5xx,null);assert.equal(findings.passive_log,null);
+});

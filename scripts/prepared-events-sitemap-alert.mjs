@@ -145,7 +145,7 @@ export function findingsFor(lease,cycle,passive,now,intervalMinutes=10){
   if(passive.count>0)out.sitemap_5xx=finding('critical','Events sitemap 5xx in passive 10min window: '+passive.count);
   else if(!passive.covered)out.sitemap_5xx=null; // unknown is never recovery
   if(!passive.covered)out.passive_log=finding('warning','Passive nginx log window incomplete; 5xx absence unverified');
- }else out.sitemap_5xx=null;
+ }else {out.sitemap_5xx=null;out.passive_log=null;}
  return out;
 }
 const initial=()=>({version:1,active:{},queue:[]});
