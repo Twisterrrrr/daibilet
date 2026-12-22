@@ -12,9 +12,9 @@
   },
   "counts": {
     "total": 135,
-    "passSource": 84,
+    "passSource": 88,
     "fix": 4,
-    "hold": 47,
+    "hold": 43,
     "originalHoldOutsideScope": 45
   },
   "records": [
@@ -575,24 +575,24 @@
       "itemId": "19e0008d5aa640da124cfa10",
       "city": "Москва",
       "title": "El Mental — 11 лет и День пельменей",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "2cc0c00f-754c-45cb-bcc8-21fbf10b8a68",
       "itemId": "640387b6eb8493ceee6821d2",
       "city": "Челябинск",
       "title": "Канцлер Ги — сольный концерт в Челябинске",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "72291716-7eba-4bfc-af95-a1cc42764f64",
       "itemId": "4f112517cda3b7c034a257db",
       "city": "Коломна",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Коломне",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "9ef71195-b83e-42ce-a852-a08e159d197e",
@@ -616,7 +616,7 @@
       "city": "Зеленоград",
       "title": "Костя Кулясов и группа «АнимациЯ» — концерт в Зеленограде",
       "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "afd2d4e0-67a6-4760-ab4d-bea848a0336e",
@@ -631,8 +631,8 @@
       "itemId": "18f4a7db4b764b10ffa96080",
       "city": "Санкт-Петербург",
       "title": "Slipknot Russian — трибьют-шоу в клубе «Ласточка»",
-      "sourceQaStatus": "HOLD",
-      "reviewBatch": "PENDING-REVIEW"
+      "sourceQaStatus": "PASS_SOURCE",
+      "reviewBatch": "HOLD-08"
     },
     {
       "eventPageId": "5bcacc82-8e48-484f-b99c-0ae66268148c",
@@ -1204,6 +1204,21 @@
       ],
       "completedAgainstBranchHead": "3e7b022d171af4fa74cd783e8ad08db895bb3bb4",
       "notes": "All five verified. Corrected the RKS second-stage child fare wording: the 8–10-year discounted category is only for RKS Premium, not a general child tariff. No changes to 51 approved allowlist entries."
+    },
+    {
+      "batch": "HOLD-08",
+      "reviewed": 5,
+      "passSource": 4,
+      "hold": 1,
+      "eventPageIds": [
+        "f614a8ed-fcb0-44dc-8395-c3127c293252",
+        "2cc0c00f-754c-45cb-bcc8-21fbf10b8a68",
+        "72291716-7eba-4bfc-af95-a1cc42764f64",
+        "8338b764-d353-4e4e-b353-c21c4e200999",
+        "5b910744-c6de-48c5-bf97-ed834f993c38"
+      ],
+      "completedAgainstBranchHead": "62f20765aeca2aa0c8806a221ff105db977067d5",
+      "notes": "Four verified. Greenograd card remains HOLD: Ticketland exact page identifies Club Sova while the Ticketscloud and Tbank event-specific listings identify VIBE; removed venue name and age from public description pending provider reconciliation. The apparent 18+ conflict came from a non-event-specific VIBE listing; exact listings show 16+. No changes to 51 approved allowlist entries."
     }
   ]
 }
