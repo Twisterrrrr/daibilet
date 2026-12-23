@@ -10,6 +10,7 @@
  * Layout:
  *   <dir>/pointer.json                        { version: 1, watermark, current, previous }
  *   <dir>/generations/gen-<seq>-<sha16>.json  immutable payload
+ *   <dir>/publisher.lock/lock.json            exclusive publisher lock with owner record
  *
  * Publication order (`publishCityFirstGeneration`):
  *   prepare  - payload is validated and written to a temp file with fsync;
@@ -19,13 +20,23 @@
  *              keeping the previous still-usable generation as `previous`;
  *   verify   - the active generation is re-read through the public reader and
  *              must be the freshly published one, otherwise the previous
- *              pointer is restored and the call throws `adopt_verify_failed`.
+ *              pointer is restored and the call throws `adopt_verify_failed`;
+ *   retain   - generations not referenced by the pointer and abandoned temp
+ *              files are pruned, so disk stays bounded to `current`/`previous`.
+ *
+ * Publisher lock (`publisher.lock`): an exclusive `mkdir` directory that records
+ * `{ pid, acquiredAt }`. A lock older than `lockStaleMs` (default 10 minutes)
+ * belongs to a crashed publisher and is reclaimed once; a live lock yields
+ * `publisher_busy` and is never removed.
  *
  * Reader contract (`readCityFirstGeneration` / `checkCityFirstReadiness`):
  *   a generation is usable only while its lease covers `now`, its payload
  *   digest matches and `indexes.destinationIndex` is valid; when `current` is
  *   not usable the reader falls back to `previous`; when neither is usable the
  *   caller stays fail-closed (503 no-store) and never loads the full catalog.
+ *   Payloads are memoized in-process by file identity (size + mtime), so a
+ *   request-path wiring hashes and parses a generation once instead of per
+ *   request; any file change invalidates the memo and is re-verified by sha256.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
@@ -34,8 +45,13 @@ import path from 'node:path';
 export const CITY_FIRST_POINTER_FILE = 'pointer.json';
 export const CITY_FIRST_GENERATIONS_DIR = 'generations';
 export const CITY_FIRST_PUBLISHER_LOCK = 'publisher.lock';
+export const CITY_FIRST_LOCK_FILE = 'lock.json';
+/** A lock older than this belongs to a crashed publisher and may be reclaimed. */
+export const CITY_FIRST_LOCK_STALE_MS = 10 * 60 * 1000;
 
 const MAX_POINTER_BYTES = 16 * 1024;
+const MAX_READ_CACHE_ENTRIES = 4;
+const POINTER_TMP_PREFIX = `${CITY_FIRST_POINTER_FILE}.tmp-`;
 const MAX_GENERATION_BYTES = 64 * 1024 * 1024;
 const PAYLOAD_DIGEST = /^[a-f0-9]{64}$/;
 const GENERATION_FILE = /^gen-\d+-[a-f0-9]{16}\.json$/;
@@ -96,6 +112,8 @@ export interface PublishCityFirstGenerationInput {
   now?: number;
   /** Explicit recovery: lets a publication replace an unreadable pointer (no previous kept). */
   recover?: boolean;
+  /** Publisher lock older than this is reclaimed from a crashed publisher. */
+  lockStaleMs?: number;
 }
 
 export type CityFirstReadinessReason = 'ok' | 'missing' | 'corrupt' | 'expired';
@@ -114,6 +132,28 @@ export interface CityFirstReadiness {
   generation: CityFirstGenerationRef | null;
   watermark: number | null;
   leaseRemainingMs: number;
+}
+
+export interface PruneCityFirstGenerationsOptions {
+  now?: number;
+  /** Already-read pointer; when omitted the pointer on disk is used. */
+  pointer?: CityFirstPointer | null;
+  /** Unreferenced generations younger than this are kept (0 = only current/previous survive). */
+  keepYoungerMs?: number;
+  /** Abandoned temp files older than this are removed. */
+  tmpMaxAgeMs?: number;
+}
+
+export interface PruneCityFirstGenerationsResult {
+  removed: string[];
+  kept: string[];
+  failed: Array<{ file: string; reason: string }>;
+}
+
+export interface CityFirstReadCacheStats {
+  entries: number;
+  hits: number;
+  misses: number;
 }
 
 type GenerationRead =
@@ -276,17 +316,75 @@ function parseGenerationBytes(bytes: Buffer, expectedSha: string): CityFirstPayl
   }
 }
 
+interface GenerationReadCacheEntry {
+  statKey: string;
+  sha256: string;
+  payload: CityFirstPayload;
+}
+
+const generationReadCache = new Map<string, GenerationReadCacheEntry>();
+let generationReadCacheHits = 0;
+let generationReadCacheMisses = 0;
+
+/** Test/metrics hook: drops payloads held by the in-process read memo. */
+export function clearCityFirstGenerationReadCache(): void {
+  generationReadCache.clear();
+}
+
+/** Observability hook: memo size and hit/miss counters since process start. */
+export function getCityFirstGenerationReadCacheStats(): CityFirstReadCacheStats {
+  return { entries: generationReadCache.size, hits: generationReadCacheHits, misses: generationReadCacheMisses };
+}
+
+function rememberGeneration(key: string, entry: GenerationReadCacheEntry): void {
+  generationReadCache.delete(key);
+  generationReadCache.set(key, entry);
+  while (generationReadCache.size > MAX_READ_CACHE_ENTRIES) {
+    const oldest = generationReadCache.keys().next().value;
+    if (oldest === undefined) break;
+    generationReadCache.delete(oldest);
+  }
+}
+
 function readGeneration(dir: string, ref: CityFirstGenerationRef, now: number): GenerationRead {
   if (now < ref.validFrom || now >= ref.validUntil) return { status: 'expired' };
-  let bytes: Buffer | null;
+  const full = path.join(dir, CITY_FIRST_GENERATIONS_DIR, ref.file);
+  let stat: fs.Stats;
   try {
-    bytes = readFileBounded(path.join(dir, CITY_FIRST_GENERATIONS_DIR, ref.file), MAX_GENERATION_BYTES);
-  } catch {
+    stat = fs.statSync(full);
+  } catch (error) {
+    generationReadCache.delete(full);
+    return (error as NodeJS.ErrnoException).code === 'ENOENT' ? { status: 'missing' } : { status: 'corrupt' };
+  }
+  if (!stat.isFile() || stat.size > MAX_GENERATION_BYTES) {
+    generationReadCache.delete(full);
     return { status: 'corrupt' };
   }
-  if (bytes === null) return { status: 'missing' };
+  // The memo key includes file identity: a rewritten payload always re-verifies.
+  const statKey = `${stat.size}:${stat.mtimeMs}`;
+  const cached = generationReadCache.get(full);
+  if (cached && cached.statKey === statKey && cached.sha256 === ref.sha256) {
+    generationReadCacheHits += 1;
+    return { status: 'ok', payload: cached.payload };
+  }
+  generationReadCacheMisses += 1;
+  let bytes: Buffer | null;
+  try {
+    bytes = readFileBounded(full, MAX_GENERATION_BYTES);
+  } catch {
+    generationReadCache.delete(full);
+    return { status: 'corrupt' };
+  }
+  if (bytes === null) {
+    generationReadCache.delete(full);
+    return { status: 'missing' };
+  }
   const payload = parseGenerationBytes(bytes, ref.sha256);
-  if (!payload) return { status: 'corrupt' };
+  if (!payload) {
+    generationReadCache.delete(full);
+    return { status: 'corrupt' };
+  }
+  rememberGeneration(full, { statKey, sha256: ref.sha256, payload });
   return { status: 'ok', payload };
 }
 
@@ -302,21 +400,153 @@ function writePointerAtomic(dir: string, pointer: CityFirstPointer): void {
   }
 }
 
-function withPublisherLock<T>(dir: string, task: () => T): T {
-  const lock = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
+function publisherLockAgeMs(lock: string, now: number): number | null {
   try {
-    fs.mkdirSync(lock);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+    const meta = JSON.parse(fs.readFileSync(path.join(lock, CITY_FIRST_LOCK_FILE), 'utf8')) as { acquiredAt?: unknown };
+    if (isFiniteNumber(meta?.acquiredAt)) return now - meta.acquiredAt;
+  } catch {
+    // Fall back to the directory timestamp when the owner record is unreadable.
+  }
+  try {
+    return now - fs.statSync(lock).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+function acquirePublisherLock(lock: string, now: number, staleMs: number): void {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      fs.mkdirSync(lock);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      const age = publisherLockAgeMs(lock, now);
+      if (attempt === 0 && age !== null && age > staleMs) {
+        // A crashed publisher cannot release its own lock; only a stale lock is reclaimed.
+        fs.rmSync(lock, { recursive: true, force: true });
+        continue;
+      }
       throw new CityFirstGenerationError('publisher_busy');
     }
-    throw error;
+    try {
+      writeFileDurable(
+        path.join(lock, CITY_FIRST_LOCK_FILE),
+        Buffer.from(JSON.stringify({ pid: process.pid, acquiredAt: now }), 'utf8'),
+      );
+    } catch (error) {
+      fs.rmSync(lock, { recursive: true, force: true });
+      throw error;
+    }
+    return;
   }
+  throw new CityFirstGenerationError('publisher_busy');
+}
+
+function releasePublisherLock(lock: string): void {
+  fs.rmSync(lock, { recursive: true, force: true });
+}
+
+function withPublisherLock<T>(dir: string, now: number, lockStaleMs: number, task: () => T): T {
+  const lock = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
+  acquirePublisherLock(lock, now, lockStaleMs);
   try {
     return task();
   } finally {
-    fs.rmdirSync(lock);
+    releasePublisherLock(lock);
   }
+}
+
+/**
+ * Retention: keeps the generations the pointer references (`current`/`previous`)
+ * and removes orphaned payloads plus abandoned temp files. Called under the
+ * publisher lock after a successful publication; safe to call standalone too.
+ * Without a readable pointer no generation is removed - nothing can be proven
+ * orphaned in that state.
+ */
+export function pruneCityFirstGenerations(
+  dir: string,
+  options: PruneCityFirstGenerationsOptions = {},
+): PruneCityFirstGenerationsResult {
+  const now = options.now ?? Date.now();
+  const keepYoungerMs = Math.max(0, options.keepYoungerMs ?? 0);
+  const tmpMaxAgeMs = Math.max(0, options.tmpMaxAgeMs ?? 60_000);
+  let pointer: CityFirstPointer | null = null;
+  if (options.pointer !== undefined) {
+    pointer = options.pointer;
+  } else {
+    const pointerRead = readPointer(dir);
+    pointer = pointerRead.status === 'ok' ? pointerRead.pointer : null;
+  }
+  const keep = new Set<string>();
+  if (pointer?.current?.file) keep.add(pointer.current.file);
+  if (pointer?.previous?.file) keep.add(pointer.previous.file);
+  const result: PruneCityFirstGenerationsResult = { removed: [], kept: [], failed: [] };
+  const drop = (full: string, file: string) => {
+    try {
+      fs.rmSync(full, { force: true });
+      result.removed.push(file);
+    } catch (error) {
+      result.failed.push({ file, reason: error instanceof Error ? error.message : String(error) });
+    }
+  };
+
+  // Abandoned pointer temp files at the root.
+  try {
+    for (const name of fs.readdirSync(dir)) {
+      if (!name.startsWith(POINTER_TMP_PREFIX)) continue;
+      const full = path.join(dir, name);
+      let stat: fs.Stats;
+      try {
+        stat = fs.statSync(full);
+      } catch {
+        continue;
+      }
+      if (now - stat.mtimeMs < tmpMaxAgeMs) result.kept.push(name);
+      else drop(full, name);
+    }
+  } catch {
+    // A missing root directory means there is nothing to prune.
+  }
+
+  const generationsDir = path.join(dir, CITY_FIRST_GENERATIONS_DIR);
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(generationsDir, { withFileTypes: true });
+  } catch {
+    return result;
+  }
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isFile()) continue;
+    const file = entry.name;
+    const isTemp = file.includes('.tmp-');
+    if (!isTemp && !GENERATION_FILE.test(file)) continue;
+    if (!isTemp && keep.has(file)) {
+      result.kept.push(file);
+      continue;
+    }
+    const full = path.join(generationsDir, file);
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(full);
+    } catch {
+      continue;
+    }
+    if (isTemp) {
+      if (now - stat.mtimeMs < tmpMaxAgeMs) result.kept.push(file);
+      else drop(full, file);
+      continue;
+    }
+    if (!pointer) {
+      result.kept.push(file);
+      continue;
+    }
+    if (keepYoungerMs > 0 && now - stat.mtimeMs < keepYoungerMs) {
+      result.kept.push(file);
+      continue;
+    }
+    drop(full, file);
+  }
+  return result;
 }
 
 function restorePointer(dir: string, pointer: CityFirstPointer | null): void {
@@ -427,7 +657,8 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
   };
 
   fs.mkdirSync(path.join(dir, CITY_FIRST_GENERATIONS_DIR), { recursive: true });
-  return withPublisherLock(dir, () => {
+  const lockStaleMs = input.lockStaleMs ?? CITY_FIRST_LOCK_STALE_MS;
+  return withPublisherLock(dir, now, lockStaleMs, () => {
     const pointerRead = readPointer(dir);
     if (pointerRead.status === 'corrupt' && input.recover !== true) {
       throw new CityFirstGenerationError('pointer_corrupt', 'refusing to guess over an unreadable pointer; pass recover to replace it');
@@ -476,7 +707,8 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
         break;
       }
     }
-    writePointerAtomic(dir, { version: 1, watermark: input.sequence, current: ref, previous });
+    const pointer: CityFirstPointer = { version: 1, watermark: input.sequence, current: ref, previous };
+    writePointerAtomic(dir, pointer);
 
     // verify: the public reader must resolve the new generation as `current`
     const active = readCityFirstGeneration(dir, now);
@@ -484,13 +716,16 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
       restorePointer(dir, oldPointer);
       throw new CityFirstGenerationError('adopt_verify_failed');
     }
+
+    // retention: only current/previous survive; orphan payloads and abandoned temps go
+    pruneCityFirstGenerations(dir, { now, pointer });
     return ref;
   });
 }
 
 /** Explicit rollback: swap `current` with a still-usable `previous`. */
 export function rollbackCityFirstGeneration(dir: string, now: number = Date.now()): CityFirstGenerationRef {
-  return withPublisherLock(dir, () => {
+  return withPublisherLock(dir, now, CITY_FIRST_LOCK_STALE_MS, () => {
     const pointerRead = readPointer(dir);
     if (pointerRead.status !== 'ok') {
       throw new CityFirstGenerationError(
