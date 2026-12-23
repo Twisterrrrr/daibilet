@@ -91,3 +91,4 @@ src/server/eventpage-ssr-http-status.test.ts
 src/lib/weekend-window.test.ts
 src/lib/weekend-events.test.ts
 src/lib/weekend-seo.test.ts
+src/lib/weekend-collection.test.ts

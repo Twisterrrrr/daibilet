@@ -29,7 +29,7 @@ import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { resolveCatalogCityApiSlug } from '@/server/city-catalog-slug';
 import { findSeoOverride } from '@/server/seo-override';
-import { loadWeekendCollection } from '@/server/weekend-collection';
+import { countWeekendOffers, loadWeekendCollection } from '@/server/weekend-collection';
 
 export const revalidate = 300;
 
@@ -97,8 +97,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   let offers = 0;
   try {
-    const catalog = await getCachedCatalog(pageQuery);
-    offers = catalog?.total ?? catalog?.items?.length ?? 0;
+    if (intent.intent === 'na-vyhodnye') {
+      // QA 2026-12-23: the SEO count must be the same number the landing
+      // renders (both concrete weekend windows), not the `date=weekend` preset.
+      offers = await countWeekendOffers({
+        apiCitySlug: apiCitySlug || citySlug,
+        timeZone: resolveCityTimeZone(cityName),
+      });
+    } else {
+      const catalog = await getCachedCatalog(pageQuery);
+      offers = catalog?.total ?? catalog?.items?.length ?? 0;
+    }
   } catch {
     offers = 0;
   }

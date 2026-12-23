@@ -13,7 +13,17 @@ const NOW = new Date('2026-12-22T10:00:00+03:00');
 const windows = resolveWeekendWindows(NOW, 'Europe/Moscow');
 
 function item(partial: Partial<WeekendCatalogLike> & { id: string }): WeekendCatalogLike {
-  return { startsAt: null, vacant: null, upcomingSlots: null, eventPageSlug: null, ...partial };
+  return {
+    startsAt: null,
+    vacant: null,
+    upcomingSlots: null,
+    eventPageSlug: null,
+    // Production list rows always carry a purchase link and readiness flag; the
+    // shared purchase rules treat a row without them as blocked.
+    purchaseReady: true,
+    purchaseUrl: 'https://widget.example/event',
+    ...partial,
+  };
 }
 
 test('sessions land in the matching weekend bucket and are sorted by start', () => {
@@ -121,4 +131,120 @@ test('a session that starts after midnight in its own zone stays in its own week
   const row = item({ id: 'late', startsAt: instant.toISOString() });
   const result = splitCatalogItemsByWeekend([row], kaliningrad, instant);
   assert.equal(result.current.length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// QA 2026-12-23 (PR-4): false card date, sold-out slot, twin pages
+// ---------------------------------------------------------------------------
+
+test('QA: the card is re-pointed at the weekend slot instead of the weekday representative', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'weekday-primary',
+        eventPageSlug: 'vysotka',
+        startsAt: '2026-12-24T15:30:00+03:00',
+        dateLabel: 'чт, 24 дек.',
+        timeLabel: '18:30',
+        vacant: 12,
+        upcomingSlots: [{ startsAt: '2026-12-26T17:00:00+03:00' }],
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.equal(result.current.length, 1);
+  const card = result.current[0];
+  assert.equal(card.startsAt, '2026-12-26T17:00:00+03:00');
+  assert.ok(String(card.dateLabel).includes('26'), `dateLabel must name the weekend day, got ${card.dateLabel}`);
+  assert.equal(card.timeLabel, '17:00');
+  assert.deepEqual(
+    (card.upcomingSlots || []).map((slot) => slot.startsAt),
+    ['2026-12-26T17:00:00+03:00'],
+    'only window slots stay on the card',
+  );
+});
+
+test('QA: a sold-out representative slot does not hide a live weekend slot', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'sold-out-primary',
+        eventPageSlug: 'shikarnyi-novyj-god',
+        startsAt: '2026-12-25T10:00:00+03:00',
+        vacant: 0,
+        upcomingSlots: [{ startsAt: '2026-12-26T10:00:00+03:00' }],
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.deepEqual(result.current.map((row) => row.id), ['sold-out-primary']);
+  assert.equal(result.current[0].startsAt, '2026-12-26T10:00:00+03:00');
+  assert.equal(result.current[0].vacant, null, 'slot-level availability is unknown, not «sold out»');
+});
+
+test('QA: a Teplohod row with vacant = 0 stays visible (its widget does not report availability)', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'evt_tep_1580',
+        eventPageSlug: 'diskotetka-mix',
+        startsAt: '2026-12-27T18:00:00+03:00',
+        vacant: 0,
+        purchaseUrl: 'https://teplohod.info/widget/1580',
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.deepEqual(result.current.map((row) => row.id), ['evt_tep_1580']);
+});
+
+test('QA: twin EventPages for the same show at the same place and time collapse into one card', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'twin-a',
+        title: 'Твоя Москва',
+        venue: 'Творческое пространство "Театр+кино"',
+        eventPageSlug: 'tvoya-moskva-2',
+        startsAt: '2026-12-26T19:00:00+03:00',
+      }),
+      item({
+        id: 'twin-b',
+        title: 'Твоя Москва',
+        venue: 'Творческое пространство "Театр+кино"',
+        eventPageSlug: 'tvoya-moskva-3',
+        startsAt: '2026-12-26T19:00:00+03:00',
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.equal(result.current.length, 1, 'one card for one show, not two');
+});
+
+test('QA: different shows with the same title at the same time stay separate', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'moscow-a',
+        title: 'Твоя Москва',
+        venueSlug: 'venue-a',
+        eventPageSlug: 'page-a',
+        startsAt: '2026-12-26T19:00:00+03:00',
+      }),
+      item({
+        id: 'moscow-b',
+        title: 'Твоя Москва',
+        venueSlug: 'venue-b',
+        eventPageSlug: 'page-b',
+        startsAt: '2026-12-26T19:00:00+03:00',
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.equal(result.current.length, 2);
 });

@@ -9,6 +9,13 @@ import { parseCatalogPageQuery } from '@/server/catalog-query';
 export const WEEKEND_BLOCK_LIMIT = 30;
 /** Catalog page size for the buffered window fetch (contract max is 200). */
 export const WEEKEND_FETCH_LIMIT = 200;
+/**
+ * QA 2026-12-23 (PR-4): one buffered request of 200 rows was shared by both
+ * windows, so a busy «эти выходные» (Moscow: 412 rows in the range) pushed the
+ * following weekend out of the list entirely. Each window is fetched on its own
+ * range now; the page cap only bounds a truly enormous window.
+ */
+export const WEEKEND_FETCH_MAX_PAGES = 3;
 
 export type WeekendBlock = {
   window: WeekendWindow;
@@ -30,37 +37,73 @@ export function weekendRangeHref(window: WeekendWindow): string {
 }
 
 /**
+ * Buffered catalog read for one window: the API filters calendar days in the
+ * server time zone, so the range is padded by a day on each side and the exact
+ * membership is decided later in the city time zone.
+ */
+async function fetchWindowRows(
+  input: {
+    apiCitySlug?: string | null;
+    window: WeekendWindow;
+  },
+  getCatalog: typeof getCachedCatalog,
+): Promise<PublicCatalogListItemDto[]> {
+  const rows: PublicCatalogListItemDto[] = [];
+  const from = shiftIsoDay(input.window.startDay, -1);
+  const to = shiftIsoDay(input.window.endDay, 1);
+  for (let page = 1; page <= WEEKEND_FETCH_MAX_PAGES; page += 1) {
+    const query = parseCatalogPageQuery({
+      city: input.apiCitySlug || undefined,
+      from,
+      to,
+      sort: 'time',
+      limit: String(WEEKEND_FETCH_LIMIT),
+      page: String(page),
+    });
+    const catalog = await getCatalog(query);
+    const items = catalog?.items || [];
+    rows.push(...items);
+    const total = Number(catalog?.total ?? rows.length);
+    if (!items.length || rows.length >= total) break;
+  }
+  return rows;
+}
+
+/**
  * Load the two weekend blocks for the «На выходных» landing.
  *
- * One buffered catalog request covers both windows (the API filters days in the
- * server time zone, so the request is padded by a day on each side) and the
- * exact membership is decided in the city time zone. A failed catalog read
- * renders empty blocks instead of throwing: the route stays a valid page.
+ * Each window gets its own buffered catalog request, the exact membership is
+ * decided in the city time zone, and the block total is the number of events
+ * actually matched for that window. A failed catalog read renders an empty block
+ * instead of throwing: the route stays a valid page.
  */
 export async function loadWeekendCollection(input: {
   apiCitySlug?: string | null;
   timeZone: string;
   now?: Date;
+  /** Test seam: inject the cached catalog reader. */
+  getCatalog?: typeof getCachedCatalog;
 }): Promise<WeekendCollection> {
   const now = input.now || new Date();
   const windows = resolveWeekendWindows(now, input.timeZone);
+  const getCatalog = input.getCatalog || getCachedCatalog;
 
-  let items: PublicCatalogListItemDto[] = [];
-  try {
-    const query = parseCatalogPageQuery({
-      city: input.apiCitySlug || undefined,
-      from: shiftIsoDay(windows.current.startDay, -1),
-      to: shiftIsoDay(windows.next.endDay, 1),
-      sort: 'time',
-      limit: String(WEEKEND_FETCH_LIMIT),
-    });
-    const catalog = await getCachedCatalog(query);
-    items = catalog?.items || [];
-  } catch (error) {
-    console.warn('[weekend-collection] catalog read failed:', error);
+  const byId = new Map<string, PublicCatalogListItemDto>();
+  for (const window of [windows.current, windows.next]) {
+    try {
+      const rows = await fetchWindowRows({ apiCitySlug: input.apiCitySlug, window }, getCatalog);
+      for (const row of rows) {
+        if (!row || !row.id || byId.has(row.id)) continue;
+        byId.set(row.id, row);
+      }
+    } catch (error) {
+      console.warn('[weekend-collection] catalog read failed:', error);
+    }
   }
 
-  const split = splitCatalogItemsByWeekend(items, windows, now);
+  const split = splitCatalogItemsByWeekend([...byId.values()], windows, now, {
+    timeZone: input.timeZone,
+  });
   const toBlock = (window: WeekendWindow, rows: PublicCatalogListItemDto[]): WeekendBlock => ({
     window,
     items: rows.slice(0, WEEKEND_BLOCK_LIMIT),
@@ -73,4 +116,19 @@ export async function loadWeekendCollection(input: {
     current: toBlock(windows.current, split.current),
     next: toBlock(windows.next, split.next),
   };
+}
+
+/**
+ * Offer count for the «На выходных» SEO surfaces: the same number the landing
+ * renders (both concrete windows), not the `date=weekend` preset that counts
+ * every future Saturday/Sunday.
+ */
+export async function countWeekendOffers(input: {
+  apiCitySlug?: string | null;
+  timeZone: string;
+  now?: Date;
+  getCatalog?: typeof getCachedCatalog;
+}): Promise<number> {
+  const collection = await loadWeekendCollection(input);
+  return collection.current.total + collection.next.total;
 }

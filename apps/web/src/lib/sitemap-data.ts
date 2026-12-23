@@ -32,6 +32,9 @@ import { getCachedCatalogTotalForSitemap } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { fetchPublicApiJson } from '@/server/public-api-client';
 import { resolveCatalogCityApiSlug } from '@/server/city-catalog-slug';
+import { countWeekendOffers } from '@/server/weekend-collection';
+import { resolveCityTimeZone } from '@/lib/city-timezone';
+import { resolveLandingCityName } from '@/lib/landing-city';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { finalizeLandingPayload, fetchLandingPageDto } from '@/server/landing-page';
 import { buildLandingSitemapV2Paths } from './landing-sitemap-v2';
@@ -195,6 +198,16 @@ function entry(
 async function countIntentOffers(intentSlug: string, citySlug?: string | null): Promise<number> {
   const intent = listCatalogIntents().find((item) => item.intent === intentSlug);
   if (!intent) return 0;
+  // QA 2026-12-23 (PR-4): «На выходных» renders two concrete weekend windows,
+  // so its sitemap/metadata count must come from the same loader instead of the
+  // `date=weekend` preset (which counts every future Saturday/Sunday).
+  if (intent.intent === 'na-vyhodnye') {
+    const cityName = citySlug ? resolveLandingCityName(citySlug) : null;
+    return countWeekendOffers({
+      apiCitySlug: citySlug ? await resolveCatalogCityApiSlug(citySlug) : null,
+      timeZone: resolveCityTimeZone(cityName || undefined),
+    });
+  }
   const filters = catalogIntentFilterValues(intent);
   const pageQuery = parseCatalogPageQuery({
     // The catalog matches stored city slugs (`moskva`, `sankt-peterburg`,
