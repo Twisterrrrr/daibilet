@@ -26,6 +26,7 @@ import {
   type CatalogSort,
 } from '@/lib/catalog-url';
 import { catalogClientFetchTimeoutMs } from '@/lib/catalog-client-fetch';
+import { applyCatalogRouteFilters, type CatalogRouteFilters } from '@/lib/catalog-route-filters';
 import { pluralEvents } from '@/lib/format';
 import { resolveCatalogFetchCity } from '@/lib/selected-city';
 import {
@@ -47,6 +48,11 @@ type CatalogShellProps = {
   initialQueryKey?: string;
   routeCity?: string;
   basePath?: string;
+  /**
+   * Filters fixed by the route (intent landing). Applied after hydration so the
+   * client query keeps matching the SSR catalog instead of dropping the intent.
+   */
+  routeFilters?: CatalogRouteFilters | null;
 };
 
 function parseEventsCatalogPageParam(raw: string | null): number {
@@ -79,6 +85,7 @@ export function CatalogShell({
   initialQueryKey = '',
   routeCity = '',
   basePath = '/events',
+  routeFilters = null,
 }: CatalogShellProps) {
   const router = useRouter();
   const urlSearchParams = useSearchParams();
@@ -199,8 +206,13 @@ export function CatalogShell({
       headerCityValue: selectedCity?.cityValue,
       destinations: selectedCity?.destinations || [],
     });
-    return { ...base, city: fetchCity };
-  }, [query, cityReady, selectedCity, rawUrlCity, urlCityIsAll, listPage, fixedCity]);
+    // Route filters (intent landing) survive hydration: without them the client
+    // rebuilt the query from the URL only and silently dropped the intent.
+    const withRoute = applyCatalogRouteFilters(base, routeFilters, {
+      urlSortExplicit: Boolean(query.sort),
+    });
+    return { ...withRoute, city: fetchCity };
+  }, [query, cityReady, selectedCity, rawUrlCity, urlCityIsAll, listPage, fixedCity, routeFilters]);
 
   const buildRouteHref = useCallback(
     (values: CatalogFilterValues) => buildCatalogHref(values, {

@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { CatalogShell } from '@/components/CatalogShell.client';
 import { SectionPageHero } from '@/components/PageBreadcrumbs';
 import type { CatalogIntentDefinition } from '@/lib/catalog-intent-routes';
-import { catalogIntentPath, formatIntentSeoBody, listCatalogIntents } from '@/lib/catalog-intent-routes';
+import { catalogIntentPath, catalogIntentFilterValues, formatIntentSeoBody, listCatalogIntents } from '@/lib/catalog-intent-routes';
 import { sanitizeEventHtml } from '@/lib/event-description-format';
 import { cityHref } from '@/lib/routes';
 import type { CatalogPageQuery } from '@/server/catalog-query';
@@ -97,6 +97,8 @@ export async function IntentCollectionView({
             initialCatalog={initialCatalog}
             initialQueryKey={catalogQueryCacheKey(pageQuery)}
             routeCity={catalogCity || undefined}
+            basePath={catalogIntentPath(intent.intent, citySlug)}
+            routeFilters={catalogIntentFilterValues(intent)}
           />
         </Suspense>
 
