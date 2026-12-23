@@ -516,8 +516,11 @@ export async function filterPublicCatalogSessionsByDateRange(
 }
 
 async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCandidates = false) {
-  // Base catalog cache omits heavy slot hydration; hydrate only when ranking needs it.
-  const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
+  // Rows and revision are captured together from the same cache object before
+  // any await, so a rebuild/adopt during hydration cannot relabel old rows.
+  const snapshot = await readPublicCatalogSnapshot(query.refresh === 1);
+  let revision = snapshot.revision;
+  const sessions = snapshot.sessions;
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
     (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
@@ -529,6 +532,7 @@ async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCand
     // The count label has no sibling facets. Under a v3 snapshot, prune only
     // by the same non-date predicates used below; a retained group's physical
     // IDs and timezone never change. Keep old snapshots/rebuild behavior intact.
+    const legacySnapshotBeforeFilter = (catalogCache?.snapshotVersion || 1) < 3;
     if (narrowDateCandidates && catalogCache?.snapshotVersion === 3) {
       sourceSessions = sourceSessions.filter((session) => matchesCatalogQuery(session, query, { date: true }));
     }
@@ -536,12 +540,15 @@ async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCand
       ...(query.from ? { from: query.from } : {}),
       ...(query.to ? { to: query.to } : {}),
     });
+    // A legacy v1/v2 snapshot forces a rebuild inside the filter, so the rows
+    // now come from the rebuilt cut and the revision must be re-bound to it.
+    if (legacySnapshotBeforeFilter) revision = currentCatalogRevision();
     dateFilteredByDb = true;
   }
   const filtered = sourceSessions.filter((session) =>
     matchesCatalogQuery(session, query, { date: dateFilteredByDb }),
   );
-  return { byIds, sourceSessions, filtered };
+  return { byIds, sourceSessions, filtered, revision };
 }
 
 function hydrateCatalogBeforeRanking(query: PublicCatalogQuery, filteredCount: number): boolean {
@@ -582,8 +589,44 @@ export function currentCatalogRevision(): string | null {
   return formatCatalogRevision(catalogCache?.builtAt, catalogCache?.snapshotVersion);
 }
 
+export type CatalogSnapshotRead = {
+  sessions: PublicSessionDto[];
+  revision: string | null;
+};
+
+type CatalogCacheLike = {
+  sessions?: PublicSessionDto[] | null;
+  builtAt?: number;
+  snapshotVersion?: number;
+};
+
+/**
+ * Bind the snapshot rows and its revision to the same cache object.
+ *
+ * QA 2026-12-23: `catalogRevision` used to be read at the end of the DTO build,
+ * after several awaits. A background rebuild/adopt in between swapped
+ * `catalogCache`, so rows of the old cut were labelled with the new cut id and
+ * incompatible pages passed the consumer's generation check. The revision must
+ * travel with the exact object the rows were taken from.
+ */
+export function readCatalogSnapshotOf(cache: CatalogCacheLike | null | undefined): CatalogSnapshotRead {
+  return {
+    sessions: cache?.sessions || [],
+    revision: formatCatalogRevision(cache?.builtAt, cache?.snapshotVersion),
+  };
+}
+
+/** Revision of a rebuilt session array, bound by object identity to the cache. */
+function catalogSnapshotOfSessions(sessions: PublicSessionDto[]): CatalogSnapshotRead {
+  if (catalogCache && catalogCache.sessions === sessions) {
+    return { sessions, revision: formatCatalogRevision(catalogCache.builtAt, catalogCache.snapshotVersion) };
+  }
+  return { sessions, revision: null };
+}
+
+
 export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
-  const { byIds, sourceSessions, filtered } = await resolveCatalogSelection(query);
+  const { byIds, sourceSessions, filtered, revision } = await resolveCatalogSelection(query);
   const sortKey = query.sort || 'time';
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
@@ -615,7 +658,9 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
 
   return {
     generatedAt: new Date().toISOString(),
-    catalogRevision: currentCatalogRevision(),
+    // Captured with the rows before the first await (QA 2026-12-23): never read
+    // the live cache here, a rebuild during hydration would mislabel the page.
+    catalogRevision: revision,
     total,
     offset,
     limit,
@@ -625,11 +670,13 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
   };
 }
 
-export async function getPublicCatalogSessions(
-  forceRefresh = false,
-  options: { hydrateSlots?: boolean } = {},
-): Promise<PublicSessionDto[]> {
-  const hydrateSlots = options.hydrateSlots !== false;
+/**
+ * Read the catalog rows together with the revision of the exact cache object
+ * they came from. The revision is captured in the same synchronous block as the
+ * rows, before any await, so a rebuild/adopt that happens later cannot label
+ * old rows with the new cut id (QA 2026-12-23).
+ */
+async function readPublicCatalogSnapshot(forceRefresh = false): Promise<CatalogSnapshotRead> {
   const now = Date.now();
 
   if (forceRefresh) {
@@ -637,37 +684,42 @@ export async function getPublicCatalogSessions(
       catalogCache = { ...catalogCache, expiresAt: 0, staleUntil: 0 };
     }
     const sessions = await awaitCatalogRebuild('force-refresh');
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
+    return catalogSnapshotOfSessions(sessions);
   }
 
   // Warm path: fresh memory hit returns before any disk promote (Codex / INC.504.5c stat-gate).
   if (catalogCache?.sessions?.length) {
     const cached = catalogCache;
-    if (now < cached.expiresAt) {
-      return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
-    }
+    if (now < cached.expiresAt) return readCatalogSnapshotOf(cached);
     // Soft-SWR: serve stale immediately; cheap mtime-gated promote may refresh memory if worker wrote newer file.
     logStaleCatalogUsage(now, cached);
     void promoteDiskCacheIfNewerAsync();
     const reason = now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire';
     triggerBackgroundCatalogRebuild(reason);
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+    return readCatalogSnapshotOf(cached);
   }
 
   // Cold: await async disk promote once, then rebuild if still empty.
   await promoteDiskCacheIfNewerAsync();
   if (catalogCache?.sessions?.length) {
     const cached = catalogCache;
-    if (now < (cached.expiresAt || 0)) {
-      return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
-    }
+    if (now < (cached.expiresAt || 0)) return readCatalogSnapshotOf(cached);
     logStaleCatalogUsage(now, cached);
     triggerBackgroundCatalogRebuild(now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+    return readCatalogSnapshotOf(cached);
   }
 
   const sessions = await awaitCatalogRebuild('cold');
-  return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
+  return catalogSnapshotOfSessions(sessions);
+}
+
+export async function getPublicCatalogSessions(
+  forceRefresh = false,
+  options: { hydrateSlots?: boolean } = {},
+): Promise<PublicSessionDto[]> {
+  const hydrateSlots = options.hydrateSlots !== false;
+  const snapshot = await readPublicCatalogSnapshot(forceRefresh);
+  return hydrateSlots ? hydrateCatalogUpcomingSlots(snapshot.sessions) : snapshot.sessions;
 }
 
 /** Return index metadata only for the exact session array currently in cache. */
