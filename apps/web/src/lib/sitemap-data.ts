@@ -33,9 +33,41 @@ import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { fetchPublicApiJson } from '@/server/public-api-client';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { finalizeLandingPayload, fetchLandingPageDto, LANDING_ROUTE_REVALIDATE_SECONDS } from '@/server/landing-page';
+import { verifyLandingHtml } from '@/server/landing-html-verifier';
+import type { LandingHtmlStatus } from './landing-html-indexability';
+import { applyLandingHtmlGate, assertLandingDecisionsCover, LandingSitemapUnavailableError, type LandingGateCandidate, type LandingGateResult } from './landing-sitemap-gate';
 import { buildLandingSitemapV2 } from './landing-sitemap-v2';
 import { newYearLandingSitemapProvider } from './new-year-landing-sitemap-provider';
 import { concertsLandingSitemapProvider, familyLandingSitemapProvider } from './thematic-landing-sitemap-provider';
+
+/** Test seam: verify landing URLs against the served HTML (default: real HTTP). */
+export type SitemapChunkDeps = {
+  verifyLandingHtml?: (
+    paths: readonly string[],
+    origin: string,
+  ) => Promise<Map<string, { status: LandingHtmlStatus }>>;
+  /** Test seam: replace the catalog-driven intent candidate list. */
+  intentCandidates?: readonly LandingGateCandidate[];
+};
+
+const defaultVerifyLandingHtml = (paths: readonly string[], origin: string) =>
+  verifyLandingHtml({ origin, paths });
+
+async function gateLandingPaths(
+  candidates: readonly LandingGateCandidate[],
+  deps?: SitemapChunkDeps,
+): Promise<LandingGateResult> {
+  if (!candidates.length) return { paths: [], decisions: new Map(), divergences: [] };
+  const verify = deps?.verifyLandingHtml || defaultVerifyLandingHtml;
+  const html = await verify(candidates.map((candidate) => candidate.path), getSiteUrl());
+  const gate = applyLandingHtmlGate(candidates, html);
+  for (const divergence of gate.divergences) {
+    console.warn(
+      `[sitemap] landing decision diverged from HTML: ${divergence.path} code=${divergence.codeIndexable ? 'index' : 'noindex'} html=${divergence.htmlStatus}`,
+    );
+  }
+  return gate;
+}
 
 export const SITEMAP_CHUNKS = [
   'static',
@@ -250,12 +282,44 @@ export function coalesceStaticSitemapGeneration(build: () => Promise<string>): P
   return staticSitemapGeneration;
 }
 
-export async function buildStaticSitemapEntries(): Promise<SitemapEntry[]> {
-  const intentPaths = await buildIndexableIntentSitemapPaths();
+/** Every intent URL the route table can serve (national + listing cities). */
+export function listIntentSitemapCandidatePaths(): string[] {
+  const paths = new Set<string>();
+  for (const item of listCatalogIntents()) {
+    paths.add(catalogIntentPath(item.intent));
+    for (const city of listingSitemapCitySlugs()) {
+      paths.add(catalogIntentPath(item.intent, city));
+    }
+  }
+  return [...paths];
+}
+
+async function buildIntentSitemapCandidates(): Promise<LandingGateCandidate[]> {
+  const codeIndexable = new Set(await buildIndexableIntentSitemapPaths());
+  return listIntentSitemapCandidatePaths().map((path) => ({
+    path,
+    codeIndexable: codeIndexable.has(path),
+  }));
+}
+
+export type StaticSitemapChunkResult = {
+  entries: SitemapEntry[];
+  /** pathname -> final decision for the intent URLs that were verified. */
+  intentDecisions: Map<string, boolean>;
+  intentPaths: Set<string>;
+};
+
+export async function buildStaticSitemapChunk(deps?: SitemapChunkDeps): Promise<StaticSitemapChunkResult> {
+  // Intent pages carry their own robots meta (pilot skeleton, offer threshold).
+  // The served HTML is authoritative: the static chunk must not list an intent
+  // URL that currently answers `noindex`.
+  const intentCandidates = deps?.intentCandidates ?? (await buildIntentSitemapCandidates());
+  const gate = await gateLandingPaths(intentCandidates, deps);
+  const intentPaths = new Set(intentCandidates.map((candidate) => candidate.path));
   const podborkiCityHubPaths = PODBORKI_SEO_PILOT_CITY_SLUGS.map((city) =>
     buildPodborkiCityCanonicalPath(city),
   );
-  return [
+  const entries = [
     entry('/', 'hourly', 1),
     entry('/events', 'hourly', 0.8),
     entry('/cities', 'daily', 0.8),
@@ -266,7 +330,7 @@ export async function buildStaticSitemapEntries(): Promise<SitemapEntry[]> {
     entry('/places/location', 'daily', 0.8),
     entry('/podborki', 'daily', 0.8),
     ...podborkiCityHubPaths.map((path) => entry(path, 'daily', 0.75)),
-    ...intentPaths.map((path) => entry(path, 'daily', 0.7)),
+    ...gate.paths.map((path) => entry(path, 'daily', 0.7)),
     entry('/blog', 'daily', 0.8),
     entry('/help', 'monthly', 0.5),
     entry('/contacts', 'monthly', 0.5),
@@ -276,6 +340,12 @@ export async function buildStaticSitemapEntries(): Promise<SitemapEntry[]> {
     entry('/legal', 'yearly', 0.3),
     entry('/requisites', 'yearly', 0.3),
   ];
+  assertLandingDecisionsCover(entries, gate.decisions, intentPaths);
+  return { entries, intentDecisions: gate.decisions, intentPaths };
+}
+
+export async function buildStaticSitemapEntries(deps?: SitemapChunkDeps): Promise<SitemapEntry[]> {
+  return (await buildStaticSitemapChunk(deps)).entries;
 }
 
 export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]): Promise<SitemapEntry[]> {
@@ -588,27 +658,24 @@ export async function buildVenuesSitemapEntries(): Promise<SitemapEntry[]> {
 
 export type LandingSitemapChunkResult = {
   entries: SitemapEntry[];
-  /** pathname -> indexable, from the same resolver the page metadata uses. */
+  /** pathname -> final decision (served-HTML contract); every emitted path is `true`. */
   decisions: Map<string, boolean>;
 };
 
 /**
- * Legacy rule-driven layout. Every candidate is decided by
- * `isLandingRouteIndexable` with the same inputs the route metadata uses
- * (offers after `finalizeLandingPayload`, bound/pilot city, editorial text),
- * and the payload is read through the same data-cache entry as the page
- * (`LANDING_ROUTE_REVALIDATE_SECONDS`). Decisions are returned so
- * `assertSitemapNoindexInvariant` can reject an emitted `noindex` URL.
+ * Legacy rule-driven layout. Catalog data decides whether a URL is a candidate
+ * at all, but the served HTML decides inclusion: the page, the ISR HTML cache
+ * and the XML cache expire independently, so a `noindex` document must never be
+ * listed even when the data resolver says `indexable` (audit 2026-12-22: three
+ * legacy URLs stayed in `landings.xml` with a stale `noindex` HTML).
  */
-export async function buildLandingsSitemapChunk(): Promise<LandingSitemapChunkResult> {
-  const paths = new Set<string>();
-  const decisions = new Map<string, boolean>();
+export async function buildLandingsSitemapChunk(deps?: SitemapChunkDeps): Promise<LandingSitemapChunkResult> {
+  const candidates: LandingGateCandidate[] = [];
   const cities = listingSitemapCitySlugs();
 
-  const register = (path: string, indexable: boolean) => {
+  const register = (path: string, codeIndexable: boolean) => {
     const normalized = path.replace(/\/$/, '') || '/';
-    decisions.set(normalized, indexable);
-    if (indexable) paths.add(normalized);
+    candidates.push({ path: normalized, codeIndexable });
   };
 
   for (const slug of Object.keys(LANDING_CATEGORY_PATH_BY_SLUG)) {
@@ -688,14 +755,18 @@ export async function buildLandingsSitemapChunk(): Promise<LandingSitemapChunkRe
     }
   }
 
-  return {
-    entries: [...paths].map((path) => entry(path, 'weekly', 0.65)),
-    decisions,
-  };
+  const gate = await gateLandingPaths(candidates, deps);
+  const entries = gate.paths.map((path) => entry(path, 'weekly', 0.65));
+  assertLandingDecisionsCover(
+    entries,
+    gate.decisions,
+    new Set(candidates.map((candidate) => candidate.path)),
+  );
+  return { entries, decisions: gate.decisions };
 }
 
-export async function buildLandingsSitemapEntries(): Promise<SitemapEntry[]> {
-  return (await buildLandingsSitemapChunk()).entries;
+export async function buildLandingsSitemapEntries(deps?: SitemapChunkDeps): Promise<SitemapEntry[]> {
+  return (await buildLandingsSitemapChunk(deps)).entries;
 }
 
 export async function buildBlogSitemapEntries(): Promise<SitemapEntry[]> {
@@ -719,13 +790,58 @@ export async function buildBlogSitemapEntries(): Promise<SitemapEntry[]> {
     );
 }
 
-export async function buildSitemapChunkEntries(chunk: SitemapChunk): Promise<SitemapEntry[]> {
+export type LandingSitemapV2ChunkResult = {
+  entries: SitemapEntry[];
+  decisions: Map<string, boolean>;
+  candidates: Set<string>;
+};
+
+export async function buildLandingSitemapV2Chunk(deps?: SitemapChunkDeps): Promise<LandingSitemapV2ChunkResult> {
+  let built: Awaited<ReturnType<typeof buildLandingSitemapV2>>;
+  try {
+    built = await buildLandingSitemapV2([
+      newYearLandingSitemapProvider,
+      concertsLandingSitemapProvider,
+      familyLandingSitemapProvider,
+    ]);
+  } catch (error) {
+    // Provider unavailable: fail the chunk closed (503) instead of shipping an
+    // empty landings-v2 map that silently drops every thematic URL.
+    throw new LandingSitemapUnavailableError([
+      `thematic providers: ${error instanceof Error ? error.message : String(error)}`,
+    ]);
+  }
+  if (!built.decisions.size) {
+    throw new LandingSitemapUnavailableError(['thematic landing candidates']);
+  }
+  const candidates: LandingGateCandidate[] = [...built.decisions.entries()].map(([path, codeIndexable]) => ({
+    path,
+    codeIndexable,
+  }));
+  const gate = await gateLandingPaths(candidates, deps);
+  const entries = gate.paths.map((path) => entry(path, 'weekly', 0.65));
+  const candidatePaths = new Set(candidates.map((candidate) => candidate.path));
+  assertLandingDecisionsCover(entries, gate.decisions, candidatePaths);
+  return { entries, decisions: gate.decisions, candidates: candidatePaths };
+}
+
+export async function buildSitemapChunkEntries(
+  chunk: SitemapChunk,
+  deps?: SitemapChunkDeps,
+): Promise<SitemapEntry[]> {
   let entries: SitemapEntry[];
-  let landingDecisions: ReadonlyMap<string, boolean> | undefined;
+  let landingVerification: SitemapLandingVerification | undefined;
+  const landingVerificationOf = (decisions: Map<string, boolean>, paths: ReadonlySet<string>): SitemapLandingVerification => ({
+    landingDecisions: decisions,
+    landingPaths: paths,
+  });
   switch (chunk) {
-    case 'static':
-      entries = await buildStaticSitemapEntries();
+    case 'static': {
+      const built = await buildStaticSitemapChunk(deps);
+      entries = built.entries;
+      landingVerification = landingVerificationOf(built.intentDecisions, built.intentPaths);
       break;
+    }
     case 'events':
       entries = await buildEventsSitemapEntries();
       break;
@@ -736,19 +852,15 @@ export async function buildSitemapChunkEntries(chunk: SitemapChunk): Promise<Sit
       entries = await buildVenuesSitemapEntries();
       break;
     case 'landings': {
-      const built = await buildLandingsSitemapChunk();
+      const built = await buildLandingsSitemapChunk(deps);
       entries = built.entries;
-      landingDecisions = built.decisions;
+      landingVerification = landingVerificationOf(built.decisions, new Set(built.decisions.keys()));
       break;
     }
     case 'landings-v2': {
-      const built = await buildLandingSitemapV2([
-        newYearLandingSitemapProvider,
-        concertsLandingSitemapProvider,
-        familyLandingSitemapProvider,
-      ]);
-      entries = built.paths.map((path) => entry(path, 'weekly', 0.65));
-      landingDecisions = built.decisions;
+      const built = await buildLandingSitemapV2Chunk(deps);
+      entries = built.entries;
+      landingVerification = landingVerificationOf(built.decisions, built.candidates);
       break;
     }
     case 'blog':
@@ -757,14 +869,21 @@ export async function buildSitemapChunkEntries(chunk: SitemapChunk): Promise<Sit
     default:
       entries = [];
   }
-  assertSitemapNoindexInvariant(entries, undefined, landingDecisions);
+  assertSitemapNoindexInvariant(entries, undefined, landingVerification);
   return entries;
 }
+
+export type SitemapLandingVerification = {
+  /** pathname -> final decision taken from the served HTML contract. */
+  landingDecisions: ReadonlyMap<string, boolean>;
+  /** Landing paths that were verified for this chunk. */
+  landingPaths: ReadonlySet<string>;
+};
 
 export function assertSitemapNoindexInvariant(
   entries: readonly SitemapEntry[],
   venueSources?: ReadonlyMap<string, PublicVenueDto>,
-  landingDecisions?: ReadonlyMap<string, boolean>,
+  landingVerification?: SitemapLandingVerification,
 ): void {
   const conflicts = entries
     .map((item) => item.url)
@@ -789,17 +908,12 @@ export function assertSitemapNoindexInvariant(
       throw new Error(`Sitemap contains noindex venue URL: ${venueConflicts.join(', ')}`);
     }
   }
-  if (landingDecisions) {
-    const landingConflicts = entries
-      .filter((item) => {
-        // Only landing-family chunks pass a decisions map; every emitted URL in
-        // them must come with an explicit `true` decision from the resolver.
-        return landingDecisions.get(new URL(item.url).pathname) !== true;
-      })
-      .map((item) => item.url);
-    if (landingConflicts.length) {
-      throw new Error(`Sitemap contains noindex landing URL: ${landingConflicts.join(', ')}`);
-    }
+  if (landingVerification) {
+    assertLandingDecisionsCover(
+      entries,
+      landingVerification.landingDecisions,
+      landingVerification.landingPaths,
+    );
   }
 }
 

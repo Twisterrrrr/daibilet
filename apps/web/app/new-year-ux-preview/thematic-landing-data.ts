@@ -6,9 +6,19 @@ import { buildThematicPreviewData } from './preview-data';
 import type { PreviewTheme } from './preview-format';
 
 export type ThematicLandingGeo = { city: string | null; region: string | null };
+export type ThematicLandingPreviewData = Awaited<ReturnType<typeof buildThematicPreviewData>>;
 
-export async function loadThematicLandingData(theme: Exclude<PreviewTheme, 'new-year'>, geoSlug?: string | null) {
-  const allData = await buildThematicPreviewData(theme);
+/**
+ * `options.nationalData` lets the sitemap resolve every geo candidate through
+ * this same loader (scoped `data.total`, exactly what the route metadata uses)
+ * without rebuilding the national snapshot for each candidate.
+ */
+export async function loadThematicLandingData(
+  theme: Exclude<PreviewTheme, 'new-year'>,
+  geoSlug?: string | null,
+  options: { nationalData?: ThematicLandingPreviewData } = {},
+) {
+  const allData = options.nationalData ?? (await buildThematicPreviewData(theme));
   if (!geoSlug) return { allData, data: allData, geo: { city: null, region: null } satisfies ThematicLandingGeo };
 
   const normalizedGeoSlug = normalizeKnownCitySlug(geoSlug);

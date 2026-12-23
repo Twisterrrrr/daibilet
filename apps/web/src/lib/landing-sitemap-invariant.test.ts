@@ -57,6 +57,10 @@ test('sitemap invariant rejects a landing URL resolved as noindex', () => {
     ['/kontserty/moscow', '/kontserty/moscow'],
     ['/detyam-i-semyam/moscow', '/detyam-i-semyam/moscow'],
   ];
+  const verification = (path: string, decision: boolean) => ({
+    landingDecisions: new Map([[path, decision]]),
+    landingPaths: new Set([path]),
+  });
 
   for (const [urlPath, decisionPath] of sixFromAudit) {
     assert.throws(
@@ -64,7 +68,7 @@ test('sitemap invariant rejects a landing URL resolved as noindex', () => {
         assertSitemapNoindexInvariant(
           [{ url: `https://daibilet.ru${urlPath}` }],
           undefined,
-          new Map([[decisionPath, false]]),
+          verification(decisionPath, false),
         ),
       /noindex landing URL/,
       `${urlPath} must not be emitted while the resolver says noindex`,
@@ -78,7 +82,7 @@ test('sitemap invariant rejects an unverified landing URL', () => {
       assertSitemapNoindexInvariant(
         [{ url: 'https://daibilet.ru/rechnye-progulki' }],
         undefined,
-        new Map(),
+        { landingDecisions: new Map(), landingPaths: new Set(['/rechnye-progulki']) },
       ),
     /noindex landing URL/,
   );
@@ -89,7 +93,7 @@ test('sitemap invariant accepts a landing URL with an indexable decision', () =>
     assertSitemapNoindexInvariant(
       [{ url: 'https://daibilet.ru/rechnye-progulki' }],
       undefined,
-      new Map([['/rechnye-progulki', true]]),
+      { landingDecisions: new Map([['/rechnye-progulki', true]]), landingPaths: new Set(['/rechnye-progulki']) },
     ),
   );
 });
@@ -119,10 +123,13 @@ test('landing sitemap reads the landing DTO through the page data-cache contract
   assert.match(routeSource, /export const revalidate = 3600;/);
 });
 
-test('sitemap chunks pass landing decisions to the noindex invariant', () => {
+test('sitemap chunks pass landing verification to the noindex invariant', () => {
   const sitemapSource = fs.readFileSync(path.join(WEB_ROOT, 'src/lib/sitemap-data.ts'), 'utf8');
-  assert.match(sitemapSource, /assertSitemapNoindexInvariant\(entries, undefined, landingDecisions\)/);
+  assert.match(sitemapSource, /assertSitemapNoindexInvariant\(entries, undefined, landingVerification\)/);
   assert.match(sitemapSource, /case 'landings': \{/);
   assert.match(sitemapSource, /case 'landings-v2': \{/);
-  assert.match(sitemapSource, /let landingDecisions:/);
+  assert.match(sitemapSource, /let landingVerification:/);
+  // All three landing-bearing chunks go through the served-HTML gate.
+  const gatedChunks = sitemapSource.match(/gateLandingPaths\(/g) || [];
+  assert.ok(gatedChunks.length >= 3, `expected the gate in static, landings and landings-v2, got ${gatedChunks.length}`);
 });

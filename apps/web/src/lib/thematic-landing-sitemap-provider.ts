@@ -24,24 +24,28 @@ export function createThematicLandingSitemapProvider(
       const candidates = new Map<string | null, LandingSitemapCandidate>();
       candidates.set(null, { citySlug: null, offers: resolved.data.total });
 
+      const geoSlugs = new Set<string>();
       for (const facet of resolved.allData.facets.cities) {
         if (!facet.name || facet.name === 'Вся Россия' || facet.count <= 0 || facet.filterable === false) continue;
         const slug = geoSlug(facet.name);
-        if (!slug) continue;
-        candidates.set(slug, {
-          citySlug: slug,
-          offers: facet.count,
-          hasEditorialSeoText: hasSeoListingEditorial(landingSlug, slug),
-        });
+        if (slug) geoSlugs.add(slug);
       }
-
       for (const facet of resolved.allData.facets.regions) {
         if (!facet.name || facet.count <= 0) continue;
         const slug = geoSlug(facet.name);
-        if (!slug || candidates.has(slug)) continue;
+        if (slug) geoSlugs.add(slug);
+      }
+
+      for (const slug of geoSlugs) {
+        if (candidates.has(slug)) continue;
+        // Resolve each geo candidate through the same loader the route metadata
+        // uses (scoped `data.total`). A facet count from the national snapshot
+        // is not the number the page decides its robots on.
+        const scoped = await loadThematicLandingData(landingSlug, slug, { nationalData: resolved.allData });
+        if (!scoped) continue;
         candidates.set(slug, {
           citySlug: slug,
-          offers: facet.count,
+          offers: scoped.data.total,
           hasEditorialSeoText: hasSeoListingEditorial(landingSlug, slug),
         });
       }

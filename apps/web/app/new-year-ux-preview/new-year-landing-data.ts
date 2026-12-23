@@ -8,12 +8,15 @@ type PreviewData = Awaited<ReturnType<typeof buildNewYearPreviewData>>;
 
 export type NewYearLandingGeo = { city: string | null; region: string | null };
 
-export async function loadNewYearLandingData(geoSlug?: string | null): Promise<{
+export async function loadNewYearLandingData(
+  geoSlug?: string | null,
+  options: { nationalData?: PreviewData } = {},
+): Promise<{
   allData: PreviewData;
   data: PreviewData;
   geo: NewYearLandingGeo;
 } | null> {
-  const allData = await buildNewYearPreviewData();
+  const allData = options.nationalData ?? (await buildNewYearPreviewData());
   if (!geoSlug) return { allData, data: allData, geo: { city: null, region: null } };
 
   const normalizedGeoSlug = normalizeKnownCitySlug(geoSlug);

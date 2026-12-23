@@ -29,7 +29,7 @@ export const newYearLandingSitemapProvider: LandingSitemapProvider = {
     // Resolve each candidate through the same loader as the public route. This
     // keeps city/region counts and the sitemap's indexability decision aligned.
     for (const citySlug of geoSlugs) {
-      const resolved = await loadNewYearLandingData(citySlug);
+      const resolved = await loadNewYearLandingData(citySlug, { nationalData: national.allData });
       if (!resolved) continue;
       candidates.push({ citySlug, offers: resolved.data.total });
     }
