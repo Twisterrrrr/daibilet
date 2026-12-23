@@ -4,6 +4,11 @@ import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
+import {
+  isUsableCatalogPage,
+  loadThematicCatalogSnapshot,
+  ThematicCatalogSnapshotError,
+} from '@/lib/thematic-catalog-snapshot';
 import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
 import cityRouting from '../../../../data/geo/city-routing.ru.json';
 import regionHubs from '../../../../data/geo/region-hubs.ru.json';
@@ -199,12 +204,6 @@ const NEW_YEAR_CITY_REGION_OVERRIDES: Record<string, string> = {
   Рязань: 'Рязанская область',
   Смоленск: 'Смоленская область',
   Сочи: 'Краснодарский край',
-};
-
-const EMPTY_CATALOG_SNAPSHOT: PreviewCatalogSnapshot = {
-  events: [],
-  total: 0,
-  generatedAt: null,
 };
 
 function cityRegion(city?: string | null): string | null {
@@ -484,12 +483,27 @@ function normalizeAgeLimit(value?: string | null): string | null {
   return match?.[1] ? `${match[1]}+` : null;
 }
 
-async function fetchCatalogPage(landingSlug: string, offset: number): Promise<EventsResponse | null> {
-  const allowCiBuildFallback =
-    process.env.DAIBILET_CI_ALLOW_EMPTY_NEW_YEAR === '1' && isProductionBuildPhase();
+function allowEmptyThematicCatalog(): boolean {
+  return process.env.DAIBILET_CI_ALLOW_EMPTY_NEW_YEAR === '1' && isProductionBuildPhase();
+}
 
-  return fetchPublicApiJson<EventsResponse | null>('/api/public/events', {
-    searchParams: { landing: landingSlug, limit: 200, offset },
+async function fetchCatalogPage(
+  landingSlug: string,
+  offset: number,
+  options: { bypassCache?: boolean } = {},
+): Promise<EventsResponse | null> {
+  const allowCiBuildFallback = allowEmptyThematicCatalog();
+
+  const page = await fetchPublicApiJson<EventsResponse | null>('/api/public/events', {
+    searchParams: {
+      landing: landingSlug,
+      limit: 200,
+      offset,
+      // Cache-busting retry key: every cache layer (unstable_cache + Next fetch
+      // data cache) is keyed by the URL, so the fresh retry fetches a different
+      // URL instead of replaying the poisoned entry from the same 300 s window.
+      ...(options.bypassCache ? { _fresh: String(Date.now()) } : {}),
+    },
     timeoutMs: 60_000,
     revalidateSeconds: 300,
     // The generic CI build has no API process. In that build only, render an
@@ -497,6 +511,13 @@ async function fetchCatalogPage(landingSlug: string, offset: number): Promise<Ev
     // builds keep this strict and must read the live catalog through the tunnel.
     notFoundAsNull: allowCiBuildFallback,
   });
+  if (!allowCiBuildFallback && !isUsableCatalogPage(page)) {
+    // A null/empty/malformed page must never be cached or turned into an empty
+    // snapshot: that is how the 17:50 build baked "0 программ" + noindex into
+    // /novyj-god/moscow, /kontserty/moscow and /detyam-i-semyam/moscow.
+    throw new ThematicCatalogSnapshotError(landingSlug, offset);
+  }
+  return page;
 }
 
 const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable_cache(
@@ -512,24 +533,25 @@ const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable
 )();
 
 async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalogSnapshot> {
-  const first = await fetchCachedCatalogPage(landingSlug, 0);
-  if (!first) return EMPTY_CATALOG_SNAPSHOT;
-  const events = first.items || [];
-  const total = Number(first.total) || events.length;
-  const pageSize = Number(first.limit) || 200;
-  const offsets = Array.from(
-    { length: Math.max(0, Math.ceil(total / pageSize) - 1) },
-    (_, index) => (index + 1) * pageSize,
-  );
-  // Cache pages separately. A whole thematic catalog can exceed Next's 2 MB
-  // per-item data-cache limit even though each API page is safely below it.
-  const remainingPages: Array<EventsResponse | null> = [];
-  for (const offset of offsets) {
-    remainingPages.push(await fetchCachedCatalogPage(landingSlug, offset));
+  const allowCiBuildFallback = allowEmptyThematicCatalog();
+
+  // Pages are cached separately (a whole thematic catalog can exceed Next's
+  // 2 MB per-item data-cache limit even though each API page is below it).
+  // A missing/null/{} cached page is retried through fetchCatalogPage with
+  // bypassCache: true — a different URL key, so the retry really leaves both
+  // unstable_cache and the Next fetch data cache instead of re-reading them.
+  const loaded = await loadThematicCatalogSnapshot<PreviewEvent>({
+    landingSlug,
+    allowEmpty: allowCiBuildFallback,
+    readCachedPage: (offset) => fetchCachedCatalogPage(landingSlug, offset),
+    readFreshPage: (offset) => fetchCatalogPage(landingSlug, offset, { bypassCache: true }),
+  });
+  if (loaded.freshRetryOffsets.length) {
+    console.warn(
+      `[thematic-preview] fresh retry for ${landingSlug} offsets ${loaded.freshRetryOffsets.join(',')}`,
+    );
   }
-  if (remainingPages.some((page) => !page)) return EMPTY_CATALOG_SNAPSHOT;
-  events.push(...remainingPages.flatMap((page) => page?.items || []));
-  return { events, total, generatedAt: first.generatedAt || null };
+  return { events: loaded.events, total: loaded.total, generatedAt: loaded.generatedAt };
 }
 
 export async function buildThematicPreviewData(landingSlug: PreviewTheme, filters: PreviewFilters = {}) {
