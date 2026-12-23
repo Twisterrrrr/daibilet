@@ -36,6 +36,10 @@
 - [SSR hang crawler, 16.10](./2026/ssr-hang-crawler-2026-10-16.md)
 - [Staging migration history reconciliation, 15.11](./2026/staging-migration-history-reconciliation-2026-11-15.md)
 
+### Backlog и аудит очереди
+
+- [Аудит 49 открытых PR и единая очередь, 24.12](./2026/pr-backlog-audit-2026-12-24.md)
+
 ### Рабочие копии и миграции
 
 - [Локальная инвентаризация рабочих копий, 10.11](./2026/local-workspace-inventory-2026-11-10.md)

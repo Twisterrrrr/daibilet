@@ -1,5 +1,8 @@
 # Текущее состояние Daibilet
 
+> 24.12.2026: актуальный канбан — 16 открытых PR (15 рабочих + docs #211); 29 старых PR перенесены без merge в 12 тематических Issues #212–#223. Все remote-ветки сохранены. См. [Tasktracker](./Tasktracker.md) и [backlog audit](./reports/2026/pr-backlog-audit-2026-12-24.md). Production не менялся в ходе уборки.
+
+
 > **Актуальность:** верхние датированные разделы ниже содержат последние
 > подтверждённые выпуски и аудиты. Разделы от 2026-07 и более старые внизу —
 > исторический checkpoint миграции, а не текущий backlog или инструкция для
@@ -34,6 +37,20 @@ gates: [PR #84 review](../data/ticketscloud/editorial/reports/pr84-independent-r
 и [Tasktracker](./Tasktracker.md).
 
 ## Последние подтверждённые срезы
+
+- **Уборка канбана после аудита 49 PR, 24.12.2026:** база `feat/next-monorepo` @
+  `817362b59` (#206 и #207 merged). Закрыты 4 PR с сохранением ссылок и
+  комментариев: #171 (`ALREADY_DELIVERED`, #183 `9c916fa49`), #170 (superseded
+  #176 + #180/#182), #72 (superseded #133/#163/#184), #185 (файл дословно в #188).
+  Живая работа: Ideas P0 (#192 в составе Ideas, отдельно не выкатывать), Lite
+  (#208), #209, CityFirst одной интеграционной веткой `integrate/cityfirst-20261223`
+  (#186, #187, #188, #195, #196, #197; #193 - под `pointer.json` + `generations`),
+  #199/#201 с единым alerting по #202. Отложенный бэклог: 9 PR (#2, #5, #49, #58,
+  #147, #148, #152, #155, #178), финконтур и My Day не трогать до стабилизации.
+  Остальные старые PR разложены на дефекты (7), устаревшие решения (6) и
+  архитектурные инициативы Astra (10); массовых rebase/merge нет. Production не
+  менялся. Детали: [аудит PR](./reports/2026/pr-backlog-audit-2026-12-24.md),
+  [Tasktracker](./Tasktracker.md).
 
 - **Legacy Public retirement, 06.12.2026:** PR #105 City/Destinations, #106 Event PDP, #107 Venue PDP, #108 Search и #109 Home/Landings squash-merged в `feat/next-monorepo`; #109 SHA `8dffbb0898b16f8e69242aff3c2b1a73262ea220`, CI run `47637748825` 3/3. Последний запланированный маршрутный блок Public Articles в отдельной ветке: typed owners для list/detail routes и social preview, без изменения DTO/SQL semantics; typecheck PASS, полный backend suite 360 passed / 1 skipped на disposable PostgreSQL, целевые route/social tests 10/10. CI/PR ожидаются. После этого остаётся аудит остаточных runtime dependencies `server.js` / `dto.js` и единого typed access layer. Production/staging/deploy не затрагивались. Агент №5 и PR #101/#104 остаются HOLD. Подробности в [аудите](./legacy-public-isolation.md) и [Tasktracker](./Tasktracker.md).
 - **Intl formatter cache и завершение текущей forensic-фазы, 05.12.2026:** PR #97 squash-merged в `feat/next-monorepo`, merge SHA `47c4261c8094cec4c3be47bb7df15beacb1454d6`; CI jobs прошли, production deployment workflow не запускался. Общий LRU на 64 записи охватывает три подтверждённых горячих вызова taxonomy/landing; полный backend suite — 330/330. На одинаковых 3 593 mapper rows и фиксированном JS-времени DTO hashes совпали; локально средний RSS mapper снизился 396.2 → 230.4 MiB, CPU 5.10 → 4.15 с, post-GC heap не изменился. PSS в этом повторе не снимался (Windows); ранее полученные Linux PSS данные сохранены отдельно. Исторический пик RSS 2.48 GiB закрыт как текущая forensic-фаза со статусом **ROOT CAUSE UNRESOLVED**. Не считать результат объяснением исторических OOM. До staging acceptance обязательны full worker A/B (включая snapshot serialization/publication) и parity проверки на согласованной staging fixture; production/staging не менялись. Отчёты и sanitized benchmark summaries: [cache PR report](./reports/2026/intl-formatter-cache-pr-2026-12-05.md), [Intl/ICU audit](./reports/2026/intl-icu-memory-investigation-2026-12-05.md), [artifact summaries](./reports/2026/artifacts/intl-formatter-cache-ab-summary.json). Очередь временных каталогов: [cleanup registry](./cleanup-registry.md).
