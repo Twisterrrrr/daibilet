@@ -4,7 +4,92 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-24 - Backlog audit: 49 открытых PR и единая очередь
+
+Проведён полный аудит всех 49 открытых PR (от #2 до #210) относительно
+`origin/feat/next-monorepo` @ `fd592c0d1`. Методика: GitHub metadata/checks,
+`git merge-tree` на конфликты, `git cherry` и сравнение файлов с mainline,
+read-only проверки production (sitemap-индекс, дочерние карты, лендинги,
+выборка URL venues, браузерный smoke). Ничего не мержилось и не закрывалось,
+production не менялся. Полная таблица, доказательства и ограничения:
+[аудит 49 PR](./reports/2026/pr-backlog-audit-2026-12-24.md).
+
+Итог по статусам: READY_FOR_REVIEW 16, NEEDS_FIX 7, DUPLICATE_SUPERSEDED 3,
+ALREADY_DELIVERED 1, DEFERRED 9, BLOCKED 13.
+
+### Очередь: готово к ревью и merge
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| QUEUE.P0.THEMATIC-EMPTY-ISR | Тематические лендинги не должны кэшировать пустой каталожный снапшот в ISR (в mainline код всё ещё возвращает `EMPTY_CATALOG_SNAPSHOT`) | Высокий | READY_FOR_REVIEW: #192, clean, CI 3/3 |
+| QUEUE.PERF.EVENTPAGE-P1A | Переиспользование hydrated membership и meta-соседей EventPage | Высокий | READY_FOR_REVIEW: #206, CLEAN/MERGEABLE, CI 3/3, «готово к DOT» |
+| QUEUE.PERF.EVENTPAGE-P1D | Bounded concurrency и очередь холодных EventPage builds | Высокий | READY_FOR_REVIEW: #209 (BEHIND, обновить ветку), CI 3/3 на `e82986285`; #207 уже merged |
+| QUEUE.EVENTPAGE-GATE | EventPage auto-publish gate и review fixes v2 | Высокий | READY_FOR_REVIEW: #190 -> #191 (строго по порядку), clean, CI 3/3 |
+| QUEUE.CITYFIRST-FOUNDATION | Foundation step 1, generation lease/readiness, guard-ledger, DTO taxonomy | Высокий | READY_FOR_REVIEW: #195 -> #196 -> #186 -> #197; собирать через `integrate/cityfirst-20261223`, включив hardening `344eafe45`/`7030a5de8` |
+| QUEUE.CITYFIRST-SINGLEFLIGHT | Single-flight снапшота тематических лендингов (PR-C очереди #188) | Высокий | READY_FOR_REVIEW: #187, clean, CI 3/3 |
+| QUEUE.SITEMAP.EVENTS-LEASE-OPS | Продюсер и lease prepared Events sitemap, монитор, systemd-шаблоны | Высокий | READY_FOR_REVIEW: #199 и #201; активация на MSK - отдельный GO; сверить с уже смёрженным alert observer #202, оставить один механизм алертов |
+| QUEUE.SEO.THEMATIC-CHIPS | Чип СПб в Hero и gazetteer городских чипов тематических лендингов | Средний | READY_FOR_REVIEW: #194, #200, clean, CI 3/3; live 24.12 симптом #194 не воспроизведён |
+| QUEUE.DOCS.CITYFIRST | Unified CityFirst architecture, DTO taxonomy, отчёты #184/#201 | Средний | READY_FOR_REVIEW: #188 (включает #185), #197, #189, #201; docs-пакет отдельно от runtime |
+
+### Очередь: rebase и доработка (NEEDS_FIX)
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| QUEUE.P0.KOMBO-DIRECT-READ | Точечное чтение numbered HP museum admission | Высокий | NEEDS_FIX: #210 (draft HOLD), конфликт `public-event.dto.ts`, отдельный P0, не смешивать с #206/#209 |
+| QUEUE.SEO.VENUE-CANONICAL | Канонический резолвер venue для sitemap (`stored === href`) и мониторинг краулера | Средний | NEEDS_FIX: #14; пагинация venues уже в mainline, оставить остаток |
+| QUEUE.SEO.RSC-CACHE | Разрешить nginx-кэш для `/events?_rsc=` и отчёт | Средний | NEEDS_FIX: #90; часть про throw для города уже в mainline через #127 |
+| QUEUE.SSR.RESILIENCE | SSR-устойчивость city/venue (flight, валидация DTO, TTL) | Средний | NEEDS_FIX: #95; пересекается с #127 и #183 |
+| QUEUE.PLACES.TYPE-COMPAT | Совместимая выдача Places при записи типов | Средний | NEEDS_FIX: #131; связать с #136 |
+| QUEUE.SEO.EVENTPAGE-REVIEWED-SLOT | Разделить SEO-решение слота EventPage и редакционную публикацию | Средний | NEEDS_FIX: #162; ревью после #190/#191 |
+| QUEUE.DOCS.CITYFIRST-FOUNDATION | CityFirst foundation plan | Средний | NEEDS_FIX: #193, переписать F1/F2 под `pointer.json` + `generations` (решение 23.12) |
+
+### Отложено (DEFERRED)
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| QUEUE.FINANCE-ADMISSION | #2 Phase G admission foundation, #5 Stage 0 YooKassa/ticketNumbers, #49 order access proof BFF | Низкий | DEFERRED до финконтура; #2 с красным CI и 11 конфликтами, #5 на finance-ветке, #49 зависит от finance enforcement и ticket-email worker |
+| QUEUE.MYDAY-STABILIZE | #58 My Day polish | Низкий | DEFERRED после стабилизации; 2 из 7 коммитов уже в mainline (`6b01c2d09`, `50b2fc127`), остаток конфликтует |
+| QUEUE.CATALOG-NARROW-PERF | #147, #148 узкие перф-правки дискового снапшота и EventPage hydration | Низкий | DEFERRED: draft, «не выкатывать», выигрыш не доказан |
+| QUEUE.CITYFIRST-HARNESS | #152 lifecycle-тест готовности города, #155 offline-контракт Events Picker | Низкий | DEFERRED до активации CityFirst и решения по Picker |
+| QUEUE.SEO.EVENTPAGE-PILOT-LINKS | #178 пилот canonical-ссылок EventPage с новогодних лендингов | Низкий | DEFERRED: pilot без деплоя, зависит от URL-политики (#162/#190) |
+
+### Заблокировано (BLOCKED)
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| QUEUE.CONTENT.AI-REWRITE-QUEUE | #32 админская AI-очередь рерайта описаний | Средний | BLOCKED: Issue #31 (sign-off `AdminRewriteRevisionDto`), 0 CI, конфликты; либо sign-off + rebase, либо закрыть в пользу #190/#191 + редакционных батчей |
+| QUEUE.EDITORIAL.GATEWAY | #92 bounded Editorial Gateway MVP и Places PDP контракт | Средний | BLOCKED: Issue #98, миграция `place_pdp_editorial_audit`, `packages/contracts/src/place-pdp.ts`, sign-off Codex |
+| QUEUE.EVENTS.SAVED-TAXONOMY | #136 сохранение типа Event при импорте и чтении | Средний | BLOCKED: 3 additive-миграции, «не мержить без отдельного согласования» |
+| QUEUE.SEO.NEWYEAR-SLOT-WINDOW | #160 фильтрация явной даты до лимита сеансов в новогоднем превью | Средний | BLOCKED: HOLD на приёмку Astra и GO, конфликты |
+| QUEUE.PLACES.CITY-ONLY | #166 и #169 строгая городская выдача Places | Средний | BLOCKED: по #188 принимаются после CityFirst PR-F; #169 stacked на #166 |
+| QUEUE.SITEMAP.PREPARED-LANDINGS | #180 и #182 prepared Landings XML (legacy и v2) | Средний | BLOCKED: HOLD production (generation receipt, ACL/lease, edge acceptance), прод отдаёт live builder |
+| QUEUE.SITEMAP.PLACES | #181 canonical Places sitemap | Средний | BLOCKED: HOLD до canonical Places PDP и PR-F; прод `/sitemaps/places.xml` 404 |
+| QUEUE.EDITORIAL.REWRITE-BATCHES | #203, #204, #205 батчи рерайтов EventPage | Низкий | BLOCKED: draft-цепочка на невлитых editorial-ветках, QA HOLD-блоки продолжаются |
+| QUEUE.LITE-EVENTS | #208 компактный read-path Афиши за флагом OFF | Средний | BLOCKED: решение владельца Lite vs CityFirst PR-D, приёмка DOT, remediation-ветки |
+
+### Очередь закрытий (только после подтверждения владельцем)
+
+| PR | Статус | Чем заменено |
+|----|--------|--------------|
+| #171 | ALREADY_DELIVERED | #183 `9c916fa49` |
+| #170 | DUPLICATE_SUPERSEDED | #176 `3bb44ee5e` + #180/#182 |
+| #72 | DUPLICATE_SUPERSEDED | #133 `c91a8ab11`, #163 `ecf45721c`, #184 `64a404ed9` |
+| #185 | DUPLICATE_SUPERSEDED | #188 (тот же файл дословно) |
+
+### Правила очереди
+
+- #206 (P1.A) и #209 (P1.D) не объединять и не дублировать; #207 (P1.B) уже в mainline.
+  #210 - отдельный P0.
+- Docs-only (#188, #189, #197, #201) идут отдельным пакетом от runtime.
+- #185 закрывать только после merge #188 либо мержить #185 первым.
+- #199 и #202: оставить один механизм алертов по lease.
+- #192 не считать закрытым «в prod»: в mainline коммита `a5c9f0e87` нет, там всё ещё
+  `EMPTY_CATALOG_SNAPSHOT`.
+- #203-#205 (редакция, DeepSeek) не смешивать с runtime-PR.
+- Закрытие DUPLICATE/ALREADY_DELIVERED - только по явному подтверждению владельца.
+
 ## 2026-12-06 - Legacy API Retirement: API-first sequence
+
 
 PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. После merge #84
 текущий mainline — `af18d8367859aa46b62f31d48e248d53f9e4112b`. #100 прошёл CI
