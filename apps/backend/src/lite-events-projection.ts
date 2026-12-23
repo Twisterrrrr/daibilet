@@ -11,6 +11,7 @@ import { LIST_SLOT_PREVIEW_LIMIT, toPublicCatalogListItem } from './public-catal
 import { hydrateCatalogUpcomingSlots } from './public-catalog.dto.js';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
 import { sessionHasCoverImage } from './public-catalog-grouping.js';
+import { createLiteEventsDict, finalizeLiteEventsDict, liteEventIndexFields } from './lite-events-index.js';
 import {
   LITE_EVENTS_CITY_SCHEMA,
   LITE_EVENTS_FACETS_SCHEMA,
@@ -60,11 +61,12 @@ function applyFilterSource(
 export function compactLiteSession(
   session: PublicSessionDto,
   filterSource: PublicSessionDto = session,
+  indexDict?: ReturnType<typeof createLiteEventsDict>,
 ): LiteCompactSession {
   const upcomingSlots = (session.upcomingSlots || [])
     .map((slot) => (slot && slot.startsAt ? { startsAt: String(slot.startsAt) } : null))
     .filter((slot): slot is { startsAt: string } => slot !== null);
-  const row: LiteCompactSession = {
+  const row = {
     id: session.id,
     title: session.title,
     city: session.city,
@@ -74,7 +76,7 @@ export function compactLiteSession(
     timeBucket: session.timeBucket,
     startsAt: session.startsAt,
     upcomingSlots,
-  };
+  } as LiteCompactSession;
   const slug = copyOptional(session.slug);
   if (slug !== undefined) row.slug = slug;
   const groupKey = copyOptional(session.groupKey);
@@ -103,6 +105,7 @@ export function compactLiteSession(
   if (venueId !== undefined) row.venueId = venueId;
   if (session.venue !== undefined) row.venue = session.venue;
   if (filterSource !== session) applyFilterSource(row, session, filterSource);
+  if (indexDict) Object.assign(row, liteEventIndexFields(session, filterSource, indexDict));
   return row;
 }
 
@@ -110,9 +113,10 @@ export function compactLiteSession(
 export function compactLiteEventRow(
   session: PublicSessionDto,
   filterSource: PublicSessionDto = session,
+  indexDict?: ReturnType<typeof createLiteEventsDict>,
 ): LiteEventRow {
   const row: LiteEventRow = {
-    ...compactLiteSession(session, filterSource),
+    ...compactLiteSession(session, filterSource, indexDict),
     item: toPublicCatalogListItem(session),
   };
   if (session.sessionCount !== undefined) row.sessionCount = session.sessionCount;
@@ -171,6 +175,7 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
   const generation = { sequence: input.sequence, builtAt: input.builtAt };
   const filterById = new Map<string, PublicSessionDto>();
   for (const session of input.filterSessions ?? []) filterById.set(session.id, session);
+  const indexDict = createLiteEventsDict();
   const rows: LiteEventRow[] = [];
   const facetRows: LiteFacetRow[] = [];
   const keyToIndexes = new Map<string, number[]>();
@@ -179,10 +184,10 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
     if (isPublicCatalogExcludedMuseumAdmission(session)) continue;
     if (!sessionHasCoverImage(session)) continue;
     const filterSource = filterById.get(session.id) ?? session;
-    const row = compactLiteEventRow(session, filterSource);
+    const row = compactLiteEventRow(session, filterSource, indexDict);
     const rowIndex = rows.length;
     rows.push(row);
-    facetRows.push(compactLiteSession(session, filterSource));
+    facetRows.push(compactLiteSession(session, filterSource, indexDict));
     for (const key of liteCityKeysForSession(row)) {
       const bucket = keyToIndexes.get(key);
       if (bucket) bucket.push(rowIndex);
@@ -214,6 +219,7 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
   const facetsDocument: LiteFacetsDocument = {
     schema: LITE_EVENTS_FACETS_SCHEMA,
     generation,
+    dict: finalizeLiteEventsDict(indexDict),
     rows: facetRows,
   };
   const facetsBody = JSON.stringify(facetsDocument);

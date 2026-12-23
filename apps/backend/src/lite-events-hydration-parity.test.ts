@@ -98,6 +98,7 @@ test('date presets keep R2 filter semantics when the producer hydrates the card 
         query: current,
         cityRows: cityDocument?.rows ?? [],
         facetRows: facets.rows,
+        dict: facets.dict,
       });
       if (normalized(actual) !== normalized(expected)) {
         mismatches += 1;

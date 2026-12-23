@@ -45,7 +45,7 @@ async function readLite(store: LiteEventsGenerationStore, query: PublicCatalogQu
     store.loadCityDocument(active, String(query.city)),
     store.loadFacetsDocument(active),
   ]);
-  return readLiteEventsCatalog({ query, cityRows: cityDocument?.rows ?? [], facetRows: facets.rows });
+  return readLiteEventsCatalog({ query, cityRows: cityDocument?.rows ?? [], facetRows: facets.rows, dict: facets.dict });
 }
 
 function query(partial: Partial<PublicCatalogQuery>): PublicCatalogQuery {

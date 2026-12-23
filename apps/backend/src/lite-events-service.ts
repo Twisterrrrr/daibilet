@@ -114,6 +114,7 @@ export function createLiteEventsCatalogService(
         query,
         cityRows: cityDocument?.rows ?? [],
         facetRows: facets.rows,
+        dict: facets.dict,
       });
       metrics.servedLite += 1;
       return payload;

@@ -18,9 +18,9 @@ export function liteEventsSha256(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v3';
-export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v3';
-export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v3';
+export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v4';
+export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v4';
+export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v4';
 
 /**
  * Compact session projection: only the fields `matchesCatalogQuery`,
@@ -69,6 +69,44 @@ export interface LiteCompactSession {
   filterStartsAt?: string;
   filterTimeBucket?: TimeBucket;
   filterUpcomingSlots?: Array<{ startsAt: string }>;
+  // --- precomputed facet index (schema v4, see lite-events-index.ts) ---
+  destId: number;
+  catId: number;
+  subIds: number[];
+  listIds: number[];
+  landingRawIds: number[];
+  landingLcIds: number[];
+  catTokens: number[];
+  tagTokens: number[];
+  ageN: number;
+  tzId: number;
+  slotDays: number[];
+  slotWeekends: number[];
+  hasValidCandidate: boolean;
+  evening: boolean;
+  openDate: boolean;
+}
+
+/** Dictionary the numeric row keys point into (one per generation, stored in facets.json). */
+export interface LiteEventsDict {
+  destinations: string[];
+  destinationRank: number[];
+  categories: string[];
+  categoryRank: number[];
+  subcategories: string[];
+  subcategoryRank: number[];
+  lists: Array<{ key: string; title: string }>;
+  listRank: number[];
+  /** raw landing slug -> id (first appearance order) */
+  landingRaw: Record<string, number>;
+  /** lowercased trimmed landing slug -> id (first appearance order) */
+  landingLc: Record<string, number>;
+  landingSlugs: string[];
+  landingLcRank: number[];
+  landingTitles: string[];
+  /** category/tag membership token -> id */
+  tokens: Record<string, number>;
+  timeZones: string[];
 }
 
 /** City document row: compact session + the precomputed public list card. */
@@ -91,6 +129,8 @@ export interface LiteCityDocument {
 export interface LiteFacetsDocument {
   schema: typeof LITE_EVENTS_FACETS_SCHEMA;
   generation: { sequence: number; builtAt: number };
+  /** Dictionary for the numeric row keys; shipped with the national facet index. */
+  dict: LiteEventsDict;
   rows: LiteFacetRow[];
 }
 

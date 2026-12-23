@@ -1,0 +1,403 @@
+/**
+ * DAIBILET Lite (Events read path): precomputed facet index and compiled query.
+ *
+ * The generation carries, inside the existing documents, the numeric keys the
+ * catalog pipeline filters and counts by:
+ *
+ *   - `destId`      index of `destination || city` (cities facet key)
+ *   - `catId`       index of `catalogSubcategory.title` (categories facet key)
+ *   - `subIds`      `pickCatalogSubcategories(session, 8)` minus `catalogSubcategory.title`
+ *   - `listIds`     `catalogLists` pairs
+ *   - `landingRawIds` / `landingLcIds`  landing slugs (raw for `landing`, lowercased for `excludeLanding`)
+ *   - `catTokens`   category membership tokens (`category`, `pickCatalogSubcategories(session)`,
+ *                   `catalogSubcategory.slug/title`, `catalogCategory.slug/title`)
+ *   - `tagTokens`   `tags` + `catalogLists` keys/titles
+ *   - `slotDays` / `slotWeekends` / `hasValidCandidate` / `openDate` / `evening` / `ageN` / `tzId`
+ *
+ * Everything is derived from the same `PublicSessionDto` fields the R2 predicate
+ * reads, once at projection time, so a request evaluates integer comparisons
+ * instead of running `Intl` date math, `pickCatalogSubcategories` and
+ * `process.env` lookups per row.
+ */
+import { pickCatalogSubcategories } from './public-catalog.mapper.js';
+import { parseSessionStartsAt } from './public-datetime.js';
+import { getLocalDateParts, isLocalWeekend } from './city-timezone.js';
+import { findLandingRule } from './landing-rules.js';
+import type { PublicSessionDto } from './types/public.js';
+import type { PublicCatalogQuery } from './types/schemas.js';
+import type { LiteCompactSession, LiteEventsDict } from './lite-events-types.js';
+
+export type { LiteEventsDict };
+
+type Accumulator = {
+  destinations: Map<string, number>;
+  categories: Map<string, number>;
+  subcategories: Map<string, number>;
+  lists: Map<string, number>;
+  landingRaw: Map<string, number>;
+  landingLc: Map<string, number>;
+  tokens: Map<string, number>;
+  timeZones: Map<string, number>;
+};
+
+function firstOrderRank(values: string[]): number[] {
+  // R2 sorts facet values by `localeCompare(right, 'ru')` on a map that preserves
+  // first-insertion order; a stable sort by the same comparator from the same
+  // insertion order gives an equivalent total order for integer tie-breaks.
+  const indices = values.map((_, index) => index);
+  indices.sort((left, right) => values[left]!.localeCompare(values[right]!, 'ru') || left - right);
+  const rank = new Array<number>(values.length).fill(0);
+  indices.forEach((valueIndex, position) => {
+    rank[valueIndex] = position;
+  });
+  return rank;
+}
+
+/** Build the empty dictionary before the row pass. */
+export function createLiteEventsDict(): Accumulator {
+  return {
+    destinations: new Map(),
+    categories: new Map(),
+    subcategories: new Map(),
+    lists: new Map(),
+    landingRaw: new Map(),
+    landingLc: new Map(),
+    tokens: new Map(),
+    timeZones: new Map(),
+  };
+}
+
+function intern(map: Map<string, number>, value: string): number {
+  const existing = map.get(value);
+  if (existing !== undefined) return existing;
+  const id = map.size;
+  map.set(value, id);
+  return id;
+}
+
+export function liteEventCategoryTokens(session: PublicSessionDto): string[] {
+  const tokens: string[] = [];
+  if (session.category) tokens.push(session.category);
+  for (const label of pickCatalogSubcategories(session)) tokens.push(label);
+  if (session.catalogSubcategory?.slug) tokens.push(session.catalogSubcategory.slug);
+  if (session.catalogSubcategory?.title) tokens.push(session.catalogSubcategory.title);
+  if (session.catalogCategory?.slug) tokens.push(session.catalogCategory.slug);
+  if (session.catalogCategory?.title) tokens.push(session.catalogCategory.title);
+  return tokens;
+}
+
+export function liteEventTagTokens(session: PublicSessionDto): string[] {
+  const tokens: string[] = [...(session.tags || [])];
+  for (const entry of session.catalogLists || []) {
+    if (entry?.key) tokens.push(entry.key);
+    if (entry?.title) tokens.push(entry.title);
+  }
+  return tokens;
+}
+
+/** Per-row numeric keys stored in the compact row (generation schema v4). */
+export type LiteIndexFields = Pick<
+  LiteCompactSession,
+  | 'destId'
+  | 'catId'
+  | 'subIds'
+  | 'listIds'
+  | 'landingRawIds'
+  | 'landingLcIds'
+  | 'catTokens'
+  | 'tagTokens'
+  | 'ageN'
+  | 'tzId'
+  | 'slotDays'
+  | 'slotWeekends'
+  | 'hasValidCandidate'
+  | 'evening'
+  | 'openDate'
+>;
+
+function humanizeLandingSlug(slug: string): string {
+  return slug
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+
+function localDayIndex(ms: number, timeZone: string): number {
+  // Same local calendar day the R2 preset check compares: `diffLocalDays(a, b, tz)`
+  // is the difference of these day numbers.
+  const parts = getLocalDateParts(ms, timeZone);
+  if (parts === null) return Number.NaN;
+  return Date.UTC(parts.year, parts.month - 1, parts.day) / 86400000;
+}
+
+/** Local calendar day number of `now` in every timezone of the generation. */
+export function liteTodayDays(dict: LiteEventsDict, now: number): number[] {
+  return dict.timeZones.map((timeZone) => localDayIndex(now, timeZone));
+}
+
+export function liteEventIndexFields(
+  session: PublicSessionDto,
+  filterSource: PublicSessionDto,
+  accumulator: Accumulator,
+): LiteIndexFields {
+  const destinationKey = session.destination || session.city || '';
+  const destId = destinationKey ? intern(accumulator.destinations, destinationKey) : -1;
+  const categoryTitle = session.catalogSubcategory?.title || '';
+  const catId = categoryTitle ? intern(accumulator.categories, categoryTitle) : -1;
+  const subIds = pickCatalogSubcategories(session, 8)
+    .filter((label) => label !== categoryTitle)
+    .map((label) => intern(accumulator.subcategories, label));
+  const listIds = (session.catalogLists || []).map((entry) =>
+    intern(accumulator.lists, `${entry.key}\u0000${entry.title}`),
+  );
+  const landingRawIds: number[] = [];
+  const landingLcIds: number[] = [];
+  for (const raw of session.landingSlugs || []) {
+    const slug = String(raw ?? '');
+    if (slug) landingRawIds.push(intern(accumulator.landingRaw, slug));
+    const lower = slug.trim().toLowerCase();
+    if (lower) landingLcIds.push(intern(accumulator.landingLc, lower));
+  }
+  const catTokens = liteEventCategoryTokens(session).map((token) => intern(accumulator.tokens, token));
+  const tagTokens = liteEventTagTokens(session).map((token) => intern(accumulator.tokens, token));
+
+  const ageMatch = String(session.ageLimit ?? '').match(/\d+/);
+  const ageN = ageMatch ? Number(ageMatch[0]) : -1;
+
+  const effectiveTimeZone = String(filterSource.timeZone || 'Europe/Moscow');
+  const tzId = intern(accumulator.timeZones, effectiveTimeZone);
+
+  const candidates = new Set<string>();
+  if (filterSource.startsAt) candidates.add(filterSource.startsAt);
+  for (const slot of filterSource.upcomingSlots || []) {
+    if (slot?.startsAt) candidates.add(slot.startsAt);
+  }
+  const slotDays: number[] = [];
+  const slotWeekends: number[] = [];
+  for (const candidate of candidates) {
+    const parsed = parseSessionStartsAt(candidate);
+    const ms = parsed.getTime();
+    if (!Number.isFinite(ms)) continue;
+    slotDays.push(localDayIndex(ms, effectiveTimeZone));
+    slotWeekends.push(isLocalWeekend(parsed, effectiveTimeZone) ? 1 : 0);
+  }
+
+  return {
+    destId,
+    catId,
+    subIds,
+    listIds,
+    landingRawIds,
+    landingLcIds,
+    catTokens,
+    tagTokens,
+    ageN,
+    tzId,
+    slotDays,
+    slotWeekends,
+    hasValidCandidate: slotDays.length > 0,
+    evening: filterSource.timeBucket === 'evening' || filterSource.timeBucket === 'night',
+    openDate:
+      String(filterSource.kind || '').toUpperCase() === 'OPEN_DATE' ||
+      String(filterSource.sourceStatus || '').toLowerCase() === 'open_date',
+  };
+}
+
+export function finalizeLiteEventsDict(accumulator: Accumulator): LiteEventsDict {
+  const byId = (map: Map<string, number>, count: number): string[] => {
+    const out = new Array<string>(count);
+    for (const [value, id] of map) out[id] = value;
+    return out;
+  };
+  const destinations = byId(accumulator.destinations, accumulator.destinations.size);
+  const categories = byId(accumulator.categories, accumulator.categories.size);
+  const subcategories = byId(accumulator.subcategories, accumulator.subcategories.size);
+  const landingIdCount = accumulator.landingRaw.size;
+  const landingSlugs = byId(accumulator.landingRaw, landingIdCount);
+  const listEntries = new Array<{ key: string; title: string }>(accumulator.lists.size);
+  for (const [encoded, id] of accumulator.lists) {
+    const [key, title] = encoded.split('\u0000');
+    listEntries[id] = { key: key ?? '', title: title ?? '' };
+  }
+  const listRank = firstOrderRank(listEntries.map((entry) => `${entry.key}\u0000${entry.title}`));
+  return {
+    destinations,
+    destinationRank: firstOrderRank(destinations),
+    categories,
+    categoryRank: firstOrderRank(categories),
+    subcategories,
+    subcategoryRank: firstOrderRank(subcategories),
+    lists: listEntries,
+    listRank,
+    landingRaw: Object.fromEntries(accumulator.landingRaw),
+    landingLc: Object.fromEntries(accumulator.landingLc),
+    landingSlugs,
+    landingLcRank: firstOrderRank(landingSlugs),
+    landingTitles: landingSlugs.map((slug) => findLandingRule(slug)?.title || humanizeLandingSlug(slug)),
+    tokens: Object.fromEntries(accumulator.tokens),
+    timeZones: byId(accumulator.timeZones, accumulator.timeZones.size),
+  };
+}
+
+export type LiteRowPredicate = (row: LiteCompactSession) => boolean;
+
+export interface LiteQueryPredicates {
+  /** Every predicate of the query (the paged list itself). */
+  filter: LiteRowPredicate;
+  /** Same filters with the category dimension ignored (categories/subcategories/lists facets). */
+  ignoreCategory: LiteRowPredicate;
+  /** Same filters with `landing`/`excludeLanding` ignored (landings facet). */
+  ignoreLanding: LiteRowPredicate;
+  /** Same filters with the price filter ignored (price steps). */
+  ignorePrice: LiteRowPredicate;
+}
+
+function hasOwn(map: Record<string, number>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(map, key);
+}
+
+/**
+ * Compile the supported Lite query surface into allocation-free row predicates.
+ *
+ * Mirrors `matchesCatalogQuery` for the frozen Lite surface (no ids / q / from /
+ * to; the city filter is satisfied by construction because rows come from the
+ * requested city document) and returns one predicate per facet dimension that
+ * ignores exactly the dimension R2 ignores for that facet.
+ */
+export function compileLiteQuery(
+  query: PublicCatalogQuery,
+  dict: LiteEventsDict,
+  now: number = Date.now(),
+): LiteQueryPredicates {
+  const todayDays = liteTodayDays(dict, now);
+  const destination = query.destination && query.destination !== 'all' ? query.destination : null;
+
+  const rawCategory = query.category && query.category !== 'all' ? query.category : null;
+  let categoryCheck: LiteRowPredicate | null = null;
+  if (rawCategory !== null) {
+    if (hasOwn(dict.tokens, rawCategory)) {
+      const id = dict.tokens[rawCategory]!;
+      categoryCheck = (row) => row.catTokens.includes(id);
+    } else {
+      categoryCheck = () => false;
+    }
+  }
+
+  const rawTag = query.tag && query.tag !== 'all' ? query.tag : null;
+  let tagCheck: LiteRowPredicate | null = null;
+  if (rawTag !== null) {
+    if (hasOwn(dict.tokens, rawTag)) {
+      const id = dict.tokens[rawTag]!;
+      tagCheck = (row) => row.tagTokens.includes(id);
+    } else {
+      tagCheck = () => false;
+    }
+  }
+
+  const rawLanding = query.landing && query.landing !== 'all' ? query.landing : null;
+  let landingCheck: LiteRowPredicate | null = null;
+  if (rawLanding !== null) {
+    if (hasOwn(dict.landingRaw, rawLanding)) {
+      const id = dict.landingRaw[rawLanding]!;
+      landingCheck = (row) => row.landingRawIds.includes(id);
+    } else {
+      landingCheck = () => false;
+    }
+  }
+  const excludedLandingIds: number[] = [];
+  for (const raw of query.excludeLanding ?? []) {
+    const key = String(raw ?? '').trim().toLowerCase();
+    if (!key || !hasOwn(dict.landingLc, key)) continue;
+    excludedLandingIds.push(dict.landingLc[key]!);
+  }
+  const excludeCheck: LiteRowPredicate | null = excludedLandingIds.length
+    ? (row) => {
+        for (const id of excludedLandingIds) {
+          if (row.landingLcIds.includes(id)) return false;
+        }
+        return true;
+      }
+    : null;
+
+  const dateFilter = query.date && query.date !== 'all' ? query.date : null;
+  let dateCheck: LiteRowPredicate | null = null;
+  if (dateFilter !== null) {
+    const isWeekendPreset = dateFilter === 'weekend';
+    const isToday = dateFilter === 'today';
+    const isTomorrow = dateFilter === 'tomorrow';
+    const isEvening = dateFilter === 'evening';
+    dateCheck = (row) => {
+      if (row.openDate) return isToday || isTomorrow || isWeekendPreset;
+      if (isEvening) return row.hasValidCandidate && row.evening;
+      if (isToday) {
+        const today = todayDays[row.tzId]!;
+        for (let index = 0; index < row.slotDays.length; index += 1) if (row.slotDays[index] === today) return true;
+        return false;
+      }
+      if (isTomorrow) {
+        const tomorrow = todayDays[row.tzId]! + 1;
+        for (let index = 0; index < row.slotDays.length; index += 1) if (row.slotDays[index] === tomorrow) return true;
+        return false;
+      }
+      if (isWeekendPreset) {
+        for (let index = 0; index < row.slotWeekends.length; index += 1) if (row.slotWeekends[index] === 1) return true;
+        return false;
+      }
+      // Unknown preset value: R2 matches any row with a parseable candidate.
+      return row.hasValidCandidate;
+    };
+  }
+
+  const minPrice = query.minPrice;
+  const maxPrice = query.maxPrice ?? query.priceMax;
+  const wantsFree = minPrice === 0 && maxPrice === 0;
+  const minPositive = minPrice != null && minPrice > 0 ? Number(minPrice) : null;
+  const maxPositive = maxPrice != null && maxPrice > 0 ? Number(maxPrice) : null;
+  const priceChecks: LiteRowPredicate[] = [];
+  if (wantsFree) {
+    priceChecks.push((row) => row.priceFrom == null || (Number.isFinite(row.priceFrom) && row.priceFrom <= 0));
+  } else {
+    if (minPositive !== null) {
+      priceChecks.push((row) => row.priceFrom != null && Number.isFinite(row.priceFrom) && row.priceFrom >= minPositive);
+    }
+    if (maxPositive !== null) {
+      priceChecks.push((row) => row.priceFrom != null && Number.isFinite(row.priceFrom) && row.priceFrom <= maxPositive);
+    }
+  }
+
+  const ageMax = query.ageMax != null && query.ageMax >= 0 ? Number(query.ageMax) : null;
+  const ageCheck: LiteRowPredicate | null = ageMax !== null ? (row) => row.ageN < 0 || row.ageN <= ageMax : null;
+
+  const compose = (skip: { category?: boolean; landing?: boolean; price?: boolean }): LiteRowPredicate => {
+    const checks: LiteRowPredicate[] = [];
+    if (destination !== null) checks.push((row) => row.destination === destination);
+    if (categoryCheck && !skip.category) checks.push(categoryCheck);
+    if (tagCheck) checks.push(tagCheck);
+    if (!skip.landing) {
+      if (landingCheck) checks.push(landingCheck);
+      if (excludeCheck) checks.push(excludeCheck);
+    }
+    if (dateCheck) checks.push(dateCheck);
+    if (!skip.price) checks.push(...priceChecks);
+    if (ageCheck) checks.push(ageCheck);
+    if (checks.length === 0) return () => true;
+    if (checks.length === 1) return checks[0]!;
+    return (row) => {
+      for (let index = 0; index < checks.length; index += 1) {
+        if (!checks[index]!(row)) return false;
+      }
+      return true;
+    };
+  };
+
+  return {
+    filter: compose({}),
+    ignoreCategory: compose({ category: true }),
+    ignoreLanding: compose({ landing: true }),
+    ignorePrice: compose({ price: true }),
+  };
+}
+
+
