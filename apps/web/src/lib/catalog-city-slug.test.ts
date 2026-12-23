@@ -72,11 +72,18 @@ test('server resolver falls back to the reviewed alias when the city is unavaila
 test('intent city pages hand the catalog API the resolved city key', () => {
   const page = fs.readFileSync(path.join(WEB_ROOT, 'app/podborki/[intent]/[city]/page.tsx'), 'utf8');
   assert.match(page, /import \{ resolveCatalogCityApiSlug \} from '@\/server\/city-catalog-slug'/);
-  const cityQueries = page.match(/parseCatalogPageQuery\(\{[\s\S]*?\}\)/g) || [];
-  assert.equal(cityQueries.length, 2, 'metadata and page queries');
-  for (const call of cityQueries) {
+  const metadata = page.slice(0, page.indexOf('export default async function'));
+  const metadataQueries = metadata.match(/parseCatalogPageQuery\([\s\S]*?\}\)/g) || [];
+  assert.equal(metadataQueries.length, 1, 'metadata query');
+  for (const call of metadataQueries) {
     assert.match(call, /city:\s*apiCitySlug \|\| citySlug/);
   }
+  // QA 2026-12-24: the page body resolves the deep link (?date/page/sort)
+  // through the shared resolver - with the same API city key, never the SEO slug.
+  const body = page.slice(page.indexOf('export default async function'));
+  assert.match(body, /resolveIntentCatalogQuery\(\{/);
+  assert.match(body, /city:\s*apiCitySlug \|\| citySlug/);
+  assert.ok(!body.includes('parseCatalogPageQuery('), 'page body must not build its own query: deep links would drift from the client');
   assert.match(page, /catalogCity=\{apiCitySlug \|\| citySlug\}/);
   // Public URL canon and redirects must stay on the SEO path slug.
   assert.match(page, /canonical: path/);

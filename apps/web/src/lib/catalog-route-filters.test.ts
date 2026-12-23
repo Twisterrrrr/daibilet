@@ -3,8 +3,11 @@ import test from 'node:test';
 
 import { catalogIntentFilterValues, listCatalogIntents } from '@/lib/catalog-intent-routes';
 import { catalogFiltersFromQuery } from '@/lib/catalog-url';
-import { isCatalogPageSize } from '@daibilet/contracts/catalog';
-import { applyCatalogRouteFilters } from '@/lib/catalog-route-filters';
+import {
+  applyCatalogRouteFilters,
+  catalogFilterValuesFromQuery,
+  resolveIntentCatalogQuery,
+} from '@/lib/catalog-route-filters';
 import {
   catalogFiltersCacheKey,
   catalogQueryCacheKey,
@@ -30,39 +33,20 @@ function routeFiltersFor(intentSlug: string) {
 
 function clientQueryKey(intentSlug: string, routeCity: string, url: Record<string, string> = {}): string {
   const query = parseCatalogPageQuery(url);
-  const base = catalogFiltersFromQuery({
-    q: query.q,
-    city: query.city,
-    category: query.category,
-    landing: query.landing,
-    excludeLanding: query.excludeLanding,
-    date: query.date,
-    from: query.from,
-    to: query.to,
-    sort: query.sort,
-    limit: query.limit != null && isCatalogPageSize(query.limit) ? query.limit : undefined,
-    minPrice: query.minPrice,
-    maxPrice: query.maxPrice ?? query.priceMax,
-    ageMax: query.ageMax,
-    page: 1,
-  });
+  const page = query.page ?? 1;
+  const base = catalogFilterValuesFromQuery(query, page);
   const merged = applyCatalogRouteFilters(base, routeFiltersFor(intentSlug), {
     urlSortExplicit: Boolean(query.sort),
   });
-  return catalogFiltersCacheKey({ ...merged, city: routeCity }, 1);
+  return catalogFiltersCacheKey({ ...merged, city: routeCity }, page);
 }
 
-function ssrQueryKey(intentSlug: string, routeCity: string): string {
-  const filters = routeFiltersFor(intentSlug);
-  return catalogQueryCacheKey(
-    parseCatalogPageQuery({
-      city: routeCity,
-      date: filters.date,
-      minPrice: filters.minPrice != null ? String(filters.minPrice) : undefined,
-      maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : undefined,
-      sort: filters.sort,
-    }),
-  );
+function ssrQueryKey(intentSlug: string, routeCity: string, url: Record<string, string> = {}): string {
+  return resolveIntentCatalogQuery({
+    searchParams: url,
+    routeFilters: routeFiltersFor(intentSlug),
+    city: routeCity,
+  }).queryKey;
 }
 
 test('QA: free intent keeps minPrice/maxPrice after hydration (paid events leak stopped)', () => {
@@ -134,4 +118,62 @@ test('QA: the repro is real — without route filters the free intent key no lon
     1,
   );
   assert.notEqual(withoutRoute, ssrQueryKey('besplatno', 'moskva'));
+});
+
+// ---------------------------------------------------------------------------
+// QA 2026-12-24 (PR-2): deep links must resolve identically on SSR and client
+// ---------------------------------------------------------------------------
+
+test('QA deep link: ?date&page&sort renders on the server what hydration would fetch', () => {
+  const url = { date: 'today', page: '2', sort: 'time' };
+  const server = resolveIntentCatalogQuery({
+    searchParams: url,
+    routeFilters: routeFiltersFor('besplatno'),
+    city: 'moskva',
+  });
+  assert.equal(server.pageQuery.page, 2);
+  assert.equal(server.pageQuery.date, 'today');
+  assert.equal(server.pageQuery.sort, 'time');
+  assert.equal(server.pageQuery.minPrice, 0, 'route price filter still applies on a deep link');
+  assert.equal(server.pageQuery.maxPrice, 0);
+  assert.equal(server.pageQuery.city, 'moskva');
+  assert.equal(
+    server.queryKey,
+    clientQueryKey('besplatno', 'moskva', url),
+    'the hydrated shell must reuse the SSR catalog instead of refetching a different query',
+  );
+  assert.notEqual(
+    server.queryKey,
+    ssrQueryKey('besplatno', 'moskva'),
+    'the deep link is a different query than the bare intent page',
+  );
+});
+
+test('QA deep link: page-only and sort-only links keep SSR/client parity for every intent', () => {
+  for (const def of listCatalogIntents()) {
+    const urls: Array<Record<string, string>> = [{ page: '3' }, { sort: 'time' }, { date: 'today' }, { page: '2', date: 'weekend' }];
+    for (const url of urls) {
+      assert.equal(
+        resolveIntentCatalogQuery({
+          searchParams: url,
+          routeFilters: routeFiltersFor(def.intent),
+          city: 'sankt-peterburg',
+        }).queryKey,
+        clientQueryKey(def.intent, 'sankt-peterburg', url),
+        `${def.intent} ${JSON.stringify(url)}: SSR and client queries must match`,
+      );
+    }
+  }
+});
+
+test('QA deep link: the national intent page (no city) resolves the same query on both sides', () => {
+  const url = { date: 'today', page: '2', sort: 'time' };
+  const server = resolveIntentCatalogQuery({
+    searchParams: url,
+    routeFilters: routeFiltersFor('segodnya-vecherom'),
+  });
+  assert.equal(server.pageQuery.page, 2);
+  assert.equal(server.pageQuery.city, undefined);
+  assert.equal(server.pageQuery.date, 'today');
+  assert.equal(server.queryKey, clientQueryKey('segodnya-vecherom', '', url));
 });

@@ -17,6 +17,7 @@ export async function IntentCollectionView({
   cityName,
   catalogCity,
   pageQuery,
+  initialQueryKey,
   heroTitle,
   heroDescription,
   seoText,
@@ -28,6 +29,11 @@ export async function IntentCollectionView({
   /** City key accepted by `/api/public/events?city=` (`moskva`, `sankt-peterburg`, …). */
   catalogCity?: string | null;
   pageQuery: CatalogPageQuery;
+  /**
+   * Client cache key for the SSR catalog. Built by `resolveIntentCatalogQuery`
+   * so a deep link (date/page/sort) resolves identically on both sides.
+   */
+  initialQueryKey?: string;
   /** Template / SeoOverride H1 when present. */
   heroTitle?: string | null;
   heroDescription?: string | null;
@@ -95,7 +101,7 @@ export async function IntentCollectionView({
         >
           <CatalogShell
             initialCatalog={initialCatalog}
-            initialQueryKey={catalogQueryCacheKey(pageQuery)}
+            initialQueryKey={initialQueryKey || catalogQueryCacheKey(pageQuery)}
             routeCity={catalogCity || undefined}
             basePath={catalogIntentPath(intent.intent, citySlug)}
             routeFilters={catalogIntentFilterValues(intent)}

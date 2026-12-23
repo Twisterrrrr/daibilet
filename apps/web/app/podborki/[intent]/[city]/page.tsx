@@ -9,6 +9,7 @@ import {
   canonicalCatalogIntentSlug,
   resolveCatalogIntent,
 } from '@/lib/catalog-intent-routes';
+import { resolveIntentCatalogQuery } from '@/lib/catalog-route-filters';
 import { resolveLandingCityName } from '@/lib/landing-city';
 import { normalizeKnownCitySlug } from '@/lib/landing-routes';
 import { isPodborkiSeoPilotCitySlug } from '@/lib/podborki-city-seo';
@@ -30,6 +31,7 @@ export const revalidate = 300;
 
 type PageProps = {
   params: Promise<{ intent: string; city: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 async function resolveCityLabel(citySlug?: string | null) {
@@ -143,7 +145,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function PodborkiIntentCityPage({ params }: PageProps) {
+export default async function PodborkiIntentCityPage({ params, searchParams }: PageProps) {
   const { intent: raw, city: cityRaw } = await params;
   const intent = resolveCatalogIntent(raw);
   if (!intent) notFound();
@@ -162,15 +164,12 @@ export default async function PodborkiIntentCityPage({ params }: PageProps) {
     permanentRedirect(catalogIntentPath(intent.intent, citySlug));
   }
 
-  const filters = catalogIntentFilterValues(intent);
-  const pageQuery = parseCatalogPageQuery({
-    // `/api/public/events?city=` matches the stored destination slug
-    // (`moskva`, `sankt-peterburg`, `nizhniy-novgorod`), not the public URL slug.
+  // QA 2026-12-24: a deep link (?date/page/sort) must render on the server
+  // exactly what the hydrated shell would fetch, not the intent defaults.
+  const { pageQuery, queryKey } = resolveIntentCatalogQuery({
+    searchParams: searchParams ? await searchParams : null,
+    routeFilters: catalogIntentFilterValues(intent),
     city: apiCitySlug || citySlug,
-    date: filters.date,
-    minPrice: filters.minPrice != null ? String(filters.minPrice) : undefined,
-    maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : undefined,
-    sort: filters.sort,
   });
 
   const isPilot = isPodborkiSeoPilotCitySlug(citySlug);
@@ -190,6 +189,7 @@ export default async function PodborkiIntentCityPage({ params }: PageProps) {
         cityName={cityName}
         catalogCity={apiCitySlug || citySlug}
         pageQuery={pageQuery}
+        initialQueryKey={queryKey}
         heroTitle={useTemplate ? templated.h1 : undefined}
         heroDescription={useTemplate ? templated.description : undefined}
         seoText={templated.seoText}

@@ -1,4 +1,10 @@
-import { normalizeCatalogSort, type CatalogFilterValues } from '@/lib/catalog-url';
+import { isCatalogPageSize } from '@daibilet/contracts/catalog';
+import { catalogFiltersFromQuery, normalizeCatalogSort, type CatalogFilterValues } from '@/lib/catalog-url';
+import {
+  catalogFiltersCacheKey,
+  parseCatalogPageQuery,
+  type CatalogPageQuery,
+} from '@/server/catalog-query';
 
 /**
  * Filters fixed by the route rather than by the query string: `/podborki/{intent}/{city}`
@@ -50,5 +56,76 @@ export function applyCatalogRouteFilters(
     sort: options.urlSortExplicit
       ? values.sort
       : normalizeCatalogSort(route.sort ?? values.sort),
+  };
+}
+
+/**
+ * Same mapping the client shell uses to turn a parsed URL query into filter
+ * values, so SSR and hydration cannot drift apart on a deep link.
+ */
+export function catalogFilterValuesFromQuery(query: CatalogPageQuery, page: number): CatalogFilterValues {
+  return catalogFiltersFromQuery({
+    q: query.q,
+    city: query.city,
+    category: query.category,
+    landing: query.landing,
+    excludeLanding: query.excludeLanding,
+    date: query.date,
+    from: query.from,
+    to: query.to,
+    sort: query.sort,
+    limit: query.limit != null && isCatalogPageSize(query.limit) ? query.limit : undefined,
+    minPrice: query.minPrice,
+    maxPrice: query.maxPrice ?? query.priceMax,
+    ageMax: query.ageMax,
+    page,
+  });
+}
+
+/** Merged filter values back into the catalog query used by the SSR fetch. */
+export function catalogPageQueryFromFilters(values: CatalogFilterValues, page: number): CatalogPageQuery {
+  return parseCatalogPageQuery({
+    q: values.q,
+    city: values.city,
+    category: values.category,
+    tag: values.tag,
+    landing: values.landing,
+    excludeLanding: Array.isArray(values.excludeLanding)
+      ? values.excludeLanding.join(',')
+      : values.excludeLanding,
+    date: values.date,
+    from: values.from,
+    to: values.to,
+    sort: values.sort,
+    limit: values.limit != null ? String(values.limit) : undefined,
+    minPrice: values.minPrice != null ? String(values.minPrice) : undefined,
+    maxPrice: values.maxPrice != null ? String(values.maxPrice) : undefined,
+    ageMax: values.ageMax != null ? String(values.ageMax) : undefined,
+    page: page > 1 ? String(page) : undefined,
+  });
+}
+
+/**
+ * QA 2026-12-24 (PR-2): a deep link like
+ * `/podborki/besplatno/moscow?date=today&page=2&sort=time` rendered the intent
+ * defaults on the server while the hydrated shell read the query string.
+ * Both sides now resolve the query through this one function, so the SSR
+ * catalog, its cache key and the client's effective key are identical.
+ */
+export function resolveIntentCatalogQuery(input: {
+  searchParams?: Record<string, string | string[] | undefined> | URLSearchParams | null;
+  routeFilters?: CatalogRouteFilters | null;
+  city?: string | null;
+}): { pageQuery: CatalogPageQuery; queryKey: string } {
+  const urlQuery = parseCatalogPageQuery(input.searchParams || {});
+  const page = urlQuery.page ?? 1;
+  const base = catalogFilterValuesFromQuery(urlQuery, page);
+  const merged = applyCatalogRouteFilters(base, input.routeFilters, {
+    urlSortExplicit: Boolean(urlQuery.sort),
+  });
+  const values = { ...merged, city: input.city ?? merged.city };
+  return {
+    pageQuery: catalogPageQueryFromFilters(values, page),
+    queryKey: catalogFiltersCacheKey(values, page),
   };
 }
