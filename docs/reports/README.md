@@ -17,6 +17,7 @@
 - [URL-аудит тематических посадок, 18.11](./2026/landing-url-architecture-and-audit-2026-11-18.md)
 - [DTO Decomposition v2: карта таксономии и зависимостей, 22.12](./2026/dto-decomposition-taxonomy-map-2026-12-22.md)
 - [CityFirst: интеграция #195/#196/#186/#197 и hardening поколений, 23.12](./2026/cityfirst-integration-and-generation-hardening-2026-12-23.md)
+- [CityFirst: HOLD по 66af993d - retention, memo, lock, watermark, 23.12](./2026/cityfirst-qa-hold-fixes-2026-12-23.md)
 
 ### SEO, производительность и медиа
 

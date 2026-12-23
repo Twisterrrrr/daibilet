@@ -102,3 +102,14 @@ Production-конфиги, `server-entry.ts`, `server.js`, env-флаги, web-�
    foundation.
 
 Критерии приёмки следующих шагов - в #193 (F4-F6) и в разделе 7 отчёта #196.
+
+## 7. Обновление после независимого QA (HOLD по 66af993d)
+
+Независимый QA (Linux, `DOT-CityFirst-66af993d-independent-repro.zip`) выдал HOLD по этой
+интеграции: три регрессии hardening-коммита (retention удалял пин-нутое поколение, memo отдавал
+старое содержимое при замене файла того же размера/mtime, stale-lock отбирался у живого
+процесса) и базовая линия (откат watermark, будущий `builtAt`, дробный watermark, расхождение
+`builtAt` pointer и payload). Исправление и повторный прогон тех же сценариев - в
+[`cityfirst-qa-hold-fixes-2026-12-23.md`](./cityfirst-qa-hold-fixes-2026-12-23.md). Числа §2 и
+§5 этого отчёта относятся к состоянию `66af993d6`; после исправления тестов в
+`city-first-generation.test.ts` 27, `backend:test:ts` - 448 (446 pass, 2 skipped).
