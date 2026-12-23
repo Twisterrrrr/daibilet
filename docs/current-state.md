@@ -35,13 +35,18 @@ gates: [PR #84 review](../data/ticketscloud/editorial/reports/pr84-independent-r
 
 ## Последние подтверждённые срезы
 
-- **Backlog audit 49 открытых PR, 24.12.2026:** все открытые PR сверены с
-  `feat/next-monorepo` @ `fd592c0d1` (merge-tree, patch-equivalence, read-only
-  production). READY_FOR_REVIEW 16, NEEDS_FIX 7, DUPLICATE_SUPERSEDED 3,
-  ALREADY_DELIVERED 1 (#171 через #183), DEFERRED 9, BLOCKED 13. Ничего не
-  мержилось и не закрывалось; production не менялся. Закрытия #171, #170, #72,
-  #185 ждут подтверждения владельца. Таблица, доказательства и очередь:
-  [аудит PR](./reports/2026/pr-backlog-audit-2026-12-24.md),
+- **Уборка канбана после аудита 49 PR, 24.12.2026:** база `feat/next-monorepo` @
+  `817362b59` (#206 и #207 merged). Закрыты 4 PR с сохранением ссылок и
+  комментариев: #171 (`ALREADY_DELIVERED`, #183 `9c916fa49`), #170 (superseded
+  #176 + #180/#182), #72 (superseded #133/#163/#184), #185 (файл дословно в #188).
+  Живая работа: Ideas P0 (#192 в составе Ideas, отдельно не выкатывать), Lite
+  (#208), #209, CityFirst одной интеграционной веткой `integrate/cityfirst-20261223`
+  (#186, #187, #188, #195, #196, #197; #193 - под `pointer.json` + `generations`),
+  #199/#201 с единым alerting по #202. Отложенный бэклог: 9 PR (#2, #5, #49, #58,
+  #147, #148, #152, #155, #178), финконтур и My Day не трогать до стабилизации.
+  Остальные старые PR разложены на дефекты (7), устаревшие решения (6) и
+  архитектурные инициативы Astra (10); массовых rebase/merge нет. Production не
+  менялся. Детали: [аудит PR](./reports/2026/pr-backlog-audit-2026-12-24.md),
   [Tasktracker](./Tasktracker.md).
 
 - **Legacy Public retirement, 06.12.2026:** PR #105 City/Destinations, #106 Event PDP, #107 Venue PDP, #108 Search и #109 Home/Landings squash-merged в `feat/next-monorepo`; #109 SHA `8dffbb0898b16f8e69242aff3c2b1a73262ea220`, CI run `47637748825` 3/3. Последний запланированный маршрутный блок Public Articles в отдельной ветке: typed owners для list/detail routes и social preview, без изменения DTO/SQL semantics; typecheck PASS, полный backend suite 360 passed / 1 skipped на disposable PostgreSQL, целевые route/social tests 10/10. CI/PR ожидаются. После этого остаётся аудит остаточных runtime dependencies `server.js` / `dto.js` и единого typed access layer. Production/staging/deploy не затрагивались. Агент №5 и PR #101/#104 остаются HOLD. Подробности в [аудите](./legacy-public-isolation.md) и [Tasktracker](./Tasktracker.md).
