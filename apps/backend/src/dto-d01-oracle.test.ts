@@ -92,7 +92,10 @@ test('R2 sees the same group membership on the projection as on the full rows', 
     hydrateSlotsFromDb: false,
     hydrateSlots: makeHydrator(projectedMembership),
   });
-  if (oracleMembership.length === 0) return; // hydrator not reached for this query shape
+  // The hook must actually run: an uncalled hook would make this test vacuous,
+  // which is exactly the gap the owner flagged. Fail loudly instead of passing.
+  assert.ok(oracleMembership.length > 0, 'hydrateSlots hook was never called for the oracle arm');
+  assert.equal(projectedMembership.length, oracleMembership.length, 'hook call count differs between arms');
   assert.deepEqual(projectedMembership, oracleMembership, 'projection changed the membership R2 hydrates with');
 });
 

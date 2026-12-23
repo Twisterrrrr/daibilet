@@ -20,6 +20,7 @@ import {
   collectionBytes,
   rowBytes,
   toListingRow,
+  toMembershipIndex,
   toScheduleRow,
   toTeaser,
   valueBytes,
@@ -98,25 +99,27 @@ const droppedTotal = Object.values(dropped).reduce((acc, value) => acc + value, 
 const descriptionSaved = round(fieldBytes.description * (1 - teaserRatio));
 const slotUrlSaved = round(fieldBytes.upcomingSlots * slotPurchaseUrlShare);
 
-// Capping group membership is a tail optimization: the catalogue average is
-// 39 338 / 4 232 = 9.3 ids per row, so a cap of 12 saves nothing on a typical
-// row and a lot on the heavy ones. Measured exactly on the fixture and on the
-// audited top-20 rows instead of pretending a global saving.
-const fixtureGroupIdSavings = fixtureRows.reduce(
-  (acc, row) => acc + Math.max(0, (row.groupEventIds?.length ?? 0) - 12) * bytesPerGroupId,
+// Stage 2 contract: membership is NOT capped any more, so the cap-12 saving is
+// gone. Two variants are budgeted:
+//   A) membership stays inside the listing row (full, as R2 hydration expects);
+//   B) membership moves to its own document (same total bytes, smaller row).
+const membershipFieldBytes = fieldBytes.groupEventIds;
+const membershipSplit = round(fixtureRows.reduce(
+  (acc, row) => acc + Math.max(0, (row.groupEventIds?.length ?? 0)) * bytesPerGroupId,
   0,
-);
+));
 const tailRows = (evidence.heaviestByBytes ?? []).slice(0, 10).map((row) => {
   const ids = row.groupEvents ?? 0;
-  const saved = Math.max(0, ids - 12) * bytesPerGroupId;
+  const membershipBytes = round(ids * bytesPerGroupId);
   return {
     page: row.page,
     sessionCount: row.sessionCount,
     groupEvents: ids,
     payloadBytes: row.payloadBytes,
-    groupIdCapSavingsBytes: round(saved),
-    projectedPayloadBytes: round(row.payloadBytes - saved),
-    projectedRatio: round((row.payloadBytes - saved) / row.payloadBytes, 3),
+    membershipBytes,
+    rowWithMembershipBytes: row.payloadBytes,
+    rowWithoutMembershipBytes: round(Math.max(0, row.payloadBytes - membershipBytes)),
+    membershipShareOfRow: round(membershipBytes / row.payloadBytes, 3),
   };
 });
 
@@ -155,10 +158,23 @@ const budget = {
   listingBounds: {
     descriptionSavedBytes: descriptionSaved,
     slotPurchaseUrlSavedBytes: slotUrlSaved,
-    fixtureGroupIdCapSavingsBytes: round(fixtureGroupIdSavings),
-    groupIdNote:
-      'Average membership is 9.3 ids per row (39 338 ids / 4 232 rows), so a 12-id cap saves ' +
-      'almost nothing globally and a lot on heavy rows; see groupMembershipTail.',
+    membershipNote:
+      'Stage 2 keeps every group member id in the stored row. The cap-12 saving reported in the ' +
+      'stage 1 report is withdrawn: it was exactly the defect that broke slot hydration.',
+  },
+  membership: {
+    membershipFieldBytes,
+    fixtureMembershipIndexBytes: membershipSplit,
+    estimates: {
+      listingWithMembershipFieldBytes: listingFieldBytes,
+      listingWithoutMembershipFieldBytes: round(listingFieldBytes - membershipFieldBytes),
+      membershipDocumentFieldBytes: membershipFieldBytes,
+      totalFootprintDelta: 0,
+    },
+    note:
+      'Splitting membership into its own document does not reduce total bytes — every id is still ' +
+      'stored once. It reduces the per-row size (and therefore city-document parse and card ' +
+      'serialization) for heavy groups; see groupMembershipTail.',
   },
   groupMembershipTail: tailRows,
   estimates: {
@@ -179,6 +195,10 @@ const budget = {
       1,
     ),
     fixtureFullBytesPerRow: round(collectionBytes(fixtureRows) / fixtureRows.length, 1),
+    fixtureListingWithoutMembershipBytes: collectionBytes(
+      fixtureRows.map((row) => toListingRow(row, { dropMembership: true })),
+    ),
+    fixtureMembershipIndexBytes: collectionBytes(toMembershipIndex(fixtureRows)),
     fixtureWorstRow: {
       full: Math.max(...fixtureRows.map(rowBytes)),
       listing: Math.max(...fixtureRows.map((row) => rowBytes(toListingRow(row)))),

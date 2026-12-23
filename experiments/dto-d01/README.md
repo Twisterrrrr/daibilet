@@ -20,7 +20,30 @@
 схема generation не создаются), нагрузка на MSK не запускается, нового read-path в
 проде нет.
 
+## Этап 3 (после ревью bb9afc7ca)
+
+| Замечание ревью | Что сделано |
+|---|---|
+| тест R2 отключал реальную DB-гидратацию, хук мог пройти без вызова | хук обязателен (`assert.ok(length > 0)`), плюс новый `apps/backend/src/dto-d01-hydration-db.test.ts`: настоящий Prisma-путь на стенде Postgres, без хука и без `hydrateSlotsFromDb:false`; без `D01_STAND_DATABASE_URL` тест `skip`, не pass |
+| экономия от cap-12 больше недействительна | cap отозван: строки хранят полное членство; новый замер — §10 отчёта: listing 61,9 % (с членством) / 55,6 % (без), членство в тяжёлой строке 77–80 %, вынос членства в документ суммарный след **не** уменьшает (+2,7 %) |
+
+Побочная находка: `hydrateCatalogUpcomingSlots` заменяет превью только когда БД дала
+больше слотов, чем уже есть в строке — тест без этого условия проверял бы пустую работу.
+
+Стенд для DB-теста:
+
+```bash
+docker run -d --name d01-stand-pg -e POSTGRES_PASSWORD=stand -e POSTGRES_USER=stand \
+  -e POSTGRES_DB=d01stand -p 5455:5432 postgres:17-alpine
+# из packages/db:
+DATABASE_URL=postgresql://stand:stand@127.0.0.1:5455/d01stand \
+  node ./node_modules/prisma/build/index.js db push --accept-data-loss
+D01_STAND_DATABASE_URL=postgresql://stand:stand@127.0.0.1:5455/d01stand \
+  node --test apps/backend/src/dto-d01-hydration-db.test.ts
+```
+
 ## Границы
+
 
 
 - Ничего не подключено к runtime: нет импортов из `apps/*`, нет флагов, нет

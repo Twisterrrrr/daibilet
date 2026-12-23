@@ -252,6 +252,8 @@ export function toListingRow(row, options = {}) {
   if (row.groupEventIds?.length) out.groupEventIds = row.groupEventIds;
   if (row.tags?.length) out.tags = row.tags;
   if (row.subcategories?.length) out.subcategories = row.subcategories;
+  // Variant: membership lives only in the separate membership document.
+  if (options.dropMembership === true) delete out.groupEventIds;
   if (row.upcomingSlots?.length) {
     const slots = keepAllPreviewSlots
       ? row.upcomingSlots.map(projectSlot)
