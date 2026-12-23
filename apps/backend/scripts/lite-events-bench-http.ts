@@ -39,7 +39,7 @@ const { values } = parseArgs({
     out: { type: 'string' },
     requests: { type: 'string', default: '24' },
     concurrency: { type: 'string', default: '1,4,8,16,32' },
-    repeats: { type: 'string', default: '3' },
+    repeats: { type: 'string', default: '6' },
     lease: { type: 'string', default: '21600000' },
     residual: { type: 'string', default: '60,120' },
   },
@@ -142,7 +142,130 @@ function get(port: number, pathnameAndQuery: string, timeoutMs = 180_000): Promi
   });
 }
 
-interface ArmServer { arm: 'lite' | 'r2'; port: number; child: ChildProcess; stopping?: boolean }
+interface ArmServer { arm: 'lite' | 'r2'; port: number; child: ChildProcess; pid: number; stopping?: boolean }
+
+const SAMPLER_SCRIPT = path.join(here, 'lite-events-bench-mem-sampler.mjs');
+
+interface SamplerHandle {
+  arm: 'lite' | 'r2';
+  child: ChildProcess;
+  outFile: string;
+  offset: number;
+  summary: Record<string, any> | null;
+}
+
+interface SamplerSlice {
+  pssMb: number | null;
+  rssMb: number | null;
+  samples: number;
+  errors: number;
+}
+
+/** Start the external /proc/<pid>/smaps_rollup sampler for one long-lived arm. */
+function startSampler(arm: 'lite' | 'r2', targetPid: number, intervalMs = 30): SamplerHandle {
+  const outFile = path.join(outDir, `mem-${arm}.ndjson`);
+  fs.writeFileSync(outFile, '');
+  const child = spawn(
+    process.execPath,
+    [SAMPLER_SCRIPT, '--pid', String(targetPid), '--interval-ms', String(intervalMs), '--out', outFile],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  const handle: SamplerHandle = { arm, child, outFile, offset: 0, summary: null };
+  let stdout = '';
+  child.stdout?.on('data', (chunk: Buffer) => {
+    stdout += chunk.toString('utf8');
+  });
+  child.on('exit', () => {
+    const line = stdout.trim().split('\n').filter(Boolean).pop();
+    if (line) {
+      try {
+        handle.summary = JSON.parse(line) as Record<string, any>;
+      } catch {
+        handle.summary = null;
+      }
+    }
+  });
+  return handle;
+}
+
+async function stopSampler(handle: SamplerHandle | null): Promise<Record<string, any> | null> {
+  if (!handle) return null;
+  if (handle.child.exitCode == null) {
+    handle.child.kill('SIGTERM');
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        if (handle.child.exitCode == null) handle.child.kill('SIGKILL');
+        resolve();
+      }, 5_000);
+      handle.child.on('exit', () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  }
+  return handle.summary;
+}
+
+/**
+ * Read samples written since the previous call. Missing samples stay `null`:
+ * a gap in the external sampler must never be reported as 0 MiB.
+ */
+function readSamplerSlice(handle: SamplerHandle | null): SamplerSlice {
+  if (!handle) return { pssMb: null, rssMb: null, samples: 0, errors: 0 };
+  let text = '';
+  try {
+    const buffer = fs.readFileSync(handle.outFile);
+    text = buffer.subarray(handle.offset).toString('utf8');
+  } catch {
+    return { pssMb: null, rssMb: null, samples: 0, errors: 1 };
+  }
+  const complete = text.lastIndexOf('\n');
+  if (complete < 0) return { pssMb: null, rssMb: null, samples: 0, errors: 0 };
+  const chunk = text.slice(0, complete + 1);
+  handle.offset += Buffer.byteLength(chunk);
+  let pssKb = 0;
+  let rssKb = 0;
+  let samples = 0;
+  let errors = 0;
+  for (const line of chunk.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const record = JSON.parse(line) as { pssKb?: number; rssKb?: number; error?: string };
+      if (record.error || typeof record.pssKb !== 'number') {
+        errors += 1;
+        continue;
+      }
+      samples += 1;
+      pssKb = Math.max(pssKb, record.pssKb);
+      rssKb = Math.max(rssKb, Number(record.rssKb ?? 0));
+    } catch {
+      errors += 1;
+    }
+  }
+  return {
+    pssMb: samples ? Math.round(pssKb / 1024) : null,
+    rssMb: samples ? Math.round(rssKb / 1024) : null,
+    samples,
+    errors,
+  };
+}
+
+/** Latest valid external PSS/RSS sample (idle residual), null when none. */
+function readLatestSample(handle: SamplerHandle | null): { pssMb: number | null; rssMb: number | null } {
+  if (!handle) return { pssMb: null, rssMb: null };
+  try {
+    const lines = fs.readFileSync(handle.outFile, 'utf8').split('\n').filter(Boolean);
+    for (let index = lines.length - 1; index >= 0; index -= 1) {
+      const record = JSON.parse(lines[index]!) as { pssKb?: number; rssKb?: number; error?: string };
+      if (!record.error && typeof record.pssKb === 'number') {
+        return { pssMb: Math.round(record.pssKb / 1024), rssMb: Math.round(Number(record.rssKb ?? 0) / 1024) };
+      }
+    }
+  } catch {
+    /* no samples yet */
+  }
+  return { pssMb: null, rssMb: null };
+}
 
 async function startArm(arm: 'lite' | 'r2', args: string[]): Promise<ArmServer> {
   const child = spawn(
@@ -178,7 +301,7 @@ async function startArm(arm: 'lite' | 'r2', args: string[]): Promise<ArmServer> 
       reject(new Error(`arm ${arm} exited (${code}): ${stderr.slice(-1500)}`));
     });
   });
-  return { arm, port, child };
+  return { arm, port, child, pid: child.pid ?? 0 };
 }
 
 async function stopArm(server: ArmServer | null): Promise<void> {
@@ -242,11 +365,24 @@ interface WaveResult {
     peakRssMb: number;
     peakHeapMb: number;
     peakSamples: number;
+    /** External /proc sampler peak for this cell (null when it took no sample). */
+    externalPeakPssMb: number | null;
+    externalPeakRssMb: number | null;
+    externalSamples: number;
+    externalErrors: number;
   };
 }
 
-async function runWave(port: number, urls: string[], concurrency: number, total: number): Promise<WaveResult> {
+async function runWave(
+  port: number,
+  urls: string[],
+  concurrency: number,
+  total: number,
+  sampler: SamplerHandle | null = null,
+): Promise<WaveResult> {
   await reset(port);
+  // Drop samples collected before the wave so the external peak belongs to this cell.
+  readSamplerSlice(sampler);
   const before = await metrics(port);
   const latencies: number[] = [];
   let ok = 0;
@@ -272,6 +408,7 @@ async function runWave(port: number, urls: string[], concurrency: number, total:
   );
   const wallMs = performance.now() - started;
   const after = await metrics(port);
+  const external = readSamplerSlice(sampler);
   latencies.sort((a, b) => a - b);
   const storeBefore = (before.lite?.store ?? {}) as Record<string, number>;
   const storeAfter = (after.lite?.store ?? {}) as Record<string, number>;
@@ -304,6 +441,10 @@ async function runWave(port: number, urls: string[], concurrency: number, total:
       peakRssMb: Math.round(Number(after.peakMemory?.rssBytes ?? 0) / 1048576),
       peakHeapMb: Math.round(Number(after.peakMemory?.heapUsedBytes ?? 0) / 1048576),
       peakSamples: Number(after.peakMemory?.samples ?? 0),
+      externalPeakPssMb: external.pssMb,
+      externalPeakRssMb: external.rssMb,
+      externalSamples: external.samples,
+      externalErrors: external.errors,
     },
   };
 }
@@ -312,18 +453,25 @@ async function runWave(port: number, urls: string[], concurrency: number, total:
 interface ArmRun {
   repeat: number;
   arm: 'lite' | 'r2';
-  coldMs: number;
+  /** First-cycle cold request only: the process is long-lived across cycles. */
+  coldMs: number | null;
   warm: WaveResult;
   scenarios: Record<string, Record<string, WaveResult>>;
   health: { probes: number; failed: number; p95: number; max: number };
   switchMs: number | null;
   switchErrors: number;
-  residual: Array<{ seconds: number; heapMb: number; rssMb: number; pssMb: number }>;
+  residual: Array<{ seconds: number; heapMb: number; rssMb: number | null; pssMb: number | null }>;
   finalMemory: { rssMb: number; pssMb: number; heapMb: number };
 }
 
 /** Health probes in parallel with a catalog wave. */
-async function healthUnderLoad(port: number, urls: string[], concurrency: number, total: number): Promise<ArmRun['health']> {
+async function healthUnderLoad(
+  port: number,
+  urls: string[],
+  concurrency: number,
+  total: number,
+  sampler: SamplerHandle | null = null,
+): Promise<ArmRun['health']> {
   const latencies: number[] = [];
   let failed = 0;
   let running = true;
@@ -339,7 +487,7 @@ async function healthUnderLoad(port: number, urls: string[], concurrency: number
       await sleep(25);
     }
   })();
-  await runWave(port, urls, concurrency, total);
+  await runWave(port, urls, concurrency, total, sampler);
   running = false;
   await probe;
   latencies.sort((a, b) => a - b);
@@ -349,18 +497,21 @@ async function healthUnderLoad(port: number, urls: string[], concurrency: number
 async function runArm(
   arm: 'lite' | 'r2',
   repeat: number,
-  snapshot: PublicSessionDto[],
-  genDir: string,
-  measureResidual: boolean,
+  server: ArmServer,
+  sampler: SamplerHandle | null,
+  options: { measureCold: boolean; measureResidual: boolean; genDir: string },
 ): Promise<ArmRun> {
-  const args = arm === 'lite' ? ['--dir', genDir] : [];
-  const server = await startArm(arm, args);
-  try {
+  {
     const singleUrl = url({ city: 'moskva', sort: 'time', limit: 24, offset: 0 });
-    const coldStarted = performance.now();
-    await get(server.port, singleUrl);
-    const coldMs = r2(performance.now() - coldStarted);
-    const warm = await runWave(server.port, [singleUrl], 1, requestsPerWave);
+    // QA 2026-12-24: one long-lived process per arm — the cold request is only
+    // meaningful on the first cycle, later cycles reuse the same PID and cache.
+    let coldMs: number | null = null;
+    if (options.measureCold) {
+      const coldStarted = performance.now();
+      await get(server.port, singleUrl);
+      coldMs = r2(performance.now() - coldStarted);
+    }
+    const warm = await runWave(server.port, [singleUrl], 1, requestsPerWave, sampler);
 
     const scenarios: Record<string, Record<string, WaveResult>> = {};
     for (const [name, queries] of Object.entries(SCENARIOS)) {
@@ -370,12 +521,24 @@ async function runArm(
       // request of a city pays the document read in both arms.
       for (const warmUrl of urls) await get(server.port, warmUrl);
       for (const concurrency of concurrencies) {
-        scenarios[name]![String(concurrency)] = await runWave(server.port, urls, concurrency, requestsPerWave);
+        scenarios[name]![String(concurrency)] = await runWave(
+          server.port,
+          urls,
+          concurrency,
+          requestsPerWave,
+          sampler,
+        );
         await sleep(50);
       }
     }
 
-    const health = await healthUnderLoad(server.port, SCENARIOS['multi-city']!.map(url), 8, requestsPerWave);
+    const health = await healthUnderLoad(
+      server.port,
+      SCENARIOS['multi-city']!.map(url),
+      8,
+      requestsPerWave,
+      sampler,
+    );
 
     // Generation switch under load (Lite). R2 has no generation: same load only.
     let switchMs: number | null = null;
@@ -407,7 +570,7 @@ async function runArm(
           [
             '--import', 'tsx', path.join(here, 'lite-events-bench-switch.ts'),
             '--snapshot', snapshotFile,
-            '--dir', genDir,
+            '--dir', options.genDir,
             '--sequence', '2',
             '--lease', String(leaseMs),
           ],
@@ -427,20 +590,22 @@ async function runArm(
     switching = false;
     await switchLoad;
     const final = await metrics(server.port);
-    // Idle residual: the process is kept alive with the same generation loaded and
-    // nothing in flight; heapUsed/PSS show whether the arm releases what it touched.
-    const residual: Array<{ seconds: number; heapMb: number; rssMb: number; pssMb: number }> = [];
-    if (measureResidual && residualSeconds.length) {
+    // Idle residual: the same long-lived process stays alive with the generation
+    // loaded and nothing in flight. Heap comes from the process; PSS/RSS come from
+    // the external /proc sampler and stay `null` when it took no sample.
+    const residual: Array<{ seconds: number; heapMb: number; rssMb: number | null; pssMb: number | null }> = [];
+    if (options.measureResidual && residualSeconds.length) {
       let elapsed = 0;
       for (const seconds of residualSeconds) {
         await sleep(Math.max(0, (seconds - elapsed) * 1000));
         elapsed = seconds;
         const idle = await metrics(server.port);
+        const external = readLatestSample(sampler);
         residual.push({
           seconds,
           heapMb: Math.round(idle.memory.heapUsedBytes / 1048576),
-          rssMb: Math.round(idle.memory.rssBytes / 1048576),
-          pssMb: Math.round((idle.memory.pssBytes ?? 0) / 1048576),
+          rssMb: external.rssMb,
+          pssMb: external.pssMb,
         });
       }
     }
@@ -455,13 +620,11 @@ async function runArm(
       switchErrors,
       residual,
       finalMemory: {
-        rssMb: Math.round(final.memory.rssBytes / 1048576),
-        pssMb: Math.round((final.memory.pssBytes ?? 0) / 1048576),
+        rssMb: readLatestSample(sampler).rssMb ?? Math.round(final.memory.rssBytes / 1048576),
+        pssMb: readLatestSample(sampler).pssMb ?? Math.round((final.memory.pssBytes ?? 0) / 1048576),
         heapMb: Math.round(final.memory.heapUsedBytes / 1048576),
       },
     };
-  } finally {
-    await stopArm(server);
   }
 }
 
@@ -469,6 +632,12 @@ function median(values: number[]): number {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)]!;
+}
+
+/** Median that reports «no data» as null instead of a fake zero. */
+function medianOrNull(values: number[]): number | null {
+  if (!values.length) return null;
+  return median(values);
 }
 
 interface Aggregate {
@@ -567,29 +736,70 @@ async function main(): Promise<void> {
   console.log(JSON.stringify({ phase: 'generation', ...generation }));
 
   const runs: ArmRun[] = [];
-  for (let repeat = 1; repeat <= repeats; repeat += 1) {
-    const order: Array<'lite' | 'r2'> = repeat % 2 === 1 ? ['lite', 'r2'] : ['r2', 'lite'];
-    for (const arm of order) {
-      const run = await runArm(arm, repeat, snapshot.sessions, genDir, repeat === repeats);
-      runs.push(run);
-      console.log(JSON.stringify({
-        phase: 'run',
-        repeat,
-        arm,
-        coldMs: run.coldMs,
-        warmP50: run.warm.p50,
-        warmP95: run.warm.p95,
-        health: run.health,
-        switchMs: run.switchMs,
-        switchErrors: run.switchErrors,
-        residual: run.residual,
-      }));
-      if (arm === 'lite') {
-        // The switch scenario published sequence 2; restore a clean generation.
-        fs.rmSync(genDir, { recursive: true, force: true });
-        publishLiteEventsGeneration(genDir, { manifest: projection.manifest, files: projection.files, leaseMs, now: Date.now() });
+  // QA 2026-12-24: one long-lived process per arm + one external /proc sampler
+  // per arm for the whole matrix (6-10 cycles on the same PIDs, including
+  // repeated generation switches and idle), instead of a fresh process per repeat.
+  const arms: Record<'lite' | 'r2', ArmServer> = {
+    lite: await startArm('lite', ['--dir', genDir]),
+    r2: await startArm('r2', []),
+  };
+  const samplers: Record<'lite' | 'r2', SamplerHandle> = {
+    lite: startSampler('lite', arms.lite.pid),
+    r2: startSampler('r2', arms.r2.pid),
+  };
+  console.log(JSON.stringify({
+    phase: 'arms',
+    pids: { lite: arms.lite.pid, r2: arms.r2.pid },
+    samplerPids: { lite: samplers.lite.child.pid, r2: samplers.r2.child.pid },
+    repeats,
+  }));
+  const armPids = { lite: arms.lite.pid, r2: arms.r2.pid };
+  let samplerSummaries: Record<string, any> | null = null;
+  try {
+    for (let repeat = 1; repeat <= repeats; repeat += 1) {
+      const order: Array<'lite' | 'r2'> = repeat % 2 === 1 ? ['lite', 'r2'] : ['r2', 'lite'];
+      for (const arm of order) {
+        const run = await runArm(arm, repeat, arms[arm], samplers[arm], {
+          measureCold: repeat === 1,
+          measureResidual: repeat === repeats,
+          genDir,
+        });
+        runs.push(run);
+        console.log(JSON.stringify({
+          phase: 'run',
+          repeat,
+          arm,
+          pid: arms[arm].pid,
+          coldMs: run.coldMs,
+          warmP50: run.warm.p50,
+          warmP95: run.warm.p95,
+          externalPeakPssMb: run.warm.server.externalPeakPssMb,
+          externalSamples: run.warm.server.externalSamples,
+          externalErrors: run.warm.server.externalErrors,
+          health: run.health,
+          switchMs: run.switchMs,
+          switchErrors: run.switchErrors,
+          residual: run.residual,
+        }));
+        if (arm === 'lite') {
+          // The switch scenario published sequence 2; restore a clean generation.
+          fs.rmSync(genDir, { recursive: true, force: true });
+          publishLiteEventsGeneration(genDir, { manifest: projection.manifest, files: projection.files, leaseMs, now: Date.now() });
+        }
       }
     }
+  } finally {
+    const summaries = {
+      lite: await stopSampler(samplers.lite),
+      r2: await stopSampler(samplers.r2),
+    };
+    samplerSummaries = summaries;
+    await stopArm(arms.lite);
+    await stopArm(arms.r2);
+    console.log(JSON.stringify({
+      phase: 'arms-stopped',
+      samplerSummaries: summaries,
+    }));
   }
 
 
@@ -608,7 +818,30 @@ async function main(): Promise<void> {
       summary.scenarios[scenario][String(concurrency)] = cell;
     }
   }
-  summary.cold = { lite: median(armRuns('lite').map((run) => run.coldMs)), r2: median(armRuns('r2').map((run) => run.coldMs)) };
+  summary.cold = {
+    lite: medianOrNull(armRuns('lite').map((run) => run.coldMs).filter((value): value is number => value != null)),
+    r2: medianOrNull(armRuns('r2').map((run) => run.coldMs).filter((value): value is number => value != null)),
+  };
+  // External /proc sampler evidence: one PID per arm, sample counts, intervals,
+  // read errors and the absolute measured peak — never a zero-filled gap.
+  summary.memory = {};
+  for (const arm of ['lite', 'r2'] as const) {
+    const perCell: Record<string, Record<string, number | null>> = {};
+    for (const scenario of Object.keys(SCENARIOS)) {
+      perCell[scenario] = {};
+      for (const concurrency of concurrencies) {
+        const peaks = armRuns(arm)
+          .map((run) => run.scenarios[scenario]?.[String(concurrency)]?.server.externalPeakPssMb)
+          .filter((value): value is number => typeof value === 'number');
+        perCell[scenario]![String(concurrency)] = peaks.length ? Math.max(...peaks) : null;
+      }
+    }
+    summary.memory[arm] = {
+      pid: armPids[arm],
+      sampler: samplerSummaries?.[arm] ?? null,
+      perCellPeakPssMb: perCell,
+    };
+  }
   summary.warm = {
     lite: aggregate(armRuns('lite').map((run) => run.warm)),
     r2: aggregate(armRuns('r2').map((run) => run.warm)),
@@ -631,24 +864,29 @@ async function main(): Promise<void> {
     lite: median(armRuns('lite').map((run) => run.finalMemory.pssMb)),
     r2: median(armRuns('r2').map((run) => run.finalMemory.pssMb)),
   };
-  // Peak PSS per repeat: the repeats run one after another in the same process,
-  // so an equal peak across repeats is the no-accumulation evidence.
+  // Peak PSS per repeat from the EXTERNAL sampler: the same PID carries all
+  // repeats, so equal peaks across cycles are the no-accumulation evidence.
   for (const arm of ['lite', 'r2'] as const) {
-    summary[`peakPssMbByRepeat_${arm}`] = armRuns(arm).map((run) => {
+    summary[`externalPeakPssMbByRepeat_${arm}`] = armRuns(arm).map((run) => {
       const waves = [...Object.values(run.scenarios).flatMap((byConc) => Object.values(byConc)), run.warm];
-      return Math.max(...waves.map((wave) => wave.server.peakPssMb));
+      const peaks = waves
+        .map((wave) => wave?.server.externalPeakPssMb)
+        .filter((value): value is number => typeof value === 'number');
+      return peaks.length ? Math.max(...peaks) : null;
     });
   }
   summary.residual = {};
   for (const arm of ['lite', 'r2'] as const) {
     const samples = armRuns(arm).flatMap((run) => run.residual);
+    const numeric = (values: Array<number | null>): number[] =>
+      values.filter((value): value is number => typeof value === 'number');
     summary.residual[arm] = residualSeconds.map((seconds) => {
       const at = samples.filter((sample) => sample.seconds === seconds);
       return {
         seconds,
         heapMb: at.length ? median(at.map((sample) => sample.heapMb)) : null,
-        rssMb: at.length ? median(at.map((sample) => sample.rssMb)) : null,
-        pssMb: at.length ? median(at.map((sample) => sample.pssMb)) : null,
+        rssMb: medianOrNull(numeric(at.map((sample) => sample.rssMb))),
+        pssMb: medianOrNull(numeric(at.map((sample) => sample.pssMb))),
       };
     });
   }
