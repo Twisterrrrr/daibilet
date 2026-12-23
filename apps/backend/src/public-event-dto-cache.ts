@@ -7,7 +7,10 @@ const PUBLIC_EVENT_CACHE_MS = 5 * 60 * 1000;
 const MAX_EVENT_DTO_CACHE_ENTRIES = 512;
 const EVENT_DTO_CACHE_SWEEP_MS = 60_000;
 
-export const DEFAULT_EVENT_BUILD_CONCURRENCY = 2;
+// Web SSR aborts an EventPage request after 8 s. Eight concurrent cold builds
+// keep a burst of 16 independent pages inside that deadline (two waves) while
+// the limiter still caps concurrent builds, memory and DB pressure.
+export const DEFAULT_EVENT_BUILD_CONCURRENCY = 8;
 export const DEFAULT_EVENT_BUILD_QUEUE_LIMIT = 64;
 export const DEFAULT_EVENT_BUILD_WAIT_TIMEOUT_MS = 60_000;
 export const DEFAULT_EVENT_BUILD_TIMEOUT_MS = 30_000;

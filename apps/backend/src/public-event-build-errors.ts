@@ -83,6 +83,7 @@ const TRANSIENT_MESSAGE_PATTERNS = [
   /timeout expired/i,
   /query read timeout/i,
   /canceling statement due to (?:statement|lock) timeout/i,
+  /eventpage db query timeout/i,
   /remaining connection slots are reserved/i,
   /too many clients already/i,
   /server closed the connection/i,
@@ -116,6 +117,7 @@ export function isTransientPublicEventStoreError(error: unknown): boolean {
     .filter((value): value is string => typeof value === 'string');
   if (codes.some((code) => TRANSIENT_PRISMA_CODES.has(code))) return true;
   if (record.name === 'PrismaClientInitializationError') return true;
+  if (record.name === 'PublicEventDbQueryTimeoutError') return true;
   const text = collectErrorText(error);
   return TRANSIENT_MESSAGE_PATTERNS.some((pattern) => pattern.test(text));
 }

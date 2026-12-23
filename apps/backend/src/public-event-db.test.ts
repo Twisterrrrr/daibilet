@@ -9,6 +9,7 @@ import {
   DEFAULT_EVENT_DB_IDLE_TIMEOUT_MS,
   DEFAULT_EVENT_DB_LOCK_TIMEOUT_MS,
   DEFAULT_EVENT_DB_POOL_MAX,
+  DEFAULT_EVENT_DB_QUERY_TIMEOUT_MS,
   DEFAULT_EVENT_DB_STATEMENT_TIMEOUT_MS,
   resolvePublicEventDbLimits,
 } from './public-event-db.js';
@@ -23,6 +24,7 @@ test('EventPage DB limits are explicit, configurable and clamped', () => {
     poolMax: DEFAULT_EVENT_DB_POOL_MAX,
     connectTimeoutMs: DEFAULT_EVENT_DB_CONNECT_TIMEOUT_MS,
     statementTimeoutMs: DEFAULT_EVENT_DB_STATEMENT_TIMEOUT_MS,
+    queryTimeoutMs: DEFAULT_EVENT_DB_QUERY_TIMEOUT_MS,
     lockTimeoutMs: DEFAULT_EVENT_DB_LOCK_TIMEOUT_MS,
     idleTimeoutMs: DEFAULT_EVENT_DB_IDLE_TIMEOUT_MS,
     idleInTransactionTimeoutMs: DEFAULT_EVENT_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS,
@@ -31,6 +33,7 @@ test('EventPage DB limits are explicit, configurable and clamped', () => {
     DAIBILET_EVENT_DB_POOL_MAX: '3',
     DAIBILET_EVENT_DB_CONNECT_TIMEOUT_MS: '1200',
     DAIBILET_EVENT_DB_STATEMENT_TIMEOUT_MS: '5000',
+    DAIBILET_EVENT_DB_QUERY_TIMEOUT_MS: '700',
     DAIBILET_EVENT_DB_LOCK_TIMEOUT_MS: '900',
     DAIBILET_EVENT_DB_IDLE_TIMEOUT_MS: '4000',
     DAIBILET_EVENT_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: '6000',
@@ -38,6 +41,7 @@ test('EventPage DB limits are explicit, configurable and clamped', () => {
     poolMax: 3,
     connectTimeoutMs: 1200,
     statementTimeoutMs: 5000,
+    queryTimeoutMs: 700,
     lockTimeoutMs: 900,
     idleTimeoutMs: 4000,
     idleInTransactionTimeoutMs: 6000,
@@ -46,11 +50,13 @@ test('EventPage DB limits are explicit, configurable and clamped', () => {
     DAIBILET_EVENT_DB_POOL_MAX: '0',
     DAIBILET_EVENT_DB_CONNECT_TIMEOUT_MS: '1',
     DAIBILET_EVENT_DB_STATEMENT_TIMEOUT_MS: '9999999',
+    DAIBILET_EVENT_DB_QUERY_TIMEOUT_MS: '9999999',
     DAIBILET_EVENT_DB_LOCK_TIMEOUT_MS: 'bad',
   }), {
     poolMax: 1,
     connectTimeoutMs: 50,
     statementTimeoutMs: 300_000,
+    queryTimeoutMs: 120_000,
     lockTimeoutMs: DEFAULT_EVENT_DB_LOCK_TIMEOUT_MS,
     idleTimeoutMs: DEFAULT_EVENT_DB_IDLE_TIMEOUT_MS,
     idleInTransactionTimeoutMs: DEFAULT_EVENT_DB_IDLE_IN_TRANSACTION_TIMEOUT_MS,
@@ -190,6 +196,44 @@ test('pool exhaustion bounds connection acquisition and recovers afterwards', as
     const [after] = await db.prisma.$queryRawUnsafe<Array<{ ok: number }>>('SELECT 1 AS ok');
     assert.equal(after!.ok, 1, 'pool must recover once the busy connection is released');
     assert.equal(db.pool.waitingCount, 0);
+  } finally {
+    await db.close();
+  }
+});
+
+test('client-side query deadline bounds a frozen server, destroys the connection and recovers', async () => {
+  const db = createPublicEventDbClient({
+    limits: {
+      poolMax: 1,
+      connectTimeoutMs: 1000,
+      // Server-side timeouts are deliberately high: only the client-side
+      // deadline can settle a query when PostgreSQL never answers.
+      statementTimeoutMs: 60_000,
+      queryTimeoutMs: 250,
+      lockTimeoutMs: 60_000,
+      idleTimeoutMs: 1000,
+      idleInTransactionTimeoutMs: 60_000,
+    },
+  });
+  try {
+    const startedAt = Date.now();
+    const error = await db.prisma
+      .$queryRawUnsafe('SELECT pg_sleep(30)')
+      .then(() => null, (reason: unknown) => reason);
+    const elapsed = Date.now() - startedAt;
+    assert.ok(error, 'stuck SQL must fail by the client-side deadline');
+    assert.ok(elapsed >= 150 && elapsed < 3000, `client-side deadline must be finite (${elapsed}ms)`);
+    assert.equal(isTransientPublicEventStoreError(error), true, 'client-side deadline must classify as transient 503');
+    assert.match(String((error as { message?: string }).message || error), /eventpage db query timeout/i);
+
+    const removedBy = Date.now() + 2000;
+    while (db.pool.totalCount > 0 && Date.now() < removedBy) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    const [after] = await db.prisma.$queryRawUnsafe<Array<{ ok: number }>>('SELECT 1 AS ok');
+    assert.equal(after!.ok, 1, 'pool must recover after the stuck connection is destroyed');
+    assert.equal(db.pool.waitingCount, 0);
+    assert.ok(db.pool.totalCount <= 1);
   } finally {
     await db.close();
   }
