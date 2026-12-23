@@ -10,6 +10,7 @@
 ### Архитектура, города и Places
 
 - [Аудит стека, 10.07](./2026/audit-2026-07-10-stack-state.md)
+- [DTO D01: проекции и нагрузка, 23.12](./2026/dto-domain-workload-d01-projection-benchmark-2026-12-23.md)
 - [Checkpoint MVP, 10.07](./2026/checkpoint-2026-07-10-mvp-launch.md)
 - [Готовность городских хабов, 24.10](./2026/city-hub-readiness-2026-10-24.md)
 - [Рабочий журнал городских хабов, 12.11](./2026/city-hub-work-log-2026-11-12.md)
