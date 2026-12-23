@@ -1,0 +1,18 @@
+# TEMPLATE ONLY. Serving host receiver is separate from Web runtime.
+[Unit]
+Description=Receive and atomically activate signed Events sitemap candidate
+OnFailure=daibilet-events-sitemap-alert@%n.service
+[Service]
+Type=oneshot
+User=daibilet-sitemap-receiver
+WorkingDirectory=/opt/daibilet-sitemap/release
+EnvironmentFile=/etc/daibilet-sitemap/receiver.env
+Environment=DAIBILET_SITEMAP_TRANSFER_RECEIVER=1
+ExecStartPre=/usr/bin/test -x /opt/daibilet-sitemap/release/apps/web/node_modules/.bin/tsx
+ExecStart=/bin/bash deploy/scripts/receive-events-sitemap-worker.sh
+TimeoutStartSec=30s
+PrivateNetwork=true
+ProtectSystem=strict
+# Operator must set ReadWritePaths for the exact serving bundle root and inbox.
+NoNewPrivileges=true
+UMask=0027

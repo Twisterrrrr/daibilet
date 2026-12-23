@@ -1,0 +1,18 @@
+# TEMPLATE ONLY. Install on the dedicated source worker after separate GO.
+[Unit]
+Description=Capture one bounded read-only Events sitemap source cut (%i)
+[Service]
+Type=oneshot
+User=daibilet-sitemap
+WorkingDirectory=/opt/daibilet-sitemap/release/apps/web
+EnvironmentFile=/etc/daibilet-sitemap/source.env
+Environment=DAIBILET_SITEMAP_SOURCE_CAPTURE=1
+ExecStartPre=/usr/bin/test -x /opt/daibilet-sitemap/release/apps/web/node_modules/.bin/tsx
+ExecStart=/opt/daibilet-sitemap/release/apps/web/node_modules/.bin/tsx scripts/capture-prepared-events-source.ts /var/lib/daibilet-sitemap/attempts/%i/cut capture
+TimeoutStartSec=35s
+NoNewPrivileges=true
+UMask=0077
+ProtectSystem=strict
+ReadWritePaths=/var/lib/daibilet-sitemap/attempts/%i
+# Mandatory deployment-specific egress ACL: only the approved source DB endpoint.
+# No production serving credentials on this account.

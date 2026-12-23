@@ -1,0 +1,12 @@
+# TEMPLATE ONLY: install explicitly. Nonzero exit and warning/critical JSON are alert signals.
+[Unit]
+Description=Monitor Events sitemap lease every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+AccuracySec=10s
+Unit=daibilet-events-sitemap-monitor.service
+
+[Install]
+WantedBy=timers.target

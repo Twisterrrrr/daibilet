@@ -1,0 +1,10 @@
+# TEMPLATE ONLY. Install a verified root-owned incident integration before enablement.
+[Unit]
+Description=Events sitemap incident forwarding for %i
+[Service]
+Type=oneshot
+User=daibilet-sitemap-monitor
+ExecStartPre=/usr/bin/test -x /usr/local/libexec/daibilet-sitemap-alert
+ExecStart=/usr/local/libexec/daibilet-sitemap-alert %i
+TimeoutStartSec=30s
+NoNewPrivileges=true

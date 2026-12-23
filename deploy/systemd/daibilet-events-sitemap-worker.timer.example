@@ -1,0 +1,10 @@
+# TEMPLATE ONLY. Enable after proven end-to-end delivery and explicit GO.
+[Unit]
+Description=Events sitemap generation every 30 minutes
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+AccuracySec=15s
+Unit=daibilet-events-sitemap-worker.service
+[Install]
+WantedBy=timers.target

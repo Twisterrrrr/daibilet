@@ -1,0 +1,21 @@
+# TEMPLATE ONLY: install explicitly on the isolated producer, NEVER the public MSK host.
+[Unit]
+Description=Daibilet prepared Events sitemap renewal (isolated fixture)
+ConditionPathExists=/etc/daibilet/events-sitemap-producer.env
+
+[Service]
+ExecStartPre=/usr/bin/test -f /opt/daibilet-sitemap/release/apps/web/scripts/build-prepared-events-sitemap.ts
+ExecStartPre=/usr/bin/test -x /opt/daibilet-sitemap/release/apps/web/node_modules/.bin/tsx
+Type=oneshot
+User=daibilet-sitemap
+WorkingDirectory=/opt/daibilet-sitemap/release
+EnvironmentFile=/etc/daibilet/events-sitemap-producer.env
+Environment=DAIBILET_SITEMAP_OFFLINE_PRODUCER=1
+# Loopback API/DB fixture must live in this independently configured private namespace.
+NetworkNamespacePath=/run/netns/daibilet-sitemap-fixture
+ExecStart=/usr/bin/pnpm --dir /opt/daibilet-sitemap/release/apps/web exec tsx scripts/build-prepared-events-sitemap.ts renew ${DAIBILET_PREPARED_EVENTS_SITEMAP_DIR} ${DAIBILET_PREPARED_EVENTS_SITEMAP_SCOPE} ${DAIBILET_SITEMAP_RECEIPT_FILE} ${DAIBILET_SITEMAP_RECEIPT_PIN_FILE}
+TimeoutStartSec=4min
+Nice=15
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal

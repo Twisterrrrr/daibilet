@@ -1,0 +1,21 @@
+# TEMPLATE ONLY: read-only on a serving host, after explicit approval.
+[Unit]
+Description=Monitor prepared Events sitemap lease without requests
+ConditionPathExists=/etc/daibilet/events-sitemap-monitor.env
+
+OnFailure=daibilet-events-sitemap-alert@%n.service
+
+[Service]
+ExecStartPre=/usr/bin/test -f /opt/daibilet-sitemap/release/apps/web/scripts/build-prepared-events-sitemap.ts
+ExecStartPre=/usr/bin/test -x /opt/daibilet-sitemap/release/apps/web/node_modules/.bin/tsx
+Type=oneshot
+User=daibilet-sitemap-monitor
+WorkingDirectory=/opt/daibilet-sitemap/release
+EnvironmentFile=/etc/daibilet/events-sitemap-monitor.env
+ExecStart=/usr/bin/pnpm --dir /opt/daibilet-sitemap/release/apps/web exec tsx scripts/build-prepared-events-sitemap.ts monitor ${DAIBILET_PREPARED_EVENTS_SITEMAP_DIR} ${DAIBILET_PREPARED_EVENTS_SITEMAP_SCOPE}
+TimeoutStartSec=30s
+PrivateNetwork=true
+ProtectSystem=strict
+NoNewPrivileges=true
+StandardOutput=journal
+StandardError=journal
