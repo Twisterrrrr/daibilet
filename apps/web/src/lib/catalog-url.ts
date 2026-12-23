@@ -120,7 +120,7 @@ export function catalogFiltersFromQuery(query: CatalogFilterValues): CatalogFilt
 
 export function buildCatalogHref(
   values: CatalogFilterValues,
-  options: { pathname?: string; omitCity?: boolean } = {},
+  options: { pathname?: string; omitCity?: boolean; defaultSort?: CatalogSort | string | null } = {},
 ): string {
   const params = new URLSearchParams();
 
@@ -134,7 +134,11 @@ export function buildCatalogHref(
   if (values.date) params.set('date', values.date);
   if (values.from) params.set('from', values.from);
   if (values.to) params.set('to', values.to);
-  if (values.sort && values.sort !== CATALOG_SORT_DEFAULT) params.set('sort', values.sort);
+  // QA 2026-12-24: on an intent landing the route default sort may differ from
+  // `time`; an explicit `?sort=time` must survive the next link click instead of
+  // silently falling back to the route sort (e.g. `popular`).
+  const effectiveDefaultSort = normalizeCatalogSort(options.defaultSort);
+  if (values.sort && values.sort !== effectiveDefaultSort) params.set('sort', values.sort);
   if (values.limit && values.limit !== CATALOG_PAGE_SIZE_DEFAULT) params.set('limit', String(values.limit));
   if (values.minPrice != null) params.set('minPrice', String(values.minPrice));
   if (values.maxPrice != null) params.set('maxPrice', String(values.maxPrice));

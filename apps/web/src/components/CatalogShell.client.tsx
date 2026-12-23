@@ -204,8 +204,11 @@ export function CatalogShell({
     (values: CatalogFilterValues) => buildCatalogHref(values, {
       pathname: basePath,
       omitCity: fixedCityRoute,
+      // Keep an explicit `?sort=` that differs from the route default visible
+      // in the generated links (intent routes sort by `popular` by default).
+      defaultSort: routeFilters?.sort,
     }),
-    [basePath, fixedCityRoute],
+    [basePath, fixedCityRoute, routeFilters],
   );
 
   const filtersQueryKey = useMemo(
