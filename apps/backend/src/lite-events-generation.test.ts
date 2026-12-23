@@ -367,6 +367,46 @@ test('the city document cache is bounded by bytes, not only by count', async () 
   }
 });
 
+test('the memory contract is explicit: oversized city documents and pinned facets', async () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0, 600_000);
+    const probe = new LiteEventsGenerationStore({ dir, now: () => T0 + 1_000 });
+    const active = await probe.resolveActive();
+    if (active.status !== 'ok') throw new Error('unreachable');
+    const moskvaBytes = active.manifest.cities.moskva!.bytes;
+
+    // A budget smaller than one document: the document is still served and cached
+    // alone, and the metrics say so instead of pretending the budget held.
+    const tiny = new LiteEventsGenerationStore({
+      dir,
+      now: () => T0 + 1_000,
+      maxCachedCityBytes: Math.max(1, Math.floor(moskvaBytes / 2)),
+    });
+    const tinyActive = await tiny.resolveActive();
+    if (tinyActive.status !== 'ok') throw new Error('unreachable');
+    assert.equal(tiny.metrics.cityCacheBudgetBytes, Math.floor(moskvaBytes / 2));
+    const oversized = await tiny.loadCityDocument(tinyActive, 'moskva');
+    assert.ok(oversized && oversized.rows.length > 0, 'an oversized city is still servable');
+    assert.equal(tiny.metrics.oversizedCityDocuments, 1, 'the oversized load is counted');
+    assert.equal(tiny.metrics.cachedCityBytes, moskvaBytes, 'it is cached alone');
+    // The pinned facet index is reported separately and never charged to the budget.
+    const facets = await tiny.loadFacetsDocument(tinyActive);
+    assert.ok(facets.rows.length > 0);
+    assert.equal(tiny.metrics.pinnedFacetBytes, active.manifest.facets.bytes);
+    assert.equal(tiny.metrics.cachedCityBytes, moskvaBytes, 'pinning facets does not evict city documents');
+    // A far larger document does not multiply the oversize count on cache hits.
+    await tiny.loadCityDocument(tinyActive, 'moskva');
+    assert.equal(tiny.metrics.oversizedCityDocuments, 1);
+    // Dropping the caches releases the accounting.
+    tiny.clearCaches();
+    assert.equal(tiny.metrics.cachedCityBytes, 0);
+    assert.equal(tiny.metrics.pinnedFacetBytes, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a fresh lease cannot make an old source snapshot servable', () => {
   const dir = tempDir();
   try {

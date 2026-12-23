@@ -20,7 +20,7 @@
  * `process.env` lookups per row.
  */
 import { pickCatalogSubcategories } from './public-catalog.mapper.js';
-import { parseSessionStartsAt } from './public-datetime.js';
+import { parseSessionStartsAt, timeBucket } from './public-datetime.js';
 import { getLocalDateParts, isLocalWeekend, localHourFromInstant, resolveCityTimeZone } from './city-timezone.js';
 import { findLandingRule } from './landing-rules.js';
 import { isHpComboListingExcluded } from './public-catalog-exclusions.js';
@@ -84,7 +84,7 @@ export function liteEventTagTokens(session: PublicSessionDto): string[] {
   return tokens;
 }
 
-/** Per-row numeric keys stored in the compact row (generation schema v5). */
+/** Per-row keys stored in the compact row (generation schema v6). */
 export type LiteIndexFields = Pick<
   LiteFilterFields,
   | 'destId'
@@ -97,6 +97,7 @@ export type LiteIndexFields = Pick<
   | 'tagTokens'
   | 'ageN'
   | 'tzId'
+  | 'filterStartsAt'
   | 'slotDays'
   | 'slotWeekends'
   | 'hasValidCandidate'
@@ -126,6 +127,17 @@ function localDayIndex(ms: number, timeZone: string): number {
 /** Local calendar day number of `now` in every timezone of the generation. */
 export function liteTodayDays(dict: LiteEventsDict, now: number): number[] {
   return dict.timeZones.map((timeZone) => localDayIndex(now, timeZone));
+}
+
+/**
+ * Local hour of the snapshot start instant in the row timezone, `-1` when the
+ * instant is absent, unparseable or the zone yields no integer hour. Used both
+ * by the producer and by the reader (which recomputes it from `filterStartsAt`).
+ */
+export function filterStartHour(instantMs: number, timeZone: string): number {
+  if (!Number.isFinite(instantMs)) return -1;
+  const hour = localHourFromInstant(new Date(instantMs), timeZone);
+  return Number.isInteger(hour) && hour >= 0 && hour <= 24 ? hour : -1;
 }
 
 export function liteEventIndexFields(
@@ -163,12 +175,11 @@ export function liteEventIndexFields(
   // The snapshot row's own primary start: R2's `evening` preset reads
   // `session.timeBucket`, which the snapshot mapper derives from exactly this
   // instant (`timeBucket(startsAt, timeZone)`). The hydrated card may carry a
-  // different primary slot, so the hour is kept as the flag's own witness.
-  const filterStartMs = filterSource.startsAt ? parseSessionStartsAt(filterSource.startsAt).getTime() : Number.NaN;
-  const rawStartHour = Number.isFinite(filterStartMs)
-    ? localHourFromInstant(new Date(filterStartMs), effectiveTimeZone)
-    : Number.NaN;
-  const startHour = Number.isInteger(rawStartHour) && rawStartHour >= 0 && rawStartHour <= 24 ? rawStartHour : -1;
+  // different primary slot, so the instant itself is stored and both derived
+  // fields (`startHour`, `evening`) are recomputed from it on load.
+  const filterStartsAt = filterSource.startsAt ?? '';
+  const filterStartMs = filterStartsAt ? parseSessionStartsAt(filterStartsAt).getTime() : Number.NaN;
+  const startHour = filterStartHour(filterStartMs, effectiveTimeZone);
 
   const candidates = new Set<string>();
   if (filterSource.startsAt) candidates.add(filterSource.startsAt);
@@ -196,6 +207,7 @@ export function liteEventIndexFields(
     tagTokens,
     ageN,
     tzId,
+    filterStartsAt,
     slotDays,
     slotWeekends,
     hasValidCandidate: slotDays.length > 0,
@@ -360,17 +372,48 @@ function validateCommonRowSemantics(row: LiteFilterFields, dict: LiteEventsDict,
       `hasValidCandidate ${row.hasValidCandidate} contradicts ${row.slotDays.length} slot day(s)`,
     );
   }
-  // The `evening` flag is an R2 *filter* input: the snapshot row's `timeBucket`,
-  // which the snapshot mapper derives from that row's own start instant
-  // (`timeBucket(startsAt, timeZone)`). Its witness is therefore the local hour
-  // of that instant, stored next to the flag - not the card: the card is built
-  // after DB hydration and may legitimately carry another primary slot (and
-  // another bucket). Open-date rows never match the preset, so they are exempt.
-  if (!row.openDate && row.startHour >= 0 && row.evening !== isEveningHour(row.startHour)) {
+  // Date-filter facts are recomputed from the source instant the row carries
+  // (`filterStartsAt`), never from the hydrated card and never from two derived
+  // fields agreeing with each other: R2 filters the snapshot row, the card is
+  // built after DB hydration and may legitimately carry another primary slot.
+  // The snapshot mapper derives `timeBucket` from this same instant
+  // (`timeBucket(startsAt, timeZone)`); open-date rows are mapped to 'day' and
+  // never match the `evening` preset, so they must not be flagged as evening.
+  const timeZone = dict.timeZones[row.tzId] ?? '';
+  const filterStartMs = row.filterStartsAt ? parseSessionStartsAt(row.filterStartsAt).getTime() : Number.NaN;
+  const startParseable = Number.isFinite(filterStartMs);
+  const expectedHour = filterStartHour(filterStartMs, timeZone);
+  if (row.startHour !== expectedHour) {
+    throw rowError(
+      rowId,
+      `startHour ${row.startHour} contradicts filterStartsAt "${row.filterStartsAt}" (expected ${expectedHour})`,
+    );
+  }
+  const expectedEvening = row.openDate ? false : isEveningBucket(timeBucket(row.filterStartsAt, timeZone));
+  if (row.evening !== expectedEvening) {
+    throw rowError(
+      rowId,
+      `evening ${row.evening} contradicts filterStartsAt "${row.filterStartsAt}" (timeBucket ${
+        row.openDate ? 'open-date' : timeBucket(row.filterStartsAt, timeZone)
+      })`,
+    );
+  }
+  if (row.evening !== isEveningHour(row.startHour) && row.startHour >= 0) {
     throw rowError(
       rowId,
       `evening ${row.evening} contradicts the filter start hour ${row.startHour}`,
     );
+  }
+  // The snapshot primary start is one of the date candidates, so its local day
+  // must be among the days the row lists (R2 counts the same candidates).
+  if (startParseable) {
+    const primaryDay = localDayIndex(filterStartMs, timeZone);
+    if (!row.slotDays.includes(primaryDay)) {
+      throw rowError(
+        rowId,
+        `filterStartsAt "${row.filterStartsAt}" resolves to day ${primaryDay}, which is not in slotDays`,
+      );
+    }
   }
   // Weekend flags are a calendar fact of the day numbers (R2 computes them from
   // the same local date), so they can be verified without any date library.
@@ -431,6 +474,21 @@ function validateCityRowSemantics(row: LiteEventRow, dict: LiteEventsDict, rowId
   if (item.title !== row.title) throw rowError(rowId, 'list card title does not match the row');
   if (item.startsAt !== row.startsAt) throw rowError(rowId, 'list card startsAt does not match the row');
   if (item.destination !== row.destination) throw rowError(rowId, 'list card destination does not match the row');
+
+  // The timezone the request buckets days and hours with must be the zone the
+  // card's city belongs to (R2 resolves the same way when it renders the card).
+  // Checked before the derived-hour invariants so a swapped zone is reported as a
+  // timezone problem instead of as a wrong hour.
+  if (item.timeZone != null && dict.timeZones[row.tzId] !== item.timeZone) {
+    throw rowError(rowId, `tzId ${row.tzId} does not resolve to "${String(item.timeZone)}"`);
+  }
+  const cityZone = item.timeZone ?? resolveCityTimeZone(item.city, item.destination);
+  if (dict.timeZones[row.tzId] !== cityZone) {
+    throw rowError(
+      rowId,
+      `tzId ${row.tzId} resolves to "${dict.timeZones[row.tzId]}", but the card city resolves to "${cityZone}"`,
+    );
+  }
 
   const destKey = item.destination || item.city || '';
   if (destKey) {
@@ -514,18 +572,6 @@ function validateCityRowSemantics(row: LiteEventRow, dict: LiteEventsDict, rowId
   for (const value of [...(item.tags || []), ...lists.flatMap((entry) => [entry.key, entry.title])]) {
     if (value) requireToken(dict, rowId, 'tagTokens', value, row.tagTokens);
   }
-  if (item.timeZone != null && dict.timeZones[row.tzId] !== item.timeZone) {
-    throw rowError(rowId, `tzId ${row.tzId} does not resolve to "${String(item.timeZone)}"`);
-  }
-  // The timezone the request buckets days with must be the zone the card's city
-  // belongs to (R2 resolves the same way when it renders the card).
-  const cityZone = item.timeZone ?? resolveCityTimeZone(item.city, item.destination);
-  if (dict.timeZones[row.tzId] !== cityZone) {
-    throw rowError(
-      rowId,
-      `tzId ${row.tzId} resolves to "${dict.timeZones[row.tzId]}", but the card city resolves to "${cityZone}"`,
-    );
-  }
   // Card-internal time of day: R2 renders `timeBucket` and `timeLabel` from the
   // card's own primary instant, so those two must agree with each other. The
   // card is *not* compared with `row.evening` - see the filter-start invariant in
@@ -600,6 +646,9 @@ export function validateLiteFilterRows(
     if (typeof row.ageN !== 'number' || !Number.isSafeInteger(row.ageN) || row.ageN < -1) {
       throw dictError(`row ${rowId} ageN ${String(row.ageN)} is invalid`);
     }
+    if (typeof row.filterStartsAt !== 'string') {
+      throw dictError(`row ${rowId} filterStartsAt must be a string`);
+    }
     if (
       typeof row.startHour !== 'number' ||
       !Number.isSafeInteger(row.startHour) ||
@@ -639,8 +688,10 @@ export function validateLiteFilterRows(
         throw dictError(`city row ${rowId} is missing its identity fields`);
       }
       if (!city.item || typeof city.item !== 'object') throw dictError(`city row ${rowId} has no list card`);
-      validateCommonRowSemantics(row as LiteFilterFields, dict, rowId);
+      // The card-validated checks come first: a swapped timezone must be reported
+      // as a timezone problem, not as a wrong hour derived from it.
       validateCityRowSemantics(city as LiteEventRow, dict, rowId);
+      validateCommonRowSemantics(row as LiteFilterFields, dict, rowId);
       return;
     }
     validateCommonRowSemantics(row as LiteFilterFields, dict, rowId);
@@ -733,6 +784,7 @@ export function liteEventIndexFieldsFingerprint(row: LiteFilterFields): string {
     row.tagTokens,
     row.ageN,
     row.tzId,
+    row.filterStartsAt,
     row.slotDays,
     row.slotWeekends,
     row.hasValidCandidate,

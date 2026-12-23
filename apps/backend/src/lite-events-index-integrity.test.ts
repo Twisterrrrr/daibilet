@@ -14,13 +14,25 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { buildPublicCatalogDtoFromSessions } from './public-catalog.dto.js';
+import { timeBucket } from './public-datetime.js';
+import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
+import { sessionHasCoverImage } from './public-catalog-grouping.js';
 import { buildLiteEventsFixtureSessions } from './lite-events-fixture.js';
 import { LiteEventsGenerationError, publishLiteEventsGeneration } from './lite-events-generation.js';
-import { buildLiteEventsProjection } from './lite-events-projection.js';
+import { createLiteEventsDict, finalizeLiteEventsDict, liteEventIndexFields, validateLiteFilterRows } from './lite-events-index.js';
+import { assertLiteRowsMatchSource, buildLiteEventsProjection } from './lite-events-projection.js';
 import { readLiteEventsCatalog } from './lite-events-reader.js';
 import { createLiteEventsCatalogService } from './lite-events-service.js';
 import { LiteEventsGenerationStore } from './lite-events-store.js';
-import { liteEventsSha256, type LiteEventsCityRef, type LiteEventsManifest } from './lite-events-types.js';
+import {
+  liteEventsSha256,
+  type LiteEventRow,
+  type LiteEventsCityRef,
+  type LiteEventsDict,
+  type LiteEventsManifest,
+  type LiteFacetRow,
+  type LiteFacetsDocument,
+} from './lite-events-types.js';
 import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
 
@@ -184,6 +196,7 @@ function rewriteMirrored(
       row.tagTokens,
       row.ageN,
       row.tzId,
+      row.filterStartsAt,
       row.slotDays,
       row.slotWeekends,
       row.hasValidCandidate,
@@ -491,11 +504,11 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
     },
     {
       name: 'mirrored evening flag on a daytime filter row',
-      expect: /evening true contradicts the filter start hour/,
+      expect: /evening true contradicts filterStartsAt/,
       corrupt: (files, manifest) =>
         rewriteMirrored(files, manifest, (cityRow, facetRow) => {
-          // The witness is the filter start hour, not the card: pick a row whose
-          // snapshot start is daytime so the flag contradicts its own hour.
+          // The witness is the snapshot start instant, not the card: pick a row
+          // whose snapshot start is daytime so the flag contradicts it.
           const hour = cityRow.startHour;
           if (typeof hour !== 'number' || hour < 6 || hour >= 17) return false;
           if (cityRow.evening !== false) return false;
@@ -506,7 +519,7 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
     },
     {
       name: 'mirrored start hour moved to daytime on an evening row',
-      expect: /evening true contradicts the filter start hour 10/,
+      expect: /startHour 10 contradicts filterStartsAt/,
       corrupt: (files, manifest) =>
         rewriteMirrored(files, manifest, (cityRow, facetRow) => {
           const hour = cityRow.startHour;
@@ -517,14 +530,50 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
         }),
     },
     {
-      name: 'start hour patched only in the city row',
+      name: 'mirrored filterStartsAt moved without its derived fields',
+      expect: /contradicts filterStartsAt|contradicts the filter start hour/,
+      corrupt: (files, manifest) =>
+        rewriteMirrored(files, manifest, (cityRow, facetRow) => {
+          const instant = String(cityRow.filterStartsAt ?? '');
+          if (!instant) return false;
+          const shifted = new Date(new Date(instant).getTime() - 6 * 3600_000).toISOString();
+          cityRow.filterStartsAt = shifted;
+          facetRow.filterStartsAt = shifted;
+          return true;
+        }),
+    },
+    {
+      name: 'mirrored filterStartsAt moved to another day',
+      expect: /which is not in slotDays/,
+      corrupt: (files, manifest) =>
+        rewriteMirrored(files, manifest, (cityRow, facetRow) => {
+          const instant = String(cityRow.filterStartsAt ?? '');
+          if (!instant) return false;
+          // Same local hour (so hour and flag stay consistent), a foreign day.
+          const shifted = new Date(new Date(instant).getTime() - 40 * 24 * 3600_000).toISOString();
+          cityRow.filterStartsAt = shifted;
+          facetRow.filterStartsAt = shifted;
+          return true;
+        }),
+    },
+    {
+      name: 'filterStartsAt patched only in the city row',
       expect: /city row is missing from the generation facet index/,
       corrupt: (files, manifest) =>
         rewriteCityRows(files, manifest, (rows) => {
-          // Daytime hour -> another daytime hour: the row-local check still
-          // passes, so only the cross-document fingerprint can catch it.
-          const row = rows.find((entry) => typeof entry.startHour === 'number' && entry.startHour >= 6 && entry.startHour < 16);
-          if (row) row.startHour = (row.startHour as number) + 1;
+          // One hour later, same local day and same bucket: the row stays locally
+          // consistent, so only the cross-document fingerprint can catch it.
+          const row = rows.find(
+            (entry) =>
+              typeof entry.filterStartsAt === 'string' &&
+              entry.filterStartsAt !== '' &&
+              typeof entry.startHour === 'number' &&
+              entry.startHour >= 6 &&
+              entry.startHour < 15,
+          );
+          if (!row) return;
+          row.filterStartsAt = new Date(new Date(String(row.filterStartsAt)).getTime() + 3600_000).toISOString();
+          row.startHour = (row.startHour as number) + 1;
         }),
     },
     {
@@ -587,7 +636,7 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
 });
 
 
-test('an intact v5 generation still serves Lite after the integrity checks', async () => {
+test('an intact v6 generation still serves Lite after the integrity checks', async () => {
   const dir = tempDir();
   try {
     const sessions = buildLiteEventsFixtureSessions();
@@ -638,7 +687,7 @@ test('the producer fails closed when the projection violates the reader invarian
     (error: unknown) =>
       error instanceof LiteEventsGenerationError &&
       error.code === 'validation_failed' &&
-      /evening true contradicts the filter start hour/.test(error.message),
+      /evening true contradicts filterStartsAt/.test(error.message),
   );
 });
 
@@ -674,4 +723,128 @@ test('the reader rejects an out-of-range index directly with document_corrupt', 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/** One Moscow session per local hour of a fixed day, plus an unknown instant. */
+function hourBoundarySessions(): PublicSessionDto[] {
+  const template = buildLiteEventsFixtureSessions().find((session) => session.city === 'Москва')!;
+  const sessions: PublicSessionDto[] = [];
+  for (let hour = 0; hour < 24; hour += 1) {
+    // 2026-12-24 is a Moscow winter day (UTC+3, no DST): local hour h == UTC hour h-3.
+    const startsAt = new Date(Date.UTC(2026, 11, 24, hour - 3, 30)).toISOString();
+    const bucket = timeBucket(startsAt, 'Europe/Moscow');
+    const id = `evt-hour-${String(hour).padStart(2, '0')}`;
+    sessions.push({
+      ...template,
+      id,
+      slug: id,
+      title: `Час ${hour}`,
+      startsAt,
+      timeBucket: bucket,
+      sessionCount: 1,
+      upcomingSlots: [{ ...template.upcomingSlots![0]!, eventId: id, startsAt, timeBucket: bucket }],
+    });
+  }
+  // Unknown instant: the snapshot row carries no start at all. `timeBucket('')`
+  // is 'night', so the `evening` preset matches it exactly as R2 would.
+  sessions.push({
+    ...template,
+    id: 'evt-hour-unknown',
+    slug: 'evt-hour-unknown',
+    title: 'Без времени',
+    startsAt: '',
+    timeBucket: 'night',
+    sessionCount: 1,
+    upcomingSlots: [],
+  });
+  return sessions;
+}
+
+test('filterStartsAt hours: every local hour, the midnight edge and an unknown instant', () => {
+  const now = Date.now();
+  const projection = buildLiteEventsProjection({
+    sessions: hourBoundarySessions(),
+    sequence: 1,
+    sourceBuiltAt: now,
+    builtAt: now,
+  });
+  const facets = JSON.parse(projection.files.get('facets.json')!) as LiteFacetsDocument;
+  // The serialized document must satisfy the reader checks as well.
+  validateLiteFilterRows(facets.rows, facets.dict, 'facets');
+  const rows = facets.rows as unknown as Array<Record<string, unknown>>;
+  for (let hour = 0; hour < 24; hour += 1) {
+    const id = `evt-hour-${String(hour).padStart(2, '0')}`;
+    const row = rows.find((entry) => String(entry.filterStartsAt) !== '' && entry.startHour === hour);
+    assert.ok(row, `row for local hour ${hour} exists`);
+    assert.equal(row.startHour, hour, `startHour for local hour ${hour}`);
+    assert.equal(row.evening, hour >= 17 || hour < 6, `evening flag for local hour ${hour}`);
+  }
+  // Same check for the two Moscow midnight edges, stated explicitly.
+  const boundaries = rows.filter((entry) => typeof entry.startHour === 'number' && entry.startHour >= 0);
+  assert.equal(boundaries.find((entry) => entry.startHour === 23)!.evening, true, '23:30 local is night');
+  assert.equal(boundaries.find((entry) => entry.startHour === 0)!.evening, true, '00:30 local is night');
+  assert.equal(boundaries.find((entry) => entry.startHour === 5)!.evening, true, '05:30 local is night');
+  assert.equal(boundaries.find((entry) => entry.startHour === 6)!.evening, false, '06:30 local is morning');
+  assert.equal(boundaries.find((entry) => entry.startHour === 16)!.evening, false, '16:30 local is day');
+  assert.equal(boundaries.find((entry) => entry.startHour === 17)!.evening, true, '17:30 local is evening');
+  assert.equal(boundaries.find((entry) => entry.startHour === 22)!.evening, true, '22:30 local is evening');
+
+  const unknown = rows.find((entry) => entry.filterStartsAt === '');
+  assert.ok(unknown, 'the row without a start instant is present');
+  assert.equal(unknown.startHour, -1, 'unknown instant has no hour');
+  assert.equal(unknown.evening, true, 'unknown instant matches the evening preset like R2 (timeBucket night)');
+  assert.equal(unknown.hasValidCandidate, false, 'unknown instant has no valid candidate');
+});
+
+
+test('the producer oracle ties both documents to the source rows', () => {
+  const sessions = buildLiteEventsFixtureSessions();
+  const now = Date.now();
+  const projection = buildLiteEventsProjection({
+    sessions,
+    sequence: 1,
+    sourceBuiltAt: now,
+    builtAt: now,
+  });
+  const facets = JSON.parse(projection.files.get('facets.json')!) as LiteFacetsDocument;
+  const facetRows = facets.rows as unknown as LiteFacetRow[];
+  const sources = sessions
+    .filter((session) => !isPublicCatalogExcludedMuseumAdmission(session) && sessionHasCoverImage(session))
+    .map((session) => ({ session, filterSource: session }));
+  assert.equal(sources.length, facetRows.length, 'one facet row per projected session');
+
+  const cityById = new Map<string, LiteEventRow>();
+  for (const ref of Object.values(projection.manifest.cities)) {
+    const document = JSON.parse(projection.files.get(ref.file)!) as { rows: LiteEventRow[] };
+    for (const row of document.rows) cityById.set(row.id, row);
+  }
+  const cityRows = sources.map((entry) => cityById.get(entry.session.id)!);
+  const accumulator = createLiteEventsDict();
+  for (const entry of sources) liteEventIndexFields(entry.session, entry.filterSource, accumulator);
+
+  assert.doesNotThrow(() => assertLiteRowsMatchSource(cityRows, facetRows, sources, accumulator));
+
+  const flipEvening = <T extends { evening: boolean }>(rows: T[], index: number): T[] =>
+    rows.map((row, position) => (position === index ? { ...row, evening: !row.evening } : row));
+  assert.throws(
+    () => assertLiteRowsMatchSource(flipEvening(cityRows, 0), facetRows, sources, accumulator),
+    /the city document drifted/,
+  );
+  assert.throws(
+    () => assertLiteRowsMatchSource(cityRows, flipEvening(facetRows, 0), sources, accumulator),
+    /the facet document drifted/,
+  );
+  assert.throws(
+    () => assertLiteRowsMatchSource(flipEvening(cityRows, 0), flipEvening(facetRows, 0), sources, accumulator),
+    /both documents drifted/,
+  );
+  // A card that does not belong to the hydrated row is caught as well.
+  const brokenCard = cityRows.map((row, position) =>
+    position === 0 ? { ...row, item: { ...row.item, title: `${row.item.title} (patched)` } } : row,
+  );
+  assert.throws(
+    () => assertLiteRowsMatchSource(brokenCard, facetRows, sources, accumulator),
+    /the card of row .* does not match its hydrated session/,
+  );
+});
+
 

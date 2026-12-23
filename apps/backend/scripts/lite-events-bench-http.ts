@@ -226,11 +226,23 @@ interface WaveResult {
     heapMb: number;
     cpuUserMs: number;
     cpuSysMs: number;
+    /** R2 (re)builds during the wave: the Lite fallback count. */
+    legacyCalls: number;
+    /** Requests answered by Lite during the wave. */
+    servedLite: number;
+    /** Store disk I/O during the wave (bytes read, document parses, loads). */
+    bytesRead: number;
+    documentParses: number;
+    cityDocumentLoads: number;
+    /** Retained source bytes at the end of the wave (city cache + pinned facets). */
+    cachedCityBytes: number;
+    pinnedFacetBytes: number;
   };
 }
 
 async function runWave(port: number, urls: string[], concurrency: number, total: number): Promise<WaveResult> {
   await reset(port);
+  const before = await metrics(port);
   const latencies: number[] = [];
   let ok = 0;
   let failed = 0;
@@ -256,6 +268,8 @@ async function runWave(port: number, urls: string[], concurrency: number, total:
   const wallMs = performance.now() - started;
   const after = await metrics(port);
   latencies.sort((a, b) => a - b);
+  const storeBefore = (before.lite?.store ?? {}) as Record<string, number>;
+  const storeAfter = (after.lite?.store ?? {}) as Record<string, number>;
   return {
     ok,
     failed,
@@ -274,6 +288,13 @@ async function runWave(port: number, urls: string[], concurrency: number, total:
       heapMb: Math.round(after.memory.heapUsedBytes / 1048576),
       cpuUserMs: after.cpu.userMs,
       cpuSysMs: after.cpu.systemMs,
+      legacyCalls: Number(after.legacyCalls ?? 0),
+      servedLite: Number((after.lite as Record<string, number> | null)?.servedLite ?? 0),
+      bytesRead: Number(storeAfter.bytesRead ?? 0) - Number(storeBefore.bytesRead ?? 0),
+      documentParses: Number(storeAfter.documentParses ?? 0) - Number(storeBefore.documentParses ?? 0),
+      cityDocumentLoads: Number(storeAfter.cityDocumentLoads ?? 0) - Number(storeBefore.cityDocumentLoads ?? 0),
+      cachedCityBytes: Number(storeAfter.cachedCityBytes ?? 0),
+      pinnedFacetBytes: Number(storeAfter.pinnedFacetBytes ?? 0),
     },
   };
 }
@@ -455,6 +476,13 @@ interface Aggregate {
   rssMb: number;
   heapMb: number;
   cpuUserMs: number;
+  legacyCalls: number;
+  servedLite: number;
+  bytesRead: number;
+  documentParses: number;
+  cityDocumentLoads: number;
+  cachedCityBytes: number;
+  pinnedFacetBytes: number;
 }
 
 function aggregate(waves: WaveResult[]): Aggregate {
@@ -472,6 +500,13 @@ function aggregate(waves: WaveResult[]): Aggregate {
     rssMb: median(waves.map((wave) => wave.server.rssMb)),
     heapMb: median(waves.map((wave) => wave.server.heapMb)),
     cpuUserMs: median(waves.map((wave) => wave.server.cpuUserMs)),
+    legacyCalls: median(waves.map((wave) => wave.server.legacyCalls)),
+    servedLite: median(waves.map((wave) => wave.server.servedLite)),
+    bytesRead: median(waves.map((wave) => wave.server.bytesRead)),
+    documentParses: median(waves.map((wave) => wave.server.documentParses)),
+    cityDocumentLoads: median(waves.map((wave) => wave.server.cityDocumentLoads)),
+    cachedCityBytes: median(waves.map((wave) => wave.server.cachedCityBytes)),
+    pinnedFacetBytes: median(waves.map((wave) => wave.server.pinnedFacetBytes)),
   };
 }
 

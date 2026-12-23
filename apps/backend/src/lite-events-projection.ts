@@ -16,6 +16,7 @@ import {
   createLiteEventsDict,
   finalizeLiteEventsDict,
   liteEventIndexFields,
+  liteEventIndexFieldsFingerprint,
   validateFacetRowsAgainstCityRows,
   validateLiteFilterRows,
 } from './lite-events-index.js';
@@ -31,6 +32,7 @@ import {
   type LiteEventsManifest,
   type LiteFacetRow,
   type LiteFacetsDocument,
+  type LiteFilterFields,
 } from './lite-events-types.js';
 
 export { liteEventsSha256 };
@@ -148,6 +150,7 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
   const indexDict = createLiteEventsDict();
   const rows: LiteEventRow[] = [];
   const facetRows: LiteFacetRow[] = [];
+  const sources: LiteRowSource[] = [];
   const keyToIndexes = new Map<string, number[]>();
 
   for (const session of input.sessions) {
@@ -158,6 +161,7 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
     const rowIndex = rows.length;
     rows.push(row);
     facetRows.push(compactLiteFacetRow(session, filterSource, indexDict));
+    sources.push({ session, filterSource });
     for (const key of liteCityKeysForSession(session)) {
       const bucket = keyToIndexes.get(key);
       if (bucket) bucket.push(rowIndex);
@@ -188,8 +192,10 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
 
   const dict = finalizeLiteEventsDict(indexDict);
   // Fail closed before anything is written: a generation that violates the reader
-  // invariants must never be published.
+  // invariants must never be published, and every emitted row must be exactly what
+  // its source sessions produce (the source rows are the oracle for both documents).
   assertLiteEventsGenerationValid(rows, facetRows, dict);
+  assertLiteRowsMatchSource(rows, facetRows, sources, indexDict);
 
   const facetsDocument: LiteFacetsDocument = {
     schema: LITE_EVENTS_FACETS_SCHEMA,
@@ -236,6 +242,71 @@ function assertLiteEventsGenerationValid(
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     throw new LiteEventsGenerationError('validation_failed', `generation invariants: ${detail}`);
+  }
+}
+
+export interface LiteRowSource {
+  /** Hydrated row: the card and the ranking values come from it. */
+  session: PublicSessionDto;
+  /** Snapshot row: every date-filter field comes from it (R2 filters before hydration). */
+  filterSource: PublicSessionDto;
+}
+
+/**
+ * Source oracle. R2 filters the snapshot row and renders the card from the
+ * hydrated row, and both documents (the city document and the national facet
+ * index) carry the same filter fields for that source. Re-evaluating the row
+ * builder over the source sessions and comparing the result with what was
+ * emitted catches a drift of either document from its source - something the
+ * reader-side checks cannot see, because they only compare the documents with
+ * each other and with the row's own facts.
+ */
+export function assertLiteRowsMatchSource(
+  cityRows: LiteEventRow[],
+  facetRows: LiteFacetRow[],
+  sources: LiteRowSource[],
+  indexDict: ReturnType<typeof createLiteEventsDict>,
+): void {
+  for (let index = 0; index < sources.length; index += 1) {
+    const { session, filterSource } = sources[index]!;
+    const expected = {
+      ...liteEventIndexFields(session, filterSource, indexDict),
+      destination: session.destination || '',
+      ...(session.priceFrom !== undefined ? { priceFrom: session.priceFrom } : {}),
+    } as LiteFilterFields;
+    const wanted = liteEventIndexFieldsFingerprint(expected);
+    const city = cityRows[index]!;
+    const facet = facetRows[index]!;
+    const cityFingerprint = liteEventIndexFieldsFingerprint(city);
+    const facetFingerprint = liteEventIndexFieldsFingerprint(facet);
+    if (cityFingerprint !== wanted || facetFingerprint !== wanted) {
+      const detail =
+        cityFingerprint !== wanted && facetFingerprint !== wanted
+          ? 'both documents drifted'
+          : cityFingerprint !== wanted
+            ? 'the city document drifted'
+            : 'the facet document drifted';
+      throw new LiteEventsGenerationError(
+        'validation_failed',
+        `source oracle: row ${session.id} (${detail}) does not match its source sessions`,
+      );
+    }
+  }
+  // Cheap identity check of the card against the hydrated row it was built from.
+  for (let index = 0; index < sources.length; index += 1) {
+    const { session } = sources[index]!;
+    const card = cityRows[index]!.item;
+    if (
+      card.id !== session.id ||
+      card.title !== session.title ||
+      card.startsAt !== session.startsAt ||
+      card.destination !== (session.destination || '')
+    ) {
+      throw new LiteEventsGenerationError(
+        'validation_failed',
+        `source oracle: the card of row ${session.id} does not match its hydrated session`,
+      );
+    }
   }
 }
 

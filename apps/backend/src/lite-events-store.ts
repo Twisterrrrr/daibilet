@@ -7,6 +7,25 @@
  * the previous generation's documents are dropped, so two generations are not
  * kept alive at the same time. Pointer re-checks are single-flight and gated by
  * a stat of `pointer.json`.
+ *
+ * Memory contract (explicit, measurable through `metrics`):
+ *
+ *   retained source bytes = cachedCityBytes + pinnedFacetBytes
+ *
+ * - `cachedCityBytes` <= `cityCacheBudgetBytes` (default 16 MiB, env
+ *   `DAIBILET_LITE_EVENTS_CACHE_BYTES`) and at most `maxCachedCities` documents.
+ *   Eviction is least-recently-used.
+ * - A single city document larger than the whole budget is a real case, so the
+ *   rule is explicit: it is still cached - alone, evicting everything else - and
+ *   counted in `oversizedCityDocuments`. The budget is therefore a per-working-set
+ *   bound, not a hard per-document cap; `MAX_CITY_DOCUMENT_BYTES` (32 MiB) is the
+ *   hard one and a document above it is refused as corrupt.
+ * - The national facet index is pinned for the active generation: every request
+ *   counts the `cities` facet against it, so it is never evicted and its size is
+ *   reported separately in `pinnedFacetBytes` instead of being charged to the
+ *   city budget.
+ * - Both figures are source JSON bytes; V8 keeps roughly 1.5x of that as live
+ *   objects (measured: 10.06 MB of documents -> +15.7 MB heap after a full GC).
  */
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -64,6 +83,12 @@ export interface LiteEventsStoreMetrics {
   cityDocumentEvictions: number;
   /** Source bytes of the city documents currently cached. */
   cachedCityBytes: number;
+  /** Budget the city cache is held to (bytes). */
+  cityCacheBudgetBytes: number;
+  /** Source bytes of the pinned national facet index (not part of the budget). */
+  pinnedFacetBytes: number;
+  /** Loads of a city document larger than the whole budget (cached alone). */
+  oversizedCityDocuments: number;
 }
 
 export interface LiteEventsStoreOptions {
@@ -127,6 +152,9 @@ export class LiteEventsGenerationStore {
     lastAdoptMs: 0,
     cityDocumentEvictions: 0,
     cachedCityBytes: 0,
+    cityCacheBudgetBytes: 0,
+    pinnedFacetBytes: 0,
+    oversizedCityDocuments: 0,
   };
   #pointerStamp: string | null = null;
   #active: LiteActiveGeneration | null = null;
@@ -146,6 +174,7 @@ export class LiteEventsGenerationStore {
     this.#maxCachedCities = Math.max(1, options.maxCachedCities ?? DEFAULT_MAX_CACHED_CITIES);
     this.#maxCachedCityBytes = Math.max(1, options.maxCachedCityBytes ?? DEFAULT_MAX_CACHED_CITY_BYTES);
     this.#maxSourceAgeMs = options.maxSourceAgeMs;
+    this.#metrics.cityCacheBudgetBytes = this.#maxCachedCityBytes;
   }
 
   get metrics(): LiteEventsStoreMetrics {
@@ -221,6 +250,7 @@ export class LiteEventsGenerationStore {
     if (this.#facetsIdentity !== identity) {
       this.#facetsDoc = null;
       this.#facetsIdentity = '';
+      this.#metrics.pinnedFacetBytes = 0;
     }
   }
 
@@ -272,9 +302,12 @@ export class LiteEventsGenerationStore {
       this.#cityDocs.delete(cacheKey);
       this.#metrics.cachedCityBytes = Math.max(0, this.#metrics.cachedCityBytes - existing.bytes);
     }
+    // Oversized documents are explicit: a document larger than the whole budget is
+    // cached alone (evicting everything else) and counted, so a budget that cannot
+    // hold it is visible in the metrics instead of silently turning into a cap.
+    if (bytes > this.#maxCachedCityBytes) this.#metrics.oversizedCityDocuments += 1;
     // Least-recently-used first: evict while either bound would be exceeded. The
-    // document just loaded is always kept, even when it alone exceeds the budget
-    // (an oversized city still has to be servable).
+    // document just loaded is always kept, even when it alone exceeds the budget.
     while (
       this.#cityDocs.size > 0 &&
       (this.#cityDocs.size >= this.#maxCachedCities ||
@@ -338,12 +371,14 @@ export class LiteEventsGenerationStore {
     this.#facetsPromiseIdentity = identity;
     const promise = (async () => {
       const ref = active.manifest.facets;
-      const { value } = await this.#readJson(active.ref, ref.file, ref.sha256, MAX_FACETS_DOCUMENT_BYTES);
+      const { value, bytes } = await this.#readJson(active.ref, ref.file, ref.sha256, MAX_FACETS_DOCUMENT_BYTES);
       const parsed = assertFacetsDocument(value, ref.file);
       // A generation switch while loading must not resurrect the old index.
       if (this.#activeIdentity === identity) {
         this.#facetsDoc = parsed;
         this.#facetsIdentity = identity;
+        // Pinned, not budgeted: every request counts the `cities` facet against it.
+        this.#metrics.pinnedFacetBytes = bytes;
       }
       return parsed;
     })().finally(() => {
@@ -359,6 +394,7 @@ export class LiteEventsGenerationStore {
     this.#metrics.cachedCityBytes = 0;
     this.#facetsDoc = null;
     this.#facetsIdentity = '';
+    this.#metrics.pinnedFacetBytes = 0;
     this.#pointerStamp = null;
     this.#active = null;
     this.#activeIdentity = '';
