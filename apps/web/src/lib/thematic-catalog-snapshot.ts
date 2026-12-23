@@ -73,14 +73,15 @@ export type ThematicCatalogPageLike =
 export const DEFAULT_THEMATIC_PAGE_SIZE = 200;
 
 /**
- * The public API stamps `generatedAt` per response (verified 2026-12-23:
- * page 0 at 07:29:44.600Z, page 1 at 07:29:44.868Z), so strict equality across
- * pages would reject a healthy catalog. Pages are cached independently for
- * `revalidate: 300`, therefore a page cut is accepted when it was generated
- * within this window of the first page; anything older is another snapshot
- * generation and is rejected.
+ * A snapshot is built from one contiguous pass over the pages. The public API
+ * stamps `generatedAt` per response (verified 2026-12-23: page 0 at
+ * 07:29:44.600Z, page 1 at 07:29:44.868Z), so strict equality across pages
+ * cannot be required. Pages of one snapshot must instead be generated inside a
+ * single pass window, monotonic in page order; a page from an earlier or much
+ * later generation is rejected and the loader re-reads the whole snapshot from
+ * the fresh reader.
  */
-export const GENERATION_SKEW_LIMIT_MS = 10 * 60_000;
+export const PASS_GENERATION_WINDOW_MS = 60_000;
 
 export type CatalogPageClassification =
   | {
@@ -115,7 +116,14 @@ export function isIsoGeneratedAt(value: unknown): value is string {
  */
 export function classifyCatalogPage(
   page: unknown,
-  options: { offset: number; expectedGeneration?: string | null },
+  options: {
+    offset: number;
+    /** First page of the pass: the window origin. */
+    expectedGeneration?: string | null;
+    /** Previous page of the pass: pages must not go back in time. */
+    previousGeneration?: string | null;
+    generationWindowMs?: number;
+  },
 ): CatalogPageClassification {
   if (!page || typeof page !== 'object' || Array.isArray(page)) {
     return { ok: false, problem: 'not-an-object' };
@@ -145,24 +153,40 @@ export function classifyCatalogPage(
   }
   const generatedAt = candidate.generatedAt.trim();
 
-  const total = Number(candidate.total);
-  if (!Number.isInteger(total) || total < 0) return { ok: false, problem: 'total-invalid' };
+  // QA 2026-12-22: `Number(null)`, `Number(false)` and `Number('')` are 0, which
+  // used to turn a broken payload into a plausible empty catalog. Only real
+  // numbers from the API contract are accepted.
+  const total = candidate.total;
+  if (typeof total !== 'number' || !Number.isInteger(total) || total < 0) {
+    return { ok: false, problem: 'total-invalid' };
+  }
 
-  const limit = Number(candidate.limit);
-  if (!Number.isInteger(limit) || limit <= 0) return { ok: false, problem: 'limit-invalid' };
+  const limit = candidate.limit;
+  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit <= 0) {
+    return { ok: false, problem: 'limit-invalid' };
+  }
 
-  if (candidate.offset != null) {
-    const offset = Number(candidate.offset);
-    if (!Number.isInteger(offset) || offset !== options.offset) {
-      return { ok: false, problem: 'offset-mismatch' };
+  const actualGeneration = Date.parse(generatedAt);
+  const windowMs = options.generationWindowMs ?? PASS_GENERATION_WINDOW_MS;
+  if (options.expectedGeneration) {
+    const expected = Date.parse(options.expectedGeneration);
+    // A page generated before the pass started, or further away than one pass
+    // window, belongs to another snapshot generation.
+    if (Number.isFinite(expected) && (actualGeneration < expected || actualGeneration - expected > windowMs)) {
+      return { ok: false, problem: 'generation-mismatch' };
+    }
+  }
+  if (options.previousGeneration) {
+    const previous = Date.parse(options.previousGeneration);
+    if (Number.isFinite(previous) && actualGeneration < previous) {
+      return { ok: false, problem: 'generation-mismatch' };
     }
   }
 
-  if (options.expectedGeneration) {
-    const expected = Date.parse(options.expectedGeneration);
-    const actual = Date.parse(generatedAt);
-    if (Number.isFinite(expected) && Number.isFinite(actual) && Math.abs(actual - expected) > GENERATION_SKEW_LIMIT_MS) {
-      return { ok: false, problem: 'generation-mismatch' };
+  if (candidate.offset != null) {
+    const offset = candidate.offset;
+    if (typeof offset !== 'number' || !Number.isInteger(offset) || offset !== options.offset) {
+      return { ok: false, problem: 'offset-mismatch' };
     }
   }
 
@@ -254,11 +278,13 @@ export function buildThematicCatalogSnapshot<T = unknown>(
   };
   appendPage(head.items, head.ids, 0);
 
+  let previousGeneration = head.generatedAt;
   for (let index = 0; index < offsets.length; index += 1) {
     const offset = offsets[index];
     const classified = classifyCatalogPage(pages[index], {
       offset,
       expectedGeneration: head.generatedAt,
+      previousGeneration,
     });
     if (!classified.ok) {
       if (allowEmpty) continue;
@@ -269,6 +295,7 @@ export function buildThematicCatalogSnapshot<T = unknown>(
         classified.problem,
       );
     }
+    previousGeneration = classified.generatedAt;
     if (!allowEmpty && (classified.total !== head.total || classified.limit !== head.limit)) {
       throw new ThematicCatalogSnapshotError(
         landingSlug,
@@ -303,19 +330,24 @@ export interface ThematicCatalogLoadResult<T = unknown> extends ThematicCatalogS
 }
 
 /**
- * Load a thematic catalog snapshot page by page.
+ * Load a thematic catalog snapshot from one contiguous pass over the pages.
  *
- * A cached page that is missing, fails the strict contract or throws (HTTP 503,
- * malformed JSON, timeout) is retried through `readFreshPage` — a different
- * cache key — and never re-read from the same poisoned entry. If the fresh
- * attempt also fails the loader throws, so the ISR revalidation keeps the last
- * valid HTML instead of baking an empty zero page.
+ * A cached pass that is incomplete, invalid or throws (HTTP 503, malformed JSON,
+ * timeout on any page) is discarded as a whole and the snapshot is re-read
+ * through `readFreshPage` (a different cache key), so the pages of one snapshot
+ * always come from a single generation window and never mix cached and fresh
+ * cuts. If the fresh pass also fails the loader throws, so ISR revalidation
+ * keeps the last valid HTML instead of baking an empty zero page.
  */
 export async function loadThematicCatalogSnapshot<T = unknown>(
   deps: ThematicCatalogLoaderDeps<T>,
 ): Promise<ThematicCatalogLoadResult<T>> {
   const { landingSlug, allowEmpty = false } = deps;
-  const freshRetryOffsets: number[] = [];
+
+  type PassFailure = { offset: number | null; problem: ThematicCatalogSnapshotError['problem']; error?: unknown };
+  type PassResult =
+    | { ok: true; first: ThematicCatalogPageLike; rest: ThematicCatalogPageLike[] }
+    | { ok: false; failure: PassFailure };
 
   const readOnce = async (
     reader: (offset: number) => Promise<ThematicCatalogPageLike>,
@@ -328,60 +360,94 @@ export async function loadThematicCatalogSnapshot<T = unknown>(
     }
   };
 
-  const readPage = async (offset: number, expectedGeneration?: string | null): Promise<ThematicCatalogPageLike> => {
-    const cached = await readOnce(deps.readCachedPage, offset);
-    const cachedClassified = cached.error
-      ? null
-      : classifyCatalogPage(cached.page, { offset, expectedGeneration });
-    if (cachedClassified?.ok || allowEmpty) return cached.page;
+  const readPass = async (reader: (offset: number) => Promise<ThematicCatalogPageLike>): Promise<PassResult> => {
+    const firstRead = await readOnce(reader, 0);
+    if (firstRead.error) {
+      return { ok: false, failure: { offset: 0, problem: 'reader-failed', error: firstRead.error } };
+    }
+    const head = classifyCatalogPage(firstRead.page, { offset: 0 });
+    if (!head.ok) return { ok: false, failure: { offset: 0, problem: head.problem } };
 
-    freshRetryOffsets.push(offset);
-    const fresh = await readOnce(deps.readFreshPage, offset);
-    if (fresh.error) {
-      if (allowEmpty) return null;
-      if (fresh.error instanceof ThematicCatalogSnapshotError) throw fresh.error;
-      const message = fresh.error instanceof Error ? fresh.error.message : String(fresh.error);
-      throw new ThematicCatalogSnapshotError(
-        landingSlug,
+    const offsets = plannedCatalogOffsets(head.total, head.limit);
+    const rest: ThematicCatalogPageLike[] = [];
+    let previousGeneration = head.generatedAt;
+    for (const offset of offsets) {
+      const pageRead = await readOnce(reader, offset);
+      if (pageRead.error) {
+        return { ok: false, failure: { offset, problem: 'reader-failed', error: pageRead.error } };
+      }
+      const classified = classifyCatalogPage(pageRead.page, {
         offset,
-        `Thematic catalog page unavailable for ${landingSlug} (offset ${offset}): ${message}`,
+        expectedGeneration: head.generatedAt,
+        previousGeneration,
+      });
+      if (!classified.ok) return { ok: false, failure: { offset, problem: classified.problem } };
+      if (classified.total !== head.total || classified.limit !== head.limit) {
+        return { ok: false, failure: { offset, problem: 'pagination-drift' } };
+      }
+      previousGeneration = classified.generatedAt;
+      rest.push(pageRead.page);
+    }
+    return { ok: true, first: firstRead.page, rest };
+  };
+
+  const snapshotError = (failure: PassFailure): ThematicCatalogSnapshotError => {
+    if (failure.error instanceof ThematicCatalogSnapshotError) return failure.error;
+    if (failure.problem === 'reader-failed') {
+      const message = failure.error instanceof Error ? failure.error.message : String(failure.error);
+      return new ThematicCatalogSnapshotError(
+        landingSlug,
+        failure.offset,
+        `Thematic catalog page unavailable for ${landingSlug} (offset ${failure.offset ?? 0}): ${message}`,
         'reader-failed',
       );
     }
-    return fresh.page;
+    return new ThematicCatalogSnapshotError(
+      landingSlug,
+      failure.offset,
+      `Thematic catalog snapshot rejected for ${landingSlug} (offset ${failure.offset ?? 0}): ${failure.problem}`,
+      failure.problem,
+    );
   };
 
-  const first = await readPage(0);
-  const head = classifyCatalogPage(first, { offset: 0 });
-  if (!head.ok) {
+  const cachedPass = await readPass(deps.readCachedPage);
+  if (!cachedPass.ok) {
     if (allowEmpty) {
       return {
         events: [],
         total: 0,
         generatedAt: null,
-        usedFreshRetry: freshRetryOffsets.length > 0,
-        freshRetryOffsets,
+        usedFreshRetry: false,
+        freshRetryOffsets: [],
       };
     }
-    throw new ThematicCatalogSnapshotError(
+    // The whole snapshot is re-read fresh: never assemble one snapshot from a
+    // mix of cached pages of one generation and fresh pages of another.
+    const freshPass = await readPass(deps.readFreshPage);
+    if (!freshPass.ok) throw snapshotError(freshPass.failure);
+    const snapshot = buildThematicCatalogSnapshot<T>({
       landingSlug,
-      0,
-      `Thematic catalog snapshot rejected for ${landingSlug} (offset 0): ${head.problem}`,
-      head.problem,
-    );
+      first: freshPass.first,
+      rest: freshPass.rest,
+      allowEmpty,
+    });
+    return {
+      ...snapshot,
+      usedFreshRetry: true,
+      freshRetryOffsets: [cachedPass.failure.offset ?? 0],
+    };
   }
 
-  const offsets = plannedCatalogOffsets(head.total, head.limit);
-  const rest: ThematicCatalogPageLike[] = [];
-  for (const offset of offsets) {
-    rest.push(await readPage(offset, head.generatedAt));
-  }
-
-  const snapshot = buildThematicCatalogSnapshot<T>({ landingSlug, first, rest, allowEmpty });
+  const snapshot = buildThematicCatalogSnapshot<T>({
+    landingSlug,
+    first: cachedPass.first,
+    rest: cachedPass.rest,
+    allowEmpty,
+  });
   return {
     ...snapshot,
-    usedFreshRetry: freshRetryOffsets.length > 0,
-    freshRetryOffsets,
+    usedFreshRetry: false,
+    freshRetryOffsets: [],
   };
 }
 

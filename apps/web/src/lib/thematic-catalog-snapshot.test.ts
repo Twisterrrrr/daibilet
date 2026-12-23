@@ -126,6 +126,39 @@ test('a healthy catalog whose pages were generated milliseconds apart is accepte
   assert.equal(snapshot.generatedAt, GEN);
 });
 
+test('QA: pages of one snapshot must stay inside one pass window and be monotonic', () => {
+  const first = page({ items: items('p1', 200), total: 450 });
+  const last = page({ items: items('p3', 50), total: 450, offset: 400 });
+
+  // Page 1 generated before page 0: not a contiguous pass.
+  const older = page({ items: items('p2', 200), total: 450, offset: 200, generatedAt: '2026-12-21T23:59:59.000Z' });
+  assert.throws(
+    () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first, rest: [older, last] }),
+    (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'generation-mismatch',
+  );
+
+  // Page 1 one minute later: outside the 60 s pass window.
+  const late = page({ items: items('p2', 200), total: 450, offset: 200, generatedAt: '2026-12-22T00:01:01.000Z' });
+  assert.throws(
+    () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first, rest: [late, last] }),
+    (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'generation-mismatch',
+  );
+});
+
+test('QA: total null/false/"" and non-numeric API fields are rejected, not read as 0', () => {
+  for (const total of [null, false, true, '', '5', undefined, Number.NaN]) {
+    const classified = classifyCatalogPage(page({ items: [], total }), { offset: 0 });
+    assert.equal(classified.ok, false, `total=${String(total)}`);
+    assert.equal(classified.ok ? '' : classified.problem, 'total-invalid', `total=${String(total)}`);
+  }
+  const limitTrue = classifyCatalogPage(page({ limit: true }), { offset: 0 });
+  assert.equal(limitTrue.ok ? '' : limitTrue.problem, 'limit-invalid');
+  const limitString = classifyCatalogPage(page({ limit: '200' }), { offset: 0 });
+  assert.equal(limitString.ok ? '' : limitString.problem, 'limit-invalid');
+  const offsetString = classifyCatalogPage(page({ offset: '0' }), { offset: 0 });
+  assert.equal(offsetString.ok ? '' : offsetString.problem, 'offset-mismatch');
+});
+
 test('DOT: duplicated rows between pages are rejected', () => {
   const first = page({ items: items('p1', 200), total: 450 });
   const duplicates = page({ items: [...items('p2', 199), { id: 'p1-0' }], total: 450, offset: 200 });
@@ -277,7 +310,7 @@ test('DOT: API recovery after a transient failure produces a full snapshot', asy
   assert.equal(freshCalls, 3);
   assert.equal(loaded.total, 450);
   assert.equal(loaded.events.length, 450);
-  assert.deepEqual(loaded.freshRetryOffsets, [0, 200, 400]);
+  assert.deepEqual(loaded.freshRetryOffsets, [0]);
 });
 
 test('no fresh retry when the cached page satisfies the strict contract', async () => {
@@ -295,7 +328,7 @@ test('no fresh retry when the cached page satisfies the strict contract', async 
   assert.deepEqual(loaded.freshRetryOffsets, []);
 });
 
-test('fresh retry is per offset and still throws when the fresh page is unusable too', async () => {
+test('QA: a failed cached page discards the whole cached pass and re-reads every offset fresh', async () => {
   const freshOffsets: number[] = [];
   const rest = okRestPages();
   const loaded = await loadThematicCatalogSnapshot<{ id: string }>({
@@ -303,11 +336,15 @@ test('fresh retry is per offset and still throws when the fresh page is unusable
     readCachedPage: async (offset) => (offset === 0 ? okFirstPage() : offset === 200 ? null : rest[1]),
     readFreshPage: async (offset) => {
       freshOffsets.push(offset);
-      return rest[0];
+      if (offset === 0) return okFirstPage();
+      return rest[offset === 200 ? 0 : 1];
     },
   });
-  assert.deepEqual(freshOffsets, [200]);
+  // Cached page 0 was valid, but the snapshot must not mix cached and fresh cuts:
+  // every offset is re-read from the fresh reader.
+  assert.deepEqual(freshOffsets, [0, 200, 400]);
   assert.deepEqual(loaded.freshRetryOffsets, [200]);
+  assert.equal(loaded.usedFreshRetry, true);
   assert.equal(loaded.events.length, 450);
 
   await assert.rejects(
