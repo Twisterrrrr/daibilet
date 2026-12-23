@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { catalogIntentFilterValues, listCatalogIntents } from '@/lib/catalog-intent-routes';
-import { catalogFiltersFromQuery } from '@/lib/catalog-url';
+import { buildCatalogHref, catalogFiltersFromQuery } from '@/lib/catalog-url';
 import {
   applyCatalogRouteFilters,
   catalogFilterValuesFromQuery,
@@ -176,4 +176,57 @@ test('QA deep link: the national intent page (no city) resolves the same query o
   assert.equal(server.pageQuery.city, undefined);
   assert.equal(server.pageQuery.date, 'today');
   assert.equal(server.queryKey, clientQueryKey('segodnya-vecherom', '', url));
+});
+
+// ---------------------------------------------------------------------------
+// QA 2026-12-24: explicit ?sort=time must survive the link serializer
+// ---------------------------------------------------------------------------
+
+test('QA sort round-trip: an explicit ?sort=time survives intent link generation', () => {
+  const routeFilters = routeFiltersFor('besplatno');
+  assert.equal(routeFilters.sort, 'popular', 'the free intent sorts by popular by default');
+
+  const server = resolveIntentCatalogQuery({
+    searchParams: { sort: 'time' },
+    routeFilters,
+    city: 'moskva',
+  });
+  assert.equal(server.pageQuery.sort, 'time');
+
+  const merged = { ...server.pageQuery };
+  const href = buildCatalogHref(
+    {
+      date: merged.date,
+      minPrice: merged.minPrice,
+      maxPrice: merged.maxPrice,
+      sort: merged.sort,
+      page: merged.page,
+    },
+    { pathname: '/podborki/besplatno/moscow', omitCity: true, defaultSort: routeFilters.sort },
+  );
+  assert.match(href, /[?&]sort=time\b/, 'the explicit sort must be serialized into the link');
+
+  // Round-trip: the generated link resolves to the same sort on both sides.
+  const search = new URL(href, 'https://daibilet.ru').searchParams;
+  const again = resolveIntentCatalogQuery({
+    searchParams: Object.fromEntries(search.entries()),
+    routeFilters,
+    city: 'moskva',
+  });
+  assert.equal(again.pageQuery.sort, 'time');
+  assert.equal(again.queryKey, server.queryKey);
+});
+
+test('QA sort round-trip: without the route default the old serializer drops sort=time back to popular', () => {
+  const routeFilters = routeFiltersFor('besplatno');
+  const href = buildCatalogHref(
+    { sort: 'time' },
+    { pathname: '/podborki/besplatno/moscow', omitCity: true },
+  );
+  assert.equal(/sort=/.test(href), false, 'sort=time equals the global default and is omitted');
+  const resolved = resolveIntentCatalogQuery({
+    searchParams: Object.fromEntries(new URL(href, 'https://daibilet.ru').searchParams.entries()),
+    routeFilters,
+  });
+  assert.equal(resolved.pageQuery.sort, 'popular', 'the click silently falls back to the route sort');
 });
