@@ -46,8 +46,15 @@ export type LandingHtmlVerifyOptions = {
   /** Wall-clock budget for the whole verification call (all paths). */
   deadlineMs?: number;
   now?: () => number;
-  /** Test seam: read a bounded HTML head + H1 shell from the response. */
-  readHtml?: (response: Response) => Promise<LandingHtmlRead>;
+  /**
+   * Test seam: read a bounded HTML head + H1 shell from the response. The
+   * optional context carries the body deadline so a slow body is bounded by
+   * the same budget as the headers.
+   */
+  readHtml?: (
+    response: Response,
+    context?: { deadlineAt?: number; now?: () => number },
+  ) => Promise<LandingHtmlRead>;
 };
 
 const DEFAULT_CONCURRENCY = 8;
@@ -172,7 +179,39 @@ function hasUsablePrefix(html: string): boolean {
   return /<\/head>/i.test(html) && /<\/h1>/i.test(html);
 }
 
-async function readHtmlPrefix(response: Response): Promise<LandingHtmlRead> {
+class VerificationDeadlineError extends Error {
+  constructor() {
+    super('verification deadline exceeded');
+    this.name = 'DeadlineError';
+  }
+}
+
+/** Race one body operation against the remaining budget (no floor, no wait). */
+async function raceBodyDeadline<T>(
+  promise: Promise<T>,
+  deadlineAt: number | undefined,
+  now: () => number,
+): Promise<T> {
+  if (deadlineAt == null) return promise;
+  const remaining = deadlineAt - now();
+  if (remaining <= 0) throw new VerificationDeadlineError();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new VerificationDeadlineError()), remaining);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function readHtmlPrefix(
+  response: Response,
+  context: { deadlineAt?: number; now?: () => number } = {},
+): Promise<LandingHtmlRead> {
+  const deadlineAt = context.deadlineAt;
+  const now = context.now || (() => Date.now());
   const body = (response as { body?: ReadableStream<Uint8Array> | null }).body;
   if (body && typeof (body as ReadableStream<Uint8Array>).getReader === 'function') {
     const reader = body.getReader();
@@ -181,7 +220,10 @@ async function readHtmlPrefix(response: Response): Promise<LandingHtmlRead> {
     let ended = false;
     try {
       while (html.length < MAX_HTML_CHARS) {
-        const { value, done } = await reader.read();
+        // QA 2026-12-23: the shared deadline covers the body read, not only the
+        // headers. A slow body must be cancelled at the deadline instead of
+        // being awaited to completion.
+        const { value, done } = await raceBodyDeadline(reader.read(), deadlineAt, now);
         if (done) {
           ended = true;
           break;
@@ -204,7 +246,7 @@ async function readHtmlPrefix(response: Response): Promise<LandingHtmlRead> {
       truncated: !sufficient && (ended || html.length >= MAX_HTML_CHARS),
     };
   }
-  const text = String((await response.text()) || '');
+  const text = String((await raceBodyDeadline(response.text(), deadlineAt, now)) || '');
   const sufficient = hasUsablePrefix(text) || /<\/html>/i.test(text);
   return { html: text.slice(0, MAX_HTML_CHARS), truncated: !sufficient };
 }
@@ -299,7 +341,28 @@ async function verifyOne(
     if (deadlinePassed()) return unavailable('deadline');
 
     if (response.status === 304) {
-      const trusted304 = Boolean(cached) && !isStaleOrNoCacheResponse(response);
+      // QA 2026-12-23: a 304 answer may itself carry fresh robots directives.
+      // Every directive counts: a `noindex`/`none` (including
+      // `googlebot: noindex`) on the 304 is authoritative and must never be
+      // overridden by the stored `indexable` verdict.
+      const robots304 = readHeader(response, 'x-robots-tag');
+      if (hasNoIndexDirective(robots304)) {
+        verifiedCache.delete(key);
+        return { status: 'noindex', robots: robots304, canonicalPath: null, reason: 'x-robots-noindex' };
+      }
+      const echoedEtag = readHeader(response, 'etag');
+      const echoedLastModified = readHeader(response, 'last-modified');
+      const validatorsMatch =
+        (!cached?.etag || !echoedEtag || echoedEtag === cached.etag) &&
+        (!cached?.lastModified || !echoedLastModified || echoedLastModified === cached.lastModified);
+      // An ambiguous 304 does not prove indexability: any robots header on the
+      // 304, a validator that does not echo ours, a stale/no-cache response or
+      // a missing stored proof all force an unconditional re-read.
+      const trusted304 =
+        Boolean(cached) &&
+        !robots304 &&
+        validatorsMatch &&
+        !isStaleOrNoCacheResponse(response);
       if (trusted304 && cached) {
         // The server proved the stored representation did not change and the
         // 304 itself is not from a stale/no-cache cache.
@@ -321,7 +384,10 @@ async function verifyOne(
 
     let verdict: LandingHtmlVerdict;
     if (response.status === 200) {
-      const { html, truncated } = await readHtml(response);
+      // The body read shares the same budget as the headers: a slow body is
+      // cancelled at the deadline instead of being awaited (QA 2026-12-23).
+      const bodyDeadlineAt = Math.min(options.deadlineAt, options.now() + options.timeoutMs);
+      const { html, truncated } = await readHtml(response, { deadlineAt: bodyDeadlineAt, now: options.now });
       if (deadlinePassed()) return unavailable('deadline');
       verdict = truncated
         ? { ...UNAVAILABLE_VERDICT, reason: 'truncated-html' }
@@ -348,7 +414,7 @@ async function verifyOne(
     }
     return verdict;
   } catch (error) {
-    if (deadlinePassed()) return unavailable('deadline');
+    if (error instanceof VerificationDeadlineError || deadlinePassed()) return unavailable('deadline');
     // A transport failure is unproven: drop the old state instead of letting a
     // later 304 resurrect an indexable verdict.
     verifiedCache.delete(key);

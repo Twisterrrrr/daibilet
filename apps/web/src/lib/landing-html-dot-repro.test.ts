@@ -7,9 +7,11 @@ import {
 } from './landing-html-indexability.ts';
 import { LandingSitemapUnavailableError } from './landing-sitemap-gate.ts';
 import {
+  buildCitiesSitemapEntries,
   buildLandingSitemapV2Chunk,
   buildLandingsSitemapChunk,
   buildStaticSitemapChunk,
+  CityEditorialLookupError,
 } from './sitemap-data.ts';
 import {
   clearLandingHtmlVerificationCache,
@@ -301,5 +303,218 @@ test('DOT: a chunk with an unproven URL fails closed and emits no partial sitema
       }),
     LandingSitemapUnavailableError,
   );
+});
+
+// ---------------------------------------------------------------------------
+// Round 6 repro set (independent QA 2026-12-23)
+// ---------------------------------------------------------------------------
+
+test('DOT round 6: a 304 carrying X-Robots-Tag googlebot: noindex never reuses an indexable verdict', async () => {
+  clearLandingHtmlVerificationCache();
+  const path = '/rechnye-progulki';
+  let phase: 'indexable' | 'noindex304' = 'indexable';
+  const fetchImpl = (async (_url: string, init?: RequestInit) => {
+    const headers = (init?.headers || {}) as Record<string, string>;
+    if (phase === 'indexable' || !headers['if-none-match']) {
+      return fakeResponse(200, htmlFor(path), { etag: '"v1"', 'cache-control': 'public, max-age=600' });
+    }
+    return fakeResponse(304, '', {
+      etag: '"v1"',
+      'x-robots-tag': 'googlebot: noindex',
+      'cache-control': 'public, max-age=600',
+    });
+  }) as unknown as typeof fetch;
+
+  const first = await verifyLandingHtml({ origin: ORIGIN, paths: [path], fetchImpl, now: () => 1 });
+  assert.equal(first.get(path)?.status, 'indexable');
+
+  phase = 'noindex304';
+  const second = await verifyLandingHtml({ origin: ORIGIN, paths: [path], fetchImpl, now: () => 1 });
+  assert.equal(second.get(path)?.status, 'noindex');
+  assert.equal(second.get(path)?.reason, 'x-robots-noindex');
+});
+
+test('DOT round 6: an ambiguous 304 (foreign robots header or validator mismatch) does not prove indexability', async () => {
+  clearLandingHtmlVerificationCache();
+  const path = '/rechnye-progulki';
+  let mode: 'index' | 'robots-header' | 'etag-mismatch' = 'index';
+  let calls = 0;
+  const fetchImpl = (async (_url: string, init?: RequestInit) => {
+    calls += 1;
+    const headers = (init?.headers || {}) as Record<string, string>;
+    const conditional = Boolean(headers['if-none-match']);
+    if (mode === 'index') {
+      return fakeResponse(200, htmlFor(path), { etag: '"v1"', 'cache-control': 'public, max-age=600' });
+    }
+    if (conditional && mode === 'robots-header') {
+      // A robots header on the 304 is ambiguous: the stored verdict cannot be trusted.
+      return fakeResponse(304, '', { etag: '"v1"', 'x-robots-tag': 'all', 'cache-control': 'public, max-age=600' });
+    }
+    if (conditional && mode === 'etag-mismatch') {
+      return fakeResponse(304, '', { etag: '"other"', 'cache-control': 'public, max-age=600' });
+    }
+    return fakeResponse(200, htmlFor(path, 'noindex, follow'), { etag: '"v2"', 'cache-control': 'public, max-age=600' });
+  }) as unknown as typeof fetch;
+
+  const run = () => verifyLandingHtml({ origin: ORIGIN, paths: [path], fetchImpl, now: () => 1 });
+  assert.equal((await run()).get(path)?.status, 'indexable');
+
+  mode = 'robots-header';
+  calls = 0;
+  const robotsHeader = await run();
+  assert.equal(robotsHeader.get(path)?.status, 'noindex', 'an ambiguous 304 must fall back to the fresh 200 answer');
+  assert.equal(calls, 2, 'ambiguous 304 must trigger an unconditional re-read');
+
+  clearLandingHtmlVerificationCache();
+  mode = 'index';
+  await run();
+  mode = 'etag-mismatch';
+  calls = 0;
+  const etagMismatch = await run();
+  assert.equal(etagMismatch.get(path)?.status, 'noindex');
+  assert.equal(calls, 2);
+});
+
+test('DOT round 6: the shared deadline covers body reading — 250 ms body with a 40 ms budget is cancelled, not awaited', async () => {
+  clearLandingHtmlVerificationCache();
+  const encoder = new TextEncoder();
+  let cancelled = 0;
+  const slowStreamResponse = () =>
+    ({
+      status: 200,
+      headers: { get: () => null },
+      body: {
+        getReader: () => ({
+          read: () =>
+            new Promise((resolve) =>
+              setTimeout(() => resolve({ value: encoder.encode(htmlFor('/slow-body')), done: false }), 250),
+            ),
+          cancel: async () => {
+            cancelled += 1;
+          },
+        }),
+      },
+      text: async () => '',
+    }) as unknown as Response;
+  const fetchImpl = (async () => slowStreamResponse()) as unknown as typeof fetch;
+
+  const startedAt = Date.now();
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/slow-body'],
+    fetchImpl,
+    deadlineMs: 40,
+    now: () => Date.now(),
+  });
+  const elapsed = Date.now() - startedAt;
+  assert.equal(result.get('/slow-body')?.status, 'unavailable');
+  assert.equal(result.get('/slow-body')?.reason, 'deadline');
+  assert.equal(cancelled, 1, 'the slow body reader must be cancelled at the deadline');
+  assert.ok(elapsed < 150, `deadline must cancel the body read; waited ${elapsed} ms (must not wait 253 ms)`);
+
+  // The `text()` path (no stream reader) is bounded the same way.
+  clearLandingHtmlVerificationCache();
+  const slowTextFetch = (async () =>
+    ({
+      status: 200,
+      headers: { get: () => null },
+      body: null,
+      text: () => new Promise((resolve) => setTimeout(() => resolve(htmlFor('/slow-text')), 250)),
+    }) as unknown as Response) as unknown as typeof fetch;
+  const textStartedAt = Date.now();
+  const textResult = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/slow-text'],
+    fetchImpl: slowTextFetch,
+    deadlineMs: 40,
+    now: () => Date.now(),
+  });
+  assert.equal(textResult.get('/slow-text')?.status, 'unavailable');
+  assert.equal(textResult.get('/slow-text')?.reason, 'deadline');
+  assert.ok(Date.now() - textStartedAt < 150, 'a slow text() body must not outlive the deadline');
+});
+
+test('DOT round 6: the global in-flight budget also covers body reading', async () => {
+  clearLandingHtmlVerificationCache();
+  const encoder = new TextEncoder();
+  let active = 0;
+  let maxActive = 0;
+  const fetchImpl = (async (url: string) => {
+    const path = new URL(url).pathname;
+    const payload = encoder.encode(htmlFor(path));
+    return {
+      status: 200,
+      headers: { get: () => null },
+      body: {
+        getReader: () => ({
+          read: () =>
+            new Promise((resolve) => {
+              active += 1;
+              maxActive = Math.max(maxActive, active);
+              setTimeout(() => {
+                active -= 1;
+                resolve({ value: payload, done: false });
+              }, 5);
+            }),
+          cancel: async () => {},
+        }),
+      },
+      text: async () => '',
+    } as unknown as Response;
+  }) as unknown as typeof fetch;
+
+  const chunk = (prefix: string) =>
+    verifyLandingHtml({
+      origin: ORIGIN,
+      paths: Array.from({ length: 4 }, (_, index) => `/${prefix}/${index}`),
+      fetchImpl,
+      concurrency: 8,
+      now: () => 1,
+    });
+  await Promise.all([chunk('landings'), chunk('landings-v2'), chunk('static')]);
+  assert.ok(maxActive <= 8, `body reads exceeded the global budget: ${maxActive}`);
+});
+
+test('DOT round 6: a failed city editorial lookup fails the cities chunk closed (no generic city fallback)', async () => {
+  const destinations = {
+    generatedAt: '2026-12-23T00:00:00.000Z',
+    destinations: [
+      { slug: 'moscow', sourceSlug: 'moscow', name: 'Москва', type: 'city', events: 500, venues: 10, categories: [] },
+    ],
+  };
+  await assert.rejects(
+    () =>
+      buildCitiesSitemapEntries({
+        loadDestinations: async () => destinations as never,
+        loadEditorial: async () => {
+          throw new Error('pg unavailable');
+        },
+      }),
+    CityEditorialLookupError,
+  );
+});
+
+test('DOT round 6: a working editorial lookup keeps PDP paths and never swaps a city to the generic catalog', async () => {
+  const updatedAt = new Date('2026-12-22T00:00:00.000Z');
+  const editorial = new Map([
+    ['moscow', { title: 'Москва', slug: 'moscow', sourceSlug: null, type: 'city' as const, status: 'PUBLISHED', isIndexable: true, canonicalPath: null, updatedAt }],
+    ['kazan', { title: 'Казань', slug: 'kazan', sourceSlug: null, type: 'city' as const, status: 'REVIEW', isIndexable: false, canonicalPath: null, updatedAt }],
+  ]);
+  const destinations = {
+    generatedAt: '2026-12-23T00:00:00.000Z',
+    destinations: [
+      { slug: 'moscow', sourceSlug: 'moscow', name: 'Москва', type: 'city', events: 500, venues: 10, categories: [] },
+      { slug: 'kazan', sourceSlug: 'kazan', name: 'Казань', type: 'city', events: 200, venues: 5, categories: [] },
+    ],
+  };
+
+  const entries = await buildCitiesSitemapEntries({
+    loadDestinations: async () => destinations as never,
+    loadEditorial: async () => editorial,
+  });
+  const paths = entries.map((item) => new URL(item.url).pathname);
+  assert.ok(paths.includes('/cities/moscow'));
+  assert.equal(paths.includes('/cities/kazan'), false, 'a REVIEW/not-indexable editorial city must not be emitted by the events heuristic');
+  assert.ok(paths.includes('/places/c/kazan'), 'the city places catalog stays independent of the editorial noindex');
 });
 

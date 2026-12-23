@@ -52,6 +52,8 @@ export type SitemapChunkDeps = {
   legacyIndexable?: (slug: string, city: string | null) => Promise<boolean>;
   /** Test seam: replace the thematic providers for the landings-v2 chunk. */
   v2Providers?: readonly LandingSitemapProvider[];
+  /** Test seam: inject the city editorial lookup for the cities chunk. */
+  cities?: CitiesSitemapDeps;
 };
 
 const defaultVerifyLandingHtml = (paths: readonly string[], origin: string) =>
@@ -467,49 +469,73 @@ export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]
   return entries;
 }
 
-export async function buildCitiesSitemapEntries(): Promise<SitemapEntry[]> {
-  const destinationsPayload = await getCachedDestinations();
-  const editorialBySlug = new Map<string, {
-    title: string;
-    slug: string;
-    sourceSlug: string | null;
-    type: 'city' | 'region';
-    status: string;
-    isIndexable: boolean;
-    canonicalPath: string | null;
-    updatedAt: Date;
-  }>();
+export class CityEditorialLookupError extends Error {
+  constructor() {
+    super('destination PDP indexability lookup failed');
+    this.name = 'CityEditorialLookupError';
+  }
+}
+
+type CityEditorialRecord = {
+  title: string;
+  slug: string;
+  sourceSlug: string | null;
+  type: 'city' | 'region';
+  status: string;
+  isIndexable: boolean;
+  canonicalPath: string | null;
+  updatedAt: Date;
+};
+
+export type CitiesSitemapDeps = {
+  loadEditorial?: () => Promise<Map<string, CityEditorialRecord>>;
+  loadDestinations?: () => Promise<Awaited<ReturnType<typeof getCachedDestinations>>>;
+};
+
+async function loadCityEditorialRecords(): Promise<Map<string, CityEditorialRecord>> {
+  const editorialBySlug = new Map<string, CityEditorialRecord>();
+  const [cities, regions] = await Promise.all([
+    prisma.city.findMany({
+      where: { pdpDocument: { isNot: null } },
+      select: {
+        title: true, slug: true,
+        pdpDocument: { select: { status: true, isIndexable: true, canonicalPath: true, updatedAt: true } },
+      },
+    }),
+    prisma.region.findMany({
+      where: { pdpDocument: { isNot: null } },
+      select: {
+        title: true, slug: true,
+        pdpDocument: { select: { status: true, isIndexable: true, canonicalPath: true, updatedAt: true } },
+      },
+    }),
+  ]);
+  for (const city of cities) {
+    if (!city.pdpDocument) continue;
+    const record: CityEditorialRecord = { title: city.title, slug: city.slug, sourceSlug: null, type: 'city', ...city.pdpDocument, updatedAt: city.pdpDocument.updatedAt };
+    editorialBySlug.set(record.slug.toLowerCase(), record);
+  }
+  for (const region of regions) {
+    if (!region.pdpDocument) continue;
+    const record: CityEditorialRecord = { title: region.title, slug: region.slug, sourceSlug: null, type: 'region', ...region.pdpDocument, updatedAt: region.pdpDocument.updatedAt };
+    editorialBySlug.set(record.slug.toLowerCase(), record);
+  }
+  return editorialBySlug;
+}
+
+export async function buildCitiesSitemapEntries(deps: CitiesSitemapDeps = {}): Promise<SitemapEntry[]> {
+  const destinationsPayload = await (deps.loadDestinations || getCachedDestinations)();
+  let editorialBySlug: Map<string, CityEditorialRecord>;
   try {
-    const [cities, regions] = await Promise.all([
-      prisma.city.findMany({
-        where: { pdpDocument: { isNot: null } },
-        select: {
-          title: true, slug: true,
-          pdpDocument: { select: { status: true, isIndexable: true, canonicalPath: true, updatedAt: true } },
-        },
-      }),
-      prisma.region.findMany({
-        where: { pdpDocument: { isNot: null } },
-        select: {
-          title: true, slug: true,
-          pdpDocument: { select: { status: true, isIndexable: true, canonicalPath: true, updatedAt: true } },
-        },
-      }),
-    ]);
-    for (const city of cities) {
-      if (!city.pdpDocument) continue;
-      const record = { title: city.title, slug: city.slug, sourceSlug: null, type: 'city' as const, ...city.pdpDocument, updatedAt: city.pdpDocument.updatedAt };
-      editorialBySlug.set(record.slug.toLowerCase(), record);
-    }
-    for (const region of regions) {
-      if (!region.pdpDocument) continue;
-      const record = { title: region.title, slug: region.slug, sourceSlug: null, type: 'region' as const, ...region.pdpDocument, updatedAt: region.pdpDocument.updatedAt };
-      editorialBySlug.set(record.slug.toLowerCase(), record);
-    }
+    editorialBySlug = await (deps.loadEditorial || loadCityEditorialRecords)();
   } catch (error) {
-    // The additive migration may not yet be applied in an older deployment.
-    // Preserve the legacy sitemap path, but make the missing integration visible.
+    // QA 2026-12-23: a failed city editorial lookup must not silently fall back
+    // to the generic events-count heuristic: that would emit city hubs whose
+    // editorial PDP is noindex and would replace the PDP canonical URL with the
+    // generic `cityHref` catalog address. Fail closed — the chunk answers 503
+    // and crawlers keep the last confirmed sitemap, without new indexing.
     console.error('[sitemap] destination PDP indexability lookup failed', error);
+    throw new CityEditorialLookupError();
   }
 
   const entries = (destinationsPayload?.destinations || []).flatMap((destination) => {
@@ -854,7 +880,7 @@ export async function buildSitemapChunkEntries(
       entries = await buildEventsSitemapEntries();
       break;
     case 'cities':
-      entries = await buildCitiesSitemapEntries();
+      entries = await buildCitiesSitemapEntries(deps?.cities);
       break;
     case 'venues':
       entries = await buildVenuesSitemapEntries();
