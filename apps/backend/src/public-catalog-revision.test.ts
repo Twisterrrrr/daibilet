@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { formatCatalogRevision, readCatalogSnapshotOf } from './public-catalog.dto.js';
+import {
+  formatCatalogRevision,
+  isLegacyCatalogSnapshot,
+  readCatalogSnapshotOf,
+  readCatalogSnapshotOfSessions,
+} from './public-catalog.dto.js';
 
 /**
  * QA 2026-12-22: a multi-page snapshot needs a real generation id from the
@@ -53,6 +58,25 @@ test('rows and revision are bound to the same snapshot object', () => {
   // A cache object without a build timestamp yields no revision (fail closed).
   assert.equal(readCatalogSnapshotOf({ sessions: oldRows }).revision, null);
   assert.equal(readCatalogSnapshotOf(null).revision, null);
+  // The snapshot format travels with the rows so date-range code can decide
+  // whether a legacy rebuild is required from the captured cut, not the live cache.
+  assert.equal(fromOld.snapshotVersion, 3);
+  assert.equal(readCatalogSnapshotOf({ sessions: oldRows, builtAt: 1, snapshotVersion: 2 }).snapshotVersion, 2);
+  assert.equal(readCatalogSnapshotOf({ sessions: oldRows, builtAt: 1 }).snapshotVersion, null);
+  // Rows without object identity in the live cache must never be labelled with
+  // a common revision (heterogeneous rows fail closed).
+  const detached = readCatalogSnapshotOfSessions([{ id: 'detached' }] as never[]);
+  assert.equal(detached.revision, null);
+  assert.equal(detached.snapshotVersion, null);
+  assert.deepEqual(detached.sessions, [{ id: 'detached' }]);
+});
+
+test('legacy snapshot format is detected from the captured snapshot', () => {
+  assert.equal(isLegacyCatalogSnapshot({ snapshotVersion: null }), true);
+  assert.equal(isLegacyCatalogSnapshot({ snapshotVersion: 1 }), true);
+  assert.equal(isLegacyCatalogSnapshot({ snapshotVersion: 2 }), true);
+  assert.equal(isLegacyCatalogSnapshot({ snapshotVersion: 3 }), false);
+  assert.equal(isLegacyCatalogSnapshot({ snapshotVersion: 4 }), false);
 });
 
 test('the DTO captures the revision with the rows before the first await', () => {
@@ -69,8 +93,16 @@ test('the DTO captures the revision with the rows before the first await', () =>
   const selection = source.slice(source.indexOf('async function resolveCatalogSelection'));
   const selectionBody = selection.slice(0, selection.indexOf('function hydrateCatalogBeforeRanking'));
   // Rows + revision come from one snapshot read.
-  assert.match(selectionBody, /const snapshot = await readPublicCatalogSnapshot\(query\.refresh === 1\)/);
-  assert.match(selectionBody, /let revision = snapshot\.revision/);
+  assert.match(selectionBody, /let snapshot = await readPublicCatalogSnapshot\(query\.refresh === 1\)/);
+  // A legacy v1/v2 date-range query rebuilds FIRST, then derives every row and
+  // the revision from the rebuilt snapshot (the old cut's ids cannot prune it).
+  assert.match(selectionBody, /if \(hasDateRange && isLegacyCatalogSnapshot\(snapshot\)\) \{\s*snapshot = await readPublicCatalogSnapshot\(true\);\s*\}/);
+  assert.match(selectionBody, /const revision = snapshot\.revision/);
+  assert.equal(/currentCatalogRevision\(\)/.test(selectionBody), false);
+  assert.equal(/catalogCache\?\.snapshotVersion/.test(selectionBody), false);
+  assert.equal(/candidateIds/.test(selectionBody), false);
+  assert.equal(/filterPublicCatalogSessionsByDateRange/.test(selectionBody), false);
+  assert.match(selectionBody, /filterSessionsByDateSlots\(sourceSessions/);
   assert.match(selectionBody, /return \{ byIds, sourceSessions, filtered, revision \}/);
 
   const snapshotReader = source.slice(source.indexOf('async function readPublicCatalogSnapshot'));
@@ -83,4 +115,11 @@ test('the DTO captures the revision with the rows before the first await', () =>
   // The public reader derives from the same snapshot read.
   const publicReader = snapshotReader.slice(snapshotReader.indexOf('export async function getPublicCatalogSessions'));
   assert.match(publicReader, /const snapshot = await readPublicCatalogSnapshot\(forceRefresh\)/);
+
+  // A rebuild must return the array adoptCatalogCache actually stored: adopt
+  // may remap rows, and an unmapped return loses revision on the identity check.
+  const rebuild = source.slice(source.indexOf('function scheduleInlineCatalogRebuild'));
+  assert.match(rebuild, /const adoptedSessions = measureRebuildStageSync\('adopt_memory_cache'/);
+  assert.match(rebuild, /return adoptedSessions;/);
+  assert.equal(/return sessionsWithEventPages;/.test(rebuild), false);
 });

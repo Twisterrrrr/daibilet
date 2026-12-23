@@ -485,6 +485,35 @@ export function clearPublicCatalogDtoCache(): void {
   // Do not clear in-flight rebuild - callers may still await it.
 }
 
+/**
+ * Date-range slot filter without any snapshot refresh. Callers pass rows of one
+ * already-captured snapshot cut, so the returned rows stay homogeneous and the
+ * caller's revision remains bound to them.
+ */
+async function filterSessionsByDateSlots(
+  sessions: PublicSessionDto[],
+  range: { from?: string | null; to?: string | null },
+  matchSlot?: (session: PublicSessionDto, slot: CatalogDateRangeSlot) => boolean,
+  resultSessions: PublicSessionDto[] = sessions,
+): Promise<PublicSessionDto[]> {
+  if (!range.from && !range.to) return resultSessions;
+  const slotsByGroup = await findCatalogGroupsWithDateRangeSlots(
+    sessions.map((session) => ({
+      id: session.id,
+      ...(session.groupEventIds ? { groupEventIds: session.groupEventIds } : {}),
+      timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
+    })),
+    range,
+    async (eventIds) => loadPublicCatalogDateRangeSlots(sessions, eventIds, range.from, range.to),
+  );
+  // When a landing already matched editorial rules, preserve its candidate metadata.
+  return resultSessions.flatMap((session) => {
+    const slots = slotsByGroup.get(session.id) || [];
+    const eligible = matchSlot ? slots.filter((slot) => matchSlot(session, slot)) : slots;
+    return eligible.length ? [withDateRangePreviewSlots(session, eligible)] : [];
+  });
+}
+
 /** Date range must search full EventSession rows, never the compact slot preview. */
 export async function filterPublicCatalogSessionsByDateRange(
   sessions: PublicSessionDto[],
@@ -498,51 +527,53 @@ export async function filterPublicCatalogSessionsByDateRange(
     const refreshed = await getPublicCatalogSessions(true, { hydrateSlots: false });
     completeSessions = refreshed.filter((session) => candidateIds.has(session.id));
   }
-  const slotsByGroup = await findCatalogGroupsWithDateRangeSlots(
-    completeSessions.map((session) => ({
-      id: session.id,
-      ...(session.groupEventIds ? { groupEventIds: session.groupEventIds } : {}),
-      timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
-    })),
+  return filterSessionsByDateSlots(
+    completeSessions,
     range,
-    async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to),
+    matchSlot,
+    matchSlot ? sessions : completeSessions,
   );
-  // When a landing already matched editorial rules, preserve its candidate metadata.
-  return (matchSlot ? sessions : completeSessions).flatMap((session) => {
-    const slots = slotsByGroup.get(session.id) || [];
-    const eligible = matchSlot ? slots.filter((slot) => matchSlot(session, slot)) : slots;
-    return eligible.length ? [withDateRangePreviewSlots(session, eligible)] : [];
-  });
+}
+
+export function isLegacyCatalogSnapshot(snapshot: Pick<CatalogSnapshotRead, 'snapshotVersion'>): boolean {
+  return snapshot.snapshotVersion == null || snapshot.snapshotVersion < 3;
 }
 
 async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCandidates = false) {
   // Rows and revision are captured together from the same cache object before
   // any await, so a rebuild/adopt during hydration cannot relabel old rows.
-  const snapshot = await readPublicCatalogSnapshot(query.refresh === 1);
-  let revision = snapshot.revision;
-  const sessions = snapshot.sessions;
   const byIds = Boolean(query.ids?.length);
+  const hasDateRange = Boolean(query.from || query.to);
+  let snapshot = await readPublicCatalogSnapshot(query.refresh === 1);
+
+  // Legacy v1/v2 snapshots lack complete slot data, so a date-range query
+  // forces a rebuild. Rebuild FIRST and derive every row from the rebuilt
+  // snapshot: the old cut's ids must not prune the new cut and the revision is
+  // taken from the very snapshot the rows come from (never from the live cache
+  // after an await).
+  if (hasDateRange && isLegacyCatalogSnapshot(snapshot)) {
+    snapshot = await readPublicCatalogSnapshot(true);
+  }
+  const revision = snapshot.revision;
+  const sessions = snapshot.sessions;
+
   const visibleSessions = sessions.filter(
     (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
   );
   // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
   let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
   let dateFilteredByDb = false;
-  if (query.from || query.to) {
+  if (hasDateRange) {
     // The count label has no sibling facets. Under a v3 snapshot, prune only
     // by the same non-date predicates used below; a retained group's physical
-    // IDs and timezone never change. Keep old snapshots/rebuild behavior intact.
-    const legacySnapshotBeforeFilter = (catalogCache?.snapshotVersion || 1) < 3;
-    if (narrowDateCandidates && catalogCache?.snapshotVersion === 3) {
+    // IDs and timezone never change.
+    if (narrowDateCandidates && snapshot.snapshotVersion === 3) {
       sourceSessions = sourceSessions.filter((session) => matchesCatalogQuery(session, query, { date: true }));
     }
-    sourceSessions = await filterPublicCatalogSessionsByDateRange(sourceSessions, {
+    sourceSessions = await filterSessionsByDateSlots(sourceSessions, {
       ...(query.from ? { from: query.from } : {}),
       ...(query.to ? { to: query.to } : {}),
     });
-    // A legacy v1/v2 snapshot forces a rebuild inside the filter, so the rows
-    // now come from the rebuilt cut and the revision must be re-bound to it.
-    if (legacySnapshotBeforeFilter) revision = currentCatalogRevision();
     dateFilteredByDb = true;
   }
   const filtered = sourceSessions.filter((session) =>
@@ -592,6 +623,8 @@ export function currentCatalogRevision(): string | null {
 export type CatalogSnapshotRead = {
   sessions: PublicSessionDto[];
   revision: string | null;
+  /** Snapshot format of the cut the rows came from (null = unknown, fail closed). */
+  snapshotVersion: number | null;
 };
 
 type CatalogCacheLike = {
@@ -610,19 +643,29 @@ type CatalogCacheLike = {
  * travel with the exact object the rows were taken from.
  */
 export function readCatalogSnapshotOf(cache: CatalogCacheLike | null | undefined): CatalogSnapshotRead {
+  const version = typeof cache?.snapshotVersion === 'number' && Number.isFinite(cache.snapshotVersion)
+    ? cache.snapshotVersion
+    : null;
   return {
     sessions: cache?.sessions || [],
     revision: formatCatalogRevision(cache?.builtAt, cache?.snapshotVersion),
+    snapshotVersion: version,
   };
 }
 
-/** Revision of a rebuilt session array, bound by object identity to the cache. */
-function catalogSnapshotOfSessions(sessions: PublicSessionDto[]): CatalogSnapshotRead {
+/**
+ * Revision of a rebuilt session array, bound by object identity to the cache.
+ * A lost identity yields `revision: null` so heterogeneous rows are never
+ * stamped with a common cut id (fail closed).
+ */
+export function readCatalogSnapshotOfSessions(sessions: PublicSessionDto[]): CatalogSnapshotRead {
   if (catalogCache && catalogCache.sessions === sessions) {
-    return { sessions, revision: formatCatalogRevision(catalogCache.builtAt, catalogCache.snapshotVersion) };
+    return readCatalogSnapshotOf(catalogCache);
   }
-  return { sessions, revision: null };
+  return { sessions, revision: null, snapshotVersion: null };
 }
+
+const catalogSnapshotOfSessions = readCatalogSnapshotOfSessions;
 
 
 export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
@@ -996,7 +1039,7 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
           }`,
         );
       }
-      measureRebuildStageSync('adopt_memory_cache', () => adoptCatalogCache({
+      const adoptedSessions = measureRebuildStageSync('adopt_memory_cache', () => adoptCatalogCache({
           expiresAt,
           staleUntil,
           sessions: sessionsWithEventPages,
@@ -1035,10 +1078,13 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       totalProbe?.(diskWriteOk ? 'ok' : 'error', {
         runId,
         reason,
-        catalogItemCount: sessionsWithEventPages.length,
+        catalogItemCount: adoptedSessions.length,
         diskWriteOk,
       });
-      return sessionsWithEventPages;
+      // Return the exact array adopted into `catalogCache` (adopt may remap
+      // editorial images / public slugs), so the caller's rows+revision bind by
+      // object identity instead of losing catalogRevision (null).
+      return adoptedSessions;
     } finally {
       activeCatalogRebuildRunId = null;
     }
