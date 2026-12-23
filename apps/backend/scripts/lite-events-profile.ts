@@ -59,28 +59,28 @@ type Q = Record<string, unknown>;
 const WORKLOAD: Q[] = [
   { city: 'moskva' },
   { city: 'moskva', sort: 'time', limit: 24, offset: 0 },
-  { city: 'moskva', category: 'Р С’РЎвЂћР С‘РЎв‚¬Р В°' },
-  { city: 'moskva', category: 'Р С™РЎС“Р В»РЎРЉРЎвЂљРЎС“РЎР‚Р В°' },
+  { city: 'moskva', category: 'Афиша' },
+  { city: 'moskva', category: 'Культура' },
   { city: 'moskva', landing: 'standup' },
   { city: 'moskva', landing: 'concerts-genre' },
   { city: 'moskva', date: 'today' },
   { city: 'moskva', date: 'tomorrow' },
   { city: 'moskva', date: 'weekend' },
   { city: 'moskva', date: 'evening' },
-  { city: 'moskva', category: 'Р С’РЎвЂћР С‘РЎв‚¬Р В°', date: 'weekend', sort: 'popular' },
+  { city: 'moskva', category: 'Афиша', date: 'weekend', sort: 'popular' },
   { city: 'moskva', landing: 'standup', sort: 'price_asc' },
   { city: 'moskva', landing: 'concerts-genre', date: 'today', sort: 'popular' },
   { city: 'moskva', minPrice: 500, maxPrice: 2000 },
-  { city: 'moskva', tag: 'РЎРѓР ВµР СР ВµР в„–Р Р…Р С•Р Вµ' },
+  { city: 'moskva', tag: 'семейное' },
   { city: 'moskva', ageMax: 6 },
-  { city: 'Р СљР С•РЎРѓР С”Р Р†Р В°', sort: 'price_desc', limit: 24, offset: 24 },
+  { city: 'Москва', sort: 'price_desc', limit: 24, offset: 24 },
   { city: 'sankt-peterburg' },
-  { city: 'sankt-peterburg', category: 'Р В­Р С”РЎРѓР С”РЎС“РЎР‚РЎРѓР С‘Р С‘' },
+  { city: 'sankt-peterburg', category: 'Экскурсии' },
   { city: 'sankt-peterburg', date: 'weekend', sort: 'popular' },
   { city: 'kazan' },
-  { city: 'kazan', category: 'Р С™РЎС“Р В»РЎРЉРЎвЂљРЎС“РЎР‚Р В°', date: 'today' },
+  { city: 'kazan', category: 'Культура', date: 'today' },
   { city: 'unknown-city' },
-  { city: 'moskva', category: 'Р СњР ВµРЎвЂљ РЎвЂљР В°Р С”Р С•Р в„– Р С”Р В°РЎвЂљР ВµР С–Р С•РЎР‚Р С‘Р С‘' },
+  { city: 'moskva', category: 'Нет такой категории' },
 ];
 
 function quantile(sorted: number[], fraction: number): number {
@@ -198,7 +198,7 @@ async function main(): Promise<void> {
   const facetsDoc = await store.loadFacetsDocument(active);
   const dict = facetsDoc.dict;
   const cityDocs = new Map<string, LiteEventRow[]>();
-  for (const key of ['moskva', 'РњРѕСЃРєРІР°', 'sankt-peterburg', 'kazan', 'unknown-city', '']) {
+  for (const key of ['moskva', 'Москва', 'sankt-peterburg', 'kazan', 'unknown-city', '']) {
     cityDocs.set(key, ((await store.loadCityDocument(active, key))?.rows ?? []) as LiteEventRow[]);
   }
   let payloadChecks = 0;

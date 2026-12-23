@@ -26,7 +26,7 @@ import type { CatalogListLabel } from '@daibilet/contracts/public';
 const PRICE_STEP_CANDIDATES = [500, 1000, 1500, 2000, 3000, 5000];
 const DEFAULT_PRICE_STEPS = [1000, 2000, 3000];
 const MIN_DISPLAY_PRICE_RUB = 100;
-const NO_CITY_FACET_NAME = 'РќРµ СѓРєР°Р·Р°РЅ';
+const NO_CITY_FACET_NAME = 'Не указан';
 
 export type LiteEventsFallbackReason = 'city-required' | 'ids' | 'search' | 'date-range' | 'refresh';
 
