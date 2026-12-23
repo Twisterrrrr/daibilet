@@ -165,6 +165,78 @@ export function liteGenerationIdentity(
   return `${ref.sequence}|${ref.manifestSha256}`;
 }
 
+export type LiteDictInspection =
+  | { ok: true; maxLandingLc: number; maxToken: number }
+  | { ok: false; reason: string };
+
+function denseIdProblem(table: unknown, label: string): { reason: string } | { max: number } {
+  if (!table || typeof table !== 'object' || Array.isArray(table)) return { reason: `${label} must be a map` };
+  const entries = Object.entries(table as Record<string, unknown>);
+  const seen = new Array<boolean>(entries.length).fill(false);
+  let max = -1;
+  for (const [key, raw] of entries) {
+    if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) {
+      return { reason: `${label} id for ${key} is not a non-negative integer` };
+    }
+    if (seen[raw]) return { reason: `${label} id ${raw} is duplicated` };
+    seen[raw] = true;
+    if (raw > max) max = raw;
+  }
+  for (let id = 0; id <= max; id += 1) {
+    if (!seen[id]) return { reason: `${label} id space has a gap at ${id}` };
+  }
+  return { max };
+}
+
+function stringArrayProblem(value: unknown, label: string): string | null {
+  if (!Array.isArray(value)) return `${label} must be an array`;
+  for (const entry of value) {
+    if (typeof entry !== 'string') return `${label} must contain strings only`;
+  }
+  return null;
+}
+
+/**
+ * Structural inspection of the generation index dictionary. Returns a reason
+ * instead of throwing, so both the store (which maps it to `document_corrupt`)
+ * and the reader can use it without importing each other. Kept free of runtime
+ * imports: the DOT stand loads this module standalone.
+ */
+export function inspectLiteEventsDict(dict: unknown): LiteDictInspection {
+  if (!dict || typeof dict !== 'object' || Array.isArray(dict)) {
+    return { ok: false, reason: 'dictionary is missing' };
+  }
+  const source = dict as Partial<LiteEventsDict>;
+  for (const label of ['destinations', 'categories', 'subcategories', 'landingSlugs', 'landingTitles', 'timeZones'] as const) {
+    const problem = stringArrayProblem(source[label], label);
+    if (problem) return { ok: false, reason: problem };
+  }
+  if (!source.destinations!.length) return { ok: false, reason: 'destinations must not be empty' };
+  if (!source.timeZones!.length) return { ok: false, reason: 'timeZones must not be empty' };
+  if (source.landingSlugs!.length !== source.landingTitles!.length) {
+    return { ok: false, reason: 'landingTitles must align with landingSlugs' };
+  }
+  if (!Array.isArray(source.lists)) return { ok: false, reason: 'lists must be an array' };
+  for (const entry of source.lists) {
+    if (!entry || typeof entry !== 'object' || typeof entry.key !== 'string' || typeof entry.title !== 'string') {
+      return { ok: false, reason: 'lists entries must carry a key and a title' };
+    }
+  }
+  if (!source.landingRaw || typeof source.landingRaw !== 'object' || Array.isArray(source.landingRaw)) {
+    return { ok: false, reason: 'landingRaw must be a map' };
+  }
+  for (const raw of Object.values(source.landingRaw)) {
+    if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw >= source.landingSlugs!.length) {
+      return { ok: false, reason: 'landingRaw refers to an unknown landing slug' };
+    }
+  }
+  const landingLc = denseIdProblem(source.landingLc, 'landingLc');
+  if ('reason' in landingLc) return { ok: false, reason: landingLc.reason };
+  const tokens = denseIdProblem(source.tokens, 'tokens');
+  if ('reason' in tokens) return { ok: false, reason: tokens.reason };
+  return { ok: true, maxLandingLc: landingLc.max, maxToken: tokens.max };
+}
+
 export interface LitePointer {
   version: 3;
   current: LiteGenerationRef | null;

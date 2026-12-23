@@ -18,16 +18,15 @@ import {
   resolveLiteEventsGeneration,
   LiteEventsGenerationError,
 } from './lite-events-generation.js';
-import { validateLiteEventsDict } from './lite-events-index.js';
 import {
   LITE_EVENTS_CITY_SCHEMA,
   LITE_EVENTS_FACETS_SCHEMA,
+  inspectLiteEventsDict,
   liteEventsSha256,
   liteGenerationIdentity,
   type LiteCityDocument,
   type LiteEventsManifest,
   type LiteFacetsDocument,
-  type LiteEventsDict,
   type LiteGenerationRef,
 } from './lite-events-types.js';
 
@@ -76,7 +75,15 @@ function assertFacetsDocument(value: unknown, file: string): LiteFacetsDocument 
   }
   // The index dictionary is part of the generation; synthetic documents (tests,
   // fixtures) may omit it, and the reader then refuses the generation (R2 fallback).
-  if (doc.dict !== undefined) validateLiteEventsDict(doc.dict as LiteEventsDict);
+  if (doc.dict !== undefined) {
+    const inspection = inspectLiteEventsDict(doc.dict);
+    if (!inspection.ok) {
+      throw new LiteEventsGenerationError(
+        'document_corrupt',
+        `facets document ${file}: ${inspection.reason}`,
+      );
+    }
+  }
   return doc as LiteFacetsDocument;
 }
 

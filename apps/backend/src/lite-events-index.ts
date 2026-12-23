@@ -27,7 +27,7 @@ import { isHpComboListingExcluded } from './public-catalog-exclusions.js';
 import { LiteEventsGenerationError } from './lite-events-generation.js';
 import type { PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
-import type { LiteEventRow, LiteFilterFields, LiteEventsDict } from './lite-events-types.js';
+import { inspectLiteEventsDict, type LiteEventRow, type LiteFilterFields, type LiteEventsDict } from './lite-events-types.js';
 
 export type { LiteEventsDict };
 
@@ -239,75 +239,24 @@ function dictError(detail: string): LiteEventsGenerationError {
   return new LiteEventsGenerationError('document_corrupt', `generation dictionary: ${detail}`);
 }
 
-function assertStringArray(value: unknown, label: string): string[] {
-  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
-    throw dictError(`${label} must be an array of strings`);
-  }
-  return value as string[];
-}
-
-/** Dense integer id space: ids are exactly 0..max (no gaps, no negatives). */
-function assertDenseIds(table: Record<string, number>, label: string): number {
-  const seen = new Array<boolean>(Object.keys(table).length).fill(false);
-  let max = -1;
-  for (const [key, raw] of Object.entries(table)) {
-    if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) {
-      throw dictError(`${label} id for ${key} is not a non-negative integer`);
-    }
-    if (seen[raw]) throw dictError(`${label} id ${raw} is duplicated`);
-    seen[raw] = true;
-    if (raw > max) max = raw;
-  }
-  for (let id = 0; id <= max; id += 1) {
-    if (!seen[id]) throw dictError(`${label} id space has a gap at ${id}`);
-  }
-  return max;
-}
-
 /**
  * Strict dictionary validation. A dictionary that is truncated, has a gap in an
  * id space or disagrees with its own arrays would make the reader hide cards or
  * return empty facets; it must fail closed (`document_corrupt` -> R2) instead.
+ * The structural pass lives in lite-events-types so the store can run it without
+ * importing this module.
  */
 export function validateLiteEventsDict(dict: LiteEventsDict): DictBounds {
   if (!dict || typeof dict !== 'object') throw dictError('dictionary is missing');
   const cached = dictBoundsCache.get(dict);
   if (cached) return cached;
-  const destinations = assertStringArray(dict.destinations, 'destinations');
-  assertStringArray(dict.categories, 'categories');
-  assertStringArray(dict.subcategories, 'subcategories');
-  const landingSlugs = assertStringArray(dict.landingSlugs, 'landingSlugs');
-  const landingTitles = assertStringArray(dict.landingTitles, 'landingTitles');
-  if (landingSlugs.length !== landingTitles.length) {
-    throw dictError('landingTitles must align with landingSlugs');
-  }
-  const timeZones = assertStringArray(dict.timeZones, 'timeZones');
-  if (!timeZones.length) throw dictError('timeZones must not be empty');
-  if (!Array.isArray(dict.lists)) throw dictError('lists must be an array');
-  for (const entry of dict.lists) {
-    if (!entry || typeof entry !== 'object' || typeof entry.key !== 'string' || typeof entry.title !== 'string') {
-      throw dictError('lists entries must carry a key and a title');
-    }
-  }
-  for (const [label, table] of [
-    ['landingRaw', dict.landingRaw],
-    ['landingLc', dict.landingLc],
-    ['tokens', dict.tokens],
-  ] as const) {
-    if (!table || typeof table !== 'object') throw dictError(`${label} must be a map`);
-  }
-  for (const raw of Object.values(dict.landingRaw)) {
-    if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw >= landingSlugs.length) {
-      throw dictError('landingRaw refers to an unknown landing slug');
-    }
-  }
-  const maxLandingLc = assertDenseIds(dict.landingLc, 'landingLc');
-  const maxToken = assertDenseIds(dict.tokens, 'tokens');
-  if (!destinations.length) throw dictError('destinations must not be empty');
-  const bounds: DictBounds = { maxLandingLc, maxToken };
+  const inspection = inspectLiteEventsDict(dict);
+  if (!inspection.ok) throw dictError(inspection.reason);
+  const bounds: DictBounds = { maxLandingLc: inspection.maxLandingLc, maxToken: inspection.maxToken };
   dictBoundsCache.set(dict, bounds);
   return bounds;
 }
+
 
 function assertIdList(value: unknown, max: number, label: string, rowId: string): void {
   if (!Array.isArray(value)) throw dictError(`row ${rowId} ${label} must be an array`);
