@@ -92,14 +92,18 @@ interface SeedPlan {
 interface SeededGroup {
   starts: Date[];
   eventIds: string[];
+  sessionIds: string[];
+  providerLinkIds: string[];
+  createdSourceId: string | null;
 }
 
 /**
  * Seeds events, provider links and sessions for one group.
  *
  * The stand database must be empty for these ids: if any id already exists the
- * test aborts instead of touching a row it did not create. Cleanup therefore
- * deletes exactly the ids seeded here.
+ * test aborts instead of touching a row it did not create. Every row created
+ * here gets an explicit id, so cleanup deletes exactly these ids and nothing
+ * else — no prefix-wide deletes.
  */
 async function seedGroup(
   prisma: Awaited<typeof import('@daibilet/db')>['prisma'],
@@ -113,11 +117,15 @@ async function seedGroup(
     `stand database is not clean: ${existing.length} seeded id(s) already exist; refusing to touch them`,
   );
 
-  const source = await prisma.source.upsert({
+  const existingSource = await prisma.source.findUnique({
     where: { code: 'TICKETSCLOUD' },
-    create: { code: 'TICKETSCLOUD', name: `${SEED_TAG}source` },
-    update: {},
+    select: { id: true },
   });
+  const source =
+    existingSource ??
+    (await prisma.source.create({
+      data: { id: `${SEED_TAG}source`, code: 'TICKETSCLOUD', name: `${SEED_TAG}source` },
+    }));
 
   await prisma.event.createMany({
     data: eventIds.map((eventId, index) => ({
@@ -127,8 +135,11 @@ async function seedGroup(
       kind: 'RECURRING' as const,
     })),
   });
+
+  const providerLinkIds = eventIds.map((eventId) => `${SEED_TAG}pl-${eventId}`);
   await prisma.providerLink.createMany({
-    data: eventIds.map((eventId) => ({
+    data: eventIds.map((eventId, index) => ({
+      id: providerLinkIds[index] as string,
       sourceId: source.id,
       entityKind: 'EVENT' as const,
       eventId,
@@ -137,18 +148,21 @@ async function seedGroup(
   });
 
   const base = new Date(Date.now() + 48 * 3600_000);
-  const plan_per_event = Array.isArray(plan.sessionsPerEvent)
+  const perEvent = Array.isArray(plan.sessionsPerEvent)
     ? plan.sessionsPerEvent
     : eventIds.map(() => plan.sessionsPerEvent as number);
   const starts: Date[] = [];
+  const sessionIds: string[] = [];
   const rowsToCreate: Array<{ id: string; eventId: string; startsAt: Date; endsAt: Date }> = [];
   eventIds.forEach((eventId, eventIndex) => {
-    const count = plan_per_event[eventIndex] ?? 0;
+    const count = perEvent[eventIndex] ?? 0;
     for (let i = 0; i < count; i += 1) {
       const start = new Date(base.getTime() + eventIndex * 3600_000 + i * 1800_000);
+      const id = `${SEED_TAG}${eventIndex}-${i}-${eventId}`;
       starts.push(start);
+      sessionIds.push(id);
       rowsToCreate.push({
-        id: `${SEED_TAG}${eventIndex}-${i}-${eventId}`,
+        id,
         eventId,
         startsAt: start,
         endsAt: new Date(start.getTime() + 5400_000),
@@ -160,16 +174,30 @@ async function seedGroup(
       data: rowsToCreate.map((row) => ({ ...row, sourceStatus: 'widget', isActive: true })),
     });
   }
-  return { starts, eventIds };
+  return {
+    starts,
+    eventIds,
+    sessionIds,
+    providerLinkIds,
+    createdSourceId: existingSource ? null : source.id,
+  };
 }
 
+/** Deletes exactly the rows seedGroup created, by their explicit ids. */
 async function cleanupGroup(
   prisma: Awaited<typeof import('@daibilet/db')>['prisma'],
-  eventIds: string[],
+  seeded: SeededGroup,
 ): Promise<void> {
-  await prisma.eventSession.deleteMany({ where: { id: { startsWith: SEED_TAG } } });
-  await prisma.providerLink.deleteMany({ where: { externalId: { startsWith: SEED_TAG } } });
-  await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+  if (seeded.sessionIds.length) {
+    await prisma.eventSession.deleteMany({ where: { id: { in: seeded.sessionIds } } });
+  }
+  if (seeded.providerLinkIds.length) {
+    await prisma.providerLink.deleteMany({ where: { id: { in: seeded.providerLinkIds } } });
+  }
+  await prisma.event.deleteMany({ where: { id: { in: seeded.eventIds } } });
+  if (seeded.createdSourceId) {
+    await prisma.source.deleteMany({ where: { id: seeded.createdSourceId } });
+  }
 }
 test('real DB hydration: slots are fetched through Prisma and parity holds', { skip: !standUrl }, async () => {
   // The Prisma client reads DATABASE_URL on import, so the module graph for the
@@ -206,7 +234,7 @@ test('real DB hydration: slots are fetched through Prisma and parity holds', { s
     );
     assert.equal(normalize(projected), normalize(oracle), 'projection differs from R2 with real hydration');
   } finally {
-    await cleanupGroup(prisma, eventIds);
+    await cleanupGroup(prisma, seeded);
   }
 });
 
@@ -214,6 +242,10 @@ test('13th group member: the only session lives there, cap-12 starves it', { ski
   process.env.DATABASE_URL = standUrl;
   const { prisma } = await import('@daibilet/db');
   const { buildPublicCatalogDtoFromSessions } = await import('./public-catalog.dto.js');
+  const projections = (await import(
+    new URL('../../../experiments/dto-d01/lib/projections.mjs', import.meta.url).href
+  )) as { toListingRow: (row: PublicSessionDto) => PublicSessionDto };
+  const listingRows = rows.map((row) => projections.toListingRow(row));
 
   const eventIds = deepGroup.groupEventIds ?? [];
   assert.equal(eventIds.length, 13);
@@ -238,6 +270,19 @@ test('13th group member: the only session lives there, cap-12 starves it', { ski
     );
     assert.equal(hydrated.upcomingSlots?.[0]?.eventId, eventIds[12], 'slot must belong to the 13th member');
 
+    // Third arm: the D01 listing projection itself, on the same stand database.
+    // It must hydrate the 13th member exactly like R2 and stay byte-identical.
+    const projected = await buildPublicCatalogDtoFromSessions(listingRows, query);
+    const projectedItem = projected.items.find((item) => item.id === deepGroup.id);
+    assert.ok(projectedItem, 'projected group must still be listed');
+    assert.deepEqual(
+      (projectedItem.upcomingSlots ?? []).map((slot) => slot.startsAt),
+      [seeded.starts[0]?.toISOString()],
+      'the listing projection must hydrate the session of the 13th member',
+    );
+    assert.equal(projectedItem.upcomingSlots?.[0]?.eventId, eventIds[12]);
+    assert.equal(normalize(projected), normalize(oracle), 'projection differs from R2 on the >12 group');
+
     // Mutation: the old 12-id cap must lose exactly this slot. If it does not,
     // the scenario would not catch the regression it exists for.
     const cappedRows = rows.map((row) => ({ ...row, groupEventIds: (row.groupEventIds ?? []).slice(0, 12) }));
@@ -250,7 +295,7 @@ test('13th group member: the only session lives there, cap-12 starves it', { ski
       'a 12-id cap must not find the 13th member session — otherwise this test proves nothing',
     );
   } finally {
-    await cleanupGroup(prisma, eventIds);
+    await cleanupGroup(prisma, seeded);
   }
 });
 
