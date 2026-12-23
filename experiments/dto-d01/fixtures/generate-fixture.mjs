@@ -281,6 +281,9 @@ function goldenRows() {
     { kind: 'RECURRING', previewSlots: 5, sessionCount: 31, groupEvents: 31, taxonomyKey: 'events/performances' },
     { kind: 'SINGLE', previewSlots: 9, sessionCount: 2465, groupEvents: 2465, taxonomyKey: 'excursions/excursions' },
     { kind: 'SINGLE', previewSlots: 4, sessionCount: 1716, groupEvents: 1716, taxonomyKey: 'culture/exhibitions' },
+    // >12 members with an empty preview: the only available session lives on
+    // the 13th member id, so a 12-id cap starves slot hydration.
+    { kind: 'RECURRING', previewSlots: 0, sessionCount: 13, groupEvents: 13, taxonomyKey: 'events/concerts' },
   ];
   for (const spec of extras) rows.push(makeRow(rows.length, spec));
   return rows;

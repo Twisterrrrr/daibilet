@@ -22,7 +22,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
@@ -31,6 +31,37 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const SNAPSHOT = path.join(here, '../../../experiments/dto-d01/fixtures/golden-v3-snapshot.json');
 const standUrl = process.env.D01_STAND_DATABASE_URL;
 const SEED_TAG = 'd01-stand-';
+
+/**
+ * This test DELETES Event rows by id. A stand URL must therefore be provably a
+ * dedicated database: name has to start with d01stand/d01_stand, the host has
+ * to be local, and production-looking names or addresses are refused outright.
+ * Anything else fails the file before a single row is touched.
+ */
+function assertDedicatedStandDatabase(rawUrl: string): void {
+  const parsed = new URL(rawUrl);
+  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
+  const host = parsed.hostname;
+  const refusals: string[] = [];
+  if (!/^d01[-_]?stand/i.test(database)) {
+    refusals.push(`database "${database}" is not a dedicated stand database (must start with d01stand or d01_stand)`);
+  }
+  if (/daibilet|prod|production|msk/i.test(database)) {
+    refusals.push(`database "${database}" looks like a real daibilet/production database`);
+  }
+  const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+  if (!localHosts.has(host) && process.env.D01_STAND_ALLOW_REMOTE !== '1') {
+    refusals.push(`host "${host}" is not local; set D01_STAND_ALLOW_REMOTE=1 only for a dedicated remote stand`);
+  }
+  if (host === '201.24.125.184') refusals.push('host is the MSK production address');
+  if (refusals.length) {
+    throw new Error(`D01_STAND_DATABASE_URL refused: ${refusals.join('; ')}`);
+  }
+}
+
+if (standUrl) {
+  assertDedicatedStandDatabase(standUrl);
+}
 
 const snapshot = JSON.parse(fs.readFileSync(SNAPSHOT, 'utf8')) as { sessions: PublicSessionDto[] };
 const rows = snapshot.sessions;
@@ -44,35 +75,58 @@ const target = rows.find(
 );
 assert.ok(target, 'golden snapshot must carry a short-preview group with at least two members');
 
+const deepGroup = rows.find(
+  (row) => (row.groupEventIds?.length ?? 0) >= 13 && (row.upcomingSlots?.length ?? 0) === 0,
+);
+assert.ok(deepGroup, 'golden snapshot must carry a 13-member group with an empty preview');
+
 function normalize(payload: unknown): string {
   return JSON.stringify({ ...(payload as Record<string, unknown>), generatedAt: undefined });
 }
 
-test('real DB hydration: slots are fetched through Prisma and parity holds', { skip: !standUrl }, async () => {
-  // The Prisma client reads DATABASE_URL on import, so the module graph for the
-  // catalog pipeline is loaded only after the stand URL is in place.
-  process.env.DATABASE_URL = standUrl;
-  const { prisma, disconnectPrisma } = await import('@daibilet/db');
-  const { buildPublicCatalogDtoFromSessions } = await import('./public-catalog.dto.js');
-  const projections = (await import(
-    new URL('../../../experiments/dto-d01/lib/projections.mjs', import.meta.url).href
-  )) as { toListingRow: (row: PublicSessionDto) => PublicSessionDto };
-  const listingRows = rows.map((row) => projections.toListingRow(row));
+interface SeedPlan {
+  /** Sessions created per event: a number for all, or one value per event. */
+  sessionsPerEvent: number | number[];
+}
 
-  const eventIds = (target.groupEventIds ?? [target.id]).slice(0, 4);
+interface SeededGroup {
+  starts: Date[];
+  eventIds: string[];
+}
+
+/**
+ * Seeds events, provider links and sessions for one group.
+ *
+ * The stand database must be empty for these ids: if any id already exists the
+ * test aborts instead of touching a row it did not create. Cleanup therefore
+ * deletes exactly the ids seeded here.
+ */
+async function seedGroup(
+  prisma: Awaited<typeof import('@daibilet/db')>['prisma'],
+  eventIds: string[],
+  plan: SeedPlan,
+): Promise<SeededGroup> {
+  const existing = await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true } });
+  assert.equal(
+    existing.length,
+    0,
+    `stand database is not clean: ${existing.length} seeded id(s) already exist; refusing to touch them`,
+  );
+
   const source = await prisma.source.upsert({
     where: { code: 'TICKETSCLOUD' },
     create: { code: 'TICKETSCLOUD', name: `${SEED_TAG}source` },
     update: {},
   });
 
-  const seeds = eventIds.map((eventId, index) => ({
-    id: eventId,
-    slug: `${SEED_TAG}${index}-${eventId}`,
-    title: `${SEED_TAG}${index}`,
-    kind: 'RECURRING' as const,
-  }));
-  await prisma.event.createMany({ data: seeds, skipDuplicates: true });
+  await prisma.event.createMany({
+    data: eventIds.map((eventId, index) => ({
+      id: eventId,
+      slug: `${SEED_TAG}${index}-${eventId}`,
+      title: `${SEED_TAG}${index}`,
+      kind: 'RECURRING' as const,
+    })),
+  });
   await prisma.providerLink.createMany({
     data: eventIds.map((eventId) => ({
       sourceId: source.id,
@@ -80,26 +134,58 @@ test('real DB hydration: slots are fetched through Prisma and parity holds', { s
       eventId,
       externalId: `${SEED_TAG}${eventId}`,
     })),
-    skipDuplicates: true,
   });
-  const startsAt = new Date(Date.now() + 48 * 3600_000);
+
+  const base = new Date(Date.now() + 48 * 3600_000);
+  const plan_per_event = Array.isArray(plan.sessionsPerEvent)
+    ? plan.sessionsPerEvent
+    : eventIds.map(() => plan.sessionsPerEvent as number);
+  const starts: Date[] = [];
+  const rowsToCreate: Array<{ id: string; eventId: string; startsAt: Date; endsAt: Date }> = [];
+  eventIds.forEach((eventId, eventIndex) => {
+    const count = plan_per_event[eventIndex] ?? 0;
+    for (let i = 0; i < count; i += 1) {
+      const start = new Date(base.getTime() + eventIndex * 3600_000 + i * 1800_000);
+      starts.push(start);
+      rowsToCreate.push({
+        id: `${SEED_TAG}${eventIndex}-${i}-${eventId}`,
+        eventId,
+        startsAt: start,
+        endsAt: new Date(start.getTime() + 5400_000),
+      });
+    }
+  });
+  if (rowsToCreate.length) {
+    await prisma.eventSession.createMany({
+      data: rowsToCreate.map((row) => ({ ...row, sourceStatus: 'widget', isActive: true })),
+    });
+  }
+  return { starts, eventIds };
+}
+
+async function cleanupGroup(
+  prisma: Awaited<typeof import('@daibilet/db')>['prisma'],
+  eventIds: string[],
+): Promise<void> {
+  await prisma.eventSession.deleteMany({ where: { id: { startsWith: SEED_TAG } } });
+  await prisma.providerLink.deleteMany({ where: { externalId: { startsWith: SEED_TAG } } });
+  await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+}
+test('real DB hydration: slots are fetched through Prisma and parity holds', { skip: !standUrl }, async () => {
+  // The Prisma client reads DATABASE_URL on import, so the module graph for the
+  // catalog pipeline is loaded only after the stand URL is in place.
+  process.env.DATABASE_URL = standUrl;
+  const { prisma } = await import('@daibilet/db');
+  const { buildPublicCatalogDtoFromSessions } = await import('./public-catalog.dto.js');
+  const projections = (await import(
+    new URL('../../../experiments/dto-d01/lib/projections.mjs', import.meta.url).href
+  )) as { toListingRow: (row: PublicSessionDto) => PublicSessionDto };
+  const listingRows = rows.map((row) => projections.toListingRow(row));
+
+  const eventIds = (target.groupEventIds ?? [target.id]).slice(0, 4);
   // hydrateCatalogUpcomingSlots only replaces the preview when the DB yields
   // more slots than the row already has (line 2103), so seed two per event.
-  const seededStarts = eventIds.flatMap((_, index) => [
-    new Date(startsAt.getTime() + index * 3600_000),
-    new Date(startsAt.getTime() + index * 3600_000 + 1800_000),
-  ]);
-  await prisma.eventSession.createMany({
-    data: seededStarts.map((start, index) => ({
-      id: `${SEED_TAG}${index}-${eventIds[index % eventIds.length]}`,
-      eventId: eventIds[index % eventIds.length] as string,
-      startsAt: start,
-      endsAt: new Date(start.getTime() + 5400_000),
-      sourceStatus: 'widget',
-      isActive: true,
-    })),
-    skipDuplicates: true,
-  });
+  const seeded = await seedGroup(prisma, eventIds, { sessionsPerEvent: 2 });
 
   try {
     const query = { city: target.citySlug, sort: 'time', limit: 24, offset: 0 } as PublicCatalogQuery;
@@ -115,14 +201,61 @@ test('real DB hydration: slots are fetched through Prisma and parity holds', { s
     );
     assert.deepEqual(
       new Set((hydrated.upcomingSlots ?? []).map((slot) => slot.startsAt)),
-      new Set(seededStarts.map((start) => start.toISOString())),
+      new Set(seeded.starts.map((start) => start.toISOString())),
       'hydrated slots must be exactly the seeded sessions',
     );
     assert.equal(normalize(projected), normalize(oracle), 'projection differs from R2 with real hydration');
   } finally {
-    await prisma.eventSession.deleteMany({ where: { id: { startsWith: SEED_TAG } } });
-    await prisma.providerLink.deleteMany({ where: { externalId: { startsWith: SEED_TAG } } });
-    await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
-    await disconnectPrisma();
+    await cleanupGroup(prisma, eventIds);
   }
+});
+
+test('13th group member: the only session lives there, cap-12 starves it', { skip: !standUrl }, async () => {
+  process.env.DATABASE_URL = standUrl;
+  const { prisma } = await import('@daibilet/db');
+  const { buildPublicCatalogDtoFromSessions } = await import('./public-catalog.dto.js');
+
+  const eventIds = deepGroup.groupEventIds ?? [];
+  assert.equal(eventIds.length, 13);
+  // Every member exists with a provider link (so hydration keeps it in
+  // pickHydrationEventIds), but only the 13th has a session.
+  const seeded = await seedGroup(
+    prisma,
+    eventIds,
+    { sessionsPerEvent: eventIds.map((_, index) => (index === 12 ? 1 : 0)) },
+  );
+  assert.equal(seeded.starts.length, 1);
+
+  try {
+    const query = { city: deepGroup.citySlug, sort: 'time', limit: 24, offset: 0 } as PublicCatalogQuery;
+    const oracle = await buildPublicCatalogDtoFromSessions(rows, query);
+    const hydrated = oracle.items.find((item) => item.id === deepGroup.id);
+    assert.ok(hydrated, 'deep group must be present on the first page');
+    assert.deepEqual(
+      (hydrated.upcomingSlots ?? []).map((slot) => slot.startsAt),
+      [seeded.starts[0]?.toISOString()],
+      'the session of the 13th member must be hydrated',
+    );
+    assert.equal(hydrated.upcomingSlots?.[0]?.eventId, eventIds[12], 'slot must belong to the 13th member');
+
+    // Mutation: the old 12-id cap must lose exactly this slot. If it does not,
+    // the scenario would not catch the regression it exists for.
+    const cappedRows = rows.map((row) => ({ ...row, groupEventIds: (row.groupEventIds ?? []).slice(0, 12) }));
+    const capped = await buildPublicCatalogDtoFromSessions(cappedRows, query);
+    const cappedItem = capped.items.find((item) => item.id === deepGroup.id);
+    assert.ok(cappedItem, 'capped group must still be listed');
+    assert.equal(
+      (cappedItem.upcomingSlots ?? []).length,
+      0,
+      'a 12-id cap must not find the 13th member session — otherwise this test proves nothing',
+    );
+  } finally {
+    await cleanupGroup(prisma, eventIds);
+  }
+});
+
+after(async () => {
+  if (!standUrl) return;
+  const { disconnectPrisma } = await import('@daibilet/db');
+  await disconnectPrisma().catch(() => undefined);
 });
