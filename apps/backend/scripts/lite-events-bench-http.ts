@@ -337,8 +337,12 @@ async function runArm(arm: 'lite' | 'r2', repeat: number, snapshot: PublicSessio
     let switchErrors = 0;
     const switchUrls = SCENARIOS['multi-city']!.map(url);
     await reset(server.port);
+    let switching = true;
+    let cursor = 0;
     const switchLoad = (async () => {
-      for (let index = 0; index < requestsPerWave; index += 1) {
+      while (switching) {
+        const index = cursor;
+        cursor += 1;
         try {
           const response = await get(server.port, switchUrls[index % switchUrls.length]!);
           if (response.status !== 200) switchErrors += 1;
@@ -349,23 +353,33 @@ async function runArm(arm: 'lite' | 'r2', repeat: number, snapshot: PublicSessio
     })();
     await sleep(120);
     if (arm === 'lite') {
-      const subset = subsetAuditSessions(snapshot, 7);
+      // The publisher runs in its own process (as in production): the driver keeps
+      // serving requests while the generation is built, published and swapped.
       const started = performance.now();
-      const projection = buildLiteEventsProjection({
-        sessions: subset,
-        filterSessions: subset,
-        sourceBuiltAt: Date.now(),
-        sequence: 2,
-        builtAt: Date.now(),
-      });
-      publishLiteEventsGeneration(genDir, {
-        manifest: projection.manifest,
-        files: projection.files,
-        leaseMs,
-        now: Date.now(),
+      await new Promise<void>((resolve, reject) => {
+        const child = spawn(
+          process.execPath,
+          [
+            '--import', 'tsx', path.join(here, 'lite-events-bench-switch.ts'),
+            '--snapshot', snapshotFile,
+            '--dir', genDir,
+            '--sequence', '2',
+            '--lease', String(leaseMs),
+          ],
+          { cwd: path.resolve(here, '..'), stdio: ['ignore', 'pipe', 'pipe'] },
+        );
+        let stderr = '';
+        child.stderr?.on('data', (chunk: Buffer) => {
+          stderr += chunk.toString('utf8');
+        });
+        child.on('exit', (code) => {
+          if (code === 0) resolve();
+          else reject(new Error(`switch publisher exited ${code}: ${stderr.slice(-800)}`));
+        });
       });
       switchMs = r2(performance.now() - started);
     }
+    switching = false;
     await switchLoad;
     const final = await metrics(server.port);
     return {
