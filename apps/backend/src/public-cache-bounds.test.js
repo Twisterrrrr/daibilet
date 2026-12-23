@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
+import { createCityVenueProjection } from './city-venue-projection.js';
 import { createPublicLandingsCatalogCache } from './public-landing-list-cache.ts';
 import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
 import { createPublicVenueListCache } from './public-venue-list-cache.ts';
@@ -36,6 +37,14 @@ function venueHarness(source = readFile('./public-venue-read.js')) {
       rebuildPublicVenueHubRows: (...args) => { calls++; return make(...args); },
       mapPublicVenueListItem: (v) => ({ ...v, template: 'institution' }),
       console: { warn() {} }, PublicReadCacheBusyError,
+      // public-venue-read.js imports createCityVenueProjection and defines
+      // canonicalVenueProjectionKeys outside the slices above; the slice must
+      // receive them explicitly instead of throwing ReferenceError at runtime.
+      createCityVenueProjection,
+      canonicalVenueProjectionKeys: (row) => [
+        ...(row?.mergedVenueIds || (row?.id ? [row.id] : [])).map((id) => 'id:' + id),
+        ...(row?.slug ? ['slug:' + row.slug] : []),
+      ],
     },
   );
   return { ...harness, time: (ms) => { time += ms; }, calls: () => calls, setBuild: (fn) => { make=fn; } };
@@ -141,6 +150,23 @@ test('Places clears arbitrary keys, caps count and serves no row after hard stal
   h.time(24*60*MIN);
   assert.equal((await h.read({},500))[0].id,'next');
   assert.equal(h.map.size,1);
+});
+
+test('canonical 500-row hub prepares the city venue scope projection even when the scope flag is off', async () => {
+  const h=venueHarness();
+  await h.read({},500);
+  const entry=h.map.get('500:hub');
+  assert.ok(entry,'500:hub entry must exist');
+  assert.ok(entry.scopeProjection,'500-row hub must carry a prepared scopeProjection with the flag off');
+  assert.equal(entry.scopeProjection.rowCount,1);
+  assert.deepEqual(entry.scopeProjection.select(['id:500','slug:500']),[{ id:'500' }]);
+
+  // Non-canonical hub sizes and shell builds never carry a projection.
+  await h.read({},7);
+  assert.equal(h.map.get('7:hub')?.scopeProjection ?? null,null);
+  const shellOnly=venueHarness();
+  await shellOnly.read({},500,{ shell:true });
+  assert.equal(shellOnly.map.get('500:hub:shell')?.scopeProjection ?? null,null);
 });
 
 test('Places budgets incl. builds begun before clear and never restores an older in-flight generation', async () => {
