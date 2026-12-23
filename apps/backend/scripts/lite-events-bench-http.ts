@@ -322,9 +322,10 @@ async function runArm(arm: 'lite' | 'r2', repeat: number, snapshot: PublicSessio
     for (const [name, queries] of Object.entries(SCENARIOS)) {
       const urls = queries.map(url);
       scenarios[name] = {};
+      // Warm every city/document of this scenario before measuring it: the first
+      // request of a city pays the document read in both arms.
+      for (const warmUrl of urls) await get(server.port, warmUrl);
       for (const concurrency of concurrencies) {
-        // Warm the documents of this scenario before measuring it.
-        await get(server.port, urls[0]!);
         scenarios[name]![String(concurrency)] = await runWave(server.port, urls, concurrency, requestsPerWave);
         await sleep(50);
       }
