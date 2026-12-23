@@ -35,10 +35,9 @@ import {
   matchesCatalogQuery,
   sortCatalogSessions,
 } from '../src/public-catalog.dto.js';
-import { isTemporaryHpComboListingExcluded } from '../src/public-catalog-exclusions.js';
 import type { PublicSessionDto } from '../src/types/public.js';
 import type { PublicCatalogQuery } from '../src/types/schemas.js';
-import type { LiteCompactSession, LiteEventRow } from '../src/lite-events-types.js';
+import type { LiteEventRow } from '../src/lite-events-types.js';
 
 const { values } = parseArgs({
   options: {
@@ -60,28 +59,28 @@ type Q = Record<string, unknown>;
 const WORKLOAD: Q[] = [
   { city: 'moskva' },
   { city: 'moskva', sort: 'time', limit: 24, offset: 0 },
-  { city: 'moskva', category: 'РђС„РёС€Р°' },
-  { city: 'moskva', category: 'РљСѓР»СЊС‚СѓСЂР°' },
+  { city: 'moskva', category: 'Р С’РЎвЂћР С‘РЎв‚¬Р В°' },
+  { city: 'moskva', category: 'Р С™РЎС“Р В»РЎРЉРЎвЂљРЎС“РЎР‚Р В°' },
   { city: 'moskva', landing: 'standup' },
   { city: 'moskva', landing: 'concerts-genre' },
   { city: 'moskva', date: 'today' },
   { city: 'moskva', date: 'tomorrow' },
   { city: 'moskva', date: 'weekend' },
   { city: 'moskva', date: 'evening' },
-  { city: 'moskva', category: 'РђС„РёС€Р°', date: 'weekend', sort: 'popular' },
+  { city: 'moskva', category: 'Р С’РЎвЂћР С‘РЎв‚¬Р В°', date: 'weekend', sort: 'popular' },
   { city: 'moskva', landing: 'standup', sort: 'price_asc' },
   { city: 'moskva', landing: 'concerts-genre', date: 'today', sort: 'popular' },
   { city: 'moskva', minPrice: 500, maxPrice: 2000 },
-  { city: 'moskva', tag: 'СЃРµРјРµР№РЅРѕРµ' },
+  { city: 'moskva', tag: 'РЎРѓР ВµР СР ВµР в„–Р Р…Р С•Р Вµ' },
   { city: 'moskva', ageMax: 6 },
-  { city: 'РњРѕСЃРєРІР°', sort: 'price_desc', limit: 24, offset: 24 },
+  { city: 'Р СљР С•РЎРѓР С”Р Р†Р В°', sort: 'price_desc', limit: 24, offset: 24 },
   { city: 'sankt-peterburg' },
-  { city: 'sankt-peterburg', category: 'Р­РєСЃРєСѓСЂСЃРёРё' },
+  { city: 'sankt-peterburg', category: 'Р В­Р С”РЎРѓР С”РЎС“РЎР‚РЎРѓР С‘Р С‘' },
   { city: 'sankt-peterburg', date: 'weekend', sort: 'popular' },
   { city: 'kazan' },
-  { city: 'kazan', category: 'РљСѓР»СЊС‚СѓСЂР°', date: 'today' },
+  { city: 'kazan', category: 'Р С™РЎС“Р В»РЎРЉРЎвЂљРЎС“РЎР‚Р В°', date: 'today' },
   { city: 'unknown-city' },
-  { city: 'moskva', category: 'РќРµС‚ С‚Р°РєРѕР№ РєР°С‚РµРіРѕСЂРёРё' },
+  { city: 'moskva', category: 'Р СњР ВµРЎвЂљ РЎвЂљР В°Р С”Р С•Р в„– Р С”Р В°РЎвЂљР ВµР С–Р С•РЎР‚Р С‘Р С‘' },
 ];
 
 function quantile(sorted: number[], fraction: number): number {
@@ -139,16 +138,6 @@ function ensureGeneration(workDir: string, snapshotFile: string): { genDir: stri
   return { genDir, snapshot };
 }
 
-function toFilterView(row: LiteCompactSession): PublicSessionDto {
-  if (row.filterStartsAt === undefined && row.filterTimeBucket === undefined && row.filterUpcomingSlots === undefined) {
-    return row as unknown as PublicSessionDto;
-  }
-  const view: LiteCompactSession = { ...row };
-  if (row.filterStartsAt !== undefined) view.startsAt = row.filterStartsAt;
-  if (row.filterTimeBucket !== undefined) view.timeBucket = row.filterTimeBucket;
-  if (row.filterUpcomingSlots !== undefined) view.upcomingSlots = row.filterUpcomingSlots;
-  return view as unknown as PublicSessionDto;
-}
 
 async function main(): Promise<void> {
   const { genDir } = ensureGeneration(workDir, snapshotFile);
@@ -209,7 +198,7 @@ async function main(): Promise<void> {
   const facetsDoc = await store.loadFacetsDocument(active);
   const dict = facetsDoc.dict;
   const cityDocs = new Map<string, LiteEventRow[]>();
-  for (const key of ['moskva', 'Москва', 'sankt-peterburg', 'kazan', 'unknown-city', '']) {
+  for (const key of ['moskva', 'РњРѕСЃРєРІР°', 'sankt-peterburg', 'kazan', 'unknown-city', '']) {
     cityDocs.set(key, ((await store.loadCityDocument(active, key))?.rows ?? []) as LiteEventRow[]);
   }
   let payloadChecks = 0;

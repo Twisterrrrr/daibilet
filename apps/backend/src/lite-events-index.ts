@@ -23,9 +23,10 @@ import { pickCatalogSubcategories } from './public-catalog.mapper.js';
 import { parseSessionStartsAt } from './public-datetime.js';
 import { getLocalDateParts, isLocalWeekend } from './city-timezone.js';
 import { findLandingRule } from './landing-rules.js';
+import { isHpComboListingExcluded } from './public-catalog-exclusions.js';
 import type { PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
-import type { LiteCompactSession, LiteEventsDict } from './lite-events-types.js';
+import type { LiteFilterFields, LiteEventsDict } from './lite-events-types.js';
 
 export type { LiteEventsDict };
 
@@ -97,7 +98,7 @@ export function liteEventTagTokens(session: PublicSessionDto): string[] {
 
 /** Per-row numeric keys stored in the compact row (generation schema v4). */
 export type LiteIndexFields = Pick<
-  LiteCompactSession,
+  LiteFilterFields,
   | 'destId'
   | 'catId'
   | 'subIds'
@@ -113,6 +114,7 @@ export type LiteIndexFields = Pick<
   | 'hasValidCandidate'
   | 'evening'
   | 'openDate'
+  | 'hpCombo'
 >;
 
 function humanizeLandingSlug(slug: string): string {
@@ -202,6 +204,7 @@ export function liteEventIndexFields(
     openDate:
       String(filterSource.kind || '').toUpperCase() === 'OPEN_DATE' ||
       String(filterSource.sourceStatus || '').toLowerCase() === 'open_date',
+    hpCombo: isHpComboListingExcluded(session),
   };
 }
 
@@ -241,7 +244,7 @@ export function finalizeLiteEventsDict(accumulator: Accumulator): LiteEventsDict
   };
 }
 
-export type LiteRowPredicate = (row: LiteCompactSession) => boolean;
+export type LiteRowPredicate = (row: LiteFilterFields) => boolean;
 
 export interface LiteQueryPredicates {
   /** Every predicate of the query (the paged list itself). */

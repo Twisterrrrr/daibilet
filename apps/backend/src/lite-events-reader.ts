@@ -16,12 +16,11 @@ import {
   resolveCatalogPageWindow,
   sortCatalogSessions,
 } from './public-catalog.dto.js';
-import { isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.js';
 import { compileLiteQuery } from './lite-events-index.js';
 import { LiteEventsGenerationError } from './lite-events-generation.js';
 import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
-import type { LiteCompactSession, LiteEventRow, LiteEventsDict, LiteFacetRow } from './lite-events-types.js';
+import type { LiteEventRow, LiteEventsDict, LiteFacetRow, LiteFilterFields } from './lite-events-types.js';
 import type { CatalogListLabel } from '@daibilet/contracts/public';
 
 const PRICE_STEP_CANDIDATES = [500, 1000, 1500, 2000, 3000, 5000];
@@ -79,8 +78,8 @@ export function readLiteEventsCatalog(input: ReadLiteEventsCatalogInput): Public
   const now = input.now ?? Date.now();
   // The temporary HP combo switch is read once per request (R2 reads it per row).
   const hideHpCombo = String(process.env.DAIBILET_TEMP_HIDE_HP_COMBO ?? '') === '1';
-  const excludedByHpCombo = (row: LiteCompactSession): boolean =>
-    hideHpCombo && isTemporaryHpComboListingExcluded(row as unknown as PublicSessionDto);
+  const excludedByHpCombo = (row: LiteFilterFields): boolean =>
+    hideHpCombo && row.hpCombo;
 
   const predicates = compileLiteQuery(query, dict, now);
 

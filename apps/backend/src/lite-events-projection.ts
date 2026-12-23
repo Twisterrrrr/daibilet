@@ -18,7 +18,6 @@ import {
   LITE_EVENTS_MANIFEST_SCHEMA,
   liteEventsSha256,
   type LiteCityDocument,
-  type LiteCompactSession,
   type LiteEventRow,
   type LiteEventsCityRef,
   type LiteEventsManifest,
@@ -33,98 +32,61 @@ export function prepareLiteEventsSessions(sessions: PublicSessionDto[]): Promise
   return hydrateCatalogUpcomingSlots(sessions, LIST_SLOT_PREVIEW_LIMIT);
 }
 
+
+/** Row builders: the request path reads only the fields written here. */
 function copyOptional<T>(value: T | null | undefined): T | undefined {
   return value == null ? undefined : value;
 }
 
-/**
- * Keep the snapshot inputs R2 filters on when the row itself was hydrated:
- * R2 filters before it hydrates the card slot preview, so date presets must be
- * evaluated against the snapshot values, not against the hydrated ones.
- */
-function applyFilterSource(
-  row: LiteCompactSession,
-  hydrated: PublicSessionDto,
-  snapshot: PublicSessionDto,
-): void {
-  if (snapshot.startsAt !== hydrated.startsAt) row.filterStartsAt = snapshot.startsAt;
-  if (snapshot.timeBucket !== hydrated.timeBucket) row.filterTimeBucket = snapshot.timeBucket;
-  const snapshotSlots = (snapshot.upcomingSlots || [])
-    .map((slot) => (slot && slot.startsAt ? { startsAt: String(slot.startsAt) } : null))
-    .filter((slot): slot is { startsAt: string } => slot !== null);
-  const identical = snapshotSlots.length === row.upcomingSlots.length
-    && snapshotSlots.every((slot, index) => slot.startsAt === row.upcomingSlots[index]?.startsAt);
-  if (!identical) row.filterUpcomingSlots = snapshotSlots;
-}
-
-/** Prune a mapped catalog session to the fields the catalog pipeline reads. */
-export function compactLiteSession(
+/** Row builders: the request path reads only the fields written here. */
+function rowCore(
   session: PublicSessionDto,
-  filterSource: PublicSessionDto = session,
-  indexDict?: ReturnType<typeof createLiteEventsDict>,
-): LiteCompactSession {
-  const upcomingSlots = (session.upcomingSlots || [])
-    .map((slot) => (slot && slot.startsAt ? { startsAt: String(slot.startsAt) } : null))
-    .filter((slot): slot is { startsAt: string } => slot !== null);
-  const row = {
+  filterSource: PublicSessionDto,
+  indexDict: ReturnType<typeof createLiteEventsDict>,
+): LiteEventRow {
+  const index = liteEventIndexFields(session, filterSource, indexDict);
+  return {
+    ...index,
+    destination: session.destination || '',
+    ...(session.priceFrom !== undefined ? { priceFrom: session.priceFrom } : {}),
     id: session.id,
     title: session.title,
-    city: session.city,
-    destination: session.destination,
-    category: session.category,
-    tags: [...(session.tags || [])],
-    timeBucket: session.timeBucket,
     startsAt: session.startsAt,
-    upcomingSlots,
-  } as LiteCompactSession;
-  const slug = copyOptional(session.slug);
-  if (slug !== undefined) row.slug = slug;
-  const groupKey = copyOptional(session.groupKey);
-  if (groupKey !== undefined) row.groupKey = groupKey;
-  const sourceSlug = copyOptional(session.sourceSlug);
-  if (sourceSlug !== undefined) row.sourceSlug = sourceSlug;
-  const citySlug = copyOptional(session.citySlug);
-  if (citySlug !== undefined) row.citySlug = citySlug;
-  const sourceCitySlug = copyOptional(session.sourceCitySlug);
-  if (sourceCitySlug !== undefined) row.sourceCitySlug = sourceCitySlug;
-  if (session.subcategories?.length) row.subcategories = [...session.subcategories];
-  if (session.catalogCategory !== undefined) row.catalogCategory = session.catalogCategory;
-  if (session.catalogSubcategory !== undefined) row.catalogSubcategory = session.catalogSubcategory;
-  if (session.catalogLists?.length) row.catalogLists = session.catalogLists;
-  if (session.landingSlugs?.length) row.landingSlugs = [...session.landingSlugs];
-  const ageLimit = copyOptional(session.ageLimit);
-  if (ageLimit !== undefined) row.ageLimit = ageLimit;
-  const kind = copyOptional(session.kind);
-  if (kind !== undefined) row.kind = kind;
-  const sourceStatus = copyOptional(session.sourceStatus);
-  if (sourceStatus !== undefined) row.sourceStatus = sourceStatus;
-  const timeZone = copyOptional(session.timeZone);
-  if (timeZone !== undefined) row.timeZone = timeZone;
-  if (session.priceFrom !== undefined) row.priceFrom = session.priceFrom;
-  const venueId = copyOptional(session.venueId);
-  if (venueId !== undefined) row.venueId = venueId;
-  if (session.venue !== undefined) row.venue = session.venue;
-  if (filterSource !== session) applyFilterSource(row, session, filterSource);
-  if (indexDict) Object.assign(row, liteEventIndexFields(session, filterSource, indexDict));
-  return row;
+  } as LiteEventRow;
 }
 
-/** City document row: compact session + the public card R2 would return. */
+/** City document row: ranking fields + the precomputed public list card. */
 export function compactLiteEventRow(
   session: PublicSessionDto,
   filterSource: PublicSessionDto = session,
-  indexDict?: ReturnType<typeof createLiteEventsDict>,
+  indexDict: ReturnType<typeof createLiteEventsDict>,
 ): LiteEventRow {
-  const row: LiteEventRow = {
-    ...compactLiteSession(session, filterSource, indexDict),
-    item: toPublicCatalogListItem(session),
-  };
+  const row = rowCore(session, filterSource, indexDict);
+  row.item = toPublicCatalogListItem(session);
   if (session.sessionCount !== undefined) row.sessionCount = session.sessionCount;
   const manualLandingStatus = copyOptional(session.manualLandingStatus);
   if (manualLandingStatus !== undefined) row.manualLandingStatus = manualLandingStatus;
   const imageUrl = copyOptional(session.imageUrl);
   if (imageUrl !== undefined) row.imageUrl = imageUrl;
+  if (session.landingSlugs?.length) row.landingSlugs = [...session.landingSlugs];
+  const kind = copyOptional(session.kind);
+  if (kind !== undefined) row.kind = kind;
+  const sourceStatus = copyOptional(session.sourceStatus);
+  if (sourceStatus !== undefined) row.sourceStatus = sourceStatus;
   return row;
+}
+
+/** National facet index row: only the fields the `cities` facet evaluates. */
+export function compactLiteFacetRow(
+  session: PublicSessionDto,
+  filterSource: PublicSessionDto = session,
+  indexDict: ReturnType<typeof createLiteEventsDict>,
+): LiteFacetRow {
+  return {
+    ...liteEventIndexFields(session, filterSource, indexDict),
+    destination: session.destination || '',
+    ...(session.priceFrom !== undefined ? { priceFrom: session.priceFrom } : {}),
+  } as LiteFacetRow;
 }
 
 /**
@@ -132,7 +94,7 @@ export function compactLiteEventRow(
  * exact `city`/`destination`, plus trimmed lowercase city slugs.
  */
 export function liteCityKeysForSession(
-  session: Pick<LiteCompactSession, 'city' | 'destination' | 'citySlug' | 'sourceCitySlug'>,
+  session: Pick<PublicSessionDto, 'city' | 'destination' | 'citySlug' | 'sourceCitySlug'>,
 ): string[] {
   const keys = new Set<string>();
   if (session.city) keys.add(session.city);
@@ -143,7 +105,7 @@ export function liteCityKeysForSession(
   if (sourceCitySlug) keys.add(sourceCitySlug);
   return [...keys];
 }
-
+/** Build one immutable generation from a frozen snapshot. */
 export interface LiteEventsProjectionInput {
   /** Catalog sessions of one snapshot; hydrate with `prepareLiteEventsSessions` first. */
   sessions: PublicSessionDto[];
@@ -187,8 +149,8 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
     const row = compactLiteEventRow(session, filterSource, indexDict);
     const rowIndex = rows.length;
     rows.push(row);
-    facetRows.push(compactLiteSession(session, filterSource, indexDict));
-    for (const key of liteCityKeysForSession(row)) {
+    facetRows.push(compactLiteFacetRow(session, filterSource, indexDict));
+    for (const key of liteCityKeysForSession(session)) {
       const bucket = keyToIndexes.get(key);
       if (bucket) bucket.push(rowIndex);
       else keyToIndexes.set(key, [rowIndex]);

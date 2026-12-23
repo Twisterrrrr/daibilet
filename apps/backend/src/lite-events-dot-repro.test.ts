@@ -190,7 +190,7 @@ test('11b: a different manifest for the same sequence reloads city and facet doc
     if (second.status !== 'ok') throw new Error('unreachable');
     assert.notEqual(first.ref.manifestSha256, second.ref.manifestSha256);
     assert.equal((await store.loadCityDocument(second, 'moskva'))?.rows[0]?.id, 'bbb');
-    assert.equal((await store.loadFacetsDocument(second)).rows[0]?.id, 'bbb');
+    assert.equal(((await store.loadFacetsDocument(second)).rows[0] as unknown as { id?: string })?.id, 'bbb');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.rmSync(alt, { recursive: true, force: true });

@@ -7,12 +7,7 @@
  * parses the full catalog DTO (`public-catalog-dto.json`) per request.
  */
 import { createHash } from 'node:crypto';
-import type {
-  CatalogListLabel,
-  CatalogTaxonomyLabel,
-  PublicCatalogListItemDto,
-} from '@daibilet/contracts/public';
-import type { TimeBucket } from './types/common.js';
+import type { PublicCatalogListItemDto } from '@daibilet/contracts/public';
 
 export function liteEventsSha256(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex');
@@ -38,38 +33,15 @@ export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v4';
  * field is stored only when the hydrated value differs; absent means "the row
  * value is also the filter value".
  */
-export interface LiteCompactSession {
-  id: string;
-  slug?: string | null;
-  groupKey?: string | null;
-  sourceSlug?: string | null;
-  title: string;
-  city: string;
-  citySlug?: string | null;
-  sourceCitySlug?: string | null;
-  destination: string;
-  category: string;
-  sourceCategory?: string | null;
-  subcategories?: string[];
-  tags: string[];
-  catalogCategory?: CatalogTaxonomyLabel | null;
-  catalogSubcategory?: CatalogTaxonomyLabel | null;
-  catalogLists?: CatalogListLabel[];
-  landingSlugs?: string[];
-  ageLimit?: string | null;
-  kind?: string | null;
-  sourceStatus?: string | null;
-  timeBucket: TimeBucket;
-  timeZone?: string | null;
-  startsAt: string;
-  priceFrom?: number | null;
-  venueId?: string | null;
-  venue?: string;
-  upcomingSlots: Array<{ startsAt: string }>;
-  filterStartsAt?: string;
-  filterTimeBucket?: TimeBucket;
-  filterUpcomingSlots?: Array<{ startsAt: string }>;
-  // --- precomputed facet index (schema v4, see lite-events-index.ts) ---
+/**
+ * Fields every Lite row carries: the precomputed facet keys (schema v4, see
+ * lite-events-index.ts) plus the two raw values the request still compares
+ * directly (`destination` for the destination filter, `priceFrom` for price
+ * filters and ranking). Everything the R2 predicate derives per row (date preset
+ * days, subcategory labels, tokens, age, landing ids, HP combo flag) is already
+ * resolved here, so a request evaluates integer comparisons only.
+ */
+export interface LiteFilterFields {
   destId: number;
   catId: number;
   subIds: number[];
@@ -85,7 +57,27 @@ export interface LiteCompactSession {
   hasValidCandidate: boolean;
   evening: boolean;
   openDate: boolean;
+  hpCombo: boolean;
+  destination: string;
+  priceFrom?: number | null;
 }
+
+/** City document row: the fields ranking reads + the precomputed public list card. */
+export interface LiteEventRow extends LiteFilterFields {
+  id: string;
+  title: string;
+  startsAt: string;
+  sessionCount?: number;
+  manualLandingStatus?: string | null;
+  landingSlugs?: string[];
+  kind?: string | null;
+  sourceStatus?: string | null;
+  imageUrl?: string | null;
+  item: PublicCatalogListItemDto;
+}
+
+/** National row for the `cities` facet: only the fields that facet evaluates. */
+export type LiteFacetRow = LiteFilterFields;
 
 /** Dictionary the numeric row keys point into (one per generation, stored in facets.json). */
 export interface LiteEventsDict {
@@ -108,17 +100,6 @@ export interface LiteEventsDict {
   tokens: Record<string, number>;
   timeZones: string[];
 }
-
-/** City document row: compact session + the precomputed public list card. */
-export interface LiteEventRow extends LiteCompactSession {
-  sessionCount?: number;
-  manualLandingStatus?: string | null;
-  imageUrl?: string | null;
-  item: PublicCatalogListItemDto;
-}
-
-/** National row for the `cities` facet (counted against sibling filters only). */
-export type LiteFacetRow = LiteCompactSession;
 
 export interface LiteCityDocument {
   schema: typeof LITE_EVENTS_CITY_SCHEMA;
