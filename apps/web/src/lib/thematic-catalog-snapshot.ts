@@ -1,5 +1,6 @@
 /**
- * Guard for thematic landing catalog snapshots (new-year / concerts-genre / family-kids).
+ * Strict contract for thematic landing catalog snapshots (new-year /
+ * concerts-genre / family-kids).
  *
  * Incident 2026-12-22: during the 17:50 web build the first geo page of every
  * theme (`/novyj-god/moscow`, `/kontserty/moscow`, `/detyam-i-semyam/moscow`)
@@ -7,15 +8,43 @@
  * empty snapshot (`total: 0`, `generatedAt: null`), so the ISR prerender baked
  * "0 программ" together with `robots: noindex` and kept serving it stale.
  *
- * These pure helpers make an unusable page an explicit error, so it is neither
- * cached nor rendered as an empty zero page.
+ * DOT P0 QA (2026-12-22) showed "not null" is not enough: an incomplete
+ * payload (`{items:[], total:5}`), a garbage `generatedAt`, `items:[null]`,
+ * a short page, cross-page generation drift or duplicated rows could still be
+ * accepted as a successful empty catalog. Every page is classified against the
+ * real API contract before the snapshot is built:
+ *
+ *  - valid empty : `items: []`, `total: 0`, real ISO `generatedAt`;
+ *  - incomplete  : page shape does not match `min(limit, total - offset)`;
+ *  - invalid     : malformed items/total/limit/generatedAt;
+ *  - unavailable : transport/HTTP failure (thrown by the reader, retried).
  */
+
+export type CatalogPageProblem =
+  | 'not-an-object'
+  | 'items-not-array'
+  | 'item-invalid'
+  | 'item-id-missing'
+  | 'generated-at-invalid'
+  | 'total-invalid'
+  | 'limit-invalid'
+  | 'offset-mismatch'
+  | 'page-shape-mismatch'
+  | 'generation-mismatch'
+  | 'pagination-drift'
+  | 'duplicate-item';
 
 export class ThematicCatalogSnapshotError extends Error {
   readonly landingSlug: string;
   readonly offset: number | null;
+  readonly problem: CatalogPageProblem | 'pagination-mismatch' | 'reader-failed';
 
-  constructor(landingSlug: string, offset: number | null, message?: string) {
+  constructor(
+    landingSlug: string,
+    offset: number | null,
+    message?: string,
+    problem: ThematicCatalogSnapshotError['problem'] = 'page-shape-mismatch',
+  ) {
     super(
       message ||
         `Thematic catalog snapshot unavailable for ${landingSlug}${
@@ -25,6 +54,7 @@ export class ThematicCatalogSnapshotError extends Error {
     this.name = 'ThematicCatalogSnapshotError';
     this.landingSlug = landingSlug;
     this.offset = offset;
+    this.problem = problem;
   }
 }
 
@@ -33,6 +63,7 @@ export type ThematicCatalogPageLike =
       items?: unknown[] | null;
       total?: number | string | null;
       limit?: number | string | null;
+      offset?: number | string | null;
       hasMore?: boolean | null;
       generatedAt?: string | null;
     }
@@ -42,19 +73,110 @@ export type ThematicCatalogPageLike =
 export const DEFAULT_THEMATIC_PAGE_SIZE = 200;
 
 /**
- * A page is usable when it is a real API response: `items` is an array and the
- * payload carries at least one signal of a real catalog response (`generatedAt`
- * timestamp, positive `total`, or at least one item). `null`, `{}` and objects
- * without `items` are treated as unusable.
+ * The public API stamps `generatedAt` per response (verified 2026-12-23:
+ * page 0 at 07:29:44.600Z, page 1 at 07:29:44.868Z), so strict equality across
+ * pages would reject a healthy catalog. Pages are cached independently for
+ * `revalidate: 300`, therefore a page cut is accepted when it was generated
+ * within this window of the first page; anything older is another snapshot
+ * generation and is rejected.
  */
-export function isUsableCatalogPage(page: unknown): boolean {
-  if (!page || typeof page !== 'object' || Array.isArray(page)) return false;
-  const candidate = page as { items?: unknown; total?: unknown; generatedAt?: unknown };
-  if (!Array.isArray(candidate.items)) return false;
-  const items = candidate.items as unknown[];
-  const hasGeneratedAt = typeof candidate.generatedAt === 'string' && candidate.generatedAt.trim() !== '';
+export const GENERATION_SKEW_LIMIT_MS = 10 * 60_000;
+
+export type CatalogPageClassification =
+  | {
+      ok: true;
+      items: unknown[];
+      total: number;
+      limit: number;
+      generatedAt: string;
+      ids: string[];
+    }
+  | { ok: false; problem: CatalogPageProblem };
+
+function itemId(item: unknown): string | null {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  const raw = (item as { id?: unknown }).id;
+  if (typeof raw === 'string' && raw.trim()) return raw.trim();
+  if (typeof raw === 'number' && Number.isFinite(raw)) return String(raw);
+  return null;
+}
+
+/** A real API timestamp: ISO-8601 date-time that actually parses. */
+export function isIsoGeneratedAt(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const text = value.trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text)) return false;
+  return Number.isFinite(Date.parse(text));
+}
+
+/**
+ * Classify one catalog page against the real `/api/public/events` contract.
+ * `expectedGeneration` rejects a page that belongs to another snapshot cut.
+ */
+export function classifyCatalogPage(
+  page: unknown,
+  options: { offset: number; expectedGeneration?: string | null },
+): CatalogPageClassification {
+  if (!page || typeof page !== 'object' || Array.isArray(page)) {
+    return { ok: false, problem: 'not-an-object' };
+  }
+  const candidate = page as {
+    items?: unknown;
+    total?: unknown;
+    limit?: unknown;
+    offset?: unknown;
+    generatedAt?: unknown;
+  };
+
+  if (!Array.isArray(candidate.items)) return { ok: false, problem: 'items-not-array' };
+
+  const ids: string[] = [];
+  for (const item of candidate.items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, problem: 'item-invalid' };
+    }
+    const id = itemId(item);
+    if (!id) return { ok: false, problem: 'item-id-missing' };
+    ids.push(id);
+  }
+
+  if (!isIsoGeneratedAt(candidate.generatedAt)) {
+    return { ok: false, problem: 'generated-at-invalid' };
+  }
+  const generatedAt = candidate.generatedAt.trim();
+
   const total = Number(candidate.total);
-  return hasGeneratedAt || (Number.isFinite(total) && total > 0) || items.length > 0;
+  if (!Number.isInteger(total) || total < 0) return { ok: false, problem: 'total-invalid' };
+
+  const limit = Number(candidate.limit);
+  if (!Number.isInteger(limit) || limit <= 0) return { ok: false, problem: 'limit-invalid' };
+
+  if (candidate.offset != null) {
+    const offset = Number(candidate.offset);
+    if (!Number.isInteger(offset) || offset !== options.offset) {
+      return { ok: false, problem: 'offset-mismatch' };
+    }
+  }
+
+  if (options.expectedGeneration) {
+    const expected = Date.parse(options.expectedGeneration);
+    const actual = Date.parse(generatedAt);
+    if (Number.isFinite(expected) && Number.isFinite(actual) && Math.abs(actual - expected) > GENERATION_SKEW_LIMIT_MS) {
+      return { ok: false, problem: 'generation-mismatch' };
+    }
+  }
+
+  const expectedItems = Math.min(limit, Math.max(0, total - options.offset));
+  if (candidate.items.length !== expectedItems) {
+    return { ok: false, problem: 'page-shape-mismatch' };
+  }
+
+  return { ok: true, items: candidate.items, total, limit, generatedAt, ids };
+}
+
+/** Backwards-compatible predicate: a page that satisfies the strict contract. */
+export function isUsableCatalogPage(page: unknown): boolean {
+  return classifyCatalogPage(page, { offset: 0 }).ok;
 }
 
 export function plannedCatalogOffsets(total: number, pageSize = DEFAULT_THEMATIC_PAGE_SIZE): number[] {
@@ -79,9 +201,11 @@ export interface BuildThematicCatalogSnapshotInput<T = unknown> {
 }
 
 /**
- * Build a catalog snapshot from the first page and the following pages.
- * Throws ThematicCatalogSnapshotError for a null/empty/malformed page unless
- * `allowEmpty` (CI fixture build) is explicitly enabled.
+ * Build a snapshot from the first page and the following pages.
+ * Any page that does not satisfy the strict contract (shape, generation,
+ * duplicates) throws `ThematicCatalogSnapshotError` unless `allowEmpty`
+ * (CI fixture build) is explicitly enabled, so a bad response is never cached
+ * or rendered as an empty zero page.
  */
 export function buildThematicCatalogSnapshot<T = unknown>(
   input: BuildThematicCatalogSnapshotInput<T>,
@@ -89,50 +213,79 @@ export function buildThematicCatalogSnapshot<T = unknown>(
   const { landingSlug, first, allowEmpty = false } = input;
   const pages = Array.isArray(input.rest) ? input.rest : [];
 
-  if (!isUsableCatalogPage(first)) {
+  const head = classifyCatalogPage(first, { offset: 0 });
+  if (!head.ok) {
     if (allowEmpty) return { events: [], total: 0, generatedAt: null };
-    throw new ThematicCatalogSnapshotError(landingSlug, 0);
+    throw new ThematicCatalogSnapshotError(
+      landingSlug,
+      0,
+      `Thematic catalog snapshot rejected for ${landingSlug} (offset 0): ${head.problem}`,
+      head.problem,
+    );
   }
 
-  const head = first as {
-    items?: T[] | null;
-    total?: number | string | null;
-    limit?: number | string | null;
-    generatedAt?: string | null;
-  };
-  const events: T[] = [...(Array.isArray(head.items) ? head.items : [])];
-  const total = Number(head.total) || events.length;
-  const pageSize = Number(head.limit) || DEFAULT_THEMATIC_PAGE_SIZE;
-  const offsets = plannedCatalogOffsets(total, pageSize);
-
+  const offsets = plannedCatalogOffsets(head.total, head.limit);
   if (pages.length !== offsets.length && !allowEmpty) {
     throw new ThematicCatalogSnapshotError(
       landingSlug,
       null,
       `Thematic catalog snapshot pagination mismatch for ${landingSlug}: expected ${offsets.length} pages, got ${pages.length}`,
+      'pagination-mismatch',
     );
   }
 
-  for (let index = 0; index < offsets.length; index += 1) {
-    const page = pages[index];
-    if (!isUsableCatalogPage(page)) {
-      if (allowEmpty) continue;
-      throw new ThematicCatalogSnapshotError(landingSlug, offsets[index]);
+  const events: T[] = [];
+  const seen = new Set<string>();
+  const appendPage = (items: unknown[], ids: string[], offset: number) => {
+    for (let index = 0; index < items.length; index += 1) {
+      const id = ids[index];
+      if (seen.has(id)) {
+        if (allowEmpty) continue;
+        throw new ThematicCatalogSnapshotError(
+          landingSlug,
+          offset,
+          `Thematic catalog snapshot has duplicate item ${id} for ${landingSlug} (offset ${offset})`,
+          'duplicate-item',
+        );
+      }
+      seen.add(id);
+      events.push(items[index] as T);
     }
-    const items = (page as { items?: T[] | null }).items;
-    if (Array.isArray(items)) events.push(...items);
+  };
+  appendPage(head.items, head.ids, 0);
+
+  for (let index = 0; index < offsets.length; index += 1) {
+    const offset = offsets[index];
+    const classified = classifyCatalogPage(pages[index], {
+      offset,
+      expectedGeneration: head.generatedAt,
+    });
+    if (!classified.ok) {
+      if (allowEmpty) continue;
+      throw new ThematicCatalogSnapshotError(
+        landingSlug,
+        offset,
+        `Thematic catalog snapshot rejected for ${landingSlug} (offset ${offset}): ${classified.problem}`,
+        classified.problem,
+      );
+    }
+    if (!allowEmpty && (classified.total !== head.total || classified.limit !== head.limit)) {
+      throw new ThematicCatalogSnapshotError(
+        landingSlug,
+        offset,
+        `Thematic catalog snapshot pagination drift for ${landingSlug} (offset ${offset})`,
+        'pagination-drift',
+      );
+    }
+    appendPage(classified.items, classified.ids, offset);
   }
 
-  return {
-    events,
-    total,
-    generatedAt: typeof head.generatedAt === 'string' && head.generatedAt.trim() !== '' ? head.generatedAt : null,
-  };
+  return { events, total: head.total, generatedAt: head.generatedAt };
 }
 
 export interface ThematicCatalogLoaderDeps<T = unknown> {
   landingSlug: string;
-  /** CI fixture build: empty snapshot is allowed instead of throwing. */
+  /** CI fixture build: an empty snapshot is allowed instead of throwing. */
   allowEmpty?: boolean;
   /** Cached page reader (unstable_cache + Next fetch data cache). */
   readCachedPage: (offset: number) => Promise<ThematicCatalogPageLike>;
@@ -152,9 +305,11 @@ export interface ThematicCatalogLoadResult<T = unknown> extends ThematicCatalogS
 /**
  * Load a thematic catalog snapshot page by page.
  *
- * A cached page that is missing, null/{} or throws ThematicCatalogSnapshotError
- * is retried through `readFreshPage` (a different cache key), never re-read from
- * the same cache entry; `freshRetryOffsets` records what was retried.
+ * A cached page that is missing, fails the strict contract or throws (HTTP 503,
+ * malformed JSON, timeout) is retried through `readFreshPage` — a different
+ * cache key — and never re-read from the same poisoned entry. If the fresh
+ * attempt also fails the loader throws, so the ISR revalidation keeps the last
+ * valid HTML instead of baking an empty zero page.
  */
 export async function loadThematicCatalogSnapshot<T = unknown>(
   deps: ThematicCatalogLoaderDeps<T>,
@@ -162,24 +317,43 @@ export async function loadThematicCatalogSnapshot<T = unknown>(
   const { landingSlug, allowEmpty = false } = deps;
   const freshRetryOffsets: number[] = [];
 
-  const readPage = async (offset: number): Promise<ThematicCatalogPageLike> => {
-    let cached: ThematicCatalogPageLike;
+  const readOnce = async (
+    reader: (offset: number) => Promise<ThematicCatalogPageLike>,
+    offset: number,
+  ): Promise<{ page: ThematicCatalogPageLike; error?: unknown }> => {
     try {
-      cached = await deps.readCachedPage(offset);
+      return { page: await reader(offset) };
     } catch (error) {
-      if (allowEmpty || !(error instanceof ThematicCatalogSnapshotError)) throw error;
-      freshRetryOffsets.push(offset);
-      return deps.readFreshPage(offset);
+      return { page: null, error };
     }
-    if (!allowEmpty && !isUsableCatalogPage(cached)) {
-      freshRetryOffsets.push(offset);
-      return deps.readFreshPage(offset);
+  };
+
+  const readPage = async (offset: number, expectedGeneration?: string | null): Promise<ThematicCatalogPageLike> => {
+    const cached = await readOnce(deps.readCachedPage, offset);
+    const cachedClassified = cached.error
+      ? null
+      : classifyCatalogPage(cached.page, { offset, expectedGeneration });
+    if (cachedClassified?.ok || allowEmpty) return cached.page;
+
+    freshRetryOffsets.push(offset);
+    const fresh = await readOnce(deps.readFreshPage, offset);
+    if (fresh.error) {
+      if (allowEmpty) return null;
+      if (fresh.error instanceof ThematicCatalogSnapshotError) throw fresh.error;
+      const message = fresh.error instanceof Error ? fresh.error.message : String(fresh.error);
+      throw new ThematicCatalogSnapshotError(
+        landingSlug,
+        offset,
+        `Thematic catalog page unavailable for ${landingSlug} (offset ${offset}): ${message}`,
+        'reader-failed',
+      );
     }
-    return cached;
+    return fresh.page;
   };
 
   const first = await readPage(0);
-  if (!first || !isUsableCatalogPage(first)) {
+  const head = classifyCatalogPage(first, { offset: 0 });
+  if (!head.ok) {
     if (allowEmpty) {
       return {
         events: [],
@@ -189,16 +363,18 @@ export async function loadThematicCatalogSnapshot<T = unknown>(
         freshRetryOffsets,
       };
     }
-    throw new ThematicCatalogSnapshotError(landingSlug, 0);
+    throw new ThematicCatalogSnapshotError(
+      landingSlug,
+      0,
+      `Thematic catalog snapshot rejected for ${landingSlug} (offset 0): ${head.problem}`,
+      head.problem,
+    );
   }
 
-  const head = first as { items?: T[] | null; total?: number | string | null; limit?: number | string | null };
-  const total = Number(head.total) || (Array.isArray(head.items) ? head.items.length : 0);
-  const pageSize = Number(head.limit) || DEFAULT_THEMATIC_PAGE_SIZE;
-  const offsets = plannedCatalogOffsets(total, pageSize);
+  const offsets = plannedCatalogOffsets(head.total, head.limit);
   const rest: ThematicCatalogPageLike[] = [];
   for (const offset of offsets) {
-    rest.push(await readPage(offset));
+    rest.push(await readPage(offset, head.generatedAt));
   }
 
   const snapshot = buildThematicCatalogSnapshot<T>({ landingSlug, first, rest, allowEmpty });
@@ -208,4 +384,5 @@ export async function loadThematicCatalogSnapshot<T = unknown>(
     freshRetryOffsets,
   };
 }
+
 

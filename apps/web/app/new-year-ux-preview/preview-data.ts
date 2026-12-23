@@ -5,7 +5,7 @@ import { parseSessionStartsAt } from '@/lib/datetime';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
 import {
-  isUsableCatalogPage,
+  classifyCatalogPage,
   loadThematicCatalogSnapshot,
   ThematicCatalogSnapshotError,
 } from '@/lib/thematic-catalog-snapshot';
@@ -511,11 +511,21 @@ async function fetchCatalogPage(
     // builds keep this strict and must read the live catalog through the tunnel.
     notFoundAsNull: allowCiBuildFallback,
   });
-  if (!allowCiBuildFallback && !isUsableCatalogPage(page)) {
-    // A null/empty/malformed page must never be cached or turned into an empty
-    // snapshot: that is how the 17:50 build baked "0 программ" + noindex into
-    // /novyj-god/moscow, /kontserty/moscow and /detyam-i-semyam/moscow.
-    throw new ThematicCatalogSnapshotError(landingSlug, offset);
+  if (!allowCiBuildFallback) {
+    // A null/incomplete/malformed page must never be cached or turned into an
+    // empty snapshot: that is how the 17:50 build baked "0 программ" + noindex
+    // into /novyj-god/moscow, /kontserty/moscow and /detyam-i-semyam/moscow.
+    // The strict contract also rejects `{items:[], total:5}`, a garbage
+    // `generatedAt`, `items:[null]` and short pages (DOT P0 QA 2026-12-22).
+    const classified = classifyCatalogPage(page, { offset });
+    if (!classified.ok) {
+      throw new ThematicCatalogSnapshotError(
+        landingSlug,
+        offset,
+        `Thematic catalog page rejected for ${landingSlug} (offset ${offset}): ${classified.problem}`,
+        classified.problem,
+      );
+    }
   }
   return page;
 }
