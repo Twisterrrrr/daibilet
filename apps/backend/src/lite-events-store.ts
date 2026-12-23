@@ -39,11 +39,15 @@ const DEFAULT_MAX_CACHED_CITIES = 32;
  * counted in the UTF-8 JSON bytes each document was parsed from (V8 retains
  * roughly 1.5x that as live objects). A city document is cached whole or not at
  * all, so the budget also works as a "how many large cities fit" knob: the
- * current catalog needs ~8.8 MB for its five largest city documents. The
- * national facet index is pinned and not part of this budget - every request
- * counts the `cities` facet against it.
+ * current catalog has three ~4.2 MB city documents (Москва, Санкт-Петербург and
+ * the lowercased cyrillic key), ~9.2 MB for the multi-city working set, and the
+ * previous count cap of 8 documents allowed up to ~34 MB of them. Eviction
+ * thrashes badly - a 5 MB budget measured PSS 213-311 MB instead of 180-185 -
+ * so the default leaves room for the big documents. The national facet index is
+ * pinned and not part of this budget - every request counts the `cities` facet
+ * against it.
  */
-const DEFAULT_MAX_CACHED_CITY_BYTES = 10 * 1024 * 1024;
+const DEFAULT_MAX_CACHED_CITY_BYTES = 16 * 1024 * 1024;
 
 export interface LiteEventsStoreMetrics {
   pointerChecks: number;
