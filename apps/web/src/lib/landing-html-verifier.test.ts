@@ -58,48 +58,87 @@ test('HTTP 404 and redirects are noindex, other statuses are unavailable', async
   assert.equal(result.get('/busy')?.status, 'unavailable');
 });
 
-test('network failure and malformed body are unavailable, never noindex', async () => {
+test('network failure and a truncated body are unavailable, never noindex', async () => {
   clearLandingHtmlVerificationCache();
   const result = await verifyLandingHtml({
     origin: ORIGIN,
-    paths: ['/throwing', '/malformed'],
+    paths: ['/throwing', '/truncated'],
     fetchImpl: (async (url: string) => {
       if (new URL(url).pathname === '/throwing') throw new Error('ECONNRESET');
+      // Cut off mid-head: no `</h1>`, no `</html>`.
       return fakeResponse(200, '<html><head><meta name="robots" content="index, follow"');
     }) as unknown as typeof fetch,
     now: () => 1,
   });
   assert.equal(result.get('/throwing')?.status, 'unavailable');
-  assert.equal(result.get('/malformed')?.status, 'noindex');
+  assert.equal(result.get('/truncated')?.status, 'unavailable');
+  assert.equal(result.get('/truncated')?.reason, 'truncated-html');
 });
 
-test('index -> noindex -> index transitions follow the cache TTL', async () => {
+test('QA: a complete document without an H1 is still a robots decision (not truncation)', async () => {
   clearLandingHtmlVerificationCache();
-  let now = 1_000;
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/no-h1'],
+    fetchImpl: (async () =>
+      fakeResponse(
+        200,
+        `<html><head><meta name="robots" content="index, follow"/><link rel="canonical" href="${ORIGIN}/no-h1"/></head><body></body></html>`,
+      )) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(result.get('/no-h1')?.status, 'noindex');
+  assert.equal(result.get('/no-h1')?.reason, 'missing-h1');
+});
+
+test('QA: index -> noindex -> index transitions follow conditional revalidation, not a TTL', async () => {
+  clearLandingHtmlVerificationCache();
+  let robots = 'index, follow';
+  let etag = '"v1"';
+  let calls: Array<{ path: string; ifNoneMatch: string | null }> = [];
+  const fetchImpl = (async (url: string, init?: RequestInit) => {
+    const headers = (init?.headers || {}) as Record<string, string>;
+    calls.push({ path: new URL(url).pathname, ifNoneMatch: headers['if-none-match'] || null });
+    if (headers['if-none-match'] === etag) return fakeResponse(304, '', { etag });
+    return fakeResponse(200, htmlFor('/p', robots), { etag });
+  }) as unknown as typeof fetch;
+
+  const run = () => verifyLandingHtml({ origin: ORIGIN, paths: ['/p'], fetchImpl, now: () => 1 });
+
+  assert.equal((await run()).get('/p')?.status, 'indexable');
+  // Unchanged document: the conditional request is answered 304, the stored
+  // verdict is reused without a body.
+  assert.equal((await run()).get('/p')?.status, 'indexable');
+  assert.equal(calls.at(-1)?.ifNoneMatch, '"v1"');
+  assert.equal(calls.length, 2);
+  // The page flips to noindex: a new ETag forces a full answer and the flip is
+  // observed immediately (no stale window).
+  robots = 'noindex, follow';
+  etag = '"v2"';
+  assert.equal((await run()).get('/p')?.status, 'noindex');
+  assert.equal(calls.at(-1)?.ifNoneMatch, '"v1"');
+  assert.equal(calls.length, 3);
+  // Recovery is observed the same way, so the URL returns to the sitemap.
+  robots = 'index, follow';
+  etag = '"v3"';
+  assert.equal((await run()).get('/p')?.status, 'indexable');
+  assert.equal(calls.length, 4);
+});
+
+test('QA: without ETag/Last-Modified a verdict is never memoised, so a flip is never missed', async () => {
+  clearLandingHtmlVerificationCache();
   let robots = 'index, follow';
   let calls = 0;
   const fetchImpl = (async () => {
     calls += 1;
     return fakeResponse(200, htmlFor('/p', robots));
   }) as unknown as typeof fetch;
-
-  const run = () =>
-    verifyLandingHtml({ origin: ORIGIN, paths: ['/p'], fetchImpl, now: () => now, cacheTtlMs: 500 });
+  const run = () => verifyLandingHtml({ origin: ORIGIN, paths: ['/p'], fetchImpl, now: () => 1 });
 
   assert.equal((await run()).get('/p')?.status, 'indexable');
-  // Still cached: the page flipped to noindex, but the entry is valid.
   robots = 'noindex, follow';
-  assert.equal((await run()).get('/p')?.status, 'indexable');
-  assert.equal(calls, 1);
-  // Cache expired: the flip is observed and the URL leaves the sitemap.
-  now += 501;
   assert.equal((await run()).get('/p')?.status, 'noindex');
   assert.equal(calls, 2);
-  // Recovery is observed the same way, so the URL returns to the sitemap.
-  robots = 'index, follow';
-  now += 501;
-  assert.equal((await run()).get('/p')?.status, 'indexable');
-  assert.equal(calls, 3);
 });
 
 test('an unavailable verification is not cached and is retried after API recovery', async () => {
@@ -111,7 +150,7 @@ test('an unavailable verification is not cached and is retried after API recover
     if (!healthy) throw new Error('timeout');
     return fakeResponse(200, htmlFor('/p', 'index, follow'));
   }) as unknown as typeof fetch;
-  const run = () => verifyLandingHtml({ origin: ORIGIN, paths: ['/p'], fetchImpl, now: () => 10, cacheTtlMs: 10_000 });
+  const run = () => verifyLandingHtml({ origin: ORIGIN, paths: ['/p'], fetchImpl, now: () => 10 });
 
   assert.equal((await run()).get('/p')?.status, 'unavailable');
   healthy = true;
@@ -202,6 +241,67 @@ test('QA: X-Robots-Tag noindex overrides an indexable document', async () => {
     now: () => 1,
   });
   assert.equal(indexHeader.get('/avtobusnye-ekskursii')?.status, 'indexable');
+});
+
+test('QA: a 503 with X-Robots-Tag noindex stays unavailable, never noindex', async () => {
+  clearLandingHtmlVerificationCache();
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/rechnye-progulki'],
+    fetchImpl: (async () =>
+      fakeResponse(503, '<html><body>Service Unavailable</body></html>', {
+        'X-Robots-Tag': 'noindex',
+      })) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(result.get('/rechnye-progulki')?.status, 'unavailable');
+  assert.equal(result.get('/rechnye-progulki')?.reason, 'http-503');
+});
+
+test('QA: a request queued for a slot does not outlive the call deadline', async () => {
+  clearLandingHtmlVerificationCache();
+  const blockers: Array<() => void> = [];
+  let blockedCalls = 0;
+  const blockingFetch = (async (url: string) => {
+    blockedCalls += 1;
+    await new Promise<void>((resolve) => blockers.push(resolve));
+    return fakeResponse(200, htmlFor(new URL(url).pathname, 'index, follow'));
+  }) as unknown as typeof fetch;
+
+  // Fill the global budget (8) with slow requests.
+  const busy = Array.from({ length: 8 }, (_, index) =>
+    verifyLandingHtml({
+      origin: ORIGIN,
+      paths: [`/busy-${index}`],
+      fetchImpl: blockingFetch,
+      now: () => Date.now(),
+      deadlineMs: 10_000,
+    }),
+  );
+  // Wait until all eight GETs are actually in flight.
+  while (blockedCalls < 8) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+
+  let lateCalls = 0;
+  const startedAt = Date.now();
+  const late = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/late'],
+    fetchImpl: (async () => {
+      lateCalls += 1;
+      return fakeResponse(200, htmlFor('/late', 'index, follow'));
+    }) as unknown as typeof fetch,
+    now: () => Date.now(),
+    deadlineMs: 1_000,
+  });
+  assert.equal(late.get('/late')?.status, 'unavailable');
+  assert.equal(late.get('/late')?.reason, 'deadline');
+  assert.equal(lateCalls, 0, 'a request past the deadline must not be sent');
+  assert.ok(Date.now() - startedAt < 3_000, 'the queued call must return near its deadline');
+
+  for (const release of blockers) release();
+  await Promise.all(busy);
 });
 
 test('QA: three parallel chunks share one global in-flight limit of 8', async () => {
