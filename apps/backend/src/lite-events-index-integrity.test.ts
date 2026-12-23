@@ -152,14 +152,57 @@ function rewriteCityRows(
   manifest: LiteEventsManifest,
   mutate: (rows: Array<Record<string, unknown>>) => void,
 ): void {
+  // Several city keys can share one document file (city, destination, slugs), so
+  // the rows are rewritten once per file and every referencing key gets the same sha.
+  const keysByFile = new Map<string, string[]>();
   for (const [key, entry] of Object.entries(manifest.cities)) {
-    const file = entry.file;
+    const keys = keysByFile.get(entry.file) ?? [];
+    keys.push(key);
+    keysByFile.set(entry.file, keys);
+  }
+  for (const [file, keys] of keysByFile) {
     const doc = JSON.parse(files.get(file)!) as { rows: Array<Record<string, unknown>> };
     mutate(doc.rows);
     const body = JSON.stringify(doc);
     files.set(file, body);
-    const updated: LiteEventsCityRef = { ...entry, sha256: liteEventsSha256(body), bytes: Buffer.byteLength(body) };
-    manifest.cities[key] = updated;
+    const sha256 = liteEventsSha256(body);
+    const bytes = Buffer.byteLength(body);
+    for (const key of keys) {
+      manifest.cities[key] = { ...manifest.cities[key]!, sha256, bytes } as LiteEventsCityRef;
+    }
+  }
+}
+
+
+/**
+ * Swap the dictionary id of a token a row needs with the id of a token the same
+ * row does not carry: the numeric lists stay dense and in range, but the row's
+ * tokens now resolve to the wrong values - exactly the "index is shuffled" case.
+ */
+function swapTokenIdForRow(doc: { dict: Record<string, unknown>; rows: Array<Record<string, unknown>> }): void {
+  const tokens = doc.dict.tokens as Record<string, number>;
+  const categories = doc.dict.categories as string[];
+  const subcategories = doc.dict.subcategories as string[];
+  const names = Object.keys(tokens);
+  for (const row of doc.rows) {
+    const catTokens = row.catTokens as number[];
+    const tagTokens = row.tagTokens as number[];
+    const labels: string[] = [];
+    const catId = row.catId as number;
+    if (catId >= 0) labels.push(categories[catId] ?? '');
+    for (const id of (row.subIds as number[]).slice(0, 3)) labels.push(subcategories[id] ?? '');
+    for (const label of labels) {
+      const own = tokens[label];
+      if (own === undefined || !catTokens.includes(own)) continue;
+      const other = names.find(
+        (name) => name !== label && !catTokens.includes(tokens[name]!) && !tagTokens.includes(tokens[name]!),
+      );
+      if (other === undefined) continue;
+      const otherId = tokens[other]!;
+      tokens[label] = otherId;
+      tokens[other] = own;
+      return;
+    }
   }
 }
 
@@ -167,10 +210,12 @@ function rewriteCityRows(
 test('a corrupt dictionary or row index fails over to R2 instead of hiding cards', async () => {
   const cases: Array<{
     name: string;
+    expect: RegExp;
     corrupt: (files: Map<string, string>, manifest: LiteEventsManifest) => void;
   }> = [
     {
       name: 'truncated destinations array',
+      expect: /destId \d+ is outside the dictionary/,
       corrupt: (files, manifest) =>
         rewriteFacets(files, manifest, (doc) => {
           doc.dict.destinations = (doc.dict.destinations as string[]).slice(0, 1);
@@ -178,6 +223,7 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
     },
     {
       name: 'category token outside the token space',
+      expect: /catTokens refers to id 999999/,
       corrupt: (files, manifest) =>
         rewriteFacets(files, manifest, (doc) => {
           doc.rows[0]!.catTokens = [999_999];
@@ -185,6 +231,7 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
     },
     {
       name: 'city row with subcategory id outside the dictionary',
+      expect: /subIds refers to id 999999/,
       corrupt: (files, manifest) =>
         rewriteCityRows(files, manifest, (rows) => {
           rows[0]!.subIds = [999_999];
@@ -192,6 +239,7 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
     },
     {
       name: 'city row without its list card',
+      expect: /has no list card/,
       corrupt: (files, manifest) =>
         rewriteCityRows(files, manifest, (rows) => {
           delete rows[0]!.item;
@@ -199,10 +247,45 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
     },
     {
       name: 'landing titles no longer aligned with landing slugs',
+      expect: /landingTitles must align with landingSlugs/,
       corrupt: (files, manifest) =>
         rewriteFacets(files, manifest, (doc) => {
           doc.dict.landingTitles = (doc.dict.landingTitles as string[]).concat('orphan');
         }),
+    },
+    {
+      name: 'city row with an emptied catTokens list',
+      expect: /catTokens (needs|does not contain) the token/,
+      corrupt: (files, manifest) =>
+        rewriteCityRows(files, manifest, (rows) => {
+          const row = rows.find(
+            (entry) => Array.isArray(entry.catTokens) && (entry.catTokens as number[]).length > 0,
+          );
+          if (row) row.catTokens = [];
+        }),
+    },
+    {
+      name: 'list card id differs from the row id',
+      expect: /list card id "evt-foreign" does not match/,
+      corrupt: (files, manifest) =>
+        rewriteCityRows(files, manifest, (rows) => {
+          const row = rows.find((entry) => entry.item && typeof entry.item === 'object');
+          if (row) (row.item as Record<string, unknown>).id = 'evt-foreign';
+        }),
+    },
+    {
+      name: 'swapped destinations in the dictionary',
+      expect: /destId \d+ (does not resolve|does not match)/,
+      corrupt: (files, manifest) =>
+        rewriteFacets(files, manifest, (doc) => {
+          const names = doc.dict.destinations as string[];
+          if (names.length > 1) [names[0], names[1]] = [names[1]!, names[0]!];
+        }),
+    },
+    {
+      name: 'token ids swapped in the dictionary',
+      expect: /catTokens (needs|does not contain) the token/,
+      corrupt: (files, manifest) => rewriteFacets(files, manifest, swapTokenIdForRow),
     },
   ];
   for (const entry of cases) {
@@ -211,10 +294,11 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
       const { sessions } = publishCorrupted(dir, entry.corrupt);
       const current = query({ city: 'moskva', limit: 24, offset: 0 });
       let legacyCalls = 0;
+      const warnings: string[] = [];
       const service = createLiteEventsCatalogService({
         enabled: () => true,
         dir,
-        warn: () => undefined,
+        warn: (message) => warnings.push(message),
         legacy: async (q) => {
           legacyCalls += 1;
           return buildPublicCatalogDtoFromSessions(sessions, q, { hydrateSlotsFromDb: false });
@@ -225,6 +309,10 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
       assert.equal(legacyCalls, 1, `${entry.name}: must fall back to R2`);
       assert.equal(metrics.servedLite, 0, `${entry.name}: must not serve Lite`);
       assert.equal(metrics.fallbackError, 1, `${entry.name}: fallback must be counted`);
+      assert.ok(
+        warnings.some((message) => entry.expect.test(message)),
+        `${entry.name}: expected rejection by ${entry.expect}, got ${JSON.stringify(warnings)}`,
+      );
       assert.equal(
         normalized(payload),
         normalized(await buildPublicCatalogDtoFromSessions(sessions, current, { hydrateSlotsFromDb: false })),

@@ -267,6 +267,144 @@ function assertIdList(value: unknown, max: number, label: string, rowId: string)
   }
 }
 
+function rowError(rowId: string, detail: string): LiteEventsGenerationError {
+  return new LiteEventsGenerationError('document_corrupt', `row ${rowId}: ${detail}`);
+}
+
+/**
+ * The row's numeric keys must also agree with the values the row already
+ * carries: a token id list must contain the tokens of the row's own labels, and
+ * every label a dictionary id resolves to must be the label the row means. This
+ * is what separates "the index is intact" from "the index is in range".
+ */
+function requireToken(
+  dict: LiteEventsDict,
+  rowId: string,
+  field: 'catTokens' | 'tagTokens',
+  value: string,
+  ids: number[],
+): void {
+  if (!value) return;
+  if (!hasOwn(dict.tokens, value)) {
+    throw rowError(rowId, `${field} needs the token "${value}", which the dictionary does not carry`);
+  }
+  if (!ids.includes(dict.tokens[value]!)) {
+    throw rowError(rowId, `${field} does not contain the token for "${value}"`);
+  }
+}
+
+/** Semantic checks shared by city and facet rows (no list card involved). */
+function validateCommonRowSemantics(row: LiteFilterFields, dict: LiteEventsDict, rowId: string): void {
+  if (row.destination) {
+    if (row.destId < 0 || dict.destinations[row.destId] !== row.destination) {
+      throw rowError(rowId, `destId ${row.destId} does not resolve to destination "${row.destination}"`);
+    }
+  }
+  const catLabel = row.catId >= 0 ? dict.categories[row.catId] ?? '' : '';
+  if (row.catId >= 0 && !catLabel) throw rowError(rowId, `catId ${row.catId} has an empty category name`);
+  requireToken(dict, rowId, 'catTokens', catLabel, row.catTokens);
+  const subLabels = row.subIds.map((id) => dict.subcategories[id] ?? '');
+  for (const label of subLabels) {
+    if (!label) throw rowError(rowId, 'subIds refers to an empty subcategory');
+    if (label === catLabel) throw rowError(rowId, `subIds repeats the category "${label}"`);
+  }
+  for (const label of subLabels.slice(0, 3)) {
+    requireToken(dict, rowId, 'catTokens', label, row.catTokens);
+  }
+  for (const id of row.landingRawIds) {
+    const slug = dict.landingSlugs[id] ?? '';
+    if (!slug) throw rowError(rowId, 'landingRawIds refers to an empty landing slug');
+    const lower = slug.trim().toLowerCase();
+    if (lower && hasOwn(dict.landingLc, lower) && !row.landingLcIds.includes(dict.landingLc[lower]!)) {
+      throw rowError(rowId, `landingLcIds is missing the lowercased slug "${slug}"`);
+    }
+  }
+}
+
+/**
+ * City rows: the precomputed keys must agree with the list card the row ships.
+ * The card is what the response shows, so a mismatch means the index (or the
+ * card) was altered after publication - fail over to R2 instead of serving it.
+ */
+function validateCityRowSemantics(row: LiteEventRow, dict: LiteEventsDict, rowId: string): void {
+  const item = row.item;
+  if (item.id !== row.id) throw rowError(rowId, `list card id "${String(item.id)}" does not match the row`);
+  if (item.title !== row.title) throw rowError(rowId, 'list card title does not match the row');
+  if (item.startsAt !== row.startsAt) throw rowError(rowId, 'list card startsAt does not match the row');
+  if (item.destination !== row.destination) throw rowError(rowId, 'list card destination does not match the row');
+
+  const destKey = item.destination || item.city || '';
+  if (destKey) {
+    if (row.destId < 0 || dict.destinations[row.destId] !== destKey) {
+      throw rowError(rowId, `destId ${row.destId} does not resolve to "${destKey}"`);
+    }
+  } else if (row.destId !== -1) {
+    throw rowError(rowId, `destId ${row.destId} is set for a row with no destination`);
+  }
+
+  const catTitle = item.catalogSubcategory?.title || '';
+  if (catTitle) {
+    if (row.catId < 0 || dict.categories[row.catId] !== catTitle) {
+      throw rowError(rowId, `catId ${row.catId} does not resolve to "${catTitle}"`);
+    }
+  } else if (row.catId !== -1) {
+    throw rowError(rowId, `catId ${row.catId} is set for a row without a subcategory`);
+  }
+
+  const ageMatch = String(item.ageLimit ?? '').match(/\d+/);
+  const ageExpected = ageMatch ? Number(ageMatch[0]) : -1;
+  if (row.ageN !== ageExpected) {
+    throw rowError(rowId, `ageN ${row.ageN} does not match ageLimit "${String(item.ageLimit ?? '')}"`);
+  }
+
+  const lists = item.catalogLists || [];
+  if (lists.length !== row.listIds.length) {
+    throw rowError(rowId, 'listIds does not match the card catalog lists');
+  }
+  lists.forEach((entry, index) => {
+    const ref = dict.lists[row.listIds[index] ?? -1];
+    if (!ref || ref.key !== entry.key || ref.title !== entry.title) {
+      throw rowError(rowId, `listIds[${index}] does not resolve to "${entry.key}"/"${entry.title}"`);
+    }
+  });
+
+  const slugs = (row.landingSlugs || []).map((slug) => String(slug ?? ''));
+  const rawExpected = slugs.filter((slug) => slug !== '');
+  if (rawExpected.length !== row.landingRawIds.length) {
+    throw rowError(rowId, 'landingRawIds does not match the row landing slugs');
+  }
+  rawExpected.forEach((slug, index) => {
+    if (dict.landingSlugs[row.landingRawIds[index] ?? -1] !== slug) {
+      throw rowError(rowId, `landingRawIds[${index}] does not resolve to "${slug}"`);
+    }
+  });
+  const lcExpected = slugs.map((slug) => slug.trim().toLowerCase()).filter(Boolean);
+  if (lcExpected.length !== row.landingLcIds.length) {
+    throw rowError(rowId, 'landingLcIds does not match the row landing slugs');
+  }
+  lcExpected.forEach((lower, index) => {
+    if (dict.landingLc[lower] !== row.landingLcIds[index]) {
+      throw rowError(rowId, `landingLcIds[${index}] does not resolve to "${lower}"`);
+    }
+  });
+
+  for (const value of [
+    item.category,
+    item.catalogCategory?.slug,
+    item.catalogCategory?.title,
+    item.catalogSubcategory?.slug,
+    item.catalogSubcategory?.title,
+  ]) {
+    if (value) requireToken(dict, rowId, 'catTokens', value, row.catTokens);
+  }
+  for (const value of [...(item.tags || []), ...lists.flatMap((entry) => [entry.key, entry.title])]) {
+    if (value) requireToken(dict, rowId, 'tagTokens', value, row.tagTokens);
+  }
+  if (item.timeZone != null && dict.timeZones[row.tzId] !== item.timeZone) {
+    throw rowError(rowId, `tzId ${row.tzId} does not resolve to "${String(item.timeZone)}"`);
+  }
+}
+
 /**
  * Every numeric key of a row must stay inside the dictionary id spaces. Checked
  * once per parsed document (the rows array is cached by the store), so the cost
@@ -281,9 +419,9 @@ export function validateLiteFilterRows(
   const bounds = validateLiteEventsDict(dict);
   let seen = validatedRows.get(rows);
   if (seen?.has(dict)) return;
-  for (const raw of rows) {
+  rows.forEach((raw, index) => {
     const row = raw as Partial<LiteFilterFields> | null;
-    const rowId = String((row as { id?: unknown } | null)?.id ?? '(no id)');
+    const rowId = String((row as { id?: unknown } | null)?.id ?? `${kind[0]}${index}`);
     if (!row || typeof row !== 'object') throw dictError(`${kind} row ${rowId} is not an object`);
     if (
       typeof row.destId !== 'number' || !Number.isSafeInteger(row.destId) ||
@@ -337,8 +475,12 @@ export function validateLiteFilterRows(
         throw dictError(`city row ${rowId} is missing its identity fields`);
       }
       if (!city.item || typeof city.item !== 'object') throw dictError(`city row ${rowId} has no list card`);
+      validateCommonRowSemantics(row as LiteFilterFields, dict, rowId);
+      validateCityRowSemantics(city as LiteEventRow, dict, rowId);
+      return;
     }
-  }
+    validateCommonRowSemantics(row as LiteFilterFields, dict, rowId);
+  });
   if (!seen) {
     seen = new WeakSet<object>();
     validatedRows.set(rows, seen);
