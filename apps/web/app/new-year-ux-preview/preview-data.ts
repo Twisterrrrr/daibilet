@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { fetchPublicApiJson, isProductionBuildPhase } from '@/server/public-api-client';
 import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
+import { runSingleFlight } from '@/lib/single-flight';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
 import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
@@ -512,6 +513,10 @@ const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable
 )();
 
 async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalogSnapshot> {
+  return runSingleFlight(`thematic-catalog-snapshot:${landingSlug}`, () => loadCatalogSnapshot(landingSlug));
+}
+
+async function loadCatalogSnapshot(landingSlug: string): Promise<PreviewCatalogSnapshot> {
   const first = await fetchCachedCatalogPage(landingSlug, 0);
   if (!first) return EMPTY_CATALOG_SNAPSHOT;
   const events = first.items || [];
