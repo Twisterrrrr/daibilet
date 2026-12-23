@@ -66,7 +66,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     sort: filters.sort,
   });
 
-  let offers = 0;
+  // QA 2026-12-24: for «На выходных» an unreadable catalog is "unknown", not
+  // zero — a transient API failure must not flip robots to noindex.
+  let offers: number | null = 0;
   try {
     if (intent.intent === 'na-vyhodnye') {
       // QA 2026-12-23: the SEO count must be the same number the landing
@@ -77,11 +79,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       offers = catalog?.total ?? catalog?.items?.length ?? 0;
     }
   } catch {
-    offers = 0;
+    offers = intent.intent === 'na-vyhodnye' ? null : 0;
   }
 
   const path = catalogIntentPath(intent.intent);
-  const decision = evaluateListingIndexability({ offers });
+  const decision = offers == null ? { indexable: true } : evaluateListingIndexability({ offers });
   const weekendSeo =
     intent.intent === 'na-vyhodnye'
       ? buildWeekendIntentSeo({

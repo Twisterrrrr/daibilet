@@ -97,7 +97,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     sort: filters.sort,
   });
 
-  let offers = 0;
+  // QA 2026-12-24: for «На выходных» an unreadable catalog is "unknown", not
+  // zero — a transient API failure must not flip robots to noindex.
+  let offers: number | null = 0;
   try {
     if (intent.intent === 'na-vyhodnye') {
       // QA 2026-12-23: the SEO count must be the same number the landing
@@ -111,7 +113,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       offers = catalog?.total ?? catalog?.items?.length ?? 0;
     }
   } catch {
-    offers = 0;
+    offers = intent.intent === 'na-vyhodnye' ? null : 0;
   }
 
   const path = catalogIntentPath(intent.intent, citySlug);
@@ -150,12 +152,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           cityName,
         }));
 
-  const decision = evaluateListingIndexability({
-    offers,
-    stablePilotIndex: isPilot,
-    // Intent pages always have H1 + seoBody skeleton; for pilot cities keep index even at 0.
-    hasSeoSkeleton: isPilot,
-  });
+  const decision = offers == null
+    // Count unknown (catalog read failed): keep the indexable decision instead
+    // of degrading a page that still renders its last valid ISR version.
+    ? { indexable: true }
+    : evaluateListingIndexability({
+        offers,
+        stablePilotIndex: isPilot,
+        // Intent pages always have H1 + seoBody skeleton; for pilot cities keep index even at 0.
+        hasSeoSkeleton: isPilot,
+      });
 
   return {
     title: { absolute: title },

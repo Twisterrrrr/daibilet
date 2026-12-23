@@ -1,6 +1,6 @@
 import type { PublicCatalogListItemDto } from '@daibilet/contracts/public';
 
-import { splitCatalogItemsByWeekend } from '@/lib/weekend-events';
+import { mergeWeekendCatalogRows, splitCatalogItemsByWeekend } from '@/lib/weekend-events';
 import { resolveWeekendWindows, shiftIsoDay, type WeekendWindow, type WeekendWindows } from '@/lib/weekend-window';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
@@ -30,6 +30,11 @@ export type WeekendCollection = {
   windows: WeekendWindows;
   current: WeekendBlock;
   next: WeekendBlock;
+  /**
+   * False when at least one window catalog read failed: the blocks are then
+   * partial and the SEO count is unknown (never a real zero).
+   */
+  complete: boolean;
 };
 
 export function weekendRangeHref(window: WeekendWindow): string {
@@ -88,20 +93,22 @@ export async function loadWeekendCollection(input: {
   const windows = resolveWeekendWindows(now, input.timeZone);
   const getCatalog = input.getCatalog || getCachedCatalog;
 
-  const byId = new Map<string, PublicCatalogListItemDto>();
+  const fetched: PublicCatalogListItemDto[] = [];
+  let complete = true;
   for (const window of [windows.current, windows.next]) {
     try {
       const rows = await fetchWindowRows({ apiCitySlug: input.apiCitySlug, window }, getCatalog);
-      for (const row of rows) {
-        if (!row || !row.id || byId.has(row.id)) continue;
-        byId.set(row.id, row);
-      }
+      fetched.push(...rows);
     } catch (error) {
+      complete = false;
       console.warn('[weekend-collection] catalog read failed:', error);
     }
   }
 
-  const split = splitCatalogItemsByWeekend([...byId.values()], windows, now, {
+  // QA 2026-12-24: the same row id can come back from both padded ranges with
+  // different slot previews — merge them instead of keeping the first row.
+  const mergedRows = mergeWeekendCatalogRows(fetched);
+  const split = splitCatalogItemsByWeekend(mergedRows, windows, now, {
     timeZone: input.timeZone,
   });
   const toBlock = (window: WeekendWindow, rows: PublicCatalogListItemDto[]): WeekendBlock => ({
@@ -115,6 +122,7 @@ export async function loadWeekendCollection(input: {
     windows,
     current: toBlock(windows.current, split.current),
     next: toBlock(windows.next, split.next),
+    complete,
   };
 }
 
@@ -122,6 +130,10 @@ export async function loadWeekendCollection(input: {
  * Offer count for the «На выходных» SEO surfaces: the same number the landing
  * renders (both concrete windows), not the `date=weekend` preset that counts
  * every future Saturday/Sunday.
+ *
+ * QA 2026-12-24: a transient catalog failure used to look like a real zero and
+ * flipped robots to noindex. An incomplete read throws instead, so the caller
+ * can keep the previous (indexable) decision.
  */
 export async function countWeekendOffers(input: {
   apiCitySlug?: string | null;
@@ -130,5 +142,8 @@ export async function countWeekendOffers(input: {
   getCatalog?: typeof getCachedCatalog;
 }): Promise<number> {
   const collection = await loadWeekendCollection(input);
+  if (!collection.complete) {
+    throw new Error('weekend-catalog-incomplete');
+  }
   return collection.current.total + collection.next.total;
 }

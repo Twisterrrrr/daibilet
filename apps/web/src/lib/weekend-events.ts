@@ -248,3 +248,62 @@ export function splitCatalogItemsByWeekend<T extends WeekendCatalogLike>(
     next: collapseBucket(next),
   };
 }
+
+type SlotPreview = { startsAt?: string | null; vacant?: number | null; purchaseUrl?: string | null };
+
+function startMsOf(startsAt: string | null | undefined): number {
+  const raw = String(startsAt || '').trim();
+  if (!raw) return Number.NaN;
+  return parseSessionStartsAt(raw).getTime();
+}
+
+/**
+ * QA 2026-12-24: both window requests are padded by a day and the catalog
+ * accepts a row when ANY of its slots falls into the range, so the same row id
+ * can arrive twice with different slot previews (a buffered Friday slot in the
+ * current response, the real next-Saturday slot in the next one). Keeping only
+ * the first row dropped such an event from both blocks; rows are merged by id
+ * and their slot previews are unioned instead.
+ */
+export function mergeWeekendCatalogRows<T extends WeekendCatalogLike>(rows: readonly T[]): T[] {
+  const byId = new Map<string, T>();
+  for (const row of rows) {
+    if (!row) continue;
+    const id = String(row.id || '').trim();
+    if (!id) continue;
+    const existing = byId.get(id);
+    byId.set(id, existing ? mergeWeekendRows(existing, row) : row);
+  }
+  return [...byId.values()];
+}
+
+function mergeWeekendRows<T extends WeekendCatalogLike>(first: T, second: T): T {
+  const slots: SlotPreview[] = [];
+  const seen = new Set<string>();
+  const remember = (slot: SlotPreview) => {
+    const startsAt = String(slot?.startsAt || '').trim();
+    if (!startsAt || seen.has(startsAt)) return;
+    seen.add(startsAt);
+    slots.push({ ...slot, startsAt });
+  };
+  for (const slot of first.upcomingSlots || []) remember(slot);
+  for (const slot of second.upcomingSlots || []) remember(slot);
+  // The representative start of each response is a real slot too.
+  remember({ startsAt: first.startsAt, vacant: first.vacant ?? null });
+  remember({ startsAt: second.startsAt, vacant: second.vacant ?? null });
+
+  const firstMs = startMsOf(first.startsAt);
+  const secondMs = startMsOf(second.startsAt);
+  const primaryIsFirst = Number.isFinite(firstMs) && (!Number.isFinite(secondMs) || firstMs <= secondMs);
+  const primary = primaryIsFirst ? first : second;
+  const sortValue = (slot: SlotPreview) => {
+    const ms = startMsOf(slot.startsAt);
+    return Number.isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER;
+  };
+  slots.sort((a, b) => sortValue(a) - sortValue(b));
+
+  return {
+    ...primary,
+    upcomingSlots: slots,
+  } as T;
+}

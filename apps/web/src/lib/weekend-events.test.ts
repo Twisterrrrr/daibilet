@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { splitCatalogItemsByWeekend, type WeekendCatalogLike } from './weekend-events.ts';
+import { mergeWeekendCatalogRows, splitCatalogItemsByWeekend, type WeekendCatalogLike } from './weekend-events.ts';
 import { resolveWeekendWindows } from './weekend-window.ts';
 
 /**
@@ -247,4 +247,64 @@ test('QA: different shows with the same title at the same time stay separate', (
     NOW,
   );
   assert.equal(result.current.length, 2);
+});
+
+// ---------------------------------------------------------------------------
+// QA 2026-12-24 (PR-4): the same row id from both padded window ranges
+// ---------------------------------------------------------------------------
+
+test('QA: rows with the same id from both window ranges are merged, not first-wins', () => {
+  const merged = mergeWeekendCatalogRows([
+    // Current-window response: the buffered Friday slot only.
+    item({
+      id: 'shared',
+      eventPageSlug: 'shared-event',
+      startsAt: '2026-12-25T19:00:00+03:00',
+      vacant: 5,
+      upcomingSlots: [{ startsAt: '2026-12-25T19:00:00+03:00' }],
+    }),
+    // Next-window response: the real next-Saturday slot.
+    item({
+      id: 'shared',
+      eventPageSlug: 'shared-event',
+      startsAt: '2026-12-25T19:00:00+03:00',
+      vacant: 5,
+      upcomingSlots: [{ startsAt: '2027-01-02T19:00:00+03:00' }],
+    }),
+  ]);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(
+    merged[0].upcomingSlots?.map((slot) => slot.startsAt),
+    ['2026-12-25T19:00:00+03:00', '2027-01-02T19:00:00+03:00'],
+    'slot previews from both responses are unioned and sorted',
+  );
+});
+
+test('QA: an event whose only weekend-valid slot came from the second range still lands in the next block', () => {
+  const merged = mergeWeekendCatalogRows([
+    item({
+      id: 'shared',
+      eventPageSlug: 'shared-event',
+      startsAt: '2026-12-25T19:00:00+03:00',
+      upcomingSlots: [{ startsAt: '2026-12-25T19:00:00+03:00' }],
+    }),
+    item({
+      id: 'shared',
+      eventPageSlug: 'shared-event',
+      startsAt: '2026-12-25T19:00:00+03:00',
+      upcomingSlots: [{ startsAt: '2027-01-02T19:00:00+03:00' }],
+    }),
+  ]);
+  const result = splitCatalogItemsByWeekend(merged, windows, NOW);
+  assert.equal(result.current.length, 0, 'Friday 25 Dec is outside the current window');
+  assert.deepEqual(result.next.map((row) => row.id), ['shared']);
+  assert.equal(result.next[0].startsAt, '2027-01-02T19:00:00+03:00');
+});
+
+test('QA: merging keeps different rows apart', () => {
+  const merged = mergeWeekendCatalogRows([
+    item({ id: 'a', eventPageSlug: 'page-a', startsAt: '2026-12-26T10:00:00+03:00' }),
+    item({ id: 'b', eventPageSlug: 'page-b', startsAt: '2026-12-26T11:00:00+03:00' }),
+  ]);
+  assert.deepEqual(merged.map((row) => row.id).sort(), ['a', 'b']);
 });

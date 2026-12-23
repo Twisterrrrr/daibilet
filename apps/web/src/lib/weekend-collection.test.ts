@@ -127,3 +127,66 @@ test('QA: a failed catalog read keeps the route valid with empty blocks', async 
   assert.equal(collection.next.total, 0);
   assert.equal(collection.current.items.length, 0);
 });
+
+// ---------------------------------------------------------------------------
+// QA 2026-12-24 (PR-4): shared id across padded ranges + transient SEO count
+// ---------------------------------------------------------------------------
+
+test('QA: the same row id arriving from both padded ranges keeps the slots of both', async () => {
+  const shared = (slots: string[]) => ({
+    ...row('shared', '2026-12-25T19:00:00+03:00'),
+    upcomingSlots: slots.map((startsAt) => ({ startsAt })),
+  });
+  const calls: string[] = [];
+  const getCatalog = (async (query: Record<string, unknown>) => {
+    const from = String(query.from || '');
+    calls.push(from);
+    const items = from === '2026-12-25'
+      ? [shared(['2026-12-25T19:00:00+03:00'])]
+      : from === '2027-01-01'
+        ? [shared(['2027-01-02T19:00:00+03:00'])]
+        : [];
+    return { items, total: items.length, limit: 200, offset: 0, page: 1 };
+  }) as never;
+
+  const collection = await loadWeekendCollection({
+    apiCitySlug: 'moskva',
+    timeZone: MOSCOW,
+    now: NOW,
+    getCatalog,
+  });
+  assert.ok(calls.includes('2026-12-25') && calls.includes('2027-01-01'));
+  assert.equal(collection.current.total, 0, 'Friday 25 Dec is outside the current weekend');
+  assert.deepEqual(
+    collection.next.items.map((item) => item.id),
+    ['shared'],
+    'the next-Saturday slot from the second range must not be dropped as a duplicate id',
+  );
+  assert.equal(collection.next.items[0].startsAt, '2027-01-02T19:00:00+03:00');
+  assert.equal(collection.complete, true);
+});
+
+test('QA: a transient catalog failure is an unknown count, never a real zero', async () => {
+  const collection = await loadWeekendCollection({
+    apiCitySlug: 'moskva',
+    timeZone: MOSCOW,
+    now: NOW,
+    getCatalog: (async () => {
+      throw new Error('api down');
+    }) as never,
+  });
+  assert.equal(collection.complete, false, 'the page still renders, but the read is marked incomplete');
+  await assert.rejects(
+    () =>
+      countWeekendOffers({
+        apiCitySlug: 'moskva',
+        timeZone: MOSCOW,
+        now: NOW,
+        getCatalog: (async () => {
+          throw new Error('api down');
+        }) as never,
+      }),
+    /weekend-catalog-incomplete/,
+    'metadata must not treat an outage as 0 offers (it would flip robots to noindex)',
+  );
+});
