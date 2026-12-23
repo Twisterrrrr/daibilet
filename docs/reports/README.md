@@ -15,6 +15,7 @@
 - [Рабочий журнал городских хабов, 12.11](./2026/city-hub-work-log-2026-11-12.md)
 - [Выпуск Places, 15.10](./2026/places-release-2026-10-15.md)
 - [URL-аудит тематических посадок, 18.11](./2026/landing-url-architecture-and-audit-2026-11-18.md)
+- [DTO Decomposition v2: карта таксономии и зависимостей, 22.12](./2026/dto-decomposition-taxonomy-map-2026-12-22.md)
 
 ### SEO, производительность и медиа
 
