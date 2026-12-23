@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { LandingSitemapUnavailableError } from './landing-sitemap-gate.ts';
-import { buildStaticSitemapChunk, listIntentSitemapCandidatePaths } from './sitemap-data.ts';
+import {
+  buildLandingsSitemapChunk,
+  buildStaticSitemapChunk,
+  listIntentSitemapCandidatePaths,
+} from './sitemap-data.ts';
 
 const pathsOf = (entries: Array<{ url: string }>) => entries.map((item) => new URL(item.url).pathname);
 
@@ -46,6 +50,55 @@ test('static chunk fails closed when an intent page cannot be verified', async (
         intentCandidates: [{ path: '/podborki/na-vyhodnye', codeIndexable: true }],
         verifyLandingHtml: async () =>
           new Map([['/podborki/na-vyhodnye', { status: 'unavailable' as const }]]),
+      }),
+    LandingSitemapUnavailableError,
+  );
+});
+
+test('QA: a partial catalog failure must not drop an indexable legacy landing before the HTML check', async () => {
+  // Simulates `fetchLandingPageDto` returning null / throwing for every DTO read:
+  // the candidate list must still come from the route tables and the served HTML
+  // decides inclusion.
+  const result = await buildLandingsSitemapChunk({
+    legacyIndexable: async () => false,
+    verifyLandingHtml: async (paths) =>
+      new Map(
+        paths.map((path) => [
+          path,
+          { status: (path === '/rechnye-progulki' ? 'indexable' : 'noindex') as 'indexable' | 'noindex' },
+        ]),
+      ),
+  });
+  const paths = pathsOf(result.entries);
+  assert.ok(paths.includes('/rechnye-progulki'), 'indexable page lost while the catalog API was failing');
+  assert.equal(paths.includes('/avtobusnye-ekskursii'), false, 'noindex HTML must stay out of the sitemap');
+  assert.equal(result.decisions.get('/rechnye-progulki'), true);
+  assert.equal(result.decisions.get('/avtobusnye-ekskursii'), false);
+});
+
+test('legacy chunk drops a page whose served HTML says noindex even when the catalog says index', async () => {
+  const result = await buildLandingsSitemapChunk({
+    legacyIndexable: async () => true,
+    verifyLandingHtml: async (paths) =>
+      new Map(
+        paths.map((path) => [
+          path,
+          { status: (path === '/vypusknye' ? 'noindex' : 'indexable') as 'indexable' | 'noindex' },
+        ]),
+      ),
+  });
+  const paths = pathsOf(result.entries);
+  assert.equal(paths.includes('/vypusknye'), false);
+  assert.ok(paths.includes('/rechnye-progulki'));
+});
+
+test('legacy chunk fails closed when its HTML verification is unavailable', async () => {
+  await assert.rejects(
+    () =>
+      buildLandingsSitemapChunk({
+        legacyIndexable: async () => true,
+        verifyLandingHtml: async (paths) =>
+          new Map(paths.map((path) => [path, { status: 'unavailable' as const }])),
       }),
     LandingSitemapUnavailableError,
   );

@@ -5,20 +5,25 @@ import {
   decideLandingHtmlIndexability,
   hasRenderedHeading,
   isIndexRobots,
+  isIndexRobotsList,
   readCanonicalHref,
   readRobotsMeta,
+  readRobotsMetas,
 } from './landing-html-indexability.ts';
 
 /**
- * Sitemap contract from DOT (2026-12-22): the decision for a landing URL must
- * follow the HTML the site actually serves. These fixtures mirror the markup
- * the origin returns for the six audit URLs and a healthy counterexample.
+ * Sitemap contract from DOT / independent QA (2026-12-22): the decision for a
+ * landing URL must follow the HTML the site actually serves — including the
+ * canonical origin and every `robots` meta tag.
  */
 
-function pageHtml(input: { robots?: string; canonical?: string; h1?: string }): string {
+const ORIGIN = 'https://daibilet.ru';
+
+function pageHtml(input: { robots?: string | string[]; canonical?: string; h1?: string }): string {
+  const robots = Array.isArray(input.robots) ? input.robots : input.robots != null ? [input.robots] : [];
   const head = [
     '<!DOCTYPE html><html lang="ru"><head><meta charSet="utf-8"/>',
-    input.robots != null ? `<meta name="robots" content="${input.robots}"/>` : '',
+    ...robots.map((value) => `<meta name="robots" content="${value}"/>`),
     input.canonical != null ? `<link rel="canonical" href="${input.canonical}"/>` : '',
     '<title>t</title></head><body><main>',
   ].join('');
@@ -38,7 +43,8 @@ test('served noindex HTML of the six audit URLs is never indexable', () => {
   for (const path of six) {
     const verdict = decideLandingHtmlIndexability({
       path,
-      html: pageHtml({ robots: 'noindex, follow', canonical: `https://daibilet.ru${path}`, h1: 'Заголовок' }),
+      origin: ORIGIN,
+      html: pageHtml({ robots: 'noindex, follow', canonical: `${ORIGIN}${path}`, h1: 'Заголовок' }),
     });
     assert.equal(verdict.status, 'noindex', path);
     assert.equal(verdict.reason, 'robots-noindex', path);
@@ -48,9 +54,10 @@ test('served noindex HTML of the six audit URLs is never indexable', () => {
 test('healthy indexable counterexample stays indexable', () => {
   const verdict = decideLandingHtmlIndexability({
     path: '/kontserty/moscow',
+    origin: ORIGIN,
     html: pageHtml({
       robots: 'index, follow',
-      canonical: 'https://daibilet.ru/kontserty/moscow',
+      canonical: `${ORIGIN}/kontserty/moscow`,
       h1: 'Концерты в Москве: афиша, расписание и билеты',
     }),
   });
@@ -60,10 +67,62 @@ test('healthy indexable counterexample stays indexable', () => {
   assert.equal(verdict.robots, 'index, follow');
 });
 
-test('missing or foreign canonical fails closed', () => {
+test('QA: a canonical on a foreign origin with the same path is not self-canonical', () => {
+  const verdict = decideLandingHtmlIndexability({
+    path: '/rechnye-progulki',
+    origin: ORIGIN,
+    html: pageHtml({
+      robots: 'index, follow',
+      canonical: 'https://evil.example/rechnye-progulki',
+      h1: 'Речные прогулки',
+    }),
+  });
+  assert.equal(verdict.status, 'noindex');
+  assert.equal(verdict.reason, 'canonical-origin-mismatch');
+
+  const wrongScheme = decideLandingHtmlIndexability({
+    path: '/rechnye-progulki',
+    origin: ORIGIN,
+    html: pageHtml({
+      robots: 'index, follow',
+      canonical: 'http://daibilet.ru/rechnye-progulki',
+      h1: 'Речные прогулки',
+    }),
+  });
+  assert.equal(wrongScheme.reason, 'canonical-origin-mismatch');
+});
+
+test('QA: a second robots meta with noindex wins over an earlier index tag', () => {
+  const verdict = decideLandingHtmlIndexability({
+    path: '/rechnye-progulki',
+    origin: ORIGIN,
+    html: pageHtml({
+      robots: ['index, follow', 'noindex'],
+      canonical: `${ORIGIN}/rechnye-progulki`,
+      h1: 'Речные прогулки',
+    }),
+  });
+  assert.equal(verdict.status, 'noindex');
+  assert.equal(verdict.reason, 'robots-noindex');
+  assert.equal(verdict.robots, 'index, follow, noindex');
+
+  const reversed = decideLandingHtmlIndexability({
+    path: '/rechnye-progulki',
+    origin: ORIGIN,
+    html: pageHtml({
+      robots: ['noindex', 'index, follow'],
+      canonical: `${ORIGIN}/rechnye-progulki`,
+      h1: 'Речные прогулки',
+    }),
+  });
+  assert.equal(reversed.status, 'noindex');
+});
+
+test('missing or foreign canonical path fails closed', () => {
   assert.equal(
     decideLandingHtmlIndexability({
       path: '/rechnye-progulki',
+      origin: ORIGIN,
       html: pageHtml({ robots: 'index, follow', h1: 'Речные прогулки' }),
     }).reason,
     'missing-canonical',
@@ -71,7 +130,8 @@ test('missing or foreign canonical fails closed', () => {
   assert.equal(
     decideLandingHtmlIndexability({
       path: '/rechnye-progulki',
-      html: pageHtml({ robots: 'index, follow', canonical: 'https://daibilet.ru/rechnye-progulki/moscow', h1: 'Речные прогулки' }),
+      origin: ORIGIN,
+      html: pageHtml({ robots: 'index, follow', canonical: `${ORIGIN}/rechnye-progulki/moscow`, h1: 'Речные прогулки' }),
     }).reason,
     'canonical-mismatch',
   );
@@ -81,12 +141,19 @@ test('robots parsing handles attribute order, case and practical directives', ()
   assert.equal(readRobotsMeta('<meta content="noindex, follow" name="robots">'), 'noindex, follow');
   assert.equal(readRobotsMeta('<META NAME="Robots" CONTENT="index,follow">'), 'index,follow');
   assert.equal(readRobotsMeta('<meta name="description" content="x">'), null);
+  assert.deepEqual(
+    readRobotsMetas('<meta name="robots" content="index"><meta name="robots" content="noindex">'),
+    ['index', 'noindex'],
+  );
   assert.equal(isIndexRobots('index, follow'), true);
   assert.equal(isIndexRobots('index,follow'), true);
   assert.equal(isIndexRobots('noindex, follow'), false);
   assert.equal(isIndexRobots('none'), false);
   assert.equal(isIndexRobots('noindex, nofollow'), false);
   assert.equal(isIndexRobots(''), false);
+  assert.equal(isIndexRobotsList([]), false);
+  assert.equal(isIndexRobotsList(['index', 'noindex']), false);
+  assert.equal(isIndexRobotsList(['index, follow', 'all']), true);
 });
 
 test('canonical parsing reads only rel=canonical links', () => {
@@ -103,7 +170,8 @@ test('a page without a rendered H1 shell is not indexable', () => {
   assert.equal(hasRenderedHeading('<div>no heading</div>'), false);
   const verdict = decideLandingHtmlIndexability({
     path: '/rechnye-progulki',
-    html: pageHtml({ robots: 'index, follow', canonical: 'https://daibilet.ru/rechnye-progulki' }),
+    origin: ORIGIN,
+    html: pageHtml({ robots: 'index, follow', canonical: `${ORIGIN}/rechnye-progulki` }),
   });
   assert.equal(verdict.status, 'noindex');
   assert.equal(verdict.reason, 'missing-h1');
@@ -112,7 +180,8 @@ test('a page without a rendered H1 shell is not indexable', () => {
 test('a trailing slash on canonical or path does not create a false mismatch', () => {
   const verdict = decideLandingHtmlIndexability({
     path: '/rechnye-progulki/',
-    html: pageHtml({ robots: 'index, follow', canonical: 'https://daibilet.ru/rechnye-progulki/', h1: 'Речные прогулки' }),
+    origin: ORIGIN,
+    html: pageHtml({ robots: 'index, follow', canonical: `${ORIGIN}/rechnye-progulki/`, h1: 'Речные прогулки' }),
   });
   assert.equal(verdict.status, 'indexable');
 });

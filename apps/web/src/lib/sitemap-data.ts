@@ -48,6 +48,8 @@ export type SitemapChunkDeps = {
   ) => Promise<Map<string, { status: LandingHtmlStatus }>>;
   /** Test seam: replace the catalog-driven intent candidate list. */
   intentCandidates?: readonly LandingGateCandidate[];
+  /** Test seam: replace the catalog-driven legacy landing decision. */
+  legacyIndexable?: (slug: string, city: string | null) => Promise<boolean>;
 };
 
 const defaultVerifyLandingHtml = (paths: readonly string[], origin: string) =>
@@ -56,15 +58,18 @@ const defaultVerifyLandingHtml = (paths: readonly string[], origin: string) =>
 async function gateLandingPaths(
   candidates: readonly LandingGateCandidate[],
   deps?: SitemapChunkDeps,
+  options: { logDivergences?: boolean } = {},
 ): Promise<LandingGateResult> {
   if (!candidates.length) return { paths: [], decisions: new Map(), divergences: [] };
   const verify = deps?.verifyLandingHtml || defaultVerifyLandingHtml;
   const html = await verify(candidates.map((candidate) => candidate.path), getSiteUrl());
   const gate = applyLandingHtmlGate(candidates, html);
-  for (const divergence of gate.divergences) {
-    console.warn(
-      `[sitemap] landing decision diverged from HTML: ${divergence.path} code=${divergence.codeIndexable ? 'index' : 'noindex'} html=${divergence.htmlStatus}`,
-    );
+  if (options.logDivergences !== false) {
+    for (const divergence of gate.divergences) {
+      console.warn(
+        `[sitemap] landing decision diverged from HTML: ${divergence.path} code=${divergence.codeIndexable ? 'index' : 'noindex'} html=${divergence.htmlStatus}`,
+      );
+    }
   }
   return gate;
 }
@@ -662,16 +667,48 @@ export type LandingSitemapChunkResult = {
   decisions: Map<string, boolean>;
 };
 
+type LegacyIndexableRead = { indexable: boolean; failed: boolean };
+
+async function readLegacyIndexable(slug: string, city: string | null): Promise<LegacyIndexableRead> {
+  try {
+    const payload = await fetchLandingPageDto(slug, city, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
+    if (!payload?.landing) return { indexable: false, failed: true };
+    const finalized = finalizeLandingPayload(payload, slug, city);
+    const offers = finalized.stats?.events ?? 0;
+    const seoCity = city ?? resolveLandingBoundCitySlug(slug);
+    return {
+      indexable: isLandingRouteIndexable({ landingSlug: slug, citySlugForSeo: seoCity, offers }),
+      failed: false,
+    };
+  } catch {
+    return { indexable: false, failed: true };
+  }
+}
+
 /**
- * Legacy rule-driven layout. Catalog data decides whether a URL is a candidate
- * at all, but the served HTML decides inclusion: the page, the ISR HTML cache
- * and the XML cache expire independently, so a `noindex` document must never be
- * listed even when the data resolver says `indexable` (audit 2026-12-22: three
- * legacy URLs stayed in `landings.xml` with a stale `noindex` HTML).
+ * Legacy rule-driven layout.
+ *
+ * Candidate paths are enumerated from the route tables only, so a partial API
+ * failure can no longer remove an indexable page before the HTML check (QA
+ * 2026-12-22: `fetchLandingPageDto` returning null dropped the URL entirely).
+ * The catalog decision is used for divergence reporting; inclusion is decided
+ * by the served HTML. After three failed DTO reads the chunk stops asking the
+ * API (circuit breaker) — the HTML contract still drives the sitemap, and the
+ * breaker keeps a down API from multiplying 5 s timeouts across every URL.
  */
 export async function buildLandingsSitemapChunk(deps?: SitemapChunkDeps): Promise<LandingSitemapChunkResult> {
   const candidates: LandingGateCandidate[] = [];
   const cities = listingSitemapCitySlugs();
+  const readOverride = deps?.legacyIndexable;
+  let apiFailures = 0;
+
+  const codeDecision = async (slug: string, city: string | null): Promise<boolean> => {
+    if (readOverride) return readOverride(slug, city);
+    if (apiFailures >= 3) return false;
+    const read = await readLegacyIndexable(slug, city);
+    if (read.failed) apiFailures += 1;
+    return read.indexable;
+  };
 
   const register = (path: string, codeIndexable: boolean) => {
     const normalized = path.replace(/\/$/, '') || '/';
@@ -692,70 +729,22 @@ export async function buildLandingsSitemapChunk(deps?: SitemapChunkDeps): Promis
       isLandingCityAllowed(slug, 'saint-petersburg') &&
       isLandingCityAllowed(slug, 'kazan')
     ) {
-      try {
-        const payload = await fetchLandingPageDto(slug, null, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
-        if (payload?.landing) {
-          const finalized = finalizeLandingPayload(payload, slug);
-          const seoCity = resolveLandingBoundCitySlug(slug);
-          register(
-            landingCategoryHref(slug),
-            isLandingRouteIndexable({
-              landingSlug: slug,
-              citySlugForSeo: seoCity,
-              offers: finalized.stats?.events ?? 0,
-            }),
-          );
-        }
-      } catch {
-        // A failed catalog read must not add a URL that the page cannot validate.
-      }
+      register(landingCategoryHref(slug), await codeDecision(slug, null));
     }
     if (!MULTI_CITY_LANDING_SLUGS.has(slug)) continue;
     for (const city of cities) {
       if (!isLandingCityAllowed(slug, city)) continue;
-      try {
-        // Match the page metadata query: a national top-48 payload can undercount
-        // city-specific offers after filtering and omit indexable city URLs.
-        const payload = await fetchLandingPageDto(slug, city, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
-        if (!payload?.landing) continue;
-        const finalized = finalizeLandingPayload(payload, slug, city);
-        const offers = finalized.stats?.events ?? 0;
-        register(
-          landingCategoryHref(slug, city),
-          isLandingRouteIndexable({
-            landingSlug: slug,
-            citySlugForSeo: city,
-            offers,
-          }),
-        );
-      } catch {
-        // DB unavailable at build - skip city variant rather than ship thin URL.
-      }
+      register(landingCategoryHref(slug, city), await codeDecision(slug, city));
     }
   }
 
   for (const slug of Object.keys(CITY_LANDING_PATH_BY_SLUG)) {
     const city = DEFAULT_CITY_BY_LANDING_SLUG[slug];
     if (!cityPathSegment(city)) continue;
-    try {
-      const payload = await fetchLandingPageDto(slug, city, { revalidateSeconds: LANDING_ROUTE_REVALIDATE_SECONDS });
-      if (!payload?.landing) continue;
-      const finalized = finalizeLandingPayload(payload, slug, city);
-      const offers = finalized.stats?.events ?? 0;
-      register(
-        landingCategoryHref(slug, city),
-        isLandingRouteIndexable({
-          landingSlug: slug,
-          citySlugForSeo: city,
-          offers,
-        }),
-      );
-    } catch {
-      // Do not emit a URL whose metadata/indexability could not be confirmed.
-    }
+    register(landingCategoryHref(slug, city), await codeDecision(slug, city));
   }
 
-  const gate = await gateLandingPaths(candidates, deps);
+  const gate = await gateLandingPaths(candidates, deps, { logDivergences: Boolean(readOverride) || apiFailures < 3 });
   const entries = gate.paths.map((path) => entry(path, 'weekly', 0.65));
   assertLandingDecisionsCover(
     entries,

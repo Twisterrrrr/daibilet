@@ -113,7 +113,7 @@ test('landing sitemap reads the landing DTO through the page data-cache contract
     'sitemap must not read the landing DTO without the shared revalidate option',
   );
   const sitemapFetches = sitemapSource.match(/fetchLandingPageDto\([^)]*\)/g) || [];
-  assert.ok(sitemapFetches.length >= 3, 'expected three landing DTO reads in the legacy chunk');
+  assert.ok(sitemapFetches.length >= 1, 'expected the shared landing DTO read in the legacy chunk');
   for (const call of sitemapFetches) {
     assert.match(call, /revalidateSeconds:\s*LANDING_ROUTE_REVALIDATE_SECONDS/, `${call} uses another cache contract`);
   }

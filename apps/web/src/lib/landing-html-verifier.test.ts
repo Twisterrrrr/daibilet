@@ -8,8 +8,8 @@ import {
 
 const ORIGIN = 'https://daibilet.ru';
 
-function htmlFor(path: string, robots: string): string {
-  return `<!DOCTYPE html><html><head><meta name="robots" content="${robots}"/><link rel="canonical" href="${ORIGIN}${path}"/></head><body><h1>Заголовок</h1></body></html>`;
+function htmlFor(path: string, robots: string, origin = ORIGIN): string {
+  return `<!DOCTYPE html><html><head><meta name="robots" content="${robots}"/><link rel="canonical" href="${origin}${path}"/></head><body><h1>Заголовок</h1></body></html>`;
 }
 
 function fakeResponse(status: number, html = ''): Response {
@@ -119,8 +119,14 @@ test('an unavailable verification is not cached and is retried after API recover
 
 test('verification cache is scoped by origin', async () => {
   clearLandingHtmlVerificationCache();
-  const fetchImpl = (async () => fakeResponse(200, htmlFor('/p', 'index, follow'))) as unknown as typeof fetch;
-  await verifyLandingHtml({ origin: 'https://staging.daibilet.ru', paths: ['/p'], fetchImpl, now: () => 1 });
+  const staging = 'https://staging.daibilet.ru';
+  const stagingResult = await verifyLandingHtml({
+    origin: staging,
+    paths: ['/p'],
+    fetchImpl: (async () => fakeResponse(200, htmlFor('/p', 'index, follow', staging))) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(stagingResult.get('/p')?.status, 'indexable');
   // Different origin: the cached staging verdict must not satisfy the production path.
   const production = await verifyLandingHtml({
     origin: ORIGIN,
@@ -129,4 +135,43 @@ test('verification cache is scoped by origin', async () => {
     now: () => 1,
   });
   assert.equal(production.get('/p')?.status, 'noindex');
+});
+
+test('QA: a foreign canonical origin from the verifier origin resolves to noindex', async () => {
+  clearLandingHtmlVerificationCache();
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/rechnye-progulki'],
+    fetchImpl: (async () =>
+      fakeResponse(200, htmlFor('/rechnye-progulki', 'index, follow', 'https://evil.example'))) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(result.get('/rechnye-progulki')?.status, 'noindex');
+  assert.equal(result.get('/rechnye-progulki')?.reason, 'canonical-origin-mismatch');
+});
+
+test('QA: the whole verification call honours a global deadline', async () => {
+  clearLandingHtmlVerificationCache();
+  let clock = 0;
+  const calls: string[] = [];
+  const fetchImpl = (async (url: string) => {
+    calls.push(new URL(url).pathname);
+    clock += 10_000; // every request burns 10 s of the 15 s budget
+    return fakeResponse(200, htmlFor(new URL(url).pathname, 'index, follow'));
+  }) as unknown as typeof fetch;
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/a', '/b', '/c', '/d'],
+    fetchImpl,
+    concurrency: 1,
+    deadlineMs: 15_000,
+    timeoutMs: 15_000,
+    now: () => clock,
+  });
+  assert.equal(result.get('/a')?.status, 'indexable');
+  const statuses = ['/b', '/c', '/d'].map((path) => result.get(path)?.status);
+  assert.ok(statuses.includes('unavailable'), `expected deadline to stop the pass, got ${statuses.join(',')}`);
+  assert.ok(calls.length < 4, `deadline must stop new requests, made ${calls.length}`);
+  const exhausted = [...result.values()].filter((verdict) => verdict.status === 'unavailable');
+  assert.ok(exhausted.every((verdict) => verdict.reason === 'deadline' || verdict.reason.startsWith('fetch-error') || verdict.reason === 'unavailable'));
 });
