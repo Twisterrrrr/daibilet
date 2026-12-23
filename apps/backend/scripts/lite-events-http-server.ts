@@ -48,7 +48,17 @@ const { values } = parseArgs({
 const arm = values.arm === 'r2' ? 'r2' : 'lite';
 const emulateHydration = values['emulate-hydration'] === true;
 const failLegacy = values['fail-legacy'] === true;
-const sessions: PublicSessionDto[] = values.snapshot ? loadAuditSnapshot(values.snapshot) : [];
+// The R2 arm reads the snapshot on every request; the Lite arm reads the generation
+// documents. Loading the snapshot eagerly for the Lite arm would inflate its
+// resident memory with data the request path never touches, so it is loaded lazily
+// (only when a request falls back to R2).
+let snapshotSessions: PublicSessionDto[] | null = arm === 'r2' && values.snapshot ? loadAuditSnapshot(values.snapshot) : null;
+function sessions(): PublicSessionDto[] {
+  if (snapshotSessions === null) {
+    snapshotSessions = values.snapshot ? loadAuditSnapshot(values.snapshot) : [];
+  }
+  return snapshotSessions;
+}
 
 let legacyCalls = 0;
 let servedRequests = 0;
@@ -62,7 +72,7 @@ const hydrate = emulateHydration
 const r2Build = async (query: PublicCatalogQuery): Promise<PublicCatalogDto> => {
   legacyCalls += 1;
   if (failLegacy) throw new Error('audit: R2 data source unavailable');
-  return buildPublicCatalogDtoFromSessions(sessions, query, {
+  return buildPublicCatalogDtoFromSessions(sessions(), query, {
     hydrateSlotsFromDb: false,
     ...(hydrate ? { hydrateSlots: hydrate } : {}),
   });
@@ -118,12 +128,14 @@ const lagTimer = setInterval(() => {
 }, 20);
 lagTimer.unref();
 
-function lagSnapshot(): { maxMs: number; p95Ms: number; samples: number } {
+function lagSnapshot(): { maxMs: number; p95Ms: number; p99Ms: number; samples: number } {
   const sorted = [...lagState.samples].sort((left, right) => left - right);
   const p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1)]! : 0;
+  const p99 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(0.99 * sorted.length) - 1)]! : 0;
   return {
     maxMs: Math.round(lagState.maxLagMs * 100) / 100,
     p95Ms: Math.round(p95 * 100) / 100,
+    p99Ms: Math.round(p99 * 100) / 100,
     samples: lagState.samples.length,
   };
 }
@@ -165,6 +177,12 @@ function metrics(): Record<string, unknown> {
 
 const server = http.createServer((request, response) => {
   const url = new URL(request.url || '/', 'http://127.0.0.1');
+  if (url.pathname === '/healthz') {
+    // Harness liveness probe used by the P01 benchmark (parallel healthcheck).
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end('{"ok":true}');
+    return;
+  }
   if (url.pathname.startsWith('/__audit/')) {
     const json = (payload: unknown): void => {
       response.writeHead(200, { 'content-type': 'application/json' });
