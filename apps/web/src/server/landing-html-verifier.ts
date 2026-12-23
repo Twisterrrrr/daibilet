@@ -206,6 +206,43 @@ async function raceBodyDeadline<T>(
   }
 }
 
+/**
+ * QA 2026-12-24: cancelling the body reader can itself hang (the server keeps
+ * the stream open), so an unbounded `await reader.cancel()` in `finally` pushed
+ * a 25 ms budget to ~180 ms. The cancel is bounded by the same deadline and
+ * falls back to a background cancel when the budget is already spent.
+ */
+async function cancelReaderWithinDeadline(
+  reader: { cancel: () => Promise<unknown> },
+  deadlineAt: number | undefined,
+  now: () => number,
+): Promise<void> {
+  const cancel = Promise.resolve()
+    .then(() => reader.cancel())
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+  if (deadlineAt == null) {
+    await cancel;
+    return;
+  }
+  const remaining = deadlineAt - now();
+  if (remaining <= 0) {
+    void cancel;
+    return;
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, remaining);
+  });
+  try {
+    await Promise.race([cancel, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function readHtmlPrefix(
   response: Response,
   context: { deadlineAt?: number; now?: () => number } = {},
@@ -232,11 +269,8 @@ async function readHtmlPrefix(
         if (hasUsablePrefix(html)) break;
       }
     } finally {
-      try {
-        await reader.cancel();
-      } catch {
-        // The body may already be closed.
-      }
+      // Never let the cleanup outlive the budget (see cancelReaderWithinDeadline).
+      await cancelReaderWithinDeadline(reader, deadlineAt, now);
     }
     const sufficient = hasUsablePrefix(html) || /<\/html>/i.test(html);
     return {

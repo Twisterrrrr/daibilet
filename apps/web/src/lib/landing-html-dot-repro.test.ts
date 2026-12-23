@@ -434,6 +434,41 @@ test('DOT round 6: the shared deadline covers body reading — 250 ms body with 
   assert.ok(Date.now() - textStartedAt < 150, 'a slow text() body must not outlive the deadline');
 });
 
+test('DOT round 7: a hanging reader.cancel() cannot outlive the shared deadline', async () => {
+  clearLandingHtmlVerificationCache();
+  let cancelCalled = 0;
+  const response = {
+    status: 200,
+    headers: { get: () => null },
+    body: {
+      getReader: () => ({
+        // The body never finishes and the cleanup hangs even longer.
+        read: () => new Promise(() => {}),
+        cancel: () => {
+          cancelCalled += 1;
+          return new Promise((resolve) => setTimeout(resolve, 200));
+        },
+      }),
+    },
+    text: async () => '',
+  } as unknown as Response;
+  const fetchImpl = (async () => response) as unknown as typeof fetch;
+
+  const startedAt = Date.now();
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/slow-cancel'],
+    fetchImpl,
+    deadlineMs: 25,
+    now: () => Date.now(),
+  });
+  const elapsed = Date.now() - startedAt;
+  assert.equal(result.get('/slow-cancel')?.status, 'unavailable');
+  assert.equal(result.get('/slow-cancel')?.reason, 'deadline');
+  assert.equal(cancelCalled, 1, 'the body reader is still released');
+  assert.ok(elapsed < 120, `a hanging cancel() must not stretch a 25 ms budget; took ${elapsed} ms`);
+});
+
 test('DOT round 6: the global in-flight budget also covers body reading', async () => {
   clearLandingHtmlVerificationCache();
   const encoder = new TextEncoder();
