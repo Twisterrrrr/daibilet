@@ -129,8 +129,10 @@ export function decideLandingHtmlIndexability(input: {
     return { status: 'noindex', robots, canonicalPath, reason: 'missing-canonical' };
   }
   let canonicalOrigin: string | null = null;
+  let canonicalUrl: URL | null = null;
   try {
-    canonicalOrigin = normalizeOrigin(new URL(canonicalHref).origin);
+    canonicalUrl = new URL(canonicalHref);
+    canonicalOrigin = normalizeOrigin(canonicalUrl.origin);
   } catch {
     canonicalOrigin = null;
   }
@@ -139,6 +141,11 @@ export function decideLandingHtmlIndexability(input: {
   }
   if (canonicalPath !== expectedPath) {
     return { status: 'noindex', robots, canonicalPath, reason: 'canonical-mismatch' };
+  }
+  // QA 2026-12-22: a canonical with a query or hash (e.g. `?page=2`) is a
+  // different URL even when the pathname matches the expected landing path.
+  if (canonicalUrl && (canonicalUrl.search !== '' || canonicalUrl.hash !== '')) {
+    return { status: 'noindex', robots, canonicalPath, reason: 'canonical-query-mismatch' };
   }
   return { status: 'indexable', robots, canonicalPath, reason: 'index' };
 }

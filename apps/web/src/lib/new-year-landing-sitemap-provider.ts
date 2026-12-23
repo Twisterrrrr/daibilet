@@ -14,7 +14,7 @@ export const newYearLandingSitemapProvider: LandingSitemapProvider = {
   landingSlug: 'new-year',
   async loadCandidates(): Promise<LandingSitemapCandidate[]> {
     const national = await loadNewYearLandingData();
-    if (!national) return [];
+    if (!national) throw new Error('new-year landing data unavailable');
 
     const candidates: LandingSitemapCandidate[] = [
       { citySlug: null, offers: national.data.total },
@@ -30,7 +30,7 @@ export const newYearLandingSitemapProvider: LandingSitemapProvider = {
     // keeps city/region counts and the sitemap's indexability decision aligned.
     for (const citySlug of geoSlugs) {
       const resolved = await loadNewYearLandingData(citySlug, { nationalData: national.allData });
-      if (!resolved) continue;
+      if (!resolved) throw new Error(`new-year landing geo unresolved for ${citySlug}`);
       candidates.push({ citySlug, offers: resolved.data.total });
     }
 

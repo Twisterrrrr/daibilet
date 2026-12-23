@@ -185,3 +185,19 @@ test('a trailing slash on canonical or path does not create a false mismatch', (
   });
   assert.equal(verdict.status, 'indexable');
 });
+
+test('QA: a canonical with another query or hash is not self-canonical', () => {
+  for (const canonical of [
+    `${ORIGIN}/rechnye-progulki?page=2`,
+    `${ORIGIN}/rechnye-progulki?utm_source=vk`,
+    `${ORIGIN}/rechnye-progulki#faq`,
+  ]) {
+    const verdict = decideLandingHtmlIndexability({
+      path: '/rechnye-progulki',
+      origin: ORIGIN,
+      html: pageHtml({ robots: 'index, follow', canonical, h1: 'Речные прогулки' }),
+    });
+    assert.equal(verdict.status, 'noindex', canonical);
+    assert.equal(verdict.reason, 'canonical-query-mismatch', canonical);
+  }
+});

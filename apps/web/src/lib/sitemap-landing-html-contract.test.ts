@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { LandingSitemapUnavailableError } from './landing-sitemap-gate.ts';
 import {
+  buildLandingSitemapV2Chunk,
   buildLandingsSitemapChunk,
   buildStaticSitemapChunk,
   listIntentSitemapCandidatePaths,
@@ -102,4 +103,67 @@ test('legacy chunk fails closed when its HTML verification is unavailable', asyn
       }),
     LandingSitemapUnavailableError,
   );
+});
+
+test('QA: a failing thematic family fails the landings-v2 chunk closed instead of dropping its URLs', async () => {
+  const verify = async (paths: readonly string[]) =>
+    new Map(paths.map((path) => [path, { status: 'indexable' as const }]));
+  await assert.rejects(
+    () =>
+      buildLandingSitemapV2Chunk({
+        v2Providers: [
+          { landingSlug: 'concerts-genre', loadCandidates: async () => [{ citySlug: null, offers: 20 }] },
+          {
+            landingSlug: 'family-kids',
+            loadCandidates: async () => {
+              throw new Error('catalog snapshot unavailable');
+            },
+          },
+        ],
+        verifyLandingHtml: verify,
+      }),
+    (error: unknown) =>
+      error instanceof LandingSitemapUnavailableError &&
+      error.paths.some((item) => item.includes('family-kids')),
+  );
+});
+
+test('QA: a thematic family with no candidates also fails the chunk closed', async () => {
+  await assert.rejects(
+    () =>
+      buildLandingSitemapV2Chunk({
+        v2Providers: [
+          { landingSlug: 'concerts-genre', loadCandidates: async () => [{ citySlug: null, offers: 20 }] },
+          { landingSlug: 'new-year', loadCandidates: async () => [] },
+        ],
+        verifyLandingHtml: async (paths) =>
+          new Map(paths.map((path) => [path, { status: 'indexable' as const }])),
+      }),
+    (error: unknown) =>
+      error instanceof LandingSitemapUnavailableError && error.paths.some((item) => item.includes('new-year')),
+  );
+});
+
+test('landings-v2 chunk keeps families together and drops only noindex HTML pages', async () => {
+  const result = await buildLandingSitemapV2Chunk({
+    v2Providers: [
+      {
+        landingSlug: 'concerts-genre',
+        loadCandidates: async () => [
+          { citySlug: null, offers: 20 },
+          { citySlug: 'moscow', offers: 7 },
+        ],
+      },
+    ],
+    verifyLandingHtml: async (paths) =>
+      new Map(
+        paths.map((path) => [
+          path,
+          { status: (path === '/kontserty/moscow' ? 'noindex' : 'indexable') as 'indexable' | 'noindex' },
+        ]),
+      ),
+  });
+  const paths = pathsOf(result.entries);
+  assert.ok(paths.includes('/kontserty'));
+  assert.equal(paths.includes('/kontserty/moscow'), false);
 });

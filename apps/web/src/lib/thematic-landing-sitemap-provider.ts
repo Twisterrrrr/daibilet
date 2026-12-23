@@ -19,7 +19,9 @@ export function createThematicLandingSitemapProvider(
     landingSlug,
     async loadCandidates(): Promise<LandingSitemapCandidate[]> {
       const resolved = await loadThematicLandingData(landingSlug);
-      if (!resolved) return [];
+      // QA 2026-12-22: an unavailable family must fail the chunk closed, not
+      // return an empty candidate list that silently removes its URLs.
+      if (!resolved) throw new Error(`thematic landing data unavailable for ${landingSlug}`);
 
       const candidates = new Map<string | null, LandingSitemapCandidate>();
       candidates.set(null, { citySlug: null, offers: resolved.data.total });
@@ -42,7 +44,9 @@ export function createThematicLandingSitemapProvider(
         // uses (scoped `data.total`). A facet count from the national snapshot
         // is not the number the page decides its robots on.
         const scoped = await loadThematicLandingData(landingSlug, slug, { nationalData: resolved.allData });
-        if (!scoped) continue;
+        if (!scoped) {
+          throw new Error(`thematic landing geo unresolved for ${landingSlug}/${slug}`);
+        }
         candidates.set(slug, {
           citySlug: slug,
           offers: scoped.data.total,

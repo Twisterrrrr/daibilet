@@ -36,7 +36,7 @@ import { finalizeLandingPayload, fetchLandingPageDto, LANDING_ROUTE_REVALIDATE_S
 import { verifyLandingHtml } from '@/server/landing-html-verifier';
 import type { LandingHtmlStatus } from './landing-html-indexability';
 import { applyLandingHtmlGate, assertLandingDecisionsCover, LandingSitemapUnavailableError, type LandingGateCandidate, type LandingGateResult } from './landing-sitemap-gate';
-import { buildLandingSitemapV2 } from './landing-sitemap-v2';
+import { buildLandingSitemapV2, type LandingSitemapProvider } from './landing-sitemap-v2';
 import { newYearLandingSitemapProvider } from './new-year-landing-sitemap-provider';
 import { concertsLandingSitemapProvider, familyLandingSitemapProvider } from './thematic-landing-sitemap-provider';
 
@@ -50,6 +50,8 @@ export type SitemapChunkDeps = {
   intentCandidates?: readonly LandingGateCandidate[];
   /** Test seam: replace the catalog-driven legacy landing decision. */
   legacyIndexable?: (slug: string, city: string | null) => Promise<boolean>;
+  /** Test seam: replace the thematic providers for the landings-v2 chunk. */
+  v2Providers?: readonly LandingSitemapProvider[];
 };
 
 const defaultVerifyLandingHtml = (paths: readonly string[], origin: string) =>
@@ -786,24 +788,34 @@ export type LandingSitemapV2ChunkResult = {
 };
 
 export async function buildLandingSitemapV2Chunk(deps?: SitemapChunkDeps): Promise<LandingSitemapV2ChunkResult> {
-  let built: Awaited<ReturnType<typeof buildLandingSitemapV2>>;
-  try {
-    built = await buildLandingSitemapV2([
-      newYearLandingSitemapProvider,
-      concertsLandingSitemapProvider,
-      familyLandingSitemapProvider,
-    ]);
-  } catch (error) {
-    // Provider unavailable: fail the chunk closed (503) instead of shipping an
-    // empty landings-v2 map that silently drops every thematic URL.
-    throw new LandingSitemapUnavailableError([
-      `thematic providers: ${error instanceof Error ? error.message : String(error)}`,
-    ]);
+  // QA 2026-12-22: a family that fails (or yields no candidates) must fail the
+  // whole chunk closed (503) instead of silently disappearing from the sitemap
+  // while the other families are still emitted.
+  const providers = deps?.v2Providers ?? [newYearLandingSitemapProvider, concertsLandingSitemapProvider, familyLandingSitemapProvider];
+  const unavailableFamilies: string[] = [];
+  const decisions = new Map<string, boolean>();
+
+  for (const provider of providers) {
+    try {
+      const built = await buildLandingSitemapV2([provider]);
+      if (!built.decisions.size) {
+        unavailableFamilies.push(`${provider.landingSlug}: no candidates`);
+        continue;
+      }
+      for (const [path, codeIndexable] of built.decisions.entries()) {
+        decisions.set(path, codeIndexable);
+      }
+    } catch (error) {
+      unavailableFamilies.push(
+        `${provider.landingSlug}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
-  if (!built.decisions.size) {
-    throw new LandingSitemapUnavailableError(['thematic landing candidates']);
+  if (unavailableFamilies.length) {
+    throw new LandingSitemapUnavailableError(unavailableFamilies);
   }
-  const candidates: LandingGateCandidate[] = [...built.decisions.entries()].map(([path, codeIndexable]) => ({
+
+  const candidates: LandingGateCandidate[] = [...decisions.entries()].map(([path, codeIndexable]) => ({
     path,
     codeIndexable,
   }));

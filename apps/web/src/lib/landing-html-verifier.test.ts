@@ -12,10 +12,12 @@ function htmlFor(path: string, robots: string, origin = ORIGIN): string {
   return `<!DOCTYPE html><html><head><meta name="robots" content="${robots}"/><link rel="canonical" href="${origin}${path}"/></head><body><h1>Заголовок</h1></body></html>`;
 }
 
-function fakeResponse(status: number, html = ''): Response {
+function fakeResponse(status: number, html = '', headers: Record<string, string> = {}): Response {
+  const normalized = new Map(Object.entries(headers).map(([key, value]) => [key.toLowerCase(), value]));
   return {
     status,
     body: null,
+    headers: { get: (name: string) => normalized.get(String(name).toLowerCase()) ?? null },
     text: async () => html,
   } as unknown as Response;
 }
@@ -174,4 +176,55 @@ test('QA: the whole verification call honours a global deadline', async () => {
   assert.ok(calls.length < 4, `deadline must stop new requests, made ${calls.length}`);
   const exhausted = [...result.values()].filter((verdict) => verdict.status === 'unavailable');
   assert.ok(exhausted.every((verdict) => verdict.reason === 'deadline' || verdict.reason.startsWith('fetch-error') || verdict.reason === 'unavailable'));
+});
+
+test('QA: X-Robots-Tag noindex overrides an indexable document', async () => {
+  clearLandingHtmlVerificationCache();
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/rechnye-progulki'],
+    fetchImpl: (async () =>
+      fakeResponse(200, htmlFor('/rechnye-progulki', 'index, follow'), {
+        'X-Robots-Tag': 'noindex, follow',
+      })) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(result.get('/rechnye-progulki')?.status, 'noindex');
+  assert.equal(result.get('/rechnye-progulki')?.reason, 'x-robots-noindex');
+
+  const indexHeader = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/avtobusnye-ekskursii'],
+    fetchImpl: (async () =>
+      fakeResponse(200, htmlFor('/avtobusnye-ekskursii', 'index, follow'), {
+        'X-Robots-Tag': 'all',
+      })) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(indexHeader.get('/avtobusnye-ekskursii')?.status, 'indexable');
+});
+
+test('QA: three parallel chunks share one global in-flight limit of 8', async () => {
+  clearLandingHtmlVerificationCache();
+  let active = 0;
+  let maxActive = 0;
+  const fetchImpl = (async (url: string) => {
+    active += 1;
+    maxActive = Math.max(maxActive, active);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    active -= 1;
+    return fakeResponse(200, htmlFor(new URL(url).pathname, 'index, follow'));
+  }) as unknown as typeof fetch;
+
+  const chunk = (prefix: string) =>
+    verifyLandingHtml({
+      origin: ORIGIN,
+      paths: Array.from({ length: 6 }, (_, index) => `/${prefix}/${index}`),
+      fetchImpl,
+      concurrency: 8,
+      now: () => 1,
+    });
+  await Promise.all([chunk('landings'), chunk('landings-v2'), chunk('static')]);
+  assert.ok(maxActive <= 8, `global limiter exceeded: ${maxActive} concurrent GETs`);
+  assert.ok(maxActive >= 2, 'the limiter must still allow parallel requests');
 });

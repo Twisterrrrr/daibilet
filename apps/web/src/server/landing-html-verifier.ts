@@ -81,7 +81,55 @@ async function readHtmlPrefix(response: Response): Promise<string> {
   return String(text || '').slice(0, MAX_HTML_CHARS);
 }
 
-function statusVerdict(response: Response, path: string, html: string, origin: string): LandingHtmlVerdict {
+const NOINDEX_ROBOTS_VALUE = /(^|[\s,])(noindex|none)([\s,]|$)/i;
+
+/**
+ * Global in-flight budget shared by every sitemap chunk:
+ * `landings`, `landings-v2` and `static` are requested in parallel by crawlers,
+ * so a per-call limit alone still multiplied the load (QA 2026-12-22: three
+ * parallel chunks produced 24 concurrent GETs with a per-call limit of 8).
+ */
+const MAX_CONCURRENT_VERIFY_REQUESTS = 8;
+let verifyInFlight = 0;
+const verifyWaiters: Array<() => void> = [];
+
+async function withVerificationSlot<T>(task: () => Promise<T>): Promise<T> {
+  while (verifyInFlight >= MAX_CONCURRENT_VERIFY_REQUESTS) {
+    await new Promise<void>((resolve) => verifyWaiters.push(resolve));
+  }
+  verifyInFlight += 1;
+  try {
+    return await task();
+  } finally {
+    verifyInFlight -= 1;
+    const next = verifyWaiters.shift();
+    if (next) next();
+  }
+}
+
+/** Test seam: observe the global limiter state. */
+export function getLandingVerificationInFlight(): number {
+  return verifyInFlight;
+}
+
+function readXRobotsTag(response: Response): string {
+  const headers = (response as { headers?: { get?: (name: string) => string | null } }).headers;
+  if (!headers || typeof headers.get !== 'function') return '';
+  return String(headers.get('x-robots-tag') || '');
+}
+
+function statusVerdict(
+  response: Response,
+  path: string,
+  html: string,
+  origin: string,
+  xRobotsTag: string,
+): LandingHtmlVerdict {
+  // QA 2026-12-22: an `X-Robots-Tag: noindex` header is as binding as the meta
+  // robots tag, and it is checked before any content rule.
+  if (NOINDEX_ROBOTS_VALUE.test(xRobotsTag)) {
+    return { status: 'noindex', robots: xRobotsTag, canonicalPath: null, reason: 'x-robots-noindex' };
+  }
   if (response.status >= 300 && response.status < 400) {
     return { status: 'noindex', robots: '', canonicalPath: null, reason: `redirect-${response.status}` };
   }
@@ -107,18 +155,21 @@ async function verifyOne(
   }
   const requestTimeoutMs = Math.max(500, Math.min(options.timeoutMs, remainingMs));
   try {
-    const response = await fetchImpl(url, {
-      headers: {
-        accept: 'text/html',
-        'user-agent': 'daibilet-sitemap-verify/1.0',
-        'cache-control': 'no-cache',
-      },
-      redirect: 'manual',
-      signal: AbortSignal.timeout(requestTimeoutMs),
+    return await withVerificationSlot(async () => {
+      const response = await fetchImpl(url, {
+        headers: {
+          accept: 'text/html',
+          'user-agent': 'daibilet-sitemap-verify/1.0',
+          'cache-control': 'no-cache',
+        },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+      const xRobotsTag = readXRobotsTag(response);
+      if (response.status !== 200) return statusVerdict(response, path, '', options.origin, xRobotsTag);
+      const html = await readHtml(response);
+      return statusVerdict(response, path, html, options.origin, xRobotsTag);
     });
-    if (response.status !== 200) return statusVerdict(response, path, '', options.origin);
-    const html = await readHtml(response);
-    return statusVerdict(response, path, html, options.origin);
   } catch (error) {
     const message = error instanceof Error ? error.name || error.message : String(error);
     return { ...UNAVAILABLE_VERDICT, reason: `fetch-error:${message}` };
