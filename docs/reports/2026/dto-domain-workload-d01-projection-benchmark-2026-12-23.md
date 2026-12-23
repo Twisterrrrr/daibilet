@@ -539,10 +539,16 @@ leaves zero residue on the disposable DB` проверяет на однораз
 файла размером 27 431 369 B не нашёл; SHA `a1ddfe97…` нигде не подтвердился.
 Связь generation/serving pointer без доступа к MSK/R2 доказать нельзя.
 
-`stand/check-snapshot.mjs` — ворота: PASS только при совпадении размера, SHA **и**
-переданного свидетельства указателя; отсутствие файла, несовпадение и отсутствие
-свидетельства дают `HOLD` с причиной. Подмена golden-фикстуры запрещена: на неё
-скрипт отвечает `size mismatch` и `HOLD`.
+`stand/check-snapshot.mjs` — ворота, которые проверяют **только идентичность файла**
+(размер и SHA). Вердикт скрипта всегда `HOLD`, отдельным полем `fileIdentity` идёт
+`PASS/FAIL`, `provenance` всегда `UNVERIFIED`.
+
+Поправка по ревью: первая версия принимала `--pointer-evidence <текст>` и отдавала
+`PASS` на непустую строку. Это была проверка текста, а не указателя, и она убрана;
+`--provenance-note` пишется как заметка и вердикт не поднимает. Происхождение снимка
+(generation / pointer / lease) — зона CityFirst #196: указатель читают из runtime и
+подтверждает владелец, D01 его не читает и доказать не может. Подмена
+golden-фикстуры запрещена: на неё скрипт отвечает `fileIdentity: FAIL` и `HOLD`.
 
 **Итог по п.2 и п.3: HOLD.** Замеры на реальном снимке (R2 oracle, tags/subcategories
 >4, полное членство, DB-гидратация 13-го, группы 2465/1716/1123, JSON parity,
@@ -554,7 +560,7 @@ cold parse / retained heap / PSS / HTTP p95, фасеты, суммарный р
 
 ```bash
 node experiments/dto-d01/stand/check-snapshot.mjs /path/public-catalog-dto.json \
-  --pointer-evidence "<CityFirst pointer/lease record naming this generation>"
+  --provenance-note "<ссылка на запись CityFirst pointer/lease, подтверждённую владельцем>"
 node experiments/dto-d01/stand/stage-snapshot.mjs /path/public-catalog-dto.json \
   --stand experiments/dto-d01/stand/generation --expect a1ddfe97…
 SNAP=experiments/dto-d01/stand/generation/public-catalog-dto.json

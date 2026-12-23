@@ -71,9 +71,11 @@ D01_STAND_DATABASE_URL=postgresql://stand:stand@127.0.0.1:5455/d01stand \
   откатывается целиком. Есть failure injection (`injectFailure: 'events'|'links'|'sessions'`)
   и тест «rollback → zero residue» на одноразовой БД `d01stand`; после прогона стенд
   пуст (`Event/EventSession/ProviderLink/Source = 0`).
-- **Ворота снимка.** `stand/check-snapshot.mjs` — PASS только при совпадении размера
-  27 431 369 B, SHA `a1ddfe97…` **и** переданного свидетельства generation/serving
-  pointer. Нет файла / нет свидетельства → `HOLD`; golden-фикстура отклоняется.
+- **Ворота снимка.** `stand/check-snapshot.mjs` проверяет только идентичность файла
+  (размер 27 431 369 B, SHA `a1ddfe97…`): `verdict` всегда `HOLD`, `fileIdentity`
+  отдельно `PASS/FAIL`, `provenance` всегда `UNVERIFIED`. Прежний `--pointer-evidence`
+  (проверка непустой строки) убран — это не доказательство указателя; происхождение
+  остаётся за CityFirst #196 и подтверждается владельцем. golden-фикстура отклоняется.
   Контрольного снимка в окружении нет → п.2 и п.3 остаются **HOLD**, golden24 не
   подменяет снимок.
 - **Границы.** D01 — предметные проекции; Lite — listing/facets; CityFirst #196 —
