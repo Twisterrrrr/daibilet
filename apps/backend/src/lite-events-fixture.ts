@@ -5,6 +5,7 @@
  * no provider URLs, credentials or live catalog data.
  */
 import type { PublicSessionDto } from './types/public.js';
+import { timeBucket } from './public-datetime.js';
 
 type FixtureCity = { slug: string; name: string; sourceCitySlug?: string; timeZone: string };
 
@@ -41,17 +42,18 @@ function slotsFor(
   eventId: string,
   dayOffsets: number[],
   timeZone: string,
+  hourBase = 10,
 ): NonNullable<PublicSessionDto['upcomingSlots']> {
   return dayOffsets.map((offsetDays, index) => {
-    const startsAt = moscowDayIso(offsetDays, 10 + index);
+    const startsAt = moscowDayIso(offsetDays, hourBase + index);
     const date = new Date(startsAt);
     return {
       id: `${idPrefix}-slot-${index}`,
       eventId,
       startsAt,
       dateLabel: `${String(date.getUTCDate()).padStart(2, '0')}.${String(date.getUTCMonth() + 1).padStart(2, '0')}`,
-      timeLabel: `${String(10 + index).padStart(2, '0')}:00`,
-      timeBucket: index < 3 ? 'day' : 'evening',
+      timeLabel: `${String(hourBase + index).padStart(2, '0')}:00`,
+      timeBucket: timeBucket(startsAt, timeZone),
       timeZone,
       sourceStatus: 'active',
       vacant: 10 + index,
@@ -104,7 +106,9 @@ export function buildLiteEventsFixtureSessions(now = new Date()): PublicSessionD
         const offsets = variant === 0
           ? [0, 1, 2, 3, 4]
           : [weekendOffset, weekendOffset + 1, weekendOffset + 2, weekendOffset + 3, weekendOffset + 4];
-        const slots = slotsFor(id, id, offsets, city.timeZone);
+        // Variant 0 starts in the morning, variant 1 in the evening - the card's
+        // `timeBucket` is derived from the start instant exactly like R2 does.
+        const slots = slotsFor(id, id, offsets, city.timeZone, variant === 0 ? 10 : 18);
         const priceFrom = FIXTURE_PRICES[index % FIXTURE_PRICES.length]!;
         sessions.push(baseSession({
           id,
@@ -132,7 +136,7 @@ export function buildLiteEventsFixtureSessions(now = new Date()): PublicSessionD
           ageLimit: index % 4 === 0 ? '0+' : index % 4 === 1 ? '6+' : '18+',
           description: `<p>Описание ${index}. Второе предложение.</p><p>Третье предложение.</p>`,
           startsAt: slots[0]!.startsAt,
-          timeBucket: variant === 0 ? 'day' : 'evening',
+          timeBucket: timeBucket(slots[0]!.startsAt, city.timeZone),
           priceFrom,
           priceTo: priceFrom == null ? null : priceFrom + 300,
           vacant: 12,

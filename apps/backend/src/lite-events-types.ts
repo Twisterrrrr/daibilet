@@ -202,6 +202,29 @@ function stringArrayProblem(value: unknown, label: string): string | null {
  * and the reader can use it without importing each other. Kept free of runtime
  * imports: the DOT stand loads this module standalone.
  */
+/**
+ * A row timezone must be a real IANA zone: `todayDays` and the card labels are
+ * derived from it, so a made-up zone name would silently shift every date preset.
+ * Validated once per dictionary (cached), not per request.
+ */
+const knownTimeZones = new Map<string, boolean>();
+
+function isKnownTimeZone(zone: string): boolean {
+  const cached = knownTimeZones.get(zone);
+  if (cached !== undefined) return cached;
+  let ok = false;
+  if (zone) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: zone });
+      ok = true;
+    } catch {
+      ok = false;
+    }
+  }
+  knownTimeZones.set(zone, ok);
+  return ok;
+}
+
 export function inspectLiteEventsDict(dict: unknown): LiteDictInspection {
   if (!dict || typeof dict !== 'object' || Array.isArray(dict)) {
     return { ok: false, reason: 'dictionary is missing' };
@@ -213,6 +236,9 @@ export function inspectLiteEventsDict(dict: unknown): LiteDictInspection {
   }
   if (!source.destinations!.length) return { ok: false, reason: 'destinations must not be empty' };
   if (!source.timeZones!.length) return { ok: false, reason: 'timeZones must not be empty' };
+  for (const zone of source.timeZones!) {
+    if (!isKnownTimeZone(zone)) return { ok: false, reason: `timeZones carries an unknown zone "${zone}"` };
+  }
   if (source.landingSlugs!.length !== source.landingTitles!.length) {
     return { ok: false, reason: 'landingTitles must align with landingSlugs' };
   }

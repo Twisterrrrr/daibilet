@@ -41,6 +41,7 @@ const { values } = parseArgs({
     concurrency: { type: 'string', default: '1,4,8,16,32' },
     repeats: { type: 'string', default: '3' },
     lease: { type: 'string', default: '21600000' },
+    residual: { type: 'string', default: '60,120' },
   },
 });
 
@@ -56,6 +57,12 @@ const concurrencies = String(values.concurrency ?? '1,4,8,16,32')
   .filter((value) => Number.isFinite(value) && value > 0);
 const repeats = Math.max(1, Number(values.repeats ?? 3) || 3);
 const leaseMs = Math.max(60_000, Number(values.lease ?? 21_600_000) || 21_600_000);
+// Idle residual checkpoints (seconds): heap/PSS after the load has stopped. Measured
+// once per arm on the last repeat so it does not multiply the whole run.
+const residualSeconds = String(values.residual ?? '60,120')
+  .split(',')
+  .map((value) => Number(value.trim()))
+  .filter((value) => Number.isFinite(value) && value > 0);
 
 type Q = Record<string, unknown>;
 
@@ -281,6 +288,7 @@ interface ArmRun {
   health: { probes: number; failed: number; p95: number; max: number };
   switchMs: number | null;
   switchErrors: number;
+  residual: Array<{ seconds: number; heapMb: number; rssMb: number; pssMb: number }>;
   finalMemory: { rssMb: number; pssMb: number; heapMb: number };
 }
 
@@ -308,7 +316,13 @@ async function healthUnderLoad(port: number, urls: string[], concurrency: number
   return { probes: latencies.length, failed, p95: r2(pct(latencies, 0.95)), max: r2(latencies.at(-1) ?? 0) };
 }
 
-async function runArm(arm: 'lite' | 'r2', repeat: number, snapshot: PublicSessionDto[], genDir: string): Promise<ArmRun> {
+async function runArm(
+  arm: 'lite' | 'r2',
+  repeat: number,
+  snapshot: PublicSessionDto[],
+  genDir: string,
+  measureResidual: boolean,
+): Promise<ArmRun> {
   const args = arm === 'lite' ? ['--dir', genDir] : [];
   const server = await startArm(arm, args);
   try {
@@ -383,6 +397,23 @@ async function runArm(arm: 'lite' | 'r2', repeat: number, snapshot: PublicSessio
     switching = false;
     await switchLoad;
     const final = await metrics(server.port);
+    // Idle residual: the process is kept alive with the same generation loaded and
+    // nothing in flight; heapUsed/PSS show whether the arm releases what it touched.
+    const residual: Array<{ seconds: number; heapMb: number; rssMb: number; pssMb: number }> = [];
+    if (measureResidual && residualSeconds.length) {
+      let elapsed = 0;
+      for (const seconds of residualSeconds) {
+        await sleep(Math.max(0, (seconds - elapsed) * 1000));
+        elapsed = seconds;
+        const idle = await metrics(server.port);
+        residual.push({
+          seconds,
+          heapMb: Math.round(idle.memory.heapUsedBytes / 1048576),
+          rssMb: Math.round(idle.memory.rssBytes / 1048576),
+          pssMb: Math.round((idle.memory.pssBytes ?? 0) / 1048576),
+        });
+      }
+    }
     return {
       repeat,
       arm,
@@ -392,6 +423,7 @@ async function runArm(arm: 'lite' | 'r2', repeat: number, snapshot: PublicSessio
       health,
       switchMs,
       switchErrors,
+      residual,
       finalMemory: {
         rssMb: Math.round(final.memory.rssBytes / 1048576),
         pssMb: Math.round((final.memory.pssBytes ?? 0) / 1048576),
@@ -488,7 +520,7 @@ async function main(): Promise<void> {
   for (let repeat = 1; repeat <= repeats; repeat += 1) {
     const order: Array<'lite' | 'r2'> = repeat % 2 === 1 ? ['lite', 'r2'] : ['r2', 'lite'];
     for (const arm of order) {
-      const run = await runArm(arm, repeat, snapshot.sessions, genDir);
+      const run = await runArm(arm, repeat, snapshot.sessions, genDir, repeat === repeats);
       runs.push(run);
       console.log(JSON.stringify({
         phase: 'run',
@@ -500,6 +532,7 @@ async function main(): Promise<void> {
         health: run.health,
         switchMs: run.switchMs,
         switchErrors: run.switchErrors,
+        residual: run.residual,
       }));
       if (arm === 'lite') {
         // The switch scenario published sequence 2; restore a clean generation.
@@ -548,6 +581,19 @@ async function main(): Promise<void> {
     lite: median(armRuns('lite').map((run) => run.finalMemory.pssMb)),
     r2: median(armRuns('r2').map((run) => run.finalMemory.pssMb)),
   };
+  summary.residual = {};
+  for (const arm of ['lite', 'r2'] as const) {
+    const samples = armRuns(arm).flatMap((run) => run.residual);
+    summary.residual[arm] = residualSeconds.map((seconds) => {
+      const at = samples.filter((sample) => sample.seconds === seconds);
+      return {
+        seconds,
+        heapMb: at.length ? median(at.map((sample) => sample.heapMb)) : null,
+        rssMb: at.length ? median(at.map((sample) => sample.rssMb)) : null,
+        pssMb: at.length ? median(at.map((sample) => sample.pssMb)) : null,
+      };
+    });
+  }
   fs.writeFileSync(path.join(outDir, 'lite-events-bench-http.json'), JSON.stringify({ ...summary, runs }, null, 1));
   console.log(JSON.stringify(summary));
 }

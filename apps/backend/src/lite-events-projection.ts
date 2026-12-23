@@ -11,7 +11,14 @@ import { LIST_SLOT_PREVIEW_LIMIT, toPublicCatalogListItem } from './public-catal
 import { hydrateCatalogUpcomingSlots } from './public-catalog.dto.js';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
 import { sessionHasCoverImage } from './public-catalog-grouping.js';
-import { createLiteEventsDict, finalizeLiteEventsDict, liteEventIndexFields } from './lite-events-index.js';
+import { LiteEventsGenerationError } from './lite-events-generation.js';
+import {
+  createLiteEventsDict,
+  finalizeLiteEventsDict,
+  liteEventIndexFields,
+  validateFacetRowsAgainstCityRows,
+  validateLiteFilterRows,
+} from './lite-events-index.js';
 import {
   LITE_EVENTS_CITY_SCHEMA,
   LITE_EVENTS_FACETS_SCHEMA,
@@ -20,6 +27,7 @@ import {
   type LiteCityDocument,
   type LiteEventRow,
   type LiteEventsCityRef,
+  type LiteEventsDict,
   type LiteEventsManifest,
   type LiteFacetRow,
   type LiteFacetsDocument,
@@ -178,10 +186,15 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
     manifestCities[key] = { ...ref };
   }
 
+  const dict = finalizeLiteEventsDict(indexDict);
+  // Fail closed before anything is written: a generation that violates the reader
+  // invariants must never be published.
+  assertLiteEventsGenerationValid(rows, facetRows, dict);
+
   const facetsDocument: LiteFacetsDocument = {
     schema: LITE_EVENTS_FACETS_SCHEMA,
     generation,
-    dict: finalizeLiteEventsDict(indexDict),
+    dict,
     rows: facetRows,
   };
   const facetsBody = JSON.stringify(facetsDocument);
@@ -204,5 +217,25 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
   };
 
   return { manifest, files };
+}
+
+/**
+ * Fail-closed check before publication: the published generation must satisfy the
+ * same invariants the reader verifies, so a producer defect or a snapshot/hydration
+ * disagreement stops the build instead of being served (or silently falling back).
+ */
+function assertLiteEventsGenerationValid(
+  cityRows: LiteEventRow[],
+  facetRows: LiteFacetRow[],
+  dict: LiteEventsDict,
+): void {
+  try {
+    validateLiteFilterRows(cityRows, dict, 'city');
+    validateLiteFilterRows(facetRows, dict, 'facets');
+    validateFacetRowsAgainstCityRows(cityRows, facetRows, dict);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new LiteEventsGenerationError('validation_failed', `generation invariants: ${detail}`);
+  }
 }
 

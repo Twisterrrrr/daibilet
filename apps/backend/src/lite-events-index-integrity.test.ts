@@ -153,6 +153,98 @@ interface RewriteContext {
   manifest: LiteEventsManifest;
 }
 
+/**
+ * Mirrored corruption: the same row is edited in the city document and in the
+ * facet index, so the cross-document fingerprint check still passes. The
+ * invariant has to come from the row's own facts, not from the second document.
+ */
+function rewriteMirrored(
+  files: Map<string, string>,
+  manifest: LiteEventsManifest,
+  mutate: (
+    cityRow: Record<string, unknown>,
+    facetRow: Record<string, unknown>,
+    item: Record<string, unknown>,
+  ) => boolean,
+): void {
+  const facetsFile = manifest.facets.file;
+  const facetsDoc = JSON.parse(files.get(facetsFile)!) as {
+    dict: Record<string, unknown>;
+    rows: Array<Record<string, unknown>>;
+  };
+  const keyOf = (row: Record<string, unknown>): string =>
+    JSON.stringify([
+      row.destId,
+      row.catId,
+      row.subIds,
+      row.listIds,
+      row.landingRawIds,
+      row.landingLcIds,
+      row.catTokens,
+      row.tagTokens,
+      row.ageN,
+      row.tzId,
+      row.slotDays,
+      row.slotWeekends,
+      row.hasValidCandidate,
+      row.evening,
+      row.openDate,
+      row.hpCombo,
+      row.destination,
+      row.priceFrom ?? null,
+    ]);
+  const facetsByKey = new Map<string, Record<string, unknown>>();
+  for (const row of facetsDoc.rows) {
+    const key = keyOf(row);
+    if (!facetsByKey.has(key)) facetsByKey.set(key, row);
+  }
+  const docsByFile = new Map<string, { rows: Array<Record<string, unknown>> }>();
+  let mutated = false;
+  // The served city document is `moskva` in this suite, so prefer it: a mirrored
+  // edit there must be caught when that city is served.
+  const orderedKeys = [
+    ...('moskva' in manifest.cities ? ['moskva'] : []),
+    ...Object.keys(manifest.cities).filter((key) => key !== 'moskva'),
+  ];
+  for (const cityKey of orderedKeys) {
+    if (mutated) break;
+    const entry = manifest.cities[cityKey]!;
+    let doc = docsByFile.get(entry.file);
+    if (!doc) {
+      doc = JSON.parse(files.get(entry.file)!) as { rows: Array<Record<string, unknown>> };
+      docsByFile.set(entry.file, doc);
+    }
+    for (const cityRow of doc.rows) {
+      const facetRow = facetsByKey.get(keyOf(cityRow));
+      if (!facetRow || !cityRow.item || typeof cityRow.item !== 'object') continue;
+      if (!mutate(cityRow, facetRow, cityRow.item as Record<string, unknown>)) continue;
+      mutated = true;
+      break;
+    }
+  }
+  if (!mutated) return;
+  // Recompute the sha of every touched city document and of the facet document.
+  for (const [file, doc] of docsByFile) {
+    const body = JSON.stringify(doc);
+    files.set(file, body);
+    for (const [otherKey, otherEntry] of Object.entries(manifest.cities)) {
+      if (otherEntry.file !== file) continue;
+      manifest.cities[otherKey] = {
+        ...manifest.cities[otherKey]!,
+        sha256: liteEventsSha256(body),
+        bytes: Buffer.byteLength(body),
+      } as LiteEventsCityRef;
+    }
+  }
+  const facetsBody = JSON.stringify(facetsDoc);
+  files.set(facetsFile, facetsBody);
+  manifest.facets = {
+    ...manifest.facets,
+    sha256: liteEventsSha256(facetsBody),
+    bytes: Buffer.byteLength(facetsBody),
+  };
+}
+
 function rewriteCityRows(
   files: Map<string, string>,
   manifest: LiteEventsManifest,
@@ -384,6 +476,52 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
           if (row) row.priceFrom = 1;
         }),
     },
+    {
+      name: 'mirrored availability flag on a row with slot days',
+      expect: /hasValidCandidate false contradicts \d+ slot day/,
+      corrupt: (files, manifest) =>
+        rewriteMirrored(files, manifest, (cityRow, facetRow) => {
+          if (!Array.isArray(cityRow.slotDays) || (cityRow.slotDays as number[]).length === 0) return false;
+          if (cityRow.hasValidCandidate !== true) return false;
+          cityRow.hasValidCandidate = false;
+          facetRow.hasValidCandidate = false;
+          return true;
+        }),
+    },
+    {
+      name: 'mirrored evening flag on a daytime row',
+      expect: /evening true contradicts the card timeBucket/,
+      corrupt: (files, manifest) =>
+        rewriteMirrored(files, manifest, (cityRow, facetRow, item) => {
+          if (item.timeBucket !== 'day' && item.timeBucket !== 'morning') return false;
+          if (cityRow.evening !== false) return false;
+          cityRow.evening = true;
+          facetRow.evening = true;
+          return true;
+        }),
+    },
+    {
+      name: 'mirrored weekend flag on a weekday slot',
+      expect: /slotWeekends\[0\] .* contradicts day/,
+      corrupt: (files, manifest) =>
+        rewriteMirrored(files, manifest, (cityRow, facetRow) => {
+          const weekends = cityRow.slotWeekends as number[];
+          if (!Array.isArray(weekends) || weekends.length === 0) return false;
+          const flipped = weekends[0] === 1 ? 0 : 1;
+          weekends[0] = flipped;
+          facetRow.slotWeekends = [...weekends];
+          return true;
+        }),
+    },
+    {
+      name: 'timezone dictionary swapped to another zone',
+      expect: /tzId \d+ resolves to "Asia\/Novosibirsk", but the card city resolves to/,
+      corrupt: (files, manifest) =>
+        rewriteFacets(files, manifest, (doc) => {
+          const zones = doc.dict.timeZones as string[];
+          zones[0] = 'Asia/Novosibirsk';
+        }),
+    },
   ];
   for (const entry of cases) {
     const dir = tempDir();
@@ -451,6 +589,30 @@ test('an intact v4 generation still serves Lite after the integrity checks', asy
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the producer fails closed when the projection violates the reader invariants', async () => {
+  const sessions = buildLiteEventsFixtureSessions();
+  // A snapshot whose `timeBucket` disagrees with the hydrated card is exactly the
+  // "evening flag on a daytime row" shape - the builder must refuse to publish it.
+  const filterSessions = sessions.map((session, index) =>
+    index === 0 ? { ...session, timeBucket: 'evening' as const } : session,
+  );
+  const now = Date.now();
+  assert.throws(
+    () =>
+      buildLiteEventsProjection({
+        sessions,
+        filterSessions,
+        sequence: 1,
+        sourceBuiltAt: now,
+        builtAt: now,
+      }),
+    (error: unknown) =>
+      error instanceof LiteEventsGenerationError &&
+      error.code === 'validation_failed' &&
+      /evening true contradicts the card timeBucket/.test(error.message),
+  );
 });
 
 test('the reader rejects an out-of-range index directly with document_corrupt', async () => {

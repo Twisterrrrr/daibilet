@@ -21,7 +21,7 @@
  */
 import { pickCatalogSubcategories } from './public-catalog.mapper.js';
 import { parseSessionStartsAt } from './public-datetime.js';
-import { getLocalDateParts, isLocalWeekend } from './city-timezone.js';
+import { getLocalDateParts, isLocalWeekend, resolveCityTimeZone } from './city-timezone.js';
 import { findLandingRule } from './landing-rules.js';
 import { isHpComboListingExcluded } from './public-catalog-exclusions.js';
 import { LiteEventsGenerationError } from './lite-events-generation.js';
@@ -269,6 +269,31 @@ function assertIdList(value: unknown, max: number, label: string, rowId: string)
 
 const MAX_FACET_CATEGORY_TOKENS = 4;
 
+const TIME_BUCKETS = new Set(['morning', 'day', 'evening', 'night']);
+const isEveningBucket = (bucket: string): boolean => bucket === 'evening' || bucket === 'night';
+
+/**
+ * Day number -> weekend flag. Day numbers are local calendar days counted from
+ * 1970-01-01 (a Thursday), so the weekday is pure arithmetic - the same
+ * calendar fact `isLocalWeekend` derives from the instant.
+ */
+function weekendOfDayNumber(day: number): number {
+  const weekday = (((day + 4) % 7) + 7) % 7;
+  return weekday === 0 || weekday === 6 ? 1 : 0;
+}
+
+/** Bucket of a rendered `HH:MM` label (R2 formats the waking hours the same way). */
+function bucketOfTimeLabel(label: string): string | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(label);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  if (hour >= 6 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 23) return 'evening';
+  return 'night';
+}
+
+
 /** Token ids of the labels the row itself names (category + subcategories). */
 function labelTokenIds(dict: LiteEventsDict, catLabel: string, subLabels: string[]): Set<number> {
   const allowed = new Set<number>();
@@ -307,6 +332,25 @@ function requireToken(
 
 /** Semantic checks shared by city and facet rows (no list card involved). */
 function validateCommonRowSemantics(row: LiteFilterFields, dict: LiteEventsDict, rowId: string): void {
+  // Availability flag vs the slot days it summarises. Both are row-local, so a
+  // mismatch is impossible for any published row, whatever the other document says.
+  if (row.hasValidCandidate !== (row.slotDays.length > 0)) {
+    throw rowError(
+      rowId,
+      `hasValidCandidate ${row.hasValidCandidate} contradicts ${row.slotDays.length} slot day(s)`,
+    );
+  }
+  // Weekend flags are a calendar fact of the day numbers (R2 computes them from
+  // the same local date), so they can be verified without any date library.
+  for (let index = 0; index < row.slotDays.length; index += 1) {
+    const expected = weekendOfDayNumber(row.slotDays[index]!);
+    if (row.slotWeekends[index] !== expected) {
+      throw rowError(
+        rowId,
+        `slotWeekends[${index}] ${String(row.slotWeekends[index])} contradicts day ${row.slotDays[index]}`,
+      );
+    }
+  }
   if (row.destination) {
     if (row.destId < 0 || dict.destinations[row.destId] !== row.destination) {
       throw rowError(rowId, `destId ${row.destId} does not resolve to destination "${row.destination}"`);
@@ -440,6 +484,42 @@ function validateCityRowSemantics(row: LiteEventRow, dict: LiteEventsDict, rowId
   }
   if (item.timeZone != null && dict.timeZones[row.tzId] !== item.timeZone) {
     throw rowError(rowId, `tzId ${row.tzId} does not resolve to "${String(item.timeZone)}"`);
+  }
+  // The timezone the request buckets days with must be the zone the card's city
+  // belongs to (R2 resolves the same way when it renders the card).
+  const cityZone = item.timeZone ?? resolveCityTimeZone(item.city, item.destination);
+  if (dict.timeZones[row.tzId] !== cityZone) {
+    throw rowError(
+      rowId,
+      `tzId ${row.tzId} resolves to "${dict.timeZones[row.tzId]}", but the card city resolves to "${cityZone}"`,
+    );
+  }
+  // Evening flag vs the card's own time of day. R2 derives both from the session's
+  // start time and timezone, so an evening flag on a daytime row is a contradiction
+  // no matter what the facet document says.
+  if (!TIME_BUCKETS.has(item.timeBucket)) {
+    throw rowError(rowId, `list card timeBucket "${item.timeBucket}" is not a known bucket`);
+  }
+  if (row.evening !== isEveningBucket(item.timeBucket)) {
+    throw rowError(rowId, `evening ${row.evening} contradicts the card timeBucket "${item.timeBucket}"`);
+  }
+  if (!row.openDate) {
+    // `timeLabel` is R2's rendering of the same instant in the same zone: when it
+    // is an HH:MM clock (always, on snapshot sessions) its evening-ness must
+    // match the card bucket - evening is the only bucket the query surface reads.
+    const labelBucket = bucketOfTimeLabel(item.timeLabel);
+    if (labelBucket !== null && isEveningBucket(labelBucket) !== isEveningBucket(item.timeBucket)) {
+      throw rowError(
+        rowId,
+        `list card timeLabel "${item.timeLabel}" contradicts its timeBucket "${item.timeBucket}"`,
+      );
+    }
+  }
+  const expectsOpenDate =
+    String(row.kind ?? '').toUpperCase() === 'OPEN_DATE' ||
+    String(row.sourceStatus ?? '').toLowerCase() === 'open_date';
+  if (row.openDate !== expectsOpenDate) {
+    throw rowError(rowId, `openDate ${row.openDate} contradicts kind "${String(row.kind ?? '')}"`);
   }
   // The price the request filters on is the price the card shows.
   if ((row.priceFrom ?? null) !== (item.priceFrom ?? null)) {
