@@ -82,19 +82,14 @@ export type LiteFacetRow = LiteFilterFields;
 /** Dictionary the numeric row keys point into (one per generation, stored in facets.json). */
 export interface LiteEventsDict {
   destinations: string[];
-  destinationRank: number[];
   categories: string[];
-  categoryRank: number[];
   subcategories: string[];
-  subcategoryRank: number[];
   lists: Array<{ key: string; title: string }>;
-  listRank: number[];
   /** raw landing slug -> id (first appearance order) */
   landingRaw: Record<string, number>;
   /** lowercased trimmed landing slug -> id (first appearance order) */
   landingLc: Record<string, number>;
   landingSlugs: string[];
-  landingLcRank: number[];
   landingTitles: string[];
   /** category/tag membership token -> id */
   tokens: Record<string, number>;

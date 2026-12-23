@@ -18,6 +18,7 @@ import {
   resolveLiteEventsGeneration,
   LiteEventsGenerationError,
 } from './lite-events-generation.js';
+import { validateLiteEventsDict } from './lite-events-index.js';
 import {
   LITE_EVENTS_CITY_SCHEMA,
   LITE_EVENTS_FACETS_SCHEMA,
@@ -75,33 +76,7 @@ function assertFacetsDocument(value: unknown, file: string): LiteFacetsDocument 
   }
   // The index dictionary is part of the generation; synthetic documents (tests,
   // fixtures) may omit it, and the reader then refuses the generation (R2 fallback).
-  const dict = doc.dict as Partial<LiteEventsDict> | undefined;
-  if (dict !== undefined) {
-    if (
-      dict === null ||
-      typeof dict !== 'object' ||
-      !Array.isArray(dict.destinations) ||
-      !Array.isArray(dict.destinationRank) ||
-      !Array.isArray(dict.categories) ||
-      !Array.isArray(dict.categoryRank) ||
-      !Array.isArray(dict.subcategories) ||
-      !Array.isArray(dict.subcategoryRank) ||
-      !Array.isArray(dict.lists) ||
-      !Array.isArray(dict.listRank) ||
-      !Array.isArray(dict.landingSlugs) ||
-      !Array.isArray(dict.landingLcRank) ||
-      !Array.isArray(dict.landingTitles) ||
-      !Array.isArray(dict.timeZones) ||
-      typeof dict.landingRaw !== 'object' ||
-      dict.landingRaw === null ||
-      typeof dict.landingLc !== 'object' ||
-      dict.landingLc === null ||
-      typeof dict.tokens !== 'object' ||
-      dict.tokens === null
-    ) {
-      throw new LiteEventsGenerationError('document_corrupt', `facets document ${file} has no usable index dictionary`);
-    }
-  }
+  if (doc.dict !== undefined) validateLiteEventsDict(doc.dict as LiteEventsDict);
   return doc as LiteFacetsDocument;
 }
 

@@ -16,7 +16,7 @@ import {
   resolveCatalogPageWindow,
   sortCatalogSessions,
 } from './public-catalog.dto.js';
-import { compileLiteQuery } from './lite-events-index.js';
+import { compileLiteQuery, validateLiteFilterRows } from './lite-events-index.js';
 import { LiteEventsGenerationError } from './lite-events-generation.js';
 import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
@@ -61,10 +61,20 @@ export interface ReadLiteEventsCatalogInput {
   now?: number;
 }
 
-/** Counts by numeric key, ordered like `countCatalogValues`: events desc, then ru value order. */
-function sortedCounts(counts: Map<number, number>, rank: number[]): Array<[number, number]> {
+/**
+ * Counts by numeric key ordered exactly like R2 `countCatalogValues`: events
+ * descending, then `value.localeCompare(other, 'ru')` over the entries in
+ * first-appearance order (the Map preserves it). The comparator is the R2 one on
+ * purpose: `localeCompare` treats Unicode-equivalent strings as equal (for example
+ * a composed and a decomposed `й`), and only the same stable sort over the same
+ * insertion order reproduces R2's tie order.
+ */
+function sortedCounts(
+  counts: Map<number, number>,
+  valueOf: (id: number) => string,
+): Array<[number, number]> {
   return [...counts.entries()].sort(
-    (left, right) => right[1] - left[1] || (rank[left[0]] ?? 0) - (rank[right[0]] ?? 0),
+    (left, right) => right[1] - left[1] || valueOf(left[0]).localeCompare(valueOf(right[0]), 'ru'),
   );
 }
 
@@ -75,6 +85,11 @@ export function readLiteEventsCatalog(input: ReadLiteEventsCatalogInput): Public
     // rows; the caller counts the error and stays on R2 (fail-closed).
     throw new LiteEventsGenerationError('document_corrupt', 'generation has no facet index dictionary');
   }
+  // Strict dictionary + row index validation. Both are cached per parsed document,
+  // so a corrupt or mismatched generation fails over to R2 once instead of
+  // silently hiding cards or returning empty facets.
+  validateLiteFilterRows(input.cityRows, dict, 'city');
+  validateLiteFilterRows(input.facetRows, dict, 'facets');
   const now = input.now ?? Date.now();
   // The temporary HP combo switch is read once per request (R2 reads it per row).
   const hideHpCombo = String(process.env.DAIBILET_TEMP_HIDE_HP_COMBO ?? '') === '1';
@@ -98,7 +113,7 @@ export function readLiteEventsCatalog(input: ReadLiteEventsCatalogInput): Public
     if (row.destId < 0) continue;
     citiesCount.set(row.destId, (citiesCount.get(row.destId) ?? 0) + 1);
   }
-  const cities = sortedCounts(citiesCount, dict.destinationRank)
+  const cities = sortedCounts(citiesCount, (id) => dict.destinations[id] ?? '')
     .map(([id, events]) => ({ name: dict.destinations[id] ?? '', events }))
     .filter((entry) => Boolean(entry.name) && entry.name !== NO_CITY_FACET_NAME && entry.events >= 1);
 
@@ -125,19 +140,19 @@ export function readLiteEventsCatalog(input: ReadLiteEventsCatalogInput): Public
     }
   }
 
-  const categories = sortedCounts(categoryCount, dict.categoryRank)
+  const categories = sortedCounts(categoryCount, (id) => dict.categories[id] ?? '')
     .map(([id, events]) => ({ name: dict.categories[id] ?? '', events }))
     .filter((entry) => entry.events >= 1);
-  const subcategories = sortedCounts(subcategoryCount, dict.subcategoryRank)
+  const subcategories = sortedCounts(subcategoryCount, (id) => dict.subcategories[id] ?? '')
     .map(([id, events]) => ({ name: dict.subcategories[id] ?? '', events }))
     .filter((entry) => entry.name.length <= 32 && entry.events >= 1)
     .slice(0, 24);
-  const catalogLists = sortedCounts(listCount, dict.listRank).map(([id, events]) => ({
+  const catalogLists = sortedCounts(listCount, (id) => `${dict.lists[id]?.key ?? ''}\u0000${dict.lists[id]?.title ?? ''}`).map(([id, events]) => ({
     key: (dict.lists[id]?.key ?? '') as CatalogListLabel['key'],
     title: dict.lists[id]?.title ?? '',
     events,
   }));
-  const landings = sortedCounts(landingCount, dict.landingLcRank)
+  const landings = sortedCounts(landingCount, (id) => dict.landingSlugs[id] ?? '')
     .map(([id, events]) => ({ slug: dict.landingSlugs[id] ?? '', title: dict.landingTitles[id] ?? '', events }))
     .filter((entry) => entry.events >= 1);
   const priceSteps = (() => {

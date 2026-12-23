@@ -24,9 +24,10 @@ import { parseSessionStartsAt } from './public-datetime.js';
 import { getLocalDateParts, isLocalWeekend } from './city-timezone.js';
 import { findLandingRule } from './landing-rules.js';
 import { isHpComboListingExcluded } from './public-catalog-exclusions.js';
+import { LiteEventsGenerationError } from './lite-events-generation.js';
 import type { PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
-import type { LiteFilterFields, LiteEventsDict } from './lite-events-types.js';
+import type { LiteEventRow, LiteFilterFields, LiteEventsDict } from './lite-events-types.js';
 
 export type { LiteEventsDict };
 
@@ -40,19 +41,6 @@ type Accumulator = {
   tokens: Map<string, number>;
   timeZones: Map<string, number>;
 };
-
-function firstOrderRank(values: string[]): number[] {
-  // R2 sorts facet values by `localeCompare(right, 'ru')` on a map that preserves
-  // first-insertion order; a stable sort by the same comparator from the same
-  // insertion order gives an equivalent total order for integer tie-breaks.
-  const indices = values.map((_, index) => index);
-  indices.sort((left, right) => values[left]!.localeCompare(values[right]!, 'ru') || left - right);
-  const rank = new Array<number>(values.length).fill(0);
-  indices.forEach((valueIndex, position) => {
-    rank[valueIndex] = position;
-  });
-  return rank;
-}
 
 /** Build the empty dictionary before the row pass. */
 export function createLiteEventsDict(): Accumulator {
@@ -224,24 +212,189 @@ export function finalizeLiteEventsDict(accumulator: Accumulator): LiteEventsDict
     const [key, title] = encoded.split('\u0000');
     listEntries[id] = { key: key ?? '', title: title ?? '' };
   }
-  const listRank = firstOrderRank(listEntries.map((entry) => `${entry.key}\u0000${entry.title}`));
   return {
     destinations,
-    destinationRank: firstOrderRank(destinations),
     categories,
-    categoryRank: firstOrderRank(categories),
     subcategories,
-    subcategoryRank: firstOrderRank(subcategories),
     lists: listEntries,
-    listRank,
     landingRaw: Object.fromEntries(accumulator.landingRaw),
     landingLc: Object.fromEntries(accumulator.landingLc),
     landingSlugs,
-    landingLcRank: firstOrderRank(landingSlugs),
     landingTitles: landingSlugs.map((slug) => findLandingRule(slug)?.title || humanizeLandingSlug(slug)),
     tokens: Object.fromEntries(accumulator.tokens),
     timeZones: byId(accumulator.timeZones, accumulator.timeZones.size),
   };
+}
+
+
+interface DictBounds {
+  maxLandingLc: number;
+  maxToken: number;
+}
+
+const dictBoundsCache = new WeakMap<object, DictBounds>();
+const validatedRows = new WeakMap<object, WeakSet<object>>();
+
+function dictError(detail: string): LiteEventsGenerationError {
+  return new LiteEventsGenerationError('document_corrupt', `generation dictionary: ${detail}`);
+}
+
+function assertStringArray(value: unknown, label: string): string[] {
+  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+    throw dictError(`${label} must be an array of strings`);
+  }
+  return value as string[];
+}
+
+/** Dense integer id space: ids are exactly 0..max (no gaps, no negatives). */
+function assertDenseIds(table: Record<string, number>, label: string): number {
+  const seen = new Array<boolean>(Object.keys(table).length).fill(false);
+  let max = -1;
+  for (const [key, raw] of Object.entries(table)) {
+    if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0) {
+      throw dictError(`${label} id for ${key} is not a non-negative integer`);
+    }
+    if (seen[raw]) throw dictError(`${label} id ${raw} is duplicated`);
+    seen[raw] = true;
+    if (raw > max) max = raw;
+  }
+  for (let id = 0; id <= max; id += 1) {
+    if (!seen[id]) throw dictError(`${label} id space has a gap at ${id}`);
+  }
+  return max;
+}
+
+/**
+ * Strict dictionary validation. A dictionary that is truncated, has a gap in an
+ * id space or disagrees with its own arrays would make the reader hide cards or
+ * return empty facets; it must fail closed (`document_corrupt` -> R2) instead.
+ */
+export function validateLiteEventsDict(dict: LiteEventsDict): DictBounds {
+  if (!dict || typeof dict !== 'object') throw dictError('dictionary is missing');
+  const cached = dictBoundsCache.get(dict);
+  if (cached) return cached;
+  const destinations = assertStringArray(dict.destinations, 'destinations');
+  assertStringArray(dict.categories, 'categories');
+  assertStringArray(dict.subcategories, 'subcategories');
+  const landingSlugs = assertStringArray(dict.landingSlugs, 'landingSlugs');
+  const landingTitles = assertStringArray(dict.landingTitles, 'landingTitles');
+  if (landingSlugs.length !== landingTitles.length) {
+    throw dictError('landingTitles must align with landingSlugs');
+  }
+  const timeZones = assertStringArray(dict.timeZones, 'timeZones');
+  if (!timeZones.length) throw dictError('timeZones must not be empty');
+  if (!Array.isArray(dict.lists)) throw dictError('lists must be an array');
+  for (const entry of dict.lists) {
+    if (!entry || typeof entry !== 'object' || typeof entry.key !== 'string' || typeof entry.title !== 'string') {
+      throw dictError('lists entries must carry a key and a title');
+    }
+  }
+  for (const [label, table] of [
+    ['landingRaw', dict.landingRaw],
+    ['landingLc', dict.landingLc],
+    ['tokens', dict.tokens],
+  ] as const) {
+    if (!table || typeof table !== 'object') throw dictError(`${label} must be a map`);
+  }
+  for (const raw of Object.values(dict.landingRaw)) {
+    if (typeof raw !== 'number' || !Number.isSafeInteger(raw) || raw < 0 || raw >= landingSlugs.length) {
+      throw dictError('landingRaw refers to an unknown landing slug');
+    }
+  }
+  const maxLandingLc = assertDenseIds(dict.landingLc, 'landingLc');
+  const maxToken = assertDenseIds(dict.tokens, 'tokens');
+  if (!destinations.length) throw dictError('destinations must not be empty');
+  const bounds: DictBounds = { maxLandingLc, maxToken };
+  dictBoundsCache.set(dict, bounds);
+  return bounds;
+}
+
+function assertIdList(value: unknown, max: number, label: string, rowId: string): void {
+  if (!Array.isArray(value)) throw dictError(`row ${rowId} ${label} must be an array`);
+  for (const id of value) {
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 0 || id > max) {
+      throw dictError(`row ${rowId} ${label} refers to id ${String(id)} outside 0..${max}`);
+    }
+  }
+}
+
+/**
+ * Every numeric key of a row must stay inside the dictionary id spaces. Checked
+ * once per parsed document (the rows array is cached by the store), so the cost
+ * is paid on generation adoption, not per request.
+ */
+export function validateLiteFilterRows(
+  rows: unknown,
+  dict: LiteEventsDict,
+  kind: 'city' | 'facets',
+): void {
+  if (!Array.isArray(rows)) throw dictError(`${kind} rows must be an array`);
+  const bounds = validateLiteEventsDict(dict);
+  let seen = validatedRows.get(rows);
+  if (seen?.has(dict)) return;
+  for (const raw of rows) {
+    const row = raw as Partial<LiteFilterFields> | null;
+    const rowId = String((row as { id?: unknown } | null)?.id ?? '(no id)');
+    if (!row || typeof row !== 'object') throw dictError(`${kind} row ${rowId} is not an object`);
+    if (
+      typeof row.destId !== 'number' || !Number.isSafeInteger(row.destId) ||
+      row.destId < -1 || row.destId >= dict.destinations.length
+    ) {
+      throw dictError(`row ${rowId} destId ${String(row.destId)} is outside the dictionary`);
+    }
+    if (
+      typeof row.catId !== 'number' || !Number.isSafeInteger(row.catId) ||
+      row.catId < -1 || row.catId >= dict.categories.length
+    ) {
+      throw dictError(`row ${rowId} catId ${String(row.catId)} is outside the dictionary`);
+    }
+    if (
+      typeof row.tzId !== 'number' || !Number.isSafeInteger(row.tzId) ||
+      row.tzId < 0 || row.tzId >= dict.timeZones.length
+    ) {
+      throw dictError(`row ${rowId} tzId ${String(row.tzId)} is outside the dictionary`);
+    }
+    if (typeof row.ageN !== 'number' || !Number.isSafeInteger(row.ageN) || row.ageN < -1) {
+      throw dictError(`row ${rowId} ageN ${String(row.ageN)} is invalid`);
+    }
+    if (row.priceFrom != null && (typeof row.priceFrom !== 'number' || !Number.isFinite(row.priceFrom))) {
+      throw dictError(`row ${rowId} priceFrom is not a finite number`);
+    }
+    for (const flag of ['hasValidCandidate', 'evening', 'openDate', 'hpCombo'] as const) {
+      if (typeof row[flag] !== 'boolean') throw dictError(`row ${rowId} ${flag} must be a boolean`);
+    }
+    assertIdList(row.subIds, dict.subcategories.length - 1, 'subIds', rowId);
+    assertIdList(row.listIds, dict.lists.length - 1, 'listIds', rowId);
+    assertIdList(row.landingRawIds, dict.landingSlugs.length - 1, 'landingRawIds', rowId);
+    assertIdList(row.landingLcIds, bounds.maxLandingLc, 'landingLcIds', rowId);
+    assertIdList(row.catTokens, bounds.maxToken, 'catTokens', rowId);
+    assertIdList(row.tagTokens, bounds.maxToken, 'tagTokens', rowId);
+    if (
+      !Array.isArray(row.slotDays) ||
+      !Array.isArray(row.slotWeekends) ||
+      row.slotDays.length !== row.slotWeekends.length
+    ) {
+      throw dictError(`row ${rowId} slot day and weekend lists must align`);
+    }
+    for (const day of row.slotDays) {
+      if (typeof day !== 'number' || !Number.isFinite(day)) throw dictError(`row ${rowId} has a non-finite slot day`);
+    }
+    for (const weekend of row.slotWeekends) {
+      if (weekend !== 0 && weekend !== 1) throw dictError(`row ${rowId} has an invalid slot weekend flag`);
+    }
+    if (kind === 'city') {
+      const city = row as Partial<LiteEventRow>;
+      if (typeof city.id !== 'string' || typeof city.title !== 'string' || typeof city.startsAt !== 'string') {
+        throw dictError(`city row ${rowId} is missing its identity fields`);
+      }
+      if (!city.item || typeof city.item !== 'object') throw dictError(`city row ${rowId} has no list card`);
+    }
+  }
+  if (!seen) {
+    seen = new WeakSet<object>();
+    validatedRows.set(rows, seen);
+  }
+  seen.add(dict);
 }
 
 export type LiteRowPredicate = (row: LiteFilterFields) => boolean;
