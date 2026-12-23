@@ -17,16 +17,15 @@ import { CatalogToolbar } from '@/components/CatalogToolbar.client';
 import { EventsCityGate } from '@/components/EventsCityGate.client';
 import { useSelectedCityOptional } from '@/components/SelectedCityProvider.client';
 import type { PublicCatalogDto, PublicCatalogListItemDto } from '@daibilet/contracts/public';
-import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZES, isCatalogPageSize, type CatalogPageSize } from '@daibilet/contracts/catalog';
+import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZES, type CatalogPageSize } from '@daibilet/contracts/catalog';
 import {
   buildCatalogHref,
-  catalogFiltersFromQuery,
   venueCatalogHrefWithSelectedCity,
   type CatalogFilterValues,
   type CatalogSort,
 } from '@/lib/catalog-url';
 import { catalogClientFetchTimeoutMs } from '@/lib/catalog-client-fetch';
-import { applyCatalogRouteFilters, type CatalogRouteFilters } from '@/lib/catalog-route-filters';
+import { applyCatalogRouteFilters, catalogFilterValuesFromQuery, type CatalogRouteFilters } from '@/lib/catalog-route-filters';
 import { pluralEvents } from '@/lib/format';
 import { resolveCatalogFetchCity } from '@/lib/selected-city';
 import {
@@ -183,22 +182,9 @@ export function CatalogShell({
   }, []);
 
   const filterValues = useMemo(() => {
-    const base = catalogFiltersFromQuery({
-      q: query.q,
-      city: query.city,
-      category: query.category,
-      landing: query.landing,
-      excludeLanding: query.excludeLanding,
-      date: query.date,
-      from: query.from,
-      to: query.to,
-      sort: query.sort,
-      limit: query.limit != null && isCatalogPageSize(query.limit) ? query.limit : undefined,
-      minPrice: query.minPrice,
-      maxPrice: query.maxPrice ?? query.priceMax,
-      ageMax: query.ageMax,
-      page: listPage,
-    });
+    // Same mapping the SSR intent page uses (`resolveIntentCatalogQuery`), so a
+    // deep link renders on the server exactly what hydration would fetch.
+    const base = catalogFilterValuesFromQuery(query, listPage);
     const fetchCity = fixedCity || resolveCatalogFetchCity({
       urlCity: rawUrlCity,
       urlCityAll: urlCityIsAll,

@@ -11,6 +11,7 @@ import {
   resolveCatalogIntent,
 } from '@/lib/catalog-intent-routes';
 import { SITE_TIME_ZONE } from '@/lib/datetime';
+import { resolveIntentCatalogQuery } from '@/lib/catalog-route-filters';
 import { resolveLandingCityName } from '@/lib/landing-city';
 import {
   buildCategoryCityMetaDescription,
@@ -30,6 +31,7 @@ export const revalidate = 300;
 
 type PageProps = {
   params: Promise<{ intent: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
 async function resolveCityLabel(citySlug?: string | null) {
@@ -105,7 +107,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function PodborkiIntentPage({ params }: PageProps) {
+export default async function PodborkiIntentPage({ params, searchParams }: PageProps) {
   const { intent: raw } = await params;
   const intent = resolveCatalogIntent(raw);
   if (!intent) notFound();
@@ -131,12 +133,11 @@ export default async function PodborkiIntentPage({ params }: PageProps) {
     );
   }
 
-  const filters = catalogIntentFilterValues(intent);
-  const pageQuery = parseCatalogPageQuery({
-    date: filters.date,
-    minPrice: filters.minPrice != null ? String(filters.minPrice) : undefined,
-    maxPrice: filters.maxPrice != null ? String(filters.maxPrice) : undefined,
-    sort: filters.sort,
+  // QA 2026-12-24: the national intent page resolves a deep link the same way
+  // as the city one, so SSR and hydration stay on one query.
+  const { pageQuery, queryKey } = resolveIntentCatalogQuery({
+    searchParams: searchParams ? await searchParams : null,
+    routeFilters: catalogIntentFilterValues(intent),
   });
 
   return (
@@ -146,6 +147,7 @@ export default async function PodborkiIntentPage({ params }: PageProps) {
         citySlug={citySlug}
         cityName={cityName}
         pageQuery={pageQuery}
+        initialQueryKey={queryKey}
       />
     </SiteLayout>
   );
