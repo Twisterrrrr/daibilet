@@ -116,6 +116,27 @@ export function isIsoGeneratedAt(value: unknown): value is string {
 }
 
 /**
+ * `startsAt` contract for one catalog row.
+ *
+ * The public catalog contains open-date products (`kind: 'OPEN_DATE'`,
+ * `sourceStatus: 'open_date'`) that legitimately have no concrete session
+ * start: production `family-kids` carries a hop-on-hop-off row with
+ * `startsAt: ""` (verified 2026-12-23). Such a row still needs `id` and
+ * `title`, but an empty/missing `startsAt` is valid; a non-empty value must
+ * still be a real ISO timestamp. Every other row requires a valid timestamp.
+ */
+function isValidCatalogRowStart(row: { startsAt?: unknown; kind?: unknown; sourceStatus?: unknown }): boolean {
+  const raw = row.startsAt;
+  const isEmpty = raw == null || (typeof raw === 'string' && raw.trim() === '');
+  if (isEmpty) {
+    const kind = typeof row.kind === 'string' ? row.kind.trim().toUpperCase() : '';
+    const sourceStatus = typeof row.sourceStatus === 'string' ? row.sourceStatus.trim().toLowerCase() : '';
+    return kind === 'OPEN_DATE' || sourceStatus === 'open_date';
+  }
+  return isIsoGeneratedAt(raw);
+}
+
+/**
  * Classify one catalog page against the real `/api/public/events` contract.
  * `expectedRevision` rejects a page that belongs to another snapshot cut.
  */
@@ -148,14 +169,14 @@ export function classifyCatalogPage(
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
       return { ok: false, problem: 'item-invalid' };
     }
-    const record = item as { id?: unknown; title?: unknown; startsAt?: unknown };
+    const record = item as { id?: unknown; title?: unknown; startsAt?: unknown; kind?: unknown; sourceStatus?: unknown };
     const id = itemId(item);
     if (!id) return { ok: false, problem: 'item-id-missing' };
     // QA 2026-12-22: `{id}`-only cards are not real catalog rows.
     if (typeof record.title !== 'string' || !record.title.trim()) {
       return { ok: false, problem: 'item-title-missing' };
     }
-    if (!isIsoGeneratedAt(record.startsAt)) {
+    if (!isValidCatalogRowStart(record)) {
       return { ok: false, problem: 'item-starts-at-invalid' };
     }
     ids.push(id);

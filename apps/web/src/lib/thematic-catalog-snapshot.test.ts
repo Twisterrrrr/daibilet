@@ -116,6 +116,50 @@ test('QA: id-only cards and rows without a start are not real catalog items', ()
   assert.equal(goodRow.ok, true);
 });
 
+test('QA: an open-date row (hop-on-hop-off) legitimately has no startsAt and stays valid', () => {
+  // Real production family-kids row (2026-12-23): kind OPEN_DATE,
+  // sourceStatus open_date, startsAt "". The strict snapshot must accept it,
+  // otherwise the whole family-kids snapshot is rejected after web deploy.
+  const openDateRow = {
+    id: 'evt-open-date-1',
+    title: 'ЭКСКУРСИЯ НА ДВУХЭТАЖНОМ АВТОБУСЕ ПО СИСТЕМЕ "HOP ON - HOP OFF" Г. САНКТ-ПЕТЕРБУРГ',
+    startsAt: '',
+    kind: 'OPEN_DATE',
+    sourceStatus: 'open_date',
+    upcomingSlots: [],
+  };
+  const accepted = classifyCatalogPage(page({ items: [openDateRow], total: 1 }), { offset: 0 });
+  assert.equal(accepted.ok, true);
+  const snapshot = buildThematicCatalogSnapshot<{ id: string }>({
+    landingSlug: 'family-kids',
+    first: page({ items: [openDateRow], total: 1 }),
+  });
+  assert.equal(snapshot.events.length, 1);
+
+  // Missing startsAt with an explicit open-date kind or sourceStatus is valid too.
+  for (const openDate of [
+    { id: 'o1', title: 'Open date kind', kind: 'OPEN_DATE' },
+    { id: 'o2', title: 'Open date status', sourceStatus: 'open_date' },
+  ]) {
+    const verdict = classifyCatalogPage(page({ items: [openDate], total: 1 }), { offset: 0 });
+    assert.equal(verdict.ok, true, JSON.stringify(openDate));
+  }
+
+  // A non-empty startsAt of an open-date row must still be a real timestamp.
+  const garbageStart = classifyCatalogPage(
+    page({ items: [{ ...openDateRow, startsAt: 'soon' }], total: 1 }),
+    { offset: 0 },
+  );
+  assert.equal(garbageStart.ok ? '' : garbageStart.problem, 'item-starts-at-invalid');
+
+  // The exception is limited to open-date rows: a regular row still needs a start.
+  const regularRow = classifyCatalogPage(
+    page({ items: [{ id: 'r1', title: 'Regular', startsAt: '', kind: 'SESSION', sourceStatus: 'active' }], total: 1 }),
+    { offset: 0 },
+  );
+  assert.equal(regularRow.ok ? '' : regularRow.problem, 'item-starts-at-invalid');
+});
+
 test('DOT: wrong page size is rejected even when total and limit look sane', () => {
   const shortFirst = page({ items: items('p1', 100), total: 450 });
   const classified = classifyCatalogPage(shortFirst, { offset: 0 });
