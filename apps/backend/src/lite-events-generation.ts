@@ -41,8 +41,14 @@ import {
 export const LITE_EVENTS_POINTER_FILE = 'pointer.json';
 export const LITE_EVENTS_GENERATIONS_DIR = 'generations';
 export const LITE_EVENTS_LOCK_FILE = 'publisher.lock';
+/**
+ * Durable high-water mark of published sequences, kept next to the pointer so a
+ * corrupt pointer cannot bring the sequence counter back to 1.
+ */
+export const LITE_EVENTS_WATERMARK_FILE = 'watermark.json';
 
 const MAX_POINTER_BYTES = 256 * 1024;
+const MAX_WATERMARK_BYTES = 4 * 1024;
 const MAX_MANIFEST_BYTES = 8 * 1024 * 1024;
 const MAX_CITY_DOC_BYTES = 32 * 1024 * 1024;
 const MAX_FACETS_DOC_BYTES = 64 * 1024 * 1024;
@@ -57,8 +63,13 @@ const DEFAULT_PRUNE_GRACE_MS = 10 * 60 * 1000;
 export const DEFAULT_MAX_SOURCE_AGE_MS = 60 * 60 * 1000;
 /** Hard cap on retired pointer entries, so a fast publisher cannot grow the pointer without bound. */
 const MAX_RETIRED_ENTRIES = 64;
-/** Tolerated clock skew between the snapshot producer and the publisher. */
-const SOURCE_CLOCK_SKEW_MS = 5 * 60 * 1000;
+/**
+ * Tolerated clock skew between the snapshot producer, the publisher and the
+ * reader. It bounds how far `sourceBuiltAt`, `builtAt` and the lease may sit in
+ * the future: a timestamp ahead of the clock is not freshness, and a generation
+ * whose timestamps are further ahead than this is treated as invalid (fail-closed).
+ */
+export const MAX_CLOCK_SKEW_MS = 5 * 60 * 1000;
 const GENERATION_DIR_RE = /^gen-\d+-[a-f0-9]{16}$/;
 
 export type LiteEventsGenerationErrorCode =
@@ -241,7 +252,7 @@ export function validateLiteEventsManifest(value: unknown): LiteEventsManifest {
   if (typeof value.builtAt !== 'number' || !Number.isFinite(value.builtAt) || value.builtAt <= 0) {
     throw new LiteEventsGenerationError('invalid_manifest', 'builtAt must be a positive epoch ms');
   }
-  if (value.sourceBuiltAt > value.builtAt + SOURCE_CLOCK_SKEW_MS) {
+  if (value.sourceBuiltAt > value.builtAt + MAX_CLOCK_SKEW_MS) {
     throw new LiteEventsGenerationError('invalid_manifest', 'sourceBuiltAt must not be in the future of builtAt');
   }
   if (
@@ -290,18 +301,103 @@ function readManifestForRef(dir: string, ref: LiteGenerationRef): { status: 'ok'
 }
 
 /**
- * Whether a generation may be served at `now`: its lease must cover `now` and its
- * source snapshot must be younger than `maxSourceAgeMs`. Shared by the direct
- * resolver and by the store's cache-hit fast path, so an already cached generation
- * cannot outlive its source age while the lease is still running.
+ * Whether a generation may be served at `now`:
+ *  - its lease covers `now`;
+ *  - its source snapshot is younger than `maxSourceAgeMs`;
+ *  - its timestamps are not in the future beyond {@link MAX_CLOCK_SKEW_MS}.
+ *
+ * Shared by the direct resolver and by the store's cache-hit fast path, so an
+ * already cached generation cannot outlive its source age while the lease is
+ * still running.
  */
 export function isLiteGenerationServable(
-  ref: Pick<LiteGenerationRef, 'validFrom' | 'validUntil' | 'sourceBuiltAt'>,
+  ref: Pick<LiteGenerationRef, 'validFrom' | 'validUntil' | 'sourceBuiltAt' | 'builtAt'>,
   now: number,
   maxSourceAgeMs: number = DEFAULT_MAX_SOURCE_AGE_MS,
+  maxClockSkewMs: number = MAX_CLOCK_SKEW_MS,
 ): boolean {
   if (now < ref.validFrom || now >= ref.validUntil) return false;
+  if (ref.sourceBuiltAt > now + maxClockSkewMs || ref.builtAt > now + maxClockSkewMs) return false;
   return now - ref.sourceBuiltAt <= maxSourceAgeMs;
+}
+
+export type LiteWatermarkRead =
+  | { status: 'ok'; watermark: number }
+  | { status: 'missing' }
+  | { status: 'corrupt' };
+
+function watermarkPath(dir: string): string {
+  return path.join(dir, LITE_EVENTS_WATERMARK_FILE);
+}
+
+/** Durable sequence high-water mark written by the publisher next to the pointer. */
+export function readLiteEventsWatermarkState(dir: string): LiteWatermarkRead {
+  let raw: Buffer | null;
+  try {
+    raw = readFileBounded(watermarkPath(dir), MAX_WATERMARK_BYTES);
+  } catch {
+    return { status: 'corrupt' };
+  }
+  if (!raw) return { status: 'missing' };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw.toString('utf8'));
+  } catch {
+    return { status: 'corrupt' };
+  }
+  if (!isPlainObject(parsed) || parsed.version !== 1) return { status: 'corrupt' };
+  const watermark = parsed.watermark;
+  if (typeof watermark !== 'number' || !Number.isSafeInteger(watermark) || watermark < 0) {
+    return { status: 'corrupt' };
+  }
+  return { status: 'ok', watermark };
+}
+
+function writeWatermark(dir: string, watermark: number): void {
+  writeFileAtomic(watermarkPath(dir), `${JSON.stringify({ version: 1, watermark })}\n`);
+}
+
+/** Highest sequence that exists in the generations directory (a second watermark source). */
+export function generationsDirWatermark(dir: string): number {
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(path.join(dir, LITE_EVENTS_GENERATIONS_DIR));
+  } catch {
+    return 0;
+  }
+  let max = 0;
+  for (const name of entries) {
+    if (!GENERATION_DIR_RE.test(name)) continue;
+    const sequence = Number(name.slice('gen-'.length, name.lastIndexOf('-')));
+    if (Number.isSafeInteger(sequence) && sequence > max) max = sequence;
+  }
+  return max;
+}
+
+/**
+ * The sequence watermark used by the publisher. It is the maximum over every
+ * source that may know about a published generation: the durable watermark file,
+ * the pointer slots and the generation directories on disk. Without the file and
+ * without any generation directory the watermark cannot be trusted.
+ */
+export function resolveLiteEventsWatermark(
+  dir: string,
+  pointer: LitePointer | null,
+): { watermark: number; reliable: boolean } {
+  const file = readLiteEventsWatermarkState(dir);
+  const fromPointer = pointer
+    ? Math.max(
+        pointer.watermark,
+        pointerSequenceCeiling({
+          current: pointer.current,
+          previous: pointer.previous,
+          retired: pointer.retired,
+        }),
+      )
+    : 0;
+  const fromDisk = generationsDirWatermark(dir);
+  const watermark = Math.max(file.status === 'ok' ? file.watermark : 0, fromPointer, fromDisk);
+  return { watermark, reliable: file.status === 'ok' || fromDisk > 0 };
 }
 
 export type LiteGenerationResolution =
@@ -336,6 +432,7 @@ export function resolveLiteEventsGeneration(
   if (!pointer.current && !pointer.previous) return { status: 'missing' };
   let sawExpired = false;
   let sawStale = false;
+  let sawFuture = false;
   const candidates: Array<['current' | 'previous', LiteGenerationRef | null]> = [
     ['current', pointer.current],
     ['previous', pointer.previous],
@@ -344,6 +441,13 @@ export function resolveLiteEventsGeneration(
     if (!ref) continue;
     const loaded = readManifestForRef(dir, ref);
     if (loaded.status !== 'ok') continue;
+    // A timestamp ahead of the reader clock is not freshness: a generation whose
+    // `builtAt`/`sourceBuiltAt` sit in the future (beyond the allowed skew) is
+    // invalid, otherwise a future-dated snapshot would never age.
+    if (ref.sourceBuiltAt > now + MAX_CLOCK_SKEW_MS || ref.builtAt > now + MAX_CLOCK_SKEW_MS) {
+      sawFuture = true;
+      continue;
+    }
     if (now < ref.validFrom || now >= ref.validUntil) {
       sawExpired = true;
       continue;
@@ -354,6 +458,7 @@ export function resolveLiteEventsGeneration(
     }
     return { status: 'ok', source, ref, manifest: loaded.manifest };
   }
+  if (sawFuture) return { status: 'corrupt' };
   if (sawExpired) return { status: 'expired' };
   if (sawStale) return { status: 'stale' };
   return { status: 'corrupt' };
@@ -695,6 +800,21 @@ export function publishLiteEventsGeneration(
   if (input.leaseMs == null && (manifest.validFrom > now || manifest.validUntil <= now)) {
     throw new LiteEventsGenerationError('invalid_lease', 'lease must cover now');
   }
+  // Temporal consistency: a timestamp ahead of the publisher clock is not a valid
+  // generation. Without this bound a future-dated snapshot would never age out
+  // (`now - sourceBuiltAt` stays negative), so its freshness would be unbounded.
+  if (manifest.sourceBuiltAt > now + MAX_CLOCK_SKEW_MS) {
+    throw new LiteEventsGenerationError(
+      'invalid_manifest',
+      `sourceBuiltAt is ${Math.round((manifest.sourceBuiltAt - now) / 1000)} s in the future (skew limit ${Math.round(MAX_CLOCK_SKEW_MS / 1000)} s)`,
+    );
+  }
+  if (manifest.builtAt > now + MAX_CLOCK_SKEW_MS) {
+    throw new LiteEventsGenerationError(
+      'invalid_manifest',
+      `builtAt is ${Math.round((manifest.builtAt - now) / 1000)} s in the future (skew limit ${Math.round(MAX_CLOCK_SKEW_MS / 1000)} s)`,
+    );
+  }
   // A fresh lease does not make an old snapshot fresh: the source age is bounded
   // independently of validFrom/validUntil.
   const maxSourceAgeMs = Math.max(1, input.maxSourceAgeMs ?? DEFAULT_MAX_SOURCE_AGE_MS);
@@ -723,17 +843,19 @@ export function publishLiteEventsGeneration(
     }
     const previousPointer: LitePointer | null = pointerState.status === 'ok' ? pointerState.pointer : null;
     // Monotonic watermark: a rollback lowers `current` but must never free the
-    // rolled-back sequence for republication with different content.
-    const watermark = Math.max(
-      previousPointer?.watermark ?? 0,
-      previousPointer
-        ? pointerSequenceCeiling({
-            current: previousPointer.current,
-            previous: previousPointer.previous,
-            retired: previousPointer.retired,
-          })
-        : 0,
-    );
+    // rolled-back sequence for republication with different content. The pointer is
+    // only one of the sources: the durable watermark file and the generation
+    // directories survive a corrupt or missing pointer.
+    const resolvedWatermark = resolveLiteEventsWatermark(dir, previousPointer);
+    if (pointerState.status === 'corrupt' && !resolvedWatermark.reliable) {
+      // Recovery with no trustworthy watermark would restart the sequence counter
+      // and let a rolled-back or already-published sequence be reused.
+      throw new LiteEventsGenerationError(
+        'pointer_corrupt',
+        'pointer.json is unreadable and the sequence watermark cannot be recovered; refusing to recover',
+      );
+    }
+    const watermark = resolvedWatermark.watermark;
     if (manifest.sequence <= watermark) {
       throw new LiteEventsGenerationError('sequence_not_newer', `sequence ${manifest.sequence} is not newer than ${watermark}`);
     }
@@ -799,6 +921,10 @@ export function publishLiteEventsGeneration(
         now: retiredAt,
         graceMs: input.pruneGraceMs ?? DEFAULT_PRUNE_GRACE_MS,
       });
+      // The durable watermark is written *before* the pointer: a crash between the
+      // two leaves the watermark ahead of the pointer, which only makes the next
+      // sequence stricter (fail-closed), never looser.
+      writeWatermark(dir, prunedState.pointer.watermark);
       writePointer(dir, prunedState.pointer);
       const verify = readLiteEventsPointerState(dir);
       if (
@@ -879,6 +1005,12 @@ export function rollbackLiteEventsGeneration(
         `previous generation lease does not cover now (validUntil ${target.validUntil}, now ${now})`,
       );
     }
+    if (target.sourceBuiltAt > now + MAX_CLOCK_SKEW_MS || target.builtAt > now + MAX_CLOCK_SKEW_MS) {
+      throw new LiteEventsGenerationError(
+        'invalid_lease',
+        'previous generation timestamps are in the future (beyond the allowed clock skew)',
+      );
+    }
     if (now - target.sourceBuiltAt > maxSourceAgeMs) {
       throw new LiteEventsGenerationError(
         'invalid_lease',
@@ -904,8 +1036,9 @@ export function rollbackLiteEventsGeneration(
       previous: null,
       retired,
       // A rollback never lowers the watermark.
-      watermark: Math.max(pointer.watermark, target.sequence),
+      watermark: Math.max(pointer.watermark, target.sequence, resolveLiteEventsWatermark(dir, pointer).watermark),
     };
+    writeWatermark(dir, next.watermark);
     writePointer(dir, next);
     const verify = readLiteEventsPointerState(dir);
     if (verify.status !== 'ok' || verify.pointer.current?.sequence !== next.current!.sequence) {

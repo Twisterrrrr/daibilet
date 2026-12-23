@@ -131,7 +131,10 @@ export class LiteEventsGenerationStore {
     let stamp: string | null = null;
     try {
       const stat = await fsp.stat(pointerPath);
-      stamp = `${stat.mtimeMs}:${stat.size}`;
+      // A replacement pointer can be crafted to keep the size and mtime of the
+      // previous one (utimes), so the stamp also carries the inode and the change
+      // time: an atomic rename always produces a new inode and a fresh ctime.
+      stamp = `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
     } catch {
       stamp = null;
     }

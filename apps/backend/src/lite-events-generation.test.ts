@@ -684,3 +684,66 @@ test('the store keys its document cache on the full generation identity', async 
   }
 });
 
+test('a timestamp inside the clock skew is tolerated, beyond it is rejected', () => {
+  const dir = tempDir();
+  try {
+    // 60 s ahead: inside MAX_CLOCK_SKEW_MS, the generation is accepted and served.
+    const inside = buildLiteEventsProjection({
+      sessions: buildLiteEventsFixtureSessions(),
+      sequence: 1,
+      sourceBuiltAt: T0 + 60_000,
+      builtAt: T0 + 60_000,
+    });
+    publishLiteEventsGeneration(dir, { manifest: inside.manifest, files: inside.files, leaseMs: 600_000, now: T0 });
+    assert.equal(resolveLiteEventsGeneration(dir, T0 + 1_000).status, 'ok');
+
+    // 10 min ahead: outside the skew, the publisher refuses it.
+    const outside = buildLiteEventsProjection({
+      sessions: buildLiteEventsFixtureSessions(),
+      sequence: 2,
+      sourceBuiltAt: T0 + 10 * 60_000,
+      builtAt: T0 + 10 * 60_000,
+    });
+    assert.throws(
+      () => publishLiteEventsGeneration(dir, { manifest: outside.manifest, files: outside.files, leaseMs: 600_000, now: T0 }),
+      isCode('invalid_manifest'),
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a cached generation with future timestamps is dropped when the clock moves back', async () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0, 600_000);
+    let now = T0 + 1_000;
+    const store = new LiteEventsGenerationStore({ dir, now: () => now });
+    assert.equal((await store.resolveActive()).status, 'ok');
+
+    // NTP correction backwards: the cached generation is now 10 min "in the future".
+    now = T0 - 10 * 60_000;
+    assert.equal(resolveLiteEventsGeneration(dir, now).status, 'corrupt');
+    assert.equal((await store.resolveActive()).status, 'corrupt', 'cache hit must not serve future-dated generation');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a missing pointer does not reset the sequence watermark', () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 5, T0, 600_000);
+    fs.rmSync(path.join(dir, 'pointer.json'));
+    assert.equal(readLiteEventsPointer(dir), null);
+
+    assert.throws(() => publish(dir, 1, T0 + 1_000), isCode('sequence_not_newer'));
+    fs.rmSync(path.join(dir, 'pointer.json'), { force: true });
+    const next = publish(dir, 6, T0 + 2_000);
+    assert.equal(next.pointer.current?.sequence, 6);
+    assert.equal(next.pointer.watermark, 6);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
