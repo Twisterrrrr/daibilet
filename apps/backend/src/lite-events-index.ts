@@ -542,6 +542,19 @@ export function validateLiteFilterRows(
  * falls over to R2. Cached per (city rows, facet rows, dictionary).
  */
 const crossValidated = new WeakMap<object, WeakMap<object, WeakSet<object>>>();
+const facetFingerprintCountsCache = new WeakMap<object, { dict: object; counts: Map<string, number> }>();
+
+function facetFingerprintCounts(facetRows: unknown[], dict: LiteEventsDict): Map<string, number> {
+  const cached = facetFingerprintCountsCache.get(facetRows);
+  if (cached && cached.dict === dict) return cached.counts;
+  const counts = new Map<string, number>();
+  for (const row of facetRows) {
+    const fingerprint = liteEventIndexFieldsFingerprint(row as LiteFilterFields);
+    counts.set(fingerprint, (counts.get(fingerprint) ?? 0) + 1);
+  }
+  facetFingerprintCountsCache.set(facetRows, { dict, counts });
+  return counts;
+}
 
 export function validateFacetRowsAgainstCityRows(
   cityRows: unknown,
@@ -553,11 +566,7 @@ export function validateFacetRowsAgainstCityRows(
   }
   let byFacets = crossValidated.get(cityRows);
   if (byFacets?.get(facetRows)?.has(dict)) return;
-  const facetCounts = new Map<string, number>();
-  for (const row of facetRows) {
-    const fingerprint = liteEventIndexFieldsFingerprint(row as LiteFilterFields);
-    facetCounts.set(fingerprint, (facetCounts.get(fingerprint) ?? 0) + 1);
-  }
+  const facetCounts = facetFingerprintCounts(facetRows, dict);
   const cityCounts = new Map<string, number>();
   for (const row of cityRows) {
     const fingerprint = liteEventIndexFieldsFingerprint(row as LiteFilterFields);
