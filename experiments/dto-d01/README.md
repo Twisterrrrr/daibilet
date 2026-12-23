@@ -3,7 +3,25 @@
 Изолированный эксперимент к handoff **DAIBILET DTO D01** (23.12.2026).
 Контрольная база Git: `abe0eed6f5b47b5588d47bdebc70a0c8bafa04d4`.
 
+## Этап 2 (после ревью b5215af72)
+
+Ревью нашло три контрпримера на порте-оракуле и дефект членства групп:
+
+| Дефект этапа 1 | Что сделано на этапе 2 |
+|---|---|
+| `tags.slice(0,4)`: фильтр по пятому тегу давал 0 вместо 1 | проекция хранит **полный фильтрующий индекс**; границы остались только в карточке (`CARD_OUTPUT_LIMITS`) |
+| `subcategories.slice(0,4)`: пятая подкатегория и поиск по ней | то же, `subcategories` не режется |
+| `groupEventIds` 2465 → 12 ломал SQL-гидратацию слотов | членство хранится полностью и вынесено в отдельный документ (`toGroupMembership` / `toMembershipIndex`); 12 id остаётся только в карточке |
+| оракул был портом | оракул — реальный R2: `buildPublicCatalogDtoFromSessions` (`apps/backend/src/dto-d01-oracle.test.ts`) |
+| свой агрегат фасетов | переиспользуется агрегат Lite (`apps/backend/src/dto-d01-lite-aggregates.test.ts`) |
+| снимок только на бумаге | стенд с проверкой SHA до копирования (`stand/stage-snapshot.mjs`) |
+
+Границы этапа 2: CityFirst — единственный протокол поколений (новый указатель или
+схема generation не создаются), нагрузка на MSK не запускается, нового read-path в
+проде нет.
+
 ## Границы
+
 
 - Ничего не подключено к runtime: нет импортов из `apps/*`, нет флагов, нет
   wiring в `apps/web`, нет изменений Prisma-схемы, generation/pointer и
@@ -25,7 +43,9 @@
 | `bench-projection.mjs` | D01.2/D01.3: размеры и память проекций, per-product schedule-срезы |
 | `bench-load.mjs` | D01.4: 1/4/8/16 клиентов, same/mixed/distinct |
 | `bench-budget.mjs` | D01.2/D01.3: бюджет на **реальных** байтах полей контрольного снимка из аудита |
-| `parity.test.mjs` | D01.5: parity проекций против полного ряда (10 проверок) |
+| `parity.test.mjs` | D01.5: parity проекций против полного ряда (13 проверок, включая три контрпримера ревью) |
+| `stand/stage-snapshot.mjs` | перенос снимка на изолированный стенд: SHA-256 проверяется до копирования |
+| `stand/README.md` | правила стенда: CityFirst — единственный протокол поколений, нагрузка не на MSK |
 | `fixtures/evidence-aggregates.json` | сжатые агрегаты проверенного `evidence.json` аудита |
 | `fixtures/golden-v3-snapshot.json` | 24 строки-крайних случая для parity |
 | `fixtures/generate-fixture.mjs` | генератор профильного снимка, откалиброванный по аудиту |

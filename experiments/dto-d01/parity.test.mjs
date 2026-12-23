@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { runListingPipeline } from './lib/reference-listing.mjs';
+import { runListingPipeline, toListCard } from './lib/reference-listing.mjs';
 import {
   LISTING_REQUIRED,
   LISTING_UNUSED,
@@ -21,6 +21,7 @@ import {
   stripUnusedForListing,
   toAggregateRow,
   toDetailRow,
+  toGroupMembership,
   toListingRow,
   toScheduleRow,
 } from './lib/projections.mjs';
@@ -170,12 +171,62 @@ test('freshness envelope is carried by the projection document and rollback is l
   assert.deepEqual(rows.map(toListingRow), listingRows);
 });
 
-test('projection bounds match the published list contract', () => {
-  for (const row of rows) {
-    const listing = toListingRow(row);
-    assert.ok((listing.groupEventIds?.length ?? 0) <= 12, 'groupEventIds must stay bounded');
-    assert.ok((listing.tags?.length ?? 0) <= 4, 'tags must stay bounded');
-    assert.ok((listing.subcategories?.length ?? 0) <= 4, 'subcategories must stay bounded');
-    assert.ok((listing.upcomingSlots?.length ?? 0) <= (row.upcomingSlots?.length ?? 0));
+test('counterexample: fifth tag filters the same on full row and projection', () => {
+  const tag = rows.find((row) => (row.tags?.length ?? 0) >= 5)?.tags[4];
+  assert.ok(tag, 'fixture must carry a row with at least five tags');
+  const query = { sort: 'time', tag };
+  const oracle = runListingPipeline(rows, query, { limit: 24, nowMs: NOW });
+  const projected = runListingPipeline(listingRows, query, { limit: 24, nowMs: NOW });
+  assert.ok(oracle.total > 0, 'full row must match the fifth tag');
+  assert.equal(projected.total, oracle.total, 'projection lost the fifth tag match');
+  assert.deepEqual(projected.order, oracle.order);
+});
+
+test('counterexample: fifth subcategory filters and searches the same', () => {
+  const row = rows.find((candidate) => (candidate.subcategories?.length ?? 0) >= 5);
+  const subcategory = row.subcategories[4];
+  assert.ok(subcategory, 'fixture must carry a row with at least five subcategories');
+
+  const filtered = { sort: 'time', category: subcategory };
+  const oracleFiltered = runListingPipeline(rows, filtered, { limit: 24, nowMs: NOW });
+  const projectedFiltered = runListingPipeline(listingRows, filtered, { limit: 24, nowMs: NOW });
+  assert.ok(oracleFiltered.total > 0, 'full row must match the fifth subcategory');
+  assert.equal(projectedFiltered.total, oracleFiltered.total, 'projection lost the fifth subcategory filter');
+  assert.deepEqual(projectedFiltered.order, oracleFiltered.order);
+
+  const searched = { sort: 'time', q: subcategory };
+  const oracleSearched = runListingPipeline(rows, searched, { limit: 24, nowMs: NOW });
+  const projectedSearched = runListingPipeline(listingRows, searched, { limit: 24, nowMs: NOW });
+  assert.ok(oracleSearched.total > 0, 'full row must match the fifth subcategory in search');
+  assert.equal(projectedSearched.total, oracleSearched.total, 'projection lost the fifth subcategory in search');
+  assert.deepEqual(projectedSearched.order, oracleSearched.order);
+});
+
+test('counterexample: heavy group keeps the full membership for slot hydration', () => {
+  const heavy = rows.reduce((best, row) => ((row.groupEventIds?.length ?? 0) > (best.groupEventIds?.length ?? 0) ? row : best));
+  const projected = toListingRow(heavy);
+  assert.equal(
+    projected.groupEventIds.length,
+    heavy.groupEventIds.length,
+    'stored membership must stay complete for hydrateCatalogUpcomingSlots',
+  );
+  const card = toListCard(projected);
+  assert.equal(card.groupEventIds.length, 12, 'only the published card is bounded');
+  const membership = toGroupMembership(heavy);
+  assert.deepEqual(membership.eventIds, heavy.groupEventIds, 'membership document must carry every id');
+  assert.equal(membership.eventCount, heavy.groupedEventsCount);
+});
+
+test('stored rows keep the full filter index; only the card is bounded', () => {
+  for (const [index, row] of rows.entries()) {
+    const projected = listingRows[index];
+    assert.equal(projected.tags.length, row.tags.length, `row ${row.id} lost tags`);
+    assert.equal(projected.subcategories.length, row.subcategories.length, `row ${row.id} lost subcategories`);
+    assert.equal(projected.groupEventIds.length, row.groupEventIds.length, `row ${row.id} lost group members`);
+    const card = toListCard(projected);
+    assert.ok(card.tags.length <= 4);
+    assert.ok((card.subcategories?.length ?? 0) <= 4);
+    assert.ok(card.groupEventIds.length <= 12);
+    assert.ok(card.upcomingSlots.length <= 4);
   }
 });

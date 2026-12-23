@@ -97,13 +97,31 @@ export const LISTING_SLOT_FIELDS = Object.freeze([
   'vacant',
 ]);
 
-export const LISTING_LIMITS = Object.freeze({
+/**
+ * Output bounds. These apply to the PUBLISHED CARD only — they must never be
+ * applied to the stored row, because the filter, search, facet and hydration
+ * paths read the whole value.
+ *
+ * Counterexamples confirmed by the owner on b5215af72:
+ *   - fifth tag: filter by tags[4] matched 1 row on the full snapshot and 0 on
+ *     the projection (matchesCatalogQuery uses session.tags.includes);
+ *   - fifth subcategory: same for subcategories[4]
+ *     (pickCatalogSubcategories returns up to 8 labels);
+ *   - search by the fifth subcategory: same, q searches every subcategory;
+ *   - groupEventIds: the heavy card keeps 2465 ids for slot hydration
+ *     (public-catalog.dto.ts:1883-1990), so a 12-id cap on the stored row
+ *     starves hydration even though the card itself only shows 12.
+ */
+export const CARD_OUTPUT_LIMITS = Object.freeze({
   groupEventIds: 12,
   tags: 4,
   subcategories: 4,
   upcomingSlots: 4,
   descriptionSentences: 3,
 });
+
+/** @deprecated kept for older scripts; card bounds never shrink stored rows. */
+export const LISTING_LIMITS = CARD_OUTPUT_LIMITS;
 
 /** Schedule slice: physical slots/offers. Editorial text and taxonomy are not read. */
 export const SCHEDULE_REQUIRED = Object.freeze({
@@ -226,26 +244,46 @@ export function toTeaser(value) {
  * options.keepAllPreviewSlots keeps every preview slot (date presets read them).
  */
 export function toListingRow(row, options = {}) {
-  const keepFullGroupIds = options.keepFullGroupIds === true;
   const keepAllPreviewSlots = options.keepAllPreviewSlots !== false;
   const keys = Object.keys(LISTING_REQUIRED).filter((key) => key !== 'description');
   const out = pick(row, keys);
-  if (row.groupEventIds?.length) {
-    out.groupEventIds = keepFullGroupIds
-      ? row.groupEventIds
-      : row.groupEventIds.slice(0, LISTING_LIMITS.groupEventIds);
-  }
+  // Full filter index: tags, subcategories and group membership are stored in
+  // full. Bounds live in the card mapper (toPublicCatalogListItem), never here.
+  if (row.groupEventIds?.length) out.groupEventIds = row.groupEventIds;
+  if (row.tags?.length) out.tags = row.tags;
+  if (row.subcategories?.length) out.subcategories = row.subcategories;
   if (row.upcomingSlots?.length) {
     const slots = keepAllPreviewSlots
       ? row.upcomingSlots.map(projectSlot)
-      : row.upcomingSlots.slice(0, LISTING_LIMITS.upcomingSlots).map(projectSlot);
+      : row.upcomingSlots.slice(0, CARD_OUTPUT_LIMITS.upcomingSlots).map(projectSlot);
     if (slots.length) out.upcomingSlots = slots;
   }
-  if (row.tags?.length) out.tags = row.tags.slice(0, LISTING_LIMITS.tags);
-  if (row.subcategories?.length) out.subcategories = row.subcategories.slice(0, LISTING_LIMITS.subcategories);
   const teaser = toTeaser(row.description);
   if (teaser) out.description = teaser;
   return out;
+}
+
+/**
+ * Group membership as its own document. Slot hydration
+ * (hydrateCatalogUpcomingSlots) needs the complete event set for a group;
+ * storing it once keeps it out of every per-city listing row.
+ */
+export function toGroupMembership(row) {
+  return {
+    groupKey: row.groupKey ?? null,
+    anchorId: row.id,
+    eventIds: row.groupEventIds ?? [row.id],
+    eventCount: row.groupedEventsCount ?? row.groupEventIds?.length ?? 1,
+  };
+}
+
+export function toMembershipIndex(rows) {
+  const index = {};
+  for (const row of rows) {
+    const membership = toGroupMembership(row);
+    index[membership.groupKey ?? membership.anchorId] = membership;
+  }
+  return index;
 }
 
 /** Schedule projection: physical calendar slice, no editorial body, no taxonomy. */
@@ -266,8 +304,12 @@ export function toDetailRow(row) {
 
 /**
  * Aggregate document: the cheap inputs for facets/counts/price steps.
- * `buildConditionalCatalogFacets` (public-catalog.dto.ts:1639-1681) needs only
- * these fields per row to produce identical counts.
+ *
+ * SUPERSEDED on stage 2: the Lite generation already publishes a facets
+ * document (index fields + dictionary) behind the CityFirst pointer, and
+ * `apps/backend/src/dto-d01-lite-aggregates.test.ts` proves it answers the
+ * same as the real R2 pipeline on D01 rows. Reuse that document; this builder
+ * stays only as the standalone comparison baseline.
  */
 export function toAggregateRow(row) {
   return {

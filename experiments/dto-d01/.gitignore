@@ -1,5 +1,6 @@
 # Generated outputs and large local fixtures — never commit.
 out/
+stand/generation/
 *.log
 *.err
 fixture-v3.json
