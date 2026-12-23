@@ -25,9 +25,14 @@ export type CatalogPageProblem =
   | 'items-not-array'
   | 'item-invalid'
   | 'item-id-missing'
+  | 'item-title-missing'
+  | 'item-starts-at-invalid'
   | 'generated-at-invalid'
+  | 'generated-at-future'
+  | 'catalog-revision-missing'
   | 'total-invalid'
   | 'limit-invalid'
+  | 'offset-missing'
   | 'offset-mismatch'
   | 'page-shape-mismatch'
   | 'generation-mismatch'
@@ -66,6 +71,8 @@ export type ThematicCatalogPageLike =
       offset?: number | string | null;
       hasMore?: boolean | null;
       generatedAt?: string | null;
+      /** Snapshot generation id of the catalog cut (see the backend DTO). */
+      catalogRevision?: string | null;
     }
   | null
   | undefined;
@@ -73,15 +80,12 @@ export type ThematicCatalogPageLike =
 export const DEFAULT_THEMATIC_PAGE_SIZE = 200;
 
 /**
- * A snapshot is built from one contiguous pass over the pages. The public API
- * stamps `generatedAt` per response (verified 2026-12-23: page 0 at
- * 07:29:44.600Z, page 1 at 07:29:44.868Z), so strict equality across pages
- * cannot be required. Pages of one snapshot must instead be generated inside a
- * single pass window, monotonic in page order; a page from an earlier or much
- * later generation is rejected and the loader re-reads the whole snapshot from
- * the fresh reader.
+ * QA 2026-12-22: a wall-clock window is not a generation id. Pages of one
+ * snapshot must share the `catalogRevision` id emitted by the API (the
+ * in-memory catalog cut); a page from another cut — even one second apart — is
+ * rejected. `generatedAt` is only required to be a real, non-future timestamp.
  */
-export const PASS_GENERATION_WINDOW_MS = 60_000;
+export const GENERATED_AT_FUTURE_TOLERANCE_MS = 60_000;
 
 export type CatalogPageClassification =
   | {
@@ -90,6 +94,7 @@ export type CatalogPageClassification =
       total: number;
       limit: number;
       generatedAt: string;
+      catalogRevision: string;
       ids: string[];
     }
   | { ok: false; problem: CatalogPageProblem };
@@ -112,17 +117,16 @@ export function isIsoGeneratedAt(value: unknown): value is string {
 
 /**
  * Classify one catalog page against the real `/api/public/events` contract.
- * `expectedGeneration` rejects a page that belongs to another snapshot cut.
+ * `expectedRevision` rejects a page that belongs to another snapshot cut.
  */
 export function classifyCatalogPage(
   page: unknown,
   options: {
     offset: number;
-    /** First page of the pass: the window origin. */
-    expectedGeneration?: string | null;
-    /** Previous page of the pass: pages must not go back in time. */
-    previousGeneration?: string | null;
-    generationWindowMs?: number;
+    /** Snapshot generation id of the first page of the pass. */
+    expectedRevision?: string | null;
+    /** Wall clock for the future-timestamp guard (default: Date.now()). */
+    now?: number;
   },
 ): CatalogPageClassification {
   if (!page || typeof page !== 'object' || Array.isArray(page)) {
@@ -134,6 +138,7 @@ export function classifyCatalogPage(
     limit?: unknown;
     offset?: unknown;
     generatedAt?: unknown;
+    catalogRevision?: unknown;
   };
 
   if (!Array.isArray(candidate.items)) return { ok: false, problem: 'items-not-array' };
@@ -143,15 +148,30 @@ export function classifyCatalogPage(
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
       return { ok: false, problem: 'item-invalid' };
     }
+    const record = item as { id?: unknown; title?: unknown; startsAt?: unknown };
     const id = itemId(item);
     if (!id) return { ok: false, problem: 'item-id-missing' };
+    // QA 2026-12-22: `{id}`-only cards are not real catalog rows.
+    if (typeof record.title !== 'string' || !record.title.trim()) {
+      return { ok: false, problem: 'item-title-missing' };
+    }
+    if (!isIsoGeneratedAt(record.startsAt)) {
+      return { ok: false, problem: 'item-starts-at-invalid' };
+    }
     ids.push(id);
   }
+
+  const catalogRevision = typeof candidate.catalogRevision === 'string' ? candidate.catalogRevision.trim() : '';
+  if (!catalogRevision) return { ok: false, problem: 'catalog-revision-missing' };
 
   if (!isIsoGeneratedAt(candidate.generatedAt)) {
     return { ok: false, problem: 'generated-at-invalid' };
   }
   const generatedAt = candidate.generatedAt.trim();
+  const now = options.now ?? Date.now();
+  if (Date.parse(generatedAt) > now + GENERATED_AT_FUTURE_TOLERANCE_MS) {
+    return { ok: false, problem: 'generated-at-future' };
+  }
 
   // QA 2026-12-22: `Number(null)`, `Number(false)` and `Number('')` are 0, which
   // used to turn a broken payload into a plausible empty catalog. Only real
@@ -166,28 +186,17 @@ export function classifyCatalogPage(
     return { ok: false, problem: 'limit-invalid' };
   }
 
-  const actualGeneration = Date.parse(generatedAt);
-  const windowMs = options.generationWindowMs ?? PASS_GENERATION_WINDOW_MS;
-  if (options.expectedGeneration) {
-    const expected = Date.parse(options.expectedGeneration);
-    // A page generated before the pass started, or further away than one pass
-    // window, belongs to another snapshot generation.
-    if (Number.isFinite(expected) && (actualGeneration < expected || actualGeneration - expected > windowMs)) {
-      return { ok: false, problem: 'generation-mismatch' };
-    }
-  }
-  if (options.previousGeneration) {
-    const previous = Date.parse(options.previousGeneration);
-    if (Number.isFinite(previous) && actualGeneration < previous) {
-      return { ok: false, problem: 'generation-mismatch' };
-    }
+  if (options.expectedRevision && catalogRevision !== options.expectedRevision) {
+    // Two pages of different catalog cuts, even one second apart.
+    return { ok: false, problem: 'generation-mismatch' };
   }
 
-  if (candidate.offset != null) {
-    const offset = candidate.offset;
-    if (typeof offset !== 'number' || !Number.isInteger(offset) || offset !== options.offset) {
-      return { ok: false, problem: 'offset-mismatch' };
-    }
+  // The API always returns `offset`; a missing one cannot prove which slice
+  // this page is.
+  const offset = candidate.offset;
+  if (offset == null) return { ok: false, problem: 'offset-missing' };
+  if (typeof offset !== 'number' || !Number.isInteger(offset) || offset !== options.offset) {
+    return { ok: false, problem: 'offset-mismatch' };
   }
 
   const expectedItems = Math.min(limit, Math.max(0, total - options.offset));
@@ -195,7 +204,7 @@ export function classifyCatalogPage(
     return { ok: false, problem: 'page-shape-mismatch' };
   }
 
-  return { ok: true, items: candidate.items, total, limit, generatedAt, ids };
+  return { ok: true, items: candidate.items, total, limit, generatedAt, catalogRevision, ids };
 }
 
 /** Backwards-compatible predicate: a page that satisfies the strict contract. */
@@ -278,13 +287,11 @@ export function buildThematicCatalogSnapshot<T = unknown>(
   };
   appendPage(head.items, head.ids, 0);
 
-  let previousGeneration = head.generatedAt;
   for (let index = 0; index < offsets.length; index += 1) {
     const offset = offsets[index];
     const classified = classifyCatalogPage(pages[index], {
       offset,
-      expectedGeneration: head.generatedAt,
-      previousGeneration,
+      expectedRevision: head.catalogRevision,
     });
     if (!classified.ok) {
       if (allowEmpty) continue;
@@ -295,7 +302,6 @@ export function buildThematicCatalogSnapshot<T = unknown>(
         classified.problem,
       );
     }
-    previousGeneration = classified.generatedAt;
     if (!allowEmpty && (classified.total !== head.total || classified.limit !== head.limit)) {
       throw new ThematicCatalogSnapshotError(
         landingSlug,
@@ -370,7 +376,6 @@ export async function loadThematicCatalogSnapshot<T = unknown>(
 
     const offsets = plannedCatalogOffsets(head.total, head.limit);
     const rest: ThematicCatalogPageLike[] = [];
-    let previousGeneration = head.generatedAt;
     for (const offset of offsets) {
       const pageRead = await readOnce(reader, offset);
       if (pageRead.error) {
@@ -378,14 +383,12 @@ export async function loadThematicCatalogSnapshot<T = unknown>(
       }
       const classified = classifyCatalogPage(pageRead.page, {
         offset,
-        expectedGeneration: head.generatedAt,
-        previousGeneration,
+        expectedRevision: head.catalogRevision,
       });
       if (!classified.ok) return { ok: false, failure: { offset, problem: classified.problem } };
       if (classified.total !== head.total || classified.limit !== head.limit) {
         return { ok: false, failure: { offset, problem: 'pagination-drift' } };
       }
-      previousGeneration = classified.generatedAt;
       rest.push(pageRead.page);
     }
     return { ok: true, first: firstRead.page, rest };

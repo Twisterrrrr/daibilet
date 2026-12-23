@@ -151,6 +151,8 @@ export interface PublicCatalogDto extends ApiEnvelope {
   limit: number;
   offset: number;
   hasMore: boolean;
+  /** Snapshot generation id of the catalog cut this page was built from. */
+  catalogRevision?: string | null;
   facets: {
     cities: FacetCount[];
     categories: FacetCount[];

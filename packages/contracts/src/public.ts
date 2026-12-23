@@ -189,6 +189,12 @@ export interface PublicCatalogDto extends ApiEnvelope {
   limit: number;
   offset: number;
   hasMore: boolean;
+  /**
+   * Snapshot generation id of the catalog cut this page was built from.
+   * Stable across pages of one snapshot and changes on rebuild/adopt; lets a
+   * consumer assemble a multi-page snapshot without mixing generations.
+   */
+  catalogRevision?: string | null;
   facets: {
     cities: FacetCount[];
     categories: FacetCount[];

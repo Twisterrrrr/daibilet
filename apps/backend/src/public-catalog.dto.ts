@@ -563,6 +563,25 @@ export async function buildPublicCatalogCountDto(
   return { total: sortCatalogSessions(ranked, sortKey, query).length };
 }
 
+/**
+ * Snapshot generation id: `${snapshotVersion}:${builtAt}` of the in-memory
+ * catalog cut. Stable for every page of one snapshot and changes on rebuild or
+ * disk adopt, so a consumer can reject a multi-page snapshot assembled from two
+ * generations (QA 2026-12-22: a time window is not a generation id).
+ */
+export function formatCatalogRevision(
+  builtAt: number | null | undefined,
+  snapshotVersion?: number | null,
+): string | null {
+  if (typeof builtAt !== 'number' || !Number.isFinite(builtAt) || builtAt <= 0) return null;
+  const version = typeof snapshotVersion === 'number' && Number.isFinite(snapshotVersion) ? snapshotVersion : 0;
+  return `${version}:${Math.trunc(builtAt)}`;
+}
+
+export function currentCatalogRevision(): string | null {
+  return formatCatalogRevision(catalogCache?.builtAt, catalogCache?.snapshotVersion);
+}
+
 export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
   const { byIds, sourceSessions, filtered } = await resolveCatalogSelection(query);
   const sortKey = query.sort || 'time';
@@ -596,6 +615,7 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
 
   return {
     generatedAt: new Date().toISOString(),
+    catalogRevision: currentCatalogRevision(),
     total,
     offset,
     limit,

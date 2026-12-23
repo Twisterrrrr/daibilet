@@ -11,23 +11,35 @@ import {
 } from './thematic-catalog-snapshot.ts';
 
 /**
- * Incident 2026-12-22 and DOT P0 QA (2026-12-22): an incomplete DTO must never
- * be accepted as a successful empty catalog. Fixtures use the real API shape
- * (`items`, `total`, `limit`, `offset`, `generatedAt`).
+ * Incident 2026-12-22 and DOT / independent QA (2026-12-22, 2026-12-23): an
+ * incomplete DTO must never be accepted as a successful empty catalog, and a
+ * multi-page snapshot must be one catalog generation (`catalogRevision` from
+ * the API), not a wall-clock window.
  */
 
 const GEN = '2026-12-22T00:00:00.000Z';
-/** Same catalog cut, milliseconds later: the real API stamps `generatedAt` per response. */
-const GEN_NEXT_PAGE = '2026-12-22T00:00:00.868Z';
-/** Another snapshot generation, well outside the 300 s per-page cache window. */
-const OTHER_GEN = '2026-12-22T00:15:00.000Z';
+const REVISION = '3:1766400000000';
+const OTHER_REVISION = '3:1766400001000';
+const NOW = Date.parse('2026-12-23T00:00:00.000Z');
 
 function items(prefix: string, count: number) {
-  return Array.from({ length: count }, (_, index) => ({ id: `${prefix}-${index}` }));
+  return Array.from({ length: count }, (_, index) => ({
+    id: `${prefix}-${index}`,
+    title: `Event ${prefix} ${index}`,
+    startsAt: '2026-12-26T12:00:00.000Z',
+  }));
 }
 
 function page(over: Record<string, unknown> = {}) {
-  return { items: [], total: 0, limit: 200, offset: 0, generatedAt: GEN, ...over };
+  return {
+    items: [],
+    total: 0,
+    limit: 200,
+    offset: 0,
+    generatedAt: GEN,
+    catalogRevision: REVISION,
+    ...over,
+  };
 }
 
 const validFirstPage = page({ items: items('p1', 2), total: 2 });
@@ -55,10 +67,9 @@ test('a real empty catalog with a valid generatedAt stays a valid empty snapshot
 });
 
 test('DOT: {items:[], total:5} is an incomplete page, not a valid empty catalog', () => {
-  const broken = { items: [], total: 5, limit: 200, offset: 0, generatedAt: GEN };
+  const broken = page({ items: [], total: 5 });
   assert.equal(isUsableCatalogPage(broken), false);
   const classified = classifyCatalogPage(broken, { offset: 0 });
-  assert.equal(classified.ok, false);
   assert.equal(classified.ok ? '' : classified.problem, 'page-shape-mismatch');
   assert.throws(
     () => buildThematicCatalogSnapshot({ landingSlug: 'new-year', first: broken }),
@@ -70,7 +81,6 @@ test('DOT: {items:[], total:5} is an incomplete page, not a valid empty catalog'
 test('DOT: a garbage generatedAt invalidates the page', () => {
   const broken = page({ generatedAt: 'garbage' });
   const classified = classifyCatalogPage(broken, { offset: 0 });
-  assert.equal(classified.ok, false);
   assert.equal(classified.ok ? '' : classified.problem, 'generated-at-invalid');
   assert.throws(
     () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first: broken }),
@@ -89,6 +99,23 @@ test('DOT: items null and [null] are rejected with a precise problem', () => {
   assert.equal(missingId.ok ? '' : missingId.problem, 'item-id-missing');
 });
 
+test('QA: id-only cards and rows without a start are not real catalog items', () => {
+  const idOnly = classifyCatalogPage(page({ items: [{ id: 'evt-1' }], total: 1 }), { offset: 0 });
+  assert.equal(idOnly.ok ? '' : idOnly.problem, 'item-title-missing');
+
+  const noTitle = classifyCatalogPage(page({ items: [{ id: 'evt-1', title: '   ', startsAt: GEN }], total: 1 }), { offset: 0 });
+  assert.equal(noTitle.ok ? '' : noTitle.problem, 'item-title-missing');
+
+  const noStart = classifyCatalogPage(page({ items: [{ id: 'evt-1', title: 'Event' }], total: 1 }), { offset: 0 });
+  assert.equal(noStart.ok ? '' : noStart.problem, 'item-starts-at-invalid');
+
+  const badStart = classifyCatalogPage(page({ items: [{ id: 'evt-1', title: 'Event', startsAt: 'soon' }], total: 1 }), { offset: 0 });
+  assert.equal(badStart.ok ? '' : badStart.problem, 'item-starts-at-invalid');
+
+  const goodRow = classifyCatalogPage(page({ items: items('ok', 1), total: 1 }), { offset: 0 });
+  assert.equal(goodRow.ok, true);
+});
+
 test('DOT: wrong page size is rejected even when total and limit look sane', () => {
   const shortFirst = page({ items: items('p1', 100), total: 450 });
   const classified = classifyCatalogPage(shortFirst, { offset: 0 });
@@ -104,21 +131,28 @@ test('DOT: wrong page size is rejected even when total and limit look sane', () 
   );
 });
 
-test('DOT: generation mismatch between pages is rejected', () => {
+test('QA: two pages of different catalog generations are rejected even one second apart', () => {
   const first = page({ items: items('p1', 200), total: 450 });
-  const drifted = page({ items: items('p2', 200), total: 450, offset: 200, generatedAt: OTHER_GEN });
+  const nextCut = page({
+    items: items('p2', 200),
+    total: 450,
+    offset: 200,
+    generatedAt: '2026-12-22T00:00:01.000Z',
+    catalogRevision: OTHER_REVISION,
+  });
   const last = page({ items: items('p3', 50), total: 450, offset: 400 });
   assert.throws(
-    () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first, rest: [drifted, last] }),
+    () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first, rest: [nextCut, last] }),
     (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'generation-mismatch',
   );
 });
 
-test('a healthy catalog whose pages were generated milliseconds apart is accepted', () => {
-  // Production API check 2026-12-23: page 0 at 07:29:44.600Z, page 1 at 07:29:44.868Z.
+test('a healthy catalog of one generation with per-response timestamps is accepted', () => {
+  // Production API check 2026-12-23: page 0 at 07:29:44.600Z, page 1 at 07:29:44.868Z,
+  // same catalogRevision for every page.
   const first = page({ items: items('p1', 200), total: 450 });
   const rest = [
-    page({ items: items('p2', 200), total: 450, offset: 200, generatedAt: GEN_NEXT_PAGE }),
+    page({ items: items('p2', 200), total: 450, offset: 200, generatedAt: '2026-12-22T00:00:00.868Z' }),
     page({ items: items('p3', 50), total: 450, offset: 400, generatedAt: '2026-12-22T00:00:01.100Z' }),
   ];
   const snapshot = buildThematicCatalogSnapshot<{ id: string }>({ landingSlug: 'concerts-genre', first, rest });
@@ -126,23 +160,23 @@ test('a healthy catalog whose pages were generated milliseconds apart is accepte
   assert.equal(snapshot.generatedAt, GEN);
 });
 
-test('QA: pages of one snapshot must stay inside one pass window and be monotonic', () => {
-  const first = page({ items: items('p1', 200), total: 450 });
-  const last = page({ items: items('p3', 50), total: 450, offset: 400 });
-
-  // Page 1 generated before page 0: not a contiguous pass.
-  const older = page({ items: items('p2', 200), total: 450, offset: 200, generatedAt: '2026-12-21T23:59:59.000Z' });
+test('QA: catalog revision is required by the contract', () => {
+  const withoutRevision = { items: [], total: 0, limit: 200, offset: 0, generatedAt: GEN };
+  const classified = classifyCatalogPage(withoutRevision, { offset: 0 });
+  assert.equal(classified.ok ? '' : classified.problem, 'catalog-revision-missing');
   assert.throws(
-    () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first, rest: [older, last] }),
-    (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'generation-mismatch',
+    () => buildThematicCatalogSnapshot({ landingSlug: 'new-year', first: withoutRevision }),
+    (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'catalog-revision-missing',
   );
+});
 
-  // Page 1 one minute later: outside the 60 s pass window.
-  const late = page({ items: items('p2', 200), total: 450, offset: 200, generatedAt: '2026-12-22T00:01:01.000Z' });
-  assert.throws(
-    () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first, rest: [late, last] }),
-    (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'generation-mismatch',
-  );
+test('QA: a timestamp far in the future is rejected', () => {
+  const future = page({ generatedAt: '2099-01-01T00:00:00.000Z' });
+  const classified = classifyCatalogPage(future, { offset: 0, now: NOW });
+  assert.equal(classified.ok ? '' : classified.problem, 'generated-at-future');
+  // Small clock skew is tolerated (the API stamps the response, the browser clock may lag).
+  const slightlyAhead = page({ generatedAt: '2026-12-23T00:00:30.000Z' });
+  assert.equal(classifyCatalogPage(slightlyAhead, { offset: 0, now: NOW }).ok, true);
 });
 
 test('QA: total null/false/"" and non-numeric API fields are rejected, not read as 0', () => {
@@ -159,9 +193,19 @@ test('QA: total null/false/"" and non-numeric API fields are rejected, not read 
   assert.equal(offsetString.ok ? '' : offsetString.problem, 'offset-mismatch');
 });
 
+test('QA: a missing offset is rejected — it cannot prove which slice the page is', () => {
+  const withoutOffset = { items: [], total: 0, limit: 200, generatedAt: GEN, catalogRevision: REVISION };
+  const classified = classifyCatalogPage(withoutOffset, { offset: 0 });
+  assert.equal(classified.ok ? '' : classified.problem, 'offset-missing');
+});
+
 test('DOT: duplicated rows between pages are rejected', () => {
   const first = page({ items: items('p1', 200), total: 450 });
-  const duplicates = page({ items: [...items('p2', 199), { id: 'p1-0' }], total: 450, offset: 200 });
+  const duplicates = page({
+    items: [...items('p2', 199), { id: 'p1-0', title: 'Twin', startsAt: '2026-12-26T12:00:00.000Z' }],
+    total: 450,
+    offset: 200,
+  });
   const last = page({ items: items('p3', 50), total: 450, offset: 400 });
   assert.throws(
     () => buildThematicCatalogSnapshot({ landingSlug: 'concerts-genre', first, rest: [duplicates, last] }),
@@ -283,10 +327,10 @@ test('DOT: a cached incomplete page ({items:[], total:5}) is retried and throws 
     () =>
       loadThematicCatalogSnapshot({
         landingSlug: 'family-kids',
-        readCachedPage: async () => ({ items: [], total: 5, limit: 200, offset: 0, generatedAt: GEN }),
+        readCachedPage: async () => page({ items: [], total: 5 }),
         readFreshPage: async () => {
           freshCalls += 1;
-          return { items: [], total: 5, limit: 200, offset: 0, generatedAt: GEN };
+          return page({ items: [], total: 5 });
         },
       }),
     (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'page-shape-mismatch',
@@ -359,6 +403,22 @@ test('QA: a failed cached page discards the whole cached pass and re-reads every
   );
 });
 
+test('QA: a fresh pass from another catalog generation is rejected instead of mixing pages', async () => {
+  await assert.rejects(
+    () =>
+      loadThematicCatalogSnapshot({
+        landingSlug: 'concerts-genre',
+        readCachedPage: async () => null,
+        readFreshPage: async (offset) => {
+          if (offset === 0) return okFirstPage();
+          if (offset === 200) return page({ items: items('p2', 200), total: 450, offset: 200, catalogRevision: OTHER_REVISION });
+          return okRestPages()[1];
+        },
+      }),
+    (error: unknown) => error instanceof ThematicCatalogSnapshotError && error.problem === 'generation-mismatch',
+  );
+});
+
 test('allowEmpty (CI fixture) never calls the fresh reader and returns an empty snapshot', async () => {
   let freshCalls = 0;
   const loaded = await loadThematicCatalogSnapshot({
@@ -373,4 +433,3 @@ test('allowEmpty (CI fixture) never calls the fresh reader and returns an empty 
   assert.equal(freshCalls, 0);
   assert.deepEqual(loaded, { events: [], total: 0, generatedAt: null, usedFreshRetry: false, freshRetryOffsets: [] });
 });
-
