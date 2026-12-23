@@ -9,6 +9,7 @@ import {
   CITY_FIRST_LOCK_STALE_MS,
   CITY_FIRST_POINTER_FILE,
   CITY_FIRST_PUBLISHER_LOCK,
+  CITY_FIRST_RETENTION_GRACE_MS,
   CityFirstGenerationError,
   checkCityFirstReadiness,
   clearCityFirstGenerationReadCache,
@@ -311,32 +312,41 @@ test('a previous generation is kept only while it is usable; rollback without on
   expectCode(() => rollbackCityFirstGeneration(dir, NOW + 11 * MINUTE), 'no_previous_generation');
 });
 
-test('a live publisher lock is never stolen, while a stale lock from a crashed publisher is reclaimed', (t) => {
+test('a live publisher lock is never stolen, while an unowned stale lock is reclaimed', (t) => {
   const dir = tempDir(t);
   const lock = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
   fs.mkdirSync(lock);
-  fs.writeFileSync(path.join(lock, CITY_FIRST_LOCK_FILE), JSON.stringify({ pid: 1, acquiredAt: NOW }), 'utf8');
+  // The owner pid answers on this host, so even an old lock belongs to a live publisher.
+  fs.writeFileSync(
+    path.join(lock, CITY_FIRST_LOCK_FILE),
+    JSON.stringify({ pid: process.pid, acquiredAt: Date.now() - 2 * HOUR }),
+    'utf8',
+  );
 
-  // A lock taken a minute ago is alive: publication must not touch it.
   expectCode(
-    () => publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now: NOW + MINUTE }),
+    () => publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now: NOW }),
     'publisher_busy',
   );
   assert.equal(fs.existsSync(lock), true);
+  assert.equal(fs.existsSync(path.join(dir, CITY_FIRST_POINTER_FILE)), false);
 
-  // The same lock past the stale window belongs to a crashed publisher and is reclaimed once.
-  const now = NOW + CITY_FIRST_LOCK_STALE_MS + 2 * MINUTE;
-  const ref = publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now });
+  // An owner record from another host cannot be probed, so the stale window applies.
+  fs.writeFileSync(
+    path.join(lock, CITY_FIRST_LOCK_FILE),
+    JSON.stringify({ pid: 1, host: 'foreign-host', acquiredAt: Date.now() - CITY_FIRST_LOCK_STALE_MS - MINUTE }),
+    'utf8',
+  );
+  const ref = publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now: NOW });
   assert.equal(ref.sequence, 1);
   assert.equal(fs.existsSync(lock), false);
-  assert.equal(readCityFirstGeneration(dir, now)?.meta.sequence, 1);
+  assert.equal(readCityFirstGeneration(dir, NOW + MINUTE)?.meta.sequence, 1);
 });
 
 test('a stale lock directory without an owner record is reclaimed by its own timestamp', (t) => {
   const dir = tempDir(t);
   const lock = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
   fs.mkdirSync(lock);
-  const stale = new Date(NOW - CITY_FIRST_LOCK_STALE_MS - MINUTE);
+  const stale = new Date(Date.now() - CITY_FIRST_LOCK_STALE_MS - MINUTE);
   fs.utimesSync(lock, stale, stale);
 
   const ref = publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now: NOW });
@@ -356,7 +366,13 @@ test('publishing prunes orphaned generations and abandoned temp files, keeping c
   const gensDir = path.join(dir, CITY_FIRST_GENERATIONS_DIR);
   assert.ok(fs.existsSync(path.join(gensDir, first.file)));
 
-  const third = publishCityFirstGeneration(dir, { sequence: 3, payload: makePayload('c'), leaseMs: 4 * HOUR, now: NOW + 2 * MINUTE });
+  const third = publishCityFirstGeneration(dir, {
+    sequence: 3,
+    payload: makePayload('c'),
+    leaseMs: 4 * HOUR,
+    now: NOW + 2 * MINUTE,
+    retentionGraceMs: 0,
+  });
   assert.deepEqual(fs.readdirSync(gensDir).sort(), [second.file, third.file].sort());
 
   const abandonedPayloadTemp = path.join(gensDir, `${first.file}.tmp-99999-dead`);
@@ -412,4 +428,229 @@ test('reads are memoized per unchanged file and re-verified after any file chang
 
   clearCityFirstGenerationReadCache();
   assert.equal(getCityFirstGenerationReadCacheStats().entries, 0);
+});
+
+test('a reader that pinned the previous pointer still gets its generation after two publications', (t) => {
+  const dir = tempDir(t);
+  publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: 4 * HOUR, now: NOW });
+  const pointerPath = path.join(dir, CITY_FIRST_POINTER_FILE);
+  const openSync = fs.openSync;
+  const closeSync = fs.closeSync;
+  let pinnedFd: number | null = null;
+  let pinnedOnce = true;
+  fs.openSync = ((file: fs.PathLike, ...args: unknown[]) => {
+    const fd = (openSync as (...a: unknown[]) => number).call(fs, file, ...args);
+    if (pinnedOnce && String(file) === pointerPath) pinnedFd = fd;
+    return fd;
+  }) as typeof fs.openSync;
+  fs.closeSync = ((fd: number) => {
+    const result = closeSync(fd);
+    if (pinnedOnce && fd === pinnedFd) {
+      pinnedOnce = false;
+      publishCityFirstGeneration(dir, { sequence: 2, payload: makePayload('b'), leaseMs: 4 * HOUR, now: NOW + 100 });
+      publishCityFirstGeneration(dir, { sequence: 3, payload: makePayload('c'), leaseMs: 4 * HOUR, now: NOW + 200 });
+    }
+    return result;
+  }) as typeof fs.closeSync;
+  let pinned: ReturnType<typeof readCityFirstGeneration>;
+  try {
+    pinned = readCityFirstGeneration(dir, NOW + 300);
+  } finally {
+    fs.openSync = openSync;
+    fs.closeSync = closeSync;
+  }
+  assert.equal(pinned?.meta.sequence, 1, 'a pinned reader must still resolve its generation');
+  assert.equal(readPointerFile(dir).current.sequence, 3);
+  assert.equal(
+    fs.existsSync(path.join(dir, CITY_FIRST_GENERATIONS_DIR, pinned.meta.file)),
+    true,
+    'retention must not delete a retired generation inside the grace window',
+  );
+});
+
+test('a same-size replacement with a restored mtime invalidates the read memo', (t) => {
+  const dir = tempDir(t);
+  clearCityFirstGenerationReadCache();
+  const ref = publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('A'), leaseMs: 4 * HOUR, now: NOW });
+  const file = path.join(dir, CITY_FIRST_GENERATIONS_DIR, ref.file);
+  const fixed = new Date(NOW - 2 * HOUR);
+  fs.utimesSync(file, fixed, fixed);
+  clearCityFirstGenerationReadCache();
+  assert.equal(readCityFirstGeneration(dir, NOW + MINUTE)?.payload.marker, 'A');
+
+  const raw = fs.readFileSync(file, 'utf8');
+  const tampered = raw.replace('"marker":"A"', '"marker":"B"');
+  assert.notEqual(tampered, raw, 'fixture must actually replace the marker');
+  const swap = `${file}.swap`;
+  fs.writeFileSync(swap, tampered, 'utf8');
+  fs.utimesSync(swap, fixed, fixed);
+  fs.renameSync(swap, file);
+
+  // Same size, same mtime, new inode: the memo must drop and the digest check must fail.
+  assert.equal(readCityFirstGeneration(dir, NOW + 2 * MINUTE), null);
+});
+
+test('a retired generation survives the grace window and is removed once it ends', (t) => {
+  const dir = tempDir(t);
+  const first = publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: 4 * HOUR, now: NOW });
+  const second = publishCityFirstGeneration(dir, { sequence: 2, payload: makePayload('b'), leaseMs: 4 * HOUR, now: NOW + MINUTE });
+  const third = publishCityFirstGeneration(dir, { sequence: 3, payload: makePayload('c'), leaseMs: 4 * HOUR, now: NOW + 2 * MINUTE });
+  const gensDir = path.join(dir, CITY_FIRST_GENERATIONS_DIR);
+  assert.equal(fs.existsSync(path.join(gensDir, first.file)), true);
+
+  const afterGrace = pruneCityFirstGenerations(dir, { now: Date.now() + CITY_FIRST_RETENTION_GRACE_MS + MINUTE });
+  assert.deepEqual(afterGrace.removed, [first.file]);
+  assert.deepEqual(fs.readdirSync(gensDir).sort(), [second.file, third.file].sort());
+});
+
+test('rollback never steals a live owner lock', (t) => {
+  const dir = tempDir(t);
+  publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: 4 * HOUR, now: NOW });
+  publishCityFirstGeneration(dir, { sequence: 2, payload: makePayload('b'), leaseMs: 4 * HOUR, now: NOW + MINUTE });
+  const lock = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
+  fs.mkdirSync(lock);
+  fs.writeFileSync(
+    path.join(lock, CITY_FIRST_LOCK_FILE),
+    JSON.stringify({ pid: process.pid, acquiredAt: Date.now() - 2 * HOUR }),
+    'utf8',
+  );
+  expectCode(() => rollbackCityFirstGeneration(dir, NOW + 2 * MINUTE), 'publisher_busy');
+  assert.equal(readPointerFile(dir).current.sequence, 2);
+  assert.equal(fs.existsSync(lock), true);
+});
+
+test('an overlapping publisher that lost the lock cannot regress the watermark', (t) => {
+  const dir = tempDir(t);
+  const originalRename = fs.renameSync;
+  let nestedOnce = true;
+  let nestedCode: string | null = null;
+  fs.renameSync = ((from: fs.PathLike, to: fs.PathLike) => {
+    if (nestedOnce && String(to).includes('gen-1-') && String(to).endsWith('.json')) {
+      nestedOnce = false;
+      try {
+        publishCityFirstGeneration(dir, { sequence: 2, payload: makePayload('B'), leaseMs: 4 * HOUR, now: NOW, lockStaleMs: 1 });
+      } catch (error) {
+        nestedCode = error instanceof CityFirstGenerationError ? error.code : String(error);
+      }
+    }
+    return originalRename(from, to);
+  }) as typeof fs.renameSync;
+  try {
+    publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('A'), leaseMs: 4 * HOUR, now: NOW });
+  } finally {
+    fs.renameSync = originalRename;
+  }
+  assert.equal(nestedCode, 'publisher_busy');
+  assert.equal(readPointerFile(dir).current.sequence, 1);
+  assert.equal(readPointerFile(dir).watermark, 1);
+});
+
+test('a stale owner never deletes a successor publisher lock or writes the pointer', (t) => {
+  const dir = tempDir(t);
+  const lock = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
+  const originalRename = fs.renameSync;
+  let replacedOnce = true;
+  fs.renameSync = ((from: fs.PathLike, to: fs.PathLike) => {
+    if (replacedOnce && String(to).includes('gen-1-') && String(to).endsWith('.json')) {
+      replacedOnce = false;
+      fs.rmSync(lock, { recursive: true, force: true });
+      fs.mkdirSync(lock);
+      fs.writeFileSync(
+        path.join(lock, CITY_FIRST_LOCK_FILE),
+        JSON.stringify({ pid: 999999, acquiredAt: Date.now(), nonce: 'successor' }),
+        'utf8',
+      );
+    }
+    return originalRename(from, to);
+  }) as typeof fs.renameSync;
+  try {
+    expectCode(
+      () => publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now: NOW }),
+      'publisher_busy',
+    );
+  } finally {
+    fs.renameSync = originalRename;
+  }
+  assert.equal(fs.existsSync(lock), true, 'successor lock must survive the old owner release');
+  assert.equal(fs.existsSync(path.join(dir, CITY_FIRST_POINTER_FILE)), false);
+});
+
+test('explicit recovery cannot lower the watermark', (t) => {
+  const dir = tempDir(t);
+  publishCityFirstGeneration(dir, { sequence: 30, payload: makePayload('a'), leaseMs: 4 * HOUR, now: NOW });
+  publishCityFirstGeneration(dir, { sequence: 31, payload: makePayload('b'), leaseMs: 4 * HOUR, now: NOW + MINUTE });
+  fs.writeFileSync(path.join(dir, CITY_FIRST_POINTER_FILE), '{bad', 'utf8');
+
+  expectCode(
+    () => publishCityFirstGeneration(dir, {
+      sequence: 1,
+      payload: makePayload('c'),
+      leaseMs: 4 * HOUR,
+      now: NOW + 2 * MINUTE,
+      recover: true,
+    }),
+    'sequence_not_newer',
+  );
+  const recovered = publishCityFirstGeneration(dir, {
+    sequence: 32,
+    payload: makePayload('c'),
+    leaseMs: 4 * HOUR,
+    now: NOW + 3 * MINUTE,
+    recover: true,
+  });
+  assert.equal(recovered.sequence, 32);
+  assert.equal(readPointerFile(dir).watermark, 32);
+  assert.equal(readPointerFile(dir).previous, null);
+
+  // A watermark salvaged from the unreadable pointer still raises the floor.
+  fs.writeFileSync(
+    path.join(dir, CITY_FIRST_POINTER_FILE),
+    JSON.stringify({ version: 1, watermark: 40, current: null }),
+    'utf8',
+  );
+  expectCode(
+    () => publishCityFirstGeneration(dir, {
+      sequence: 33,
+      payload: makePayload('d'),
+      leaseMs: 4 * HOUR,
+      now: NOW + 4 * MINUTE,
+      recover: true,
+    }),
+    'sequence_not_newer',
+  );
+});
+
+test('a payload built in the future is rejected', (t) => {
+  const dir = tempDir(t);
+  expectCode(
+    () => publishCityFirstGeneration(dir, {
+      sequence: 1,
+      payload: makePayload('f', NOW + 72 * HOUR),
+      leaseMs: 3 * HOUR,
+      now: NOW,
+    }),
+    'invalid_payload',
+  );
+  assert.equal(readCityFirstGeneration(dir, NOW + 10), null);
+});
+
+test('a fractional watermark is treated as a corrupt pointer', (t) => {
+  const dir = tempDir(t);
+  publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now: NOW });
+  const pointer = readPointerFile(dir);
+  (pointer as unknown as { watermark: number }).watermark = 1.5;
+  fs.writeFileSync(path.join(dir, CITY_FIRST_POINTER_FILE), JSON.stringify(pointer), 'utf8');
+  const readiness = checkCityFirstReadiness(dir, NOW + MINUTE);
+  assert.equal(readiness.ready, false);
+  assert.equal(readiness.reason, 'corrupt');
+});
+
+test('a pointer builtAt that disagrees with the payload is not served', (t) => {
+  const dir = tempDir(t);
+  const ref = publishCityFirstGeneration(dir, { sequence: 1, payload: makePayload('a'), leaseMs: HOUR, now: NOW });
+  clearCityFirstGenerationReadCache();
+  const pointer = readPointerFile(dir);
+  pointer.current.builtAt = ref.builtAt + 1_000_000;
+  fs.writeFileSync(path.join(dir, CITY_FIRST_POINTER_FILE), JSON.stringify(pointer), 'utf8');
+  assert.equal(readCityFirstGeneration(dir, NOW + MINUTE), null);
 });

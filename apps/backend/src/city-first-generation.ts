@@ -22,24 +22,43 @@
  *              must be the freshly published one, otherwise the previous
  *              pointer is restored and the call throws `adopt_verify_failed`;
  *   retain   - generations not referenced by the pointer and abandoned temp
- *              files are pruned, so disk stays bounded to `current`/`previous`.
+ *              files are pruned after a retention grace window, so a reader
+ *              that pinned an older pointer still finds its payload.
  *
  * Publisher lock (`publisher.lock`): an exclusive `mkdir` directory that records
- * `{ pid, acquiredAt }`. A lock older than `lockStaleMs` (default 10 minutes)
- * belongs to a crashed publisher and is reclaimed once; a live lock yields
- * `publisher_busy` and is never removed.
+ * `{ pid, host, acquiredAt, nonce }`.
+ *   - a lock whose owner process is provably alive (same host, pid responds) is
+ *     never reclaimed, whatever its age, and yields `publisher_busy`;
+ *   - an unowned lock older than `lockStaleMs` (default 10 minutes) is reclaimed
+ *     once, then the acquisition is retried;
+ *   - release removes the lock only while its `nonce` is still ours, so an old
+ *     owner can never delete a successor's lock;
+ *   - immediately before the pointer swap the publisher re-checks that it still
+ *     owns the lock and that the on-disk watermark has not moved, so a stale
+ *     owner cannot roll the pointer back.
+ *
+ * Monotonic watermark: `sequence` must exceed the highest watermark ever
+ * observed on disk - the readable pointer, the highest `gen-<seq>-*` payload
+ * found in `generations/`, and, for an unreadable pointer, the `watermark`
+ * number salvaged from its bytes. Explicit recovery (`recover: true`) replaces
+ * an unreadable pointer but never lowers the watermark.
  *
  * Reader contract (`readCityFirstGeneration` / `checkCityFirstReadiness`):
  *   a generation is usable only while its lease covers `now`, its payload
- *   digest matches and `indexes.destinationIndex` is valid; when `current` is
- *   not usable the reader falls back to `previous`; when neither is usable the
- *   caller stays fail-closed (503 no-store) and never loads the full catalog.
- *   Payloads are memoized in-process by file identity (size + mtime), so a
- *   request-path wiring hashes and parses a generation once instead of per
- *   request; any file change invalidates the memo and is re-verified by sha256.
+ *   digest matches, `payload.builtAt` equals `pointer.builtAt` and
+ *   `indexes.destinationIndex` is valid; when `current` is not usable the
+ *   reader falls back to `previous`; when neither is usable the caller stays
+ *   fail-closed (503 no-store) and never loads the full catalog.
+ *   Payloads are memoized in-process by file identity
+ *   (`dev:ino:size:mtimeMs:ctimeMs`), so a request-path wiring hashes and
+ *   parses a generation once instead of per request; replacing a payload -
+ *   even with the same size and a restored mtime - changes inode or ctime and
+ *   re-verifies by sha256. When the filesystem exposes no inode identity the
+ *   memo is bypassed and every read re-verifies.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export const CITY_FIRST_POINTER_FILE = 'pointer.json';
@@ -48,6 +67,8 @@ export const CITY_FIRST_PUBLISHER_LOCK = 'publisher.lock';
 export const CITY_FIRST_LOCK_FILE = 'lock.json';
 /** A lock older than this belongs to a crashed publisher and may be reclaimed. */
 export const CITY_FIRST_LOCK_STALE_MS = 10 * 60 * 1000;
+/** A retired generation stays readable for this long before retention removes it. */
+export const CITY_FIRST_RETENTION_GRACE_MS = 15 * 60 * 1000;
 
 const MAX_POINTER_BYTES = 16 * 1024;
 const MAX_READ_CACHE_ENTRIES = 4;
@@ -55,6 +76,8 @@ const POINTER_TMP_PREFIX = `${CITY_FIRST_POINTER_FILE}.tmp-`;
 const MAX_GENERATION_BYTES = 64 * 1024 * 1024;
 const PAYLOAD_DIGEST = /^[a-f0-9]{64}$/;
 const GENERATION_FILE = /^gen-\d+-[a-f0-9]{16}\.json$/;
+const GENERATION_SEQUENCE = /^gen-(\d+)-[a-f0-9]{16}\.json$/;
+const WATERMARK_IN_BYTES = /"watermark"\s*:\s*(\d+)/;
 
 export type CityFirstGenerationErrorCode =
   | 'invalid_payload'
@@ -114,6 +137,8 @@ export interface PublishCityFirstGenerationInput {
   recover?: boolean;
   /** Publisher lock older than this is reclaimed from a crashed publisher. */
   lockStaleMs?: number;
+  /** Retired generations stay readable for this long before retention removes them. */
+  retentionGraceMs?: number;
 }
 
 export type CityFirstReadinessReason = 'ok' | 'missing' | 'corrupt' | 'expired';
@@ -138,8 +163,8 @@ export interface PruneCityFirstGenerationsOptions {
   now?: number;
   /** Already-read pointer; when omitted the pointer on disk is used. */
   pointer?: CityFirstPointer | null;
-  /** Unreferenced generations younger than this are kept (0 = only current/previous survive). */
-  keepYoungerMs?: number;
+  /** Unreferenced generations with a newer mtime (retired later than this) are kept. */
+  retentionGraceMs?: number;
   /** Abandoned temp files older than this are removed. */
   tmpMaxAgeMs?: number;
 }
@@ -281,7 +306,7 @@ function readPointer(dir: string): PointerRead {
   } catch {
     return { status: 'corrupt' };
   }
-  if (!isPlainObject(parsed) || parsed.version !== 1 || !isFiniteNumber(parsed.watermark)) {
+  if (!isPlainObject(parsed) || parsed.version !== 1 || !isSequence(parsed.watermark)) {
     return { status: 'corrupt' };
   }
   const watermark = parsed.watermark;
@@ -301,19 +326,23 @@ function readPointer(dir: string): PointerRead {
   return { status: 'ok', pointer: { version: 1, watermark, current, previous } };
 }
 
-function parseGenerationBytes(bytes: Buffer, expectedSha: string): CityFirstPayload | null {
-  if (sha256Hex(bytes) !== expectedSha) return null;
+function parseGenerationBytes(bytes: Buffer, ref: CityFirstGenerationRef): CityFirstPayload | null {
+  if (sha256Hex(bytes) !== ref.sha256) return null;
   let parsed: unknown;
   try {
     parsed = JSON.parse(bytes.toString('utf8'));
   } catch {
     return null;
   }
+  let payload: CityFirstPayload;
   try {
-    return validateCityFirstPayload(parsed);
+    payload = validateCityFirstPayload(parsed);
   } catch {
     return null;
   }
+  // The pointer metadata and the payload must describe the same generation.
+  if (payload.builtAt !== ref.builtAt) return null;
+  return payload;
 }
 
 interface GenerationReadCacheEntry {
@@ -360,10 +389,14 @@ function readGeneration(dir: string, ref: CityFirstGenerationRef, now: number): 
     generationReadCache.delete(full);
     return { status: 'corrupt' };
   }
-  // The memo key includes file identity: a rewritten payload always re-verifies.
-  const statKey = `${stat.size}:${stat.mtimeMs}`;
-  const cached = generationReadCache.get(full);
-  if (cached && cached.statKey === statKey && cached.sha256 === ref.sha256) {
+  // File identity must change on any rewrite: dev+inode catch replacement files
+  // (even with identical size and restored mtime), ctime catches in-place writes.
+  // Filesystems that expose no inode identity never use the memo.
+  const statKey = stat.ino
+    ? `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`
+    : null;
+  const cached = statKey === null ? undefined : generationReadCache.get(full);
+  if (statKey !== null && cached && cached.statKey === statKey && cached.sha256 === ref.sha256) {
     generationReadCacheHits += 1;
     return { status: 'ok', payload: cached.payload };
   }
@@ -379,12 +412,12 @@ function readGeneration(dir: string, ref: CityFirstGenerationRef, now: number): 
     generationReadCache.delete(full);
     return { status: 'missing' };
   }
-  const payload = parseGenerationBytes(bytes, ref.sha256);
+  const payload = parseGenerationBytes(bytes, ref);
   if (!payload) {
     generationReadCache.delete(full);
     return { status: 'corrupt' };
   }
-  rememberGeneration(full, { statKey, sha256: ref.sha256, payload });
+  if (statKey !== null) rememberGeneration(full, { statKey, sha256: ref.sha256, payload });
   return { status: 'ok', payload };
 }
 
@@ -400,75 +433,180 @@ function writePointerAtomic(dir: string, pointer: CityFirstPointer): void {
   }
 }
 
-function publisherLockAgeMs(lock: string, now: number): number | null {
+interface PublisherLockRecord {
+  pid?: number;
+  host?: string;
+  acquiredAt?: number;
+  nonce?: string;
+}
+
+interface PublisherLockHandle {
+  path: string;
+  nonce: string;
+}
+
+function readPublisherLockRecord(lockPath: string): PublisherLockRecord | null {
   try {
-    const meta = JSON.parse(fs.readFileSync(path.join(lock, CITY_FIRST_LOCK_FILE), 'utf8')) as { acquiredAt?: unknown };
-    if (isFiniteNumber(meta?.acquiredAt)) return now - meta.acquiredAt;
-  } catch {
-    // Fall back to the directory timestamp when the owner record is unreadable.
-  }
-  try {
-    return now - fs.statSync(lock).mtimeMs;
+    const parsed: unknown = JSON.parse(fs.readFileSync(path.join(lockPath, CITY_FIRST_LOCK_FILE), 'utf8'));
+    if (!isPlainObject(parsed)) return null;
+    const record: PublisherLockRecord = {};
+    if (isFiniteNumber(parsed.pid)) record.pid = parsed.pid;
+    if (typeof parsed.host === 'string') record.host = parsed.host;
+    if (isFiniteNumber(parsed.acquiredAt)) record.acquiredAt = parsed.acquiredAt;
+    if (typeof parsed.nonce === 'string') record.nonce = parsed.nonce;
+    return record;
   } catch {
     return null;
   }
 }
 
-function acquirePublisherLock(lock: string, now: number, staleMs: number): void {
+function processIsAlive(pid: number): boolean {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
+  if (pid === process.pid) return true;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM means the pid exists but belongs to another user.
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
+/** Only the same host can be probed; a remote or unrecorded owner is never assumed alive. */
+function publisherLockOwnerAlive(record: PublisherLockRecord | null): boolean {
+  if (!record || record.pid === undefined) return false;
+  if (record.host !== undefined && record.host !== os.hostname()) return false;
+  return processIsAlive(record.pid);
+}
+
+function publisherLockAgeMs(lockPath: string, record: PublisherLockRecord | null, wallNow: number): number | null {
+  if (record && isFiniteNumber(record.acquiredAt)) return wallNow - record.acquiredAt;
+  // Fall back to the directory timestamp when the owner record is unreadable.
+  try {
+    return wallNow - fs.statSync(lockPath).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+
+function acquirePublisherLock(lockPath: string, staleMs: number): string {
+  const wallNow = Date.now();
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      fs.mkdirSync(lock);
+      fs.mkdirSync(lockPath);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-      const age = publisherLockAgeMs(lock, now);
-      if (attempt === 0 && age !== null && age > staleMs) {
-        // A crashed publisher cannot release its own lock; only a stale lock is reclaimed.
-        fs.rmSync(lock, { recursive: true, force: true });
-        continue;
+      const record = readPublisherLockRecord(lockPath);
+      // A live owner keeps its lock regardless of age; only an unowned lock may be reclaimed.
+      if (attempt === 0 && !publisherLockOwnerAlive(record)) {
+        const age = publisherLockAgeMs(lockPath, record, wallNow);
+        if (age !== null && age > staleMs) {
+          fs.rmSync(lockPath, { recursive: true, force: true });
+          continue;
+        }
       }
-      throw new CityFirstGenerationError('publisher_busy');
+      throw new CityFirstGenerationError('publisher_busy', 'publisher lock is held');
     }
+    const nonce = randomUUID();
     try {
       writeFileDurable(
-        path.join(lock, CITY_FIRST_LOCK_FILE),
-        Buffer.from(JSON.stringify({ pid: process.pid, acquiredAt: now }), 'utf8'),
+        path.join(lockPath, CITY_FIRST_LOCK_FILE),
+        Buffer.from(
+          JSON.stringify({ pid: process.pid, host: os.hostname(), acquiredAt: wallNow, nonce }),
+          'utf8',
+        ),
       );
     } catch (error) {
-      fs.rmSync(lock, { recursive: true, force: true });
+      fs.rmSync(lockPath, { recursive: true, force: true });
       throw error;
     }
-    return;
+    return nonce;
   }
-  throw new CityFirstGenerationError('publisher_busy');
+  throw new CityFirstGenerationError('publisher_busy', 'publisher lock is held');
 }
 
-function releasePublisherLock(lock: string): void {
-  fs.rmSync(lock, { recursive: true, force: true });
+function publisherLockIsHeld(lock: PublisherLockHandle): boolean {
+  const record = readPublisherLockRecord(lock.path);
+  return Boolean(record && record.nonce === lock.nonce);
 }
 
-function withPublisherLock<T>(dir: string, now: number, lockStaleMs: number, task: () => T): T {
-  const lock = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
-  acquirePublisherLock(lock, now, lockStaleMs);
+function assertPublisherLockHeld(lock: PublisherLockHandle): void {
+  if (!publisherLockIsHeld(lock)) {
+    throw new CityFirstGenerationError('publisher_busy', 'publisher lock was lost before the pointer swap');
+  }
+}
+
+function releasePublisherLock(lock: PublisherLockHandle): void {
+  // Never delete a successor's lock: only the owner of this nonce may release it.
+  if (!publisherLockIsHeld(lock)) return;
+  fs.rmSync(lock.path, { recursive: true, force: true });
+}
+
+function withPublisherLock<T>(dir: string, lockStaleMs: number, task: (lock: PublisherLockHandle) => T): T {
+  const lockPath = path.join(dir, CITY_FIRST_PUBLISHER_LOCK);
+  const nonce = acquirePublisherLock(lockPath, lockStaleMs);
+  const lock: PublisherLockHandle = { path: lockPath, nonce };
   try {
-    return task();
+    return task(lock);
   } finally {
     releasePublisherLock(lock);
   }
+}
+
+/** Highest sequence visible in the generations directory (or 0 when none is readable). */
+function maxGenerationSequence(dir: string): number {
+  let max = 0;
+  try {
+    for (const name of fs.readdirSync(path.join(dir, CITY_FIRST_GENERATIONS_DIR))) {
+      const match = GENERATION_SEQUENCE.exec(name);
+      if (!match) continue;
+      const sequence = Number(match[1]);
+      if (isSequence(sequence) && sequence > max) max = sequence;
+    }
+  } catch {
+    // Missing generations directory: no floor from files.
+  }
+  return max;
+}
+
+/**
+ * Durable watermark floor: a publication must never move the pointer below the
+ * highest sequence already observed on disk. An unreadable pointer still
+ * contributes its salvaged watermark number so recovery cannot lower it.
+ */
+function deriveWatermarkFloor(dir: string, pointerRead: PointerRead): number {
+  const fromFiles = maxGenerationSequence(dir);
+  if (pointerRead.status === 'ok') return Math.max(fromFiles, pointerRead.pointer.watermark);
+  let fromRaw = 0;
+  try {
+    const raw = readFileBounded(path.join(dir, CITY_FIRST_POINTER_FILE), MAX_POINTER_BYTES);
+    const match = raw ? WATERMARK_IN_BYTES.exec(raw.toString('utf8')) : null;
+    if (match) {
+      const salvaged = Number(match[1]);
+      if (isSequence(salvaged)) fromRaw = salvaged;
+    }
+  } catch {
+    fromRaw = 0;
+  }
+  return Math.max(fromFiles, fromRaw);
 }
 
 /**
  * Retention: keeps the generations the pointer references (`current`/`previous`)
  * and removes orphaned payloads plus abandoned temp files. Called under the
  * publisher lock after a successful publication; safe to call standalone too.
- * Without a readable pointer no generation is removed - nothing can be proven
- * orphaned in that state.
+ * An unreferenced generation is kept while its mtime is newer than
+ * `now - retentionGraceMs`: a publication stamps a retired generation's mtime
+ * at retirement time, so a reader that pinned an older pointer window still
+ * finds its payload until the grace window ends. Without a readable pointer no
+ * generation is removed - nothing can be proven orphaned in that state.
  */
 export function pruneCityFirstGenerations(
   dir: string,
   options: PruneCityFirstGenerationsOptions = {},
 ): PruneCityFirstGenerationsResult {
   const now = options.now ?? Date.now();
-  const keepYoungerMs = Math.max(0, options.keepYoungerMs ?? 0);
+  const retentionGraceMs = Math.max(0, options.retentionGraceMs ?? CITY_FIRST_RETENTION_GRACE_MS);
   const tmpMaxAgeMs = Math.max(0, options.tmpMaxAgeMs ?? 60_000);
   let pointer: CityFirstPointer | null = null;
   if (options.pointer !== undefined) {
@@ -540,7 +678,7 @@ export function pruneCityFirstGenerations(
       result.kept.push(file);
       continue;
     }
-    if (keepYoungerMs > 0 && now - stat.mtimeMs < keepYoungerMs) {
+    if (now - stat.mtimeMs < retentionGraceMs) {
       result.kept.push(file);
       continue;
     }
@@ -641,6 +779,9 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
     throw new CityFirstGenerationError('invalid_lease', 'lease window must cover publication time');
   }
   const payload = validateCityFirstPayload(input.payload);
+  if (payload.builtAt > now) {
+    throw new CityFirstGenerationError('invalid_payload', 'payload.builtAt must not be in the future');
+  }
   const raw = Buffer.from(JSON.stringify(payload), 'utf8');
   if (raw.length > MAX_GENERATION_BYTES) {
     throw new CityFirstGenerationError('invalid_payload', 'payload exceeds the generation size limit');
@@ -658,16 +799,20 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
 
   fs.mkdirSync(path.join(dir, CITY_FIRST_GENERATIONS_DIR), { recursive: true });
   const lockStaleMs = input.lockStaleMs ?? CITY_FIRST_LOCK_STALE_MS;
-  return withPublisherLock(dir, now, lockStaleMs, () => {
+  const retentionGraceMs = input.retentionGraceMs ?? CITY_FIRST_RETENTION_GRACE_MS;
+  return withPublisherLock(dir, lockStaleMs, (lock) => {
     const pointerRead = readPointer(dir);
     if (pointerRead.status === 'corrupt' && input.recover !== true) {
       throw new CityFirstGenerationError('pointer_corrupt', 'refusing to guess over an unreadable pointer; pass recover to replace it');
     }
     const oldPointer = pointerRead.status === 'ok' ? pointerRead.pointer : null;
-    if (oldPointer && input.sequence <= oldPointer.watermark) {
+    // Monotonic watermark: never below the readable pointer, surviving payload
+    // files or the watermark salvaged from an unreadable pointer.
+    const watermarkFloor = deriveWatermarkFloor(dir, pointerRead);
+    if (input.sequence <= watermarkFloor) {
       throw new CityFirstGenerationError(
         'sequence_not_newer',
-        `sequence ${input.sequence} must be greater than watermark ${oldPointer.watermark}`,
+        `sequence ${input.sequence} must be greater than watermark ${watermarkFloor}`,
       );
     }
 
@@ -683,7 +828,7 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
     } catch {
       tempBytes = null;
     }
-    const validated = tempBytes ? parseGenerationBytes(tempBytes, sha256) : null;
+    const validated = tempBytes ? parseGenerationBytes(tempBytes, ref) : null;
     if (!validated) {
       fs.rmSync(temp, { force: true });
       throw new CityFirstGenerationError('validation_failed', 'written generation does not round-trip');
@@ -708,24 +853,61 @@ export function publishCityFirstGeneration(dir: string, input: PublishCityFirstG
       }
     }
     const pointer: CityFirstPointer = { version: 1, watermark: input.sequence, current: ref, previous };
+
+    // fence: the lock must still be ours and the on-disk watermark must not have moved
+    assertPublisherLockHeld(lock);
+    if (oldPointer) {
+      const freshRead = readPointer(dir);
+      if (freshRead.status === 'corrupt') {
+        throw new CityFirstGenerationError('pointer_corrupt', 'pointer became unreadable during publication');
+      }
+      if (freshRead.status === 'missing') {
+        throw new CityFirstGenerationError('pointer_corrupt', 'pointer disappeared during publication');
+      }
+      if (input.sequence <= freshRead.pointer.watermark) {
+        throw new CityFirstGenerationError(
+          'sequence_not_newer',
+          `sequence ${input.sequence} is not newer than the pointer on disk (${freshRead.pointer.watermark})`,
+        );
+      }
+    }
     writePointerAtomic(dir, pointer);
 
     // verify: the public reader must resolve the new generation as `current`
     const active = readCityFirstGeneration(dir, now);
     if (!active || active.source !== 'current' || active.meta.sha256 !== sha256) {
-      restorePointer(dir, oldPointer);
+      // Restore only while the lock is still ours; a successor owns the pointer otherwise.
+      if (publisherLockIsHeld(lock)) restorePointer(dir, oldPointer);
       throw new CityFirstGenerationError('adopt_verify_failed');
     }
 
-    // retention: only current/previous survive; orphan payloads and abandoned temps go
-    pruneCityFirstGenerations(dir, { now, pointer });
+    // retention: generation retired by this swap stays readable for the grace window,
+    // older orphans and abandoned temp files are removed
+    const wallNow = Date.now();
+    const keepFiles = new Set<string>();
+    keepFiles.add(pointer.current.file);
+    if (pointer.previous?.file) keepFiles.add(pointer.previous.file);
+    for (const retired of [oldPointer?.current, oldPointer?.previous]) {
+      if (!retired?.file || keepFiles.has(retired.file)) continue;
+      try {
+        fs.utimesSync(path.join(dir, CITY_FIRST_GENERATIONS_DIR, retired.file), new Date(wallNow), new Date(wallNow));
+      } catch {
+        // The retired payload may already be gone; retention below decides the rest.
+      }
+    }
+    pruneCityFirstGenerations(dir, {
+      now: wallNow,
+      pointer,
+      retentionGraceMs,
+      tmpMaxAgeMs: 60_000,
+    });
     return ref;
   });
 }
 
 /** Explicit rollback: swap `current` with a still-usable `previous`. */
 export function rollbackCityFirstGeneration(dir: string, now: number = Date.now()): CityFirstGenerationRef {
-  return withPublisherLock(dir, now, CITY_FIRST_LOCK_STALE_MS, () => {
+  return withPublisherLock(dir, CITY_FIRST_LOCK_STALE_MS, (lock) => {
     const pointerRead = readPointer(dir);
     if (pointerRead.status !== 'ok') {
       throw new CityFirstGenerationError(
@@ -740,6 +922,7 @@ export function rollbackCityFirstGeneration(dir: string, now: number = Date.now(
     if (check.status !== 'ok') {
       throw new CityFirstGenerationError('validation_failed', `previous generation is not usable: ${check.status}`);
     }
+    assertPublisherLockHeld(lock);
     writePointerAtomic(dir, {
       version: 1,
       watermark: pointer.watermark,
