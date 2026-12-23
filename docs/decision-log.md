@@ -7,6 +7,37 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-23 — CityFirst generation contract is pointer.json + generations
+
+**Decision:** CityFirst reads a prepared city index through one publication
+contract: `<dir>/pointer.json` (`{ version: 1, watermark, current, previous }`)
+plus sha256-addressed immutable payloads in `<dir>/generations/`, published by
+`apps/backend/src/city-first-generation.ts`. The same module owns the lease
+window `[validFrom, validUntil)`, stale-lock reclamation (`publisher.lock` with
+`{ pid, acquiredAt }`; a lock older than `CITY_FIRST_LOCK_STALE_MS` is reclaimed
+once, a live lock is never removed), retention (only `current`/`previous`
+survive a publication; abandoned temp files are dropped) and read memoization
+(payloads are cached in-process by file identity `size:mtimeMs`, so a rewrite
+always re-verifies by sha256).
+
+This is the contract shape of the prepared Events sitemap
+(`apps/web/src/lib/prepared-events-sitemap.ts`); no second pointer, publisher
+or per-city `manifest.json` is introduced. The `var/cache/city/{cityKey}/{collection}.json`
++ `manifest.json {epoch, sha256, builtAt, leaseUntil}` variant from the CityFirst
+foundation plan (#193, F1) is superseded - city projections are materialized
+inside this generation payload, not as parallel files. The unified architecture
+report (#188) already matches this contract.
+
+**Status:** The module is merged with no feature flag, no server wiring and no
+production switch (integration branch `integrate/cityfirst-20261223`:
+#195 → #196 → #186 → #197). Producer, startup readiness gate, reader wiring,
+metrics, HTTP parity and load tests stay separate follow-up PRs; the canonical
+ledger is `apps/backend/src/catalog-full-read-guard.test.ts` (28 full-read call
+sites, shrink-only). `apps/backend/src/dto/shared/` extraction starts only after
+the taxonomy map (#197) and the foundation are approved. #193 needs its F1/F2
+wording updated before it can be merged. See
+[`cityfirst-integration-and-generation-hardening-2026-12-23.md`](./reports/2026/cityfirst-integration-and-generation-hardening-2026-12-23.md).
+
 ## 2026-12-05 — Remove the frozen Vite public prototype
 
 **Decision:** Keep `apps/web` as the only public frontend and remove the
