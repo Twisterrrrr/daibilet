@@ -16,7 +16,7 @@ import {
   resolveCatalogPageWindow,
   sortCatalogSessions,
 } from './public-catalog.dto.js';
-import { compileLiteQuery, validateLiteFilterRows } from './lite-events-index.js';
+import { compileLiteQuery, validateFacetRowsAgainstCityRows, validateLiteFilterRows } from './lite-events-index.js';
 import { LiteEventsGenerationError } from './lite-events-generation.js';
 import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
@@ -90,6 +90,7 @@ export function readLiteEventsCatalog(input: ReadLiteEventsCatalogInput): Public
   // silently hiding cards or returning empty facets.
   validateLiteFilterRows(input.cityRows, dict, 'city');
   validateLiteFilterRows(input.facetRows, dict, 'facets');
+  validateFacetRowsAgainstCityRows(input.cityRows, input.facetRows, dict);
   const now = input.now ?? Date.now();
   // The temporary HP combo switch is read once per request (R2 reads it per row).
   const hideHpCombo = String(process.env.DAIBILET_TEMP_HIDE_HP_COMBO ?? '') === '1';

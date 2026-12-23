@@ -234,7 +234,48 @@ export function inspectLiteEventsDict(dict: unknown): LiteDictInspection {
   if ('reason' in landingLc) return { ok: false, reason: landingLc.reason };
   const tokens = denseIdProblem(source.tokens, 'tokens');
   if ('reason' in tokens) return { ok: false, reason: tokens.reason };
+  const landingProblem = landingMapProblem(source.landingSlugs!, source.landingRaw, source.landingLc!);
+  if (landingProblem) return { ok: false, reason: landingProblem };
   return { ok: true, maxLandingLc: landingLc.max, maxToken: tokens.max };
+}
+
+/**
+ * `landingRaw` / `landingLc` are lookup maps for the request-time landing
+ * filters and are built straight from `landingSlugs`: raw ids are the slug
+ * positions, lowercased ids follow the first-appearance order of the distinct
+ * lowercased slugs. Emptied or shuffled maps would make a landing filter select
+ * the wrong rows, so the three must stay exact inverses of each other.
+ */
+function landingMapProblem(
+  slugs: string[],
+  landingRaw: Record<string, number>,
+  landingLc: Record<string, number>,
+): string | null {
+  const rawKeys = Object.keys(landingRaw);
+  if (rawKeys.length !== slugs.length) {
+    return `landingRaw carries ${rawKeys.length} keys for ${slugs.length} landing slugs`;
+  }
+  for (const [slug, id] of Object.entries(landingRaw)) {
+    if (slugs[id] !== slug) return `landingRaw["${slug}"] resolves to "${String(slugs[id] ?? '')}"`;
+  }
+  const order: string[] = [];
+  const seen = new Set<string>();
+  for (const slug of slugs) {
+    const lower = slug.trim().toLowerCase();
+    if (!lower || seen.has(lower)) continue;
+    seen.add(lower);
+    order.push(lower);
+  }
+  if (Object.keys(landingLc).length !== order.length) {
+    return `landingLc carries ${Object.keys(landingLc).length} keys for ${order.length} lowercased landing slugs`;
+  }
+  for (let id = 0; id < order.length; id += 1) {
+    const lower = order[id]!;
+    if (landingLc[lower] !== id) {
+      return `landingLc["${lower}"] resolves to ${String(landingLc[lower] ?? 'missing')}, expected ${id}`;
+    }
+  }
+  return null;
 }
 
 export interface LitePointer {

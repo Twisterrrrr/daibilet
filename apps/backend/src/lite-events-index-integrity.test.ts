@@ -123,8 +123,9 @@ test('Unicode-equivalent facet names with equal counts keep the R2 order', async
 function publishCorrupted(
   dir: string,
   corrupt: (files: Map<string, string>, manifest: LiteEventsManifest) => void,
+  buildSessions: () => PublicSessionDto[] = buildLiteEventsFixtureSessions,
 ): { sessions: PublicSessionDto[] } {
-  const sessions = buildLiteEventsFixtureSessions();
+  const sessions = buildSessions();
   const now = Date.now();
   const projection = buildLiteEventsProjection({ sessions, sequence: 1, builtAt: now, sourceBuiltAt: now });
   const files = new Map(projection.files);
@@ -147,10 +148,15 @@ function rewriteFacets(
   manifest.facets = { ...manifest.facets, sha256: liteEventsSha256(body), bytes: Buffer.byteLength(body) };
 }
 
+interface RewriteContext {
+  files: Map<string, string>;
+  manifest: LiteEventsManifest;
+}
+
 function rewriteCityRows(
   files: Map<string, string>,
   manifest: LiteEventsManifest,
-  mutate: (rows: Array<Record<string, unknown>>) => void,
+  mutate: (rows: Array<Record<string, unknown>>, context: RewriteContext) => void,
 ): void {
   // Several city keys can share one document file (city, destination, slugs), so
   // the rows are rewritten once per file and every referencing key gets the same sha.
@@ -162,7 +168,7 @@ function rewriteCityRows(
   }
   for (const [file, keys] of keysByFile) {
     const doc = JSON.parse(files.get(file)!) as { rows: Array<Record<string, unknown>> };
-    mutate(doc.rows);
+    mutate(doc.rows, { files, manifest });
     const body = JSON.stringify(doc);
     files.set(file, body);
     const sha256 = liteEventsSha256(body);
@@ -212,6 +218,7 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
     name: string;
     expect: RegExp;
     corrupt: (files: Map<string, string>, manifest: LiteEventsManifest) => void;
+    sessions?: () => PublicSessionDto[];
   }> = [
     {
       name: 'truncated destinations array',
@@ -287,11 +294,101 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
       expect: /catTokens (needs|does not contain) the token/,
       corrupt: (files, manifest) => rewriteFacets(files, manifest, swapTokenIdForRow),
     },
+    {
+      name: 'landing lookup map emptied',
+      expect: /landingRaw carries 0 keys for 1 landing slugs/,
+      corrupt: (files, manifest) =>
+        rewriteFacets(files, manifest, (doc) => {
+          doc.dict.landingRaw = {};
+        }),
+    },
+    {
+      name: 'landing ids swapped in the dictionary',
+      expect: /landingRaw\["[^"]+"\] resolves to/,
+      sessions: () =>
+        buildLiteEventsFixtureSessions().map((session, index) =>
+          index % 4 === 0 ? { ...session, landingSlugs: ['novyj-god', 'letnie-kontserty'] } : session,
+        ),
+      corrupt: (files, manifest) =>
+        rewriteFacets(files, manifest, (doc) => {
+          const raw = doc.dict.landingRaw as Record<string, number>;
+          const keys = Object.keys(raw);
+          if (keys.length > 1) {
+            const first = raw[keys[0]!]!;
+            raw[keys[0]!] = raw[keys[1]!]!;
+            raw[keys[1]!] = first;
+          }
+        }),
+    },
+    {
+      name: 'fractional slot day on a city row',
+      expect: /non-integer slot day/,
+      corrupt: (files, manifest) =>
+        rewriteCityRows(files, manifest, (rows) => {
+          const row = rows.find(
+            (entry) => Array.isArray(entry.slotDays) && (entry.slotDays as number[]).length > 0,
+          );
+          if (row) {
+            const days = row.slotDays as number[];
+            days[0] = days[0]! + 0.5;
+          }
+        }),
+    },
+    {
+      name: 'category token that no row label resolves to',
+      expect: /catTokens carries /,
+      corrupt: (files, manifest) =>
+        rewriteCityRows(files, manifest, (rows, { files: all, manifest: manifestRef }) => {
+          const facets = JSON.parse(all.get(manifestRef.facets.file)!) as {
+            dict: {
+              tokens: Record<string, number>;
+              categories: string[];
+              subcategories: string[];
+            };
+          };
+          const { tokens, categories, subcategories } = facets.dict;
+          const row = rows.find(
+            (entry) =>
+              Array.isArray(entry.catTokens) &&
+              (entry.catTokens as number[]).length > 0 &&
+              entry.item &&
+              typeof entry.item === 'object',
+          );
+          if (!row) return;
+          const item = row.item as Record<string, unknown>;
+          const labelNames = new Set<string>([
+            String(categories[row.catId as number] ?? ''),
+            ...(row.subIds as number[]).map((id) => String(subcategories[id] ?? '')),
+            String(item.category ?? ''),
+            String((item.catalogCategory as { slug?: string } | undefined)?.slug ?? ''),
+            String((item.catalogCategory as { title?: string } | undefined)?.title ?? ''),
+            String((item.catalogSubcategory as { slug?: string } | undefined)?.slug ?? ''),
+            String((item.catalogSubcategory as { title?: string } | undefined)?.title ?? ''),
+          ]);
+          const own = new Set(row.catTokens as number[]);
+          const extra = Object.entries(tokens).find(
+            ([name, id]) => !own.has(id) && !labelNames.has(name),
+          );
+          if (extra) (row.catTokens as number[]).push(extra[1]);
+        }),
+    },
+    {
+      name: 'row price differs from the card price',
+      expect: /does not match the card price/,
+      corrupt: (files, manifest) =>
+        rewriteCityRows(files, manifest, (rows) => {
+          const row = rows.find((entry) => {
+            const card = entry.item as { priceFrom?: unknown } | undefined;
+            return typeof entry.priceFrom === 'number' && typeof card?.priceFrom === 'number' && entry.priceFrom !== 1;
+          });
+          if (row) row.priceFrom = 1;
+        }),
+    },
   ];
   for (const entry of cases) {
     const dir = tempDir();
     try {
-      const { sessions } = publishCorrupted(dir, entry.corrupt);
+      const { sessions } = publishCorrupted(dir, entry.corrupt, entry.sessions);
       const current = query({ city: 'moskva', limit: 24, offset: 0 });
       let legacyCalls = 0;
       const warnings: string[] = [];

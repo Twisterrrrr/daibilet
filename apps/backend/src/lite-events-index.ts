@@ -267,6 +267,18 @@ function assertIdList(value: unknown, max: number, label: string, rowId: string)
   }
 }
 
+const MAX_FACET_CATEGORY_TOKENS = 4;
+
+/** Token ids of the labels the row itself names (category + subcategories). */
+function labelTokenIds(dict: LiteEventsDict, catLabel: string, subLabels: string[]): Set<number> {
+  const allowed = new Set<number>();
+  for (const label of [catLabel, ...subLabels]) {
+    if (!label || !hasOwn(dict.tokens, label)) continue;
+    allowed.add(dict.tokens[label]!);
+  }
+  return allowed;
+}
+
 function rowError(rowId: string, detail: string): LiteEventsGenerationError {
   return new LiteEventsGenerationError('document_corrupt', `row ${rowId}: ${detail}`);
 }
@@ -310,6 +322,17 @@ function validateCommonRowSemantics(row: LiteFilterFields, dict: LiteEventsDict,
   }
   for (const label of subLabels.slice(0, 3)) {
     requireToken(dict, rowId, 'catTokens', label, row.catTokens);
+  }
+  // Upper bound: `catTokens` is built from the row's own labels plus at most four
+  // taxonomy strings the card carries (category, category slug/title, subcategory
+  // slug). A token outside both sets makes the row match a category it is not in.
+  const allowed = labelTokenIds(dict, catLabel, subLabels);
+  const extraIds = new Set<number>();
+  for (const id of row.catTokens) {
+    if (!allowed.has(id)) extraIds.add(id);
+  }
+  if (extraIds.size > MAX_FACET_CATEGORY_TOKENS) {
+    throw rowError(rowId, `catTokens carries ${extraIds.size} token(s) that none of its labels resolves to`);
   }
   for (const id of row.landingRawIds) {
     const slug = dict.landingSlugs[id] ?? '';
@@ -397,12 +420,35 @@ function validateCityRowSemantics(row: LiteEventRow, dict: LiteEventsDict, rowId
   ]) {
     if (value) requireToken(dict, rowId, 'catTokens', value, row.catTokens);
   }
+  // Exact set: the card ships every label the category tokens were built from, so
+  // a city row may not carry a category token that none of them resolves to.
+  const allowed = labelTokenIds(dict, catTitle, subLabels(row.subIds, dict));
+  for (const value of [
+    item.category,
+    item.catalogCategory?.slug,
+    item.catalogCategory?.title,
+    item.catalogSubcategory?.slug,
+    item.catalogSubcategory?.title,
+  ]) {
+    if (value && hasOwn(dict.tokens, value)) allowed.add(dict.tokens[value]!);
+  }
+  for (const id of row.catTokens) {
+    if (!allowed.has(id)) throw rowError(rowId, `catTokens carries token ${id}, which no row label resolves to`);
+  }
   for (const value of [...(item.tags || []), ...lists.flatMap((entry) => [entry.key, entry.title])]) {
     if (value) requireToken(dict, rowId, 'tagTokens', value, row.tagTokens);
   }
   if (item.timeZone != null && dict.timeZones[row.tzId] !== item.timeZone) {
     throw rowError(rowId, `tzId ${row.tzId} does not resolve to "${String(item.timeZone)}"`);
   }
+  // The price the request filters on is the price the card shows.
+  if ((row.priceFrom ?? null) !== (item.priceFrom ?? null)) {
+    throw rowError(rowId, `priceFrom ${String(row.priceFrom)} does not match the card price ${String(item.priceFrom)}`);
+  }
+}
+
+function subLabels(ids: number[], dict: LiteEventsDict): string[] {
+  return ids.map((id) => dict.subcategories[id] ?? '');
 }
 
 /**
@@ -464,7 +510,7 @@ export function validateLiteFilterRows(
       throw dictError(`row ${rowId} slot day and weekend lists must align`);
     }
     for (const day of row.slotDays) {
-      if (typeof day !== 'number' || !Number.isFinite(day)) throw dictError(`row ${rowId} has a non-finite slot day`);
+      if (typeof day !== 'number' || !Number.isInteger(day)) throw dictError(`row ${rowId} has a non-integer slot day`);
     }
     for (const weekend of row.slotWeekends) {
       if (weekend !== 0 && weekend !== 1) throw dictError(`row ${rowId} has an invalid slot weekend flag`);
@@ -488,7 +534,88 @@ export function validateLiteFilterRows(
   seen.add(dict);
 }
 
+/**
+ * Tie the facet index to the card-validated city rows: the same session yields
+ * the same filter fields in both documents, so every row of the served city
+ * document must exist in the facet rows. A facet row that was edited (an extra
+ * token, a different price) no longer matches its city row and the generation
+ * falls over to R2. Cached per (city rows, facet rows, dictionary).
+ */
+const crossValidated = new WeakMap<object, WeakMap<object, WeakSet<object>>>();
+
+export function validateFacetRowsAgainstCityRows(
+  cityRows: unknown,
+  facetRows: unknown,
+  dict: LiteEventsDict,
+): void {
+  if (!Array.isArray(cityRows) || !Array.isArray(facetRows)) {
+    throw rowError('cross', 'city and facet rows must be arrays');
+  }
+  let byFacets = crossValidated.get(cityRows);
+  if (byFacets?.get(facetRows)?.has(dict)) return;
+  const facetCounts = new Map<string, number>();
+  for (const row of facetRows) {
+    const fingerprint = liteEventIndexFieldsFingerprint(row as LiteFilterFields);
+    facetCounts.set(fingerprint, (facetCounts.get(fingerprint) ?? 0) + 1);
+  }
+  const cityCounts = new Map<string, number>();
+  for (const row of cityRows) {
+    const fingerprint = liteEventIndexFieldsFingerprint(row as LiteFilterFields);
+    cityCounts.set(fingerprint, (cityCounts.get(fingerprint) ?? 0) + 1);
+  }
+  for (const [fingerprint, count] of cityCounts) {
+    const available = facetCounts.get(fingerprint) ?? 0;
+    if (available === 0) {
+      const row = cityRows.find(
+        (entry) => liteEventIndexFieldsFingerprint(entry as LiteFilterFields) === fingerprint,
+      ) as { id?: unknown } | undefined;
+      throw rowError(String(row?.id ?? '?'), 'city row is missing from the generation facet index');
+    }
+    if (available < count) {
+      throw rowError('cross', `facet index carries ${available} of ${count} identical city rows`);
+    }
+  }
+  if (!byFacets) {
+    byFacets = new WeakMap<object, WeakSet<object>>();
+    crossValidated.set(cityRows, byFacets);
+  }
+  let seenDict = byFacets.get(facetRows);
+  if (!seenDict) {
+    seenDict = new WeakSet<object>();
+    byFacets.set(facetRows, seenDict);
+  }
+  seenDict.add(dict);
+}
+
 export type LiteRowPredicate = (row: LiteFilterFields) => boolean;
+
+/**
+ * Stable identity of a row's filter fields (the values a request compares).
+ * Used to tie facet-index rows to the card-validated city rows: the same session
+ * produces the same fields in both documents.
+ */
+export function liteEventIndexFieldsFingerprint(row: LiteFilterFields): string {
+  return JSON.stringify([
+    row.destId,
+    row.catId,
+    row.subIds,
+    row.listIds,
+    row.landingRawIds,
+    row.landingLcIds,
+    row.catTokens,
+    row.tagTokens,
+    row.ageN,
+    row.tzId,
+    row.slotDays,
+    row.slotWeekends,
+    row.hasValidCandidate,
+    row.evening,
+    row.openDate,
+    row.hpCombo,
+    row.destination,
+    row.priceFrom ?? null,
+  ]);
+}
 
 export interface LiteQueryPredicates {
   /** Every predicate of the query (the paged list itself). */
