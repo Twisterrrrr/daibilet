@@ -44,6 +44,7 @@ import {
 import { formatReviewDisplayName } from './review-display.js';
 import { spreadCatalogSessionsByCoverImage } from './public-catalog-spread.js';
 import { pickRelatedSessions } from './event-related.js';
+import { settleAllOrThrow } from './public-event-parallel.js';
 import { resolveEventPageSlugsForEventIds } from './public-event-page-links.js';
 import { formatPublicEventTitle } from './event-title-normalize.ts';
 import type {
@@ -523,7 +524,9 @@ async function loadPublicEventDto(
       }),
     );
   const tryCertifiedSchedule = scheduleOnly && stablePagePublished && requestedEvent.kind !== 'OPEN_DATE';
-  const [fullSessionRows, offerRows] = await Promise.all([
+  // Wait for both queries to settle before rejecting: an early reject must not
+  // release the build concurrency slot while the sibling SQL is still running.
+  const [fullSessionRows, offerRows] = await settleAllOrThrow([
     tryCertifiedSchedule ? null : readFullSessionRows(),
     prisma.eventOffer.findMany({
       where: {
@@ -1019,7 +1022,9 @@ async function loadPublicEventReviews(
   const ids = [...new Set(eventIds.filter(Boolean))];
   if (!ids.length) return [null, []];
   const where = { eventId: { in: ids }, status: 'APPROVED' as const };
-  const [aggregate, rows] = await Promise.all([
+  // Same reason as in the main loader: do not let an early reject free the
+  // build slot while the sibling review query is still running.
+  const [aggregate, rows] = await settleAllOrThrow([
     prisma.review.aggregate({ where, _avg: { rating: true }, _count: { _all: true } }),
     prisma.review.findMany({
       where,

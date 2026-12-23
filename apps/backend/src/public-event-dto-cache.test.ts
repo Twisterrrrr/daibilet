@@ -12,6 +12,7 @@ import {
   PublicEventBuildUnavailableError,
   PublicEventRequestAbortedError,
 } from './public-event-build-errors.js';
+import { settleAllOrThrow } from './public-event-parallel.js';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -516,4 +517,113 @@ test('clear during a bounded build keeps slot accounting and prevents stale cach
   // Both builds were invalidated by clear(): their results are not cached.
   assert.equal(await cache.read('event', async () => 'after-clear'), 'after-clear');
   assert.equal(await cache.read('event', unexpectedLoad), 'after-clear');
+});
+
+test('early Promise.all reject keeps the slot until the slow sibling settles (concurrency=1)', async () => {
+  const cache = createPublicEventDtoCache<string>({
+    now: () => 120_000,
+    concurrency: 1,
+    queueLimit: 5,
+    waitTimeoutMs: 0,
+  });
+
+  let live = 0;
+  let maxLive = 0;
+  const track = <T>(promise: Promise<T>): Promise<T> => {
+    live += 1;
+    maxLive = Math.max(maxLive, live);
+    return promise.finally(() => { live -= 1; });
+  };
+
+  const fastFail = deferred<string>();
+  const slowSibling = deferred<string>();
+  let siblingAlive = true;
+  slowSibling.promise.finally(() => { siblingAlive = false; });
+  let secondBuildStarted = false;
+  let startedWhileSiblingAlive = true;
+  const secondBuildGate = deferred<string>();
+
+  const firstRead = cache.read('slow-a', () => settleAllOrThrow([
+    track(fastFail.promise),
+    track(slowSibling.promise),
+  ]).then(([, sibling]) => sibling));
+
+  // The early reject fires while the sibling query is still running.
+  setTimeout(() => fastFail.reject(new Error('first-sql-failed')), 5);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(cache.stats().active, 1, 'slot must stay held while the sibling runs');
+  assert.equal(live, 1, 'only the sibling query may still be in flight');
+  assert.equal(maxLive, 2, 'one build runs its two parallel queries at once, no more');
+
+  // Next independent build must stay queued, not overlap the live sibling.
+  const secondRead = cache.read('slow-b', () => {
+    secondBuildStarted = true;
+    startedWhileSiblingAlive = siblingAlive;
+    return track(secondBuildGate.promise);
+  });
+  assert.equal(cache.stats().queued, 1, 'second build must wait for the held slot');
+  assert.equal(secondBuildStarted, false);
+  assert.equal(maxLive, 2, 'no child of a second build may overlap the sibling');
+
+  slowSibling.resolve('sibling-ok');
+  await assert.rejects(firstRead, /first-sql-failed/);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(secondBuildStarted, true, 'second build starts after the first fully settled');
+  assert.equal(startedWhileSiblingAlive, false, 'second build must not start while the sibling is alive');
+  assert.ok(maxLive <= 2, 'concurrency=1 must never add a second build on top of a live sibling');
+  assert.equal(cache.stats().active, 1);
+
+  secondBuildGate.resolve('second-ok');
+  assert.equal(await secondRead, 'second-ok');
+  assert.equal(cache.stats().active, 0);
+
+  // Failed build is not cached: a repeat read rebuilds.
+  let rebuilt = 0;
+  assert.equal(await cache.read('slow-a', async () => { rebuilt += 1; return 'rebuilt'; }), 'rebuilt');
+  assert.equal(rebuilt, 1);
+});
+
+test('build timeout rejects the waiter but keeps the slot until the slow sibling settles', async () => {
+  const cache = createPublicEventDtoCache<string>({
+    now: () => 120_000,
+    concurrency: 1,
+    queueLimit: 2,
+    buildTimeoutMs: 40,
+    waitTimeoutMs: 0,
+  });
+
+  const failing = deferred<string>();
+  const slowSibling = deferred<string>();
+  let siblingSettled = false;
+  slowSibling.promise.finally(() => { siblingSettled = true; });
+
+  const read = cache.read('timeout-a', () => settleAllOrThrow([
+    failing.promise,
+    slowSibling.promise,
+  ]).then(([, sibling]) => sibling));
+
+  setTimeout(() => failing.reject(new Error('deadline')), 10);
+
+  await assert.rejects(read, (error: unknown) => {
+    assert.ok(error instanceof PublicEventBuildUnavailableError);
+    assert.equal(error.code, 'event_build_timeout');
+    return true;
+  });
+  // Waiter is gone (timeout), but the sibling query is still alive.
+  assert.equal(cache.stats().active, 1, 'timed-out build still holds the slot until settle');
+  assert.equal(cache.stats().timedOutActive, 1);
+  assert.equal(siblingSettled, false);
+
+  const queuedRead = cache.read('timeout-b', async () => 'queued-done');
+  assert.equal(cache.stats().queued, 1, 'next build waits for the timed-out build to settle');
+
+  slowSibling.resolve('late-sibling');
+  assert.equal(await queuedRead, 'queued-done');
+  assert.equal(cache.stats().active, 0);
+  assert.equal(cache.stats().timedOutActive, 0);
+  assert.equal(cache.stats().entries, 1, 'only the successful queued build is cached');
+  assert.equal(await cache.read('timeout-a', unexpectedLoad).catch((error: unknown) => {
+    assert.ok(error instanceof Error);
+    return 'not-cached';
+  }), 'not-cached');
 });
