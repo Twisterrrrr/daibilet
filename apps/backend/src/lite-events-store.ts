@@ -32,7 +32,18 @@ import {
 
 const MAX_CITY_DOCUMENT_BYTES = 32 * 1024 * 1024;
 const MAX_FACETS_DOCUMENT_BYTES = 64 * 1024 * 1024;
-const DEFAULT_MAX_CACHED_CITIES = 8;
+/** Hard cap on cached city documents; the byte budget below is the real bound. */
+const DEFAULT_MAX_CACHED_CITIES = 32;
+/**
+ * Byte budget of the parsed city documents kept for the active generation,
+ * counted in the UTF-8 JSON bytes each document was parsed from (V8 retains
+ * roughly 1.5x that as live objects). A city document is cached whole or not at
+ * all, so the budget also works as a "how many large cities fit" knob: the
+ * current catalog needs ~8.8 MB for its five largest city documents. The
+ * national facet index is pinned and not part of this budget - every request
+ * counts the `cities` facet against it.
+ */
+const DEFAULT_MAX_CACHED_CITY_BYTES = 10 * 1024 * 1024;
 
 export interface LiteEventsStoreMetrics {
   pointerChecks: number;
@@ -45,6 +56,10 @@ export interface LiteEventsStoreMetrics {
   documentParses: number;
   bytesRead: number;
   lastAdoptMs: number;
+  /** Cached city documents evicted by the count/byte budget. */
+  cityDocumentEvictions: number;
+  /** Source bytes of the city documents currently cached. */
+  cachedCityBytes: number;
 }
 
 export interface LiteEventsStoreOptions {
@@ -52,6 +67,8 @@ export interface LiteEventsStoreOptions {
   now?: () => number;
   /** Parsed city documents kept in memory for the active generation. */
   maxCachedCities?: number;
+  /** Byte budget of the cached city documents (source JSON bytes). */
+  maxCachedCityBytes?: number;
   /** Maximum age of the snapshot behind a generation (see `resolveLiteEventsGeneration`). */
   maxSourceAgeMs?: number;
 }
@@ -91,6 +108,7 @@ export class LiteEventsGenerationStore {
   readonly #dir: string;
   readonly #now: () => number;
   readonly #maxCachedCities: number;
+  readonly #maxCachedCityBytes: number;
   readonly #maxSourceAgeMs: number | undefined;
   readonly #metrics: LiteEventsStoreMetrics = {
     pointerChecks: 0,
@@ -103,13 +121,15 @@ export class LiteEventsGenerationStore {
     documentParses: 0,
     bytesRead: 0,
     lastAdoptMs: 0,
+    cityDocumentEvictions: 0,
+    cachedCityBytes: 0,
   };
   #pointerStamp: string | null = null;
   #active: LiteActiveGeneration | null = null;
   #resolvePromise: Promise<LiteActiveGeneration> | null = null;
   /** Full identity (`sequence|manifestSha256`) of the generation the caches belong to. */
   #activeIdentity = '';
-  #cityDocs = new Map<string, LiteCityDocument>();
+  #cityDocs = new Map<string, { document: LiteCityDocument; bytes: number }>();
   #cityPromises = new Map<string, Promise<LiteCityDocument | null>>();
   #facetsDoc: LiteFacetsDocument | null = null;
   #facetsIdentity = '';
@@ -120,6 +140,7 @@ export class LiteEventsGenerationStore {
     this.#dir = options.dir;
     this.#now = options.now ?? (() => Date.now());
     this.#maxCachedCities = Math.max(1, options.maxCachedCities ?? DEFAULT_MAX_CACHED_CITIES);
+    this.#maxCachedCityBytes = Math.max(1, options.maxCachedCityBytes ?? DEFAULT_MAX_CACHED_CITY_BYTES);
     this.#maxSourceAgeMs = options.maxSourceAgeMs;
   }
 
@@ -191,12 +212,19 @@ export class LiteEventsGenerationStore {
 
   #dropStaleDocuments(identity: string): void {
     for (const key of [...this.#cityDocs.keys()]) {
-      if (!key.startsWith(`${identity}|`)) this.#cityDocs.delete(key);
+      if (!key.startsWith(`${identity}|`)) this.#forgetCity(key);
     }
     if (this.#facetsIdentity !== identity) {
       this.#facetsDoc = null;
       this.#facetsIdentity = '';
     }
+  }
+
+  #forgetCity(cacheKey: string): void {
+    const entry = this.#cityDocs.get(cacheKey);
+    if (!entry) return;
+    this.#cityDocs.delete(cacheKey);
+    this.#metrics.cachedCityBytes = Math.max(0, this.#metrics.cachedCityBytes - entry.bytes);
   }
 
   /** Manifest entry for a query `city` key: exact match first, then lowercase slug. */
@@ -206,7 +234,12 @@ export class LiteEventsGenerationStore {
     return active.manifest.cities[cityKey.trim().toLowerCase()] ?? null;
   }
 
-  async #readJson(ref: LiteGenerationRef, file: string, expectedSha256: string, maxBytes: number): Promise<unknown> {
+  async #readJson(
+    ref: LiteGenerationRef,
+    file: string,
+    expectedSha256: string,
+    maxBytes: number,
+  ): Promise<{ value: unknown; bytes: number }> {
     const full = path.join(liteEventsGenerationPath(this.#dir, ref), file);
     const raw = await fsp.readFile(full);
     if (raw.length > maxBytes) {
@@ -218,7 +251,7 @@ export class LiteEventsGenerationStore {
     }
     this.#metrics.documentParses += 1;
     try {
-      return JSON.parse(raw.toString('utf8'));
+      return { value: JSON.parse(raw.toString('utf8')), bytes: raw.length };
     } catch (error) {
       // A digest match with unparsable content is still a corrupt document, not a
       // reader crash: the caller counts it as a fallback instead of throwing a SyntaxError.
@@ -229,13 +262,27 @@ export class LiteEventsGenerationStore {
     }
   }
 
-  #rememberCity(cacheKey: string, document: LiteCityDocument): void {
-    while (this.#cityDocs.size >= this.#maxCachedCities) {
+  #rememberCity(cacheKey: string, document: LiteCityDocument, bytes: number): void {
+    const existing = this.#cityDocs.get(cacheKey);
+    if (existing) {
+      this.#cityDocs.delete(cacheKey);
+      this.#metrics.cachedCityBytes = Math.max(0, this.#metrics.cachedCityBytes - existing.bytes);
+    }
+    // Least-recently-used first: evict while either bound would be exceeded. The
+    // document just loaded is always kept, even when it alone exceeds the budget
+    // (an oversized city still has to be servable).
+    while (
+      this.#cityDocs.size > 0 &&
+      (this.#cityDocs.size >= this.#maxCachedCities ||
+        this.#metrics.cachedCityBytes + bytes > this.#maxCachedCityBytes)
+    ) {
       const oldest = this.#cityDocs.keys().next().value;
       if (oldest === undefined) break;
-      this.#cityDocs.delete(oldest);
+      this.#forgetCity(oldest);
+      this.#metrics.cityDocumentEvictions += 1;
     }
-    this.#cityDocs.set(cacheKey, document);
+    this.#cityDocs.set(cacheKey, { document, bytes });
+    this.#metrics.cachedCityBytes += bytes;
   }
 
   /** Point read of one city document; `null` when the key is unknown to the generation. */
@@ -252,18 +299,21 @@ export class LiteEventsGenerationStore {
       this.#metrics.cityDocumentCacheHits += 1;
       this.#cityDocs.delete(cacheKey);
       this.#cityDocs.set(cacheKey, cached);
-      return cached;
+      return cached.document;
     }
     const inflight = this.#cityPromises.get(cacheKey);
     if (inflight) return inflight;
     this.#metrics.cityDocumentLoads += 1;
     const promise = (async () => {
-      const parsed = assertCityDocument(
-        await this.#readJson(active.ref, ref.file, ref.sha256, MAX_CITY_DOCUMENT_BYTES),
+      const { value, bytes } = await this.#readJson(
+        active.ref,
         ref.file,
+        ref.sha256,
+        MAX_CITY_DOCUMENT_BYTES,
       );
+      const parsed = assertCityDocument(value, ref.file);
       // Do not resurrect a document of a generation that was switched out while loading.
-      if (cacheKey.startsWith(`${this.#activeIdentity}|`)) this.#rememberCity(cacheKey, parsed);
+      if (cacheKey.startsWith(`${this.#activeIdentity}|`)) this.#rememberCity(cacheKey, parsed, bytes);
       return parsed;
     })().finally(() => {
       this.#cityPromises.delete(cacheKey);
@@ -284,10 +334,8 @@ export class LiteEventsGenerationStore {
     this.#facetsPromiseIdentity = identity;
     const promise = (async () => {
       const ref = active.manifest.facets;
-      const parsed = assertFacetsDocument(
-        await this.#readJson(active.ref, ref.file, ref.sha256, MAX_FACETS_DOCUMENT_BYTES),
-        ref.file,
-      );
+      const { value } = await this.#readJson(active.ref, ref.file, ref.sha256, MAX_FACETS_DOCUMENT_BYTES);
+      const parsed = assertFacetsDocument(value, ref.file);
       // A generation switch while loading must not resurrect the old index.
       if (this.#activeIdentity === identity) {
         this.#facetsDoc = parsed;
@@ -304,6 +352,7 @@ export class LiteEventsGenerationStore {
   /** Drop every cached document (tests, manual maintenance). */
   clearCaches(): void {
     this.#cityDocs.clear();
+    this.#metrics.cachedCityBytes = 0;
     this.#facetsDoc = null;
     this.#facetsIdentity = '';
     this.#pointerStamp = null;

@@ -314,6 +314,59 @@ test('city documents load single-flight, cache per generation and drop on switch
   }
 });
 
+test('the city document cache is bounded by bytes, not only by count', async () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0, 600_000);
+    const probe = new LiteEventsGenerationStore({ dir, now: () => T0 + 1_000 });
+    const active = await probe.resolveActive();
+    assert.equal(active.status, 'ok');
+    if (active.status !== 'ok') throw new Error('unreachable');
+    const moskvaBytes = active.manifest.cities.moskva!.bytes;
+    const kazanBytes = active.manifest.cities.kazan!.bytes;
+    assert.ok(moskvaBytes > 0 && kazanBytes > 0);
+
+    // Budget holds one city document only: the second load must evict the first.
+    const tight = new LiteEventsGenerationStore({
+      dir,
+      now: () => T0 + 1_000,
+      maxCachedCityBytes: Math.max(moskvaBytes, kazanBytes),
+      maxCachedCities: 32,
+    });
+    const tightActive = await tight.resolveActive();
+    if (tightActive.status !== 'ok') throw new Error('unreachable');
+    const first = await tight.loadCityDocument(tightActive, 'moskva');
+    assert.ok(first && first.rows.length > 0);
+    assert.equal(tight.metrics.cachedCityBytes, moskvaBytes);
+    const second = await tight.loadCityDocument(tightActive, 'kazan');
+    assert.ok(second && second.rows.length > 0);
+    assert.equal(tight.metrics.cityDocumentEvictions, 1, 'the byte budget evicts the least recently used document');
+    assert.equal(tight.metrics.cachedCityBytes, kazanBytes);
+    // Eviction costs a reload but never changes what the reader returns.
+    const reloaded = await tight.loadCityDocument(tightActive, 'moskva');
+    assert.deepEqual(reloaded, first);
+    assert.equal(tight.metrics.cityDocumentLoads, 3);
+
+    // A budget that fits every fixture city keeps them all.
+    const roomy = new LiteEventsGenerationStore({
+      dir,
+      now: () => T0 + 1_000,
+      maxCachedCityBytes: moskvaBytes + kazanBytes + 1024 * 1024,
+      maxCachedCities: 32,
+    });
+    const roomyActive = await roomy.resolveActive();
+    if (roomyActive.status !== 'ok') throw new Error('unreachable');
+    await roomy.loadCityDocument(roomyActive, 'moskva');
+    await roomy.loadCityDocument(roomyActive, 'kazan');
+    await roomy.loadCityDocument(roomyActive, 'moskva');
+    assert.equal(roomy.metrics.cityDocumentEvictions, 0);
+    assert.equal(roomy.metrics.cityDocumentLoads, 2);
+    assert.equal(roomy.metrics.cityDocumentCacheHits, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a fresh lease cannot make an old source snapshot servable', () => {
   const dir = tempDir();
   try {

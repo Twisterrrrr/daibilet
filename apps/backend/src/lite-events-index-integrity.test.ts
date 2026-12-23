@@ -188,6 +188,7 @@ function rewriteMirrored(
       row.slotWeekends,
       row.hasValidCandidate,
       row.evening,
+      row.startHour,
       row.openDate,
       row.hpCombo,
       row.destination,
@@ -489,15 +490,41 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
         }),
     },
     {
-      name: 'mirrored evening flag on a daytime row',
-      expect: /evening true contradicts the card timeBucket/,
+      name: 'mirrored evening flag on a daytime filter row',
+      expect: /evening true contradicts the filter start hour/,
       corrupt: (files, manifest) =>
-        rewriteMirrored(files, manifest, (cityRow, facetRow, item) => {
-          if (item.timeBucket !== 'day' && item.timeBucket !== 'morning') return false;
+        rewriteMirrored(files, manifest, (cityRow, facetRow) => {
+          // The witness is the filter start hour, not the card: pick a row whose
+          // snapshot start is daytime so the flag contradicts its own hour.
+          const hour = cityRow.startHour;
+          if (typeof hour !== 'number' || hour < 6 || hour >= 17) return false;
           if (cityRow.evening !== false) return false;
           cityRow.evening = true;
           facetRow.evening = true;
           return true;
+        }),
+    },
+    {
+      name: 'mirrored start hour moved to daytime on an evening row',
+      expect: /evening true contradicts the filter start hour 10/,
+      corrupt: (files, manifest) =>
+        rewriteMirrored(files, manifest, (cityRow, facetRow) => {
+          const hour = cityRow.startHour;
+          if (typeof hour !== 'number' || hour < 17) return false;
+          cityRow.startHour = 10;
+          facetRow.startHour = 10;
+          return true;
+        }),
+    },
+    {
+      name: 'start hour patched only in the city row',
+      expect: /city row is missing from the generation facet index/,
+      corrupt: (files, manifest) =>
+        rewriteCityRows(files, manifest, (rows) => {
+          // Daytime hour -> another daytime hour: the row-local check still
+          // passes, so only the cross-document fingerprint can catch it.
+          const row = rows.find((entry) => typeof entry.startHour === 'number' && entry.startHour >= 6 && entry.startHour < 16);
+          if (row) row.startHour = (row.startHour as number) + 1;
         }),
     },
     {
@@ -560,7 +587,7 @@ test('a corrupt dictionary or row index fails over to R2 instead of hiding cards
 });
 
 
-test('an intact v4 generation still serves Lite after the integrity checks', async () => {
+test('an intact v5 generation still serves Lite after the integrity checks', async () => {
   const dir = tempDir();
   try {
     const sessions = buildLiteEventsFixtureSessions();
@@ -593,8 +620,8 @@ test('an intact v4 generation still serves Lite after the integrity checks', asy
 
 test('the producer fails closed when the projection violates the reader invariants', async () => {
   const sessions = buildLiteEventsFixtureSessions();
-  // A snapshot whose `timeBucket` disagrees with the hydrated card is exactly the
-  // "evening flag on a daytime row" shape - the builder must refuse to publish it.
+  // Snapshot `timeBucket` flipped to evening while the snapshot's own start
+  // instant is a morning one: the flag contradicts the hour it is derived from.
   const filterSessions = sessions.map((session, index) =>
     index === 0 ? { ...session, timeBucket: 'evening' as const } : session,
   );
@@ -611,7 +638,7 @@ test('the producer fails closed when the projection violates the reader invarian
     (error: unknown) =>
       error instanceof LiteEventsGenerationError &&
       error.code === 'validation_failed' &&
-      /evening true contradicts the card timeBucket/.test(error.message),
+      /evening true contradicts the filter start hour/.test(error.message),
   );
 });
 

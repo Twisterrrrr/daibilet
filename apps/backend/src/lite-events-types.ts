@@ -13,28 +13,25 @@ export function liteEventsSha256(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
-export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v4';
-export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v4';
-export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v4';
+export const LITE_EVENTS_CITY_SCHEMA = 'daibilet-lite-events-city-v5';
+export const LITE_EVENTS_FACETS_SCHEMA = 'daibilet-lite-events-facets-v5';
+export const LITE_EVENTS_MANIFEST_SCHEMA = 'daibilet-lite-events-manifest-v5';
 
 /**
  * Compact session projection: only the fields `matchesCatalogQuery`,
  * `sortCatalogSessions` and `buildConditionalCatalogFacets` read. The card
  * (description, slots with physical ids, purchase fields) lives in `item`.
  *
- * `upcomingSlots` keeps the whole hydrated slot list but startsAt only, so date
- * presets count exactly the same slots as the R2 path.
- *
- * `filterStartsAt` / `filterTimeBucket` / `filterUpcomingSlots` carry the values
- * the R2 request path filters on. R2 filters the snapshot rows *before* it
- * hydrates the card slot preview (`hydrateCatalogBeforeRanking` runs after
- * `matchesCatalogQuery`), so when the producer projects hydrated rows the
- * snapshot inputs of those three fields must be kept for the date presets. A
- * field is stored only when the hydrated value differs; absent means "the row
- * value is also the filter value".
+ * R2 filters the snapshot rows *before* it hydrates the card slot preview
+ * (`hydrateCatalogBeforeRanking` runs after `matchesCatalogQuery`), so the two
+ * sources are kept apart on purpose: every date-filter field (`slotDays`,
+ * `slotWeekends`, `hasValidCandidate`, `evening`, `startHour`, `openDate`) is
+ * derived from the snapshot row, while the card (`item`) and the ranking values
+ * come from the hydrated row. Hydration may move the primary slot to another
+ * time of day, so the card's `timeBucket` is *not* a witness for `evening`.
  */
 /**
- * Fields every Lite row carries: the precomputed facet keys (schema v4, see
+ * Fields every Lite row carries: the precomputed facet keys (schema v5, see
  * lite-events-index.ts) plus the two raw values the request still compares
  * directly (`destination` for the destination filter, `priceFrom` for price
  * filters and ranking). Everything the R2 predicate derives per row (date preset
@@ -55,7 +52,15 @@ export interface LiteFilterFields {
   slotDays: number[];
   slotWeekends: number[];
   hasValidCandidate: boolean;
+  /** `timeBucket` of the snapshot row: the value R2's `evening` preset reads. */
   evening: boolean;
+  /**
+   * Local hour (0..23) of the snapshot row's own primary start, `-1` when that
+   * instant is absent or unparseable. Independent witness for `evening`: R2
+   * derives the bucket from the same instant, and the card cannot serve as one
+   * because hydration may change the primary slot.
+   */
+  startHour: number;
   openDate: boolean;
   hpCombo: boolean;
   destination: string;

@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import { LIST_SLOT_PREVIEW_LIMIT } from './public-catalog-list-item.js';
+import { getLocalDateParts, wallClockInTimeZoneToUtc } from './city-timezone.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import type { PublicSessionDto } from './types/public.js';
 
@@ -118,4 +119,76 @@ export function emulateCatalogSlotHydration(
 /** Drop every N-th session to build a second, clearly different snapshot. */
 export function subsetAuditSessions(sessions: PublicSessionDto[], everyNth = 5): PublicSessionDto[] {
   return sessions.filter((_, index) => index % everyNth !== 0);
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/**
+ * Hydration double that *moves the primary slot*, the shape a real DB hydration
+ * takes when the snapshot predates a session: `hydrateCatalogUpcomingSlots`
+ * replaces `upcomingSlots` with the DB rows ordered by `startsAt`, so an earlier
+ * session the snapshot did not know becomes the primary and rewrites `startsAt`,
+ * `timeLabel` and `timeBucket`.
+ *
+ * Every row gets one earlier slot on the previous local day, at 19:00 when the
+ * snapshot primary is daytime (day -> evening) and at 11:00 when it is evening or
+ * night (evening -> day). R2 keeps filtering on the snapshot `timeBucket` and
+ * renders the card from the hydrated primary, so the two buckets legitimately
+ * differ and both directions must stay in parity.
+ */
+export function emulateCatalogSlotHydrationWithMovedPrimary(
+  sessions: PublicSessionDto[],
+  slotLimit = LIST_SLOT_PREVIEW_LIMIT,
+): PublicSessionDto[] {
+  const targetSlotCount = Math.min(CARD_SLOT_TARGET, Math.max(1, slotLimit));
+  return sessions.map((session) => {
+    const provider = session.purchaseProvider;
+    if (provider !== 'TEPLOHOD' && provider !== 'TICKETSCLOUD') return session;
+    const timeZone = session.timeZone || 'Europe/Moscow';
+    const existing = session.upcomingSlots || [];
+    const anchor = normalizeStartsAt(existing[0]?.startsAt || session.startsAt);
+    if (!anchor) return session;
+    const anchorInstant = new Date(anchor);
+    const parts = getLocalDateParts(anchorInstant, timeZone);
+    if (!parts) return session;
+    const snapshotEvening = timeBucket(anchor, timeZone) === 'evening' || timeBucket(anchor, timeZone) === 'night';
+    const previousDay = new Date(Date.UTC(parts.year, parts.month - 1, parts.day - 1));
+    const localStamp = `${previousDay.getUTCFullYear()}-${pad2(previousDay.getUTCMonth() + 1)}-${pad2(
+      previousDay.getUTCDate(),
+    )}T${pad2(snapshotEvening ? 11 : 19)}:00`;
+    const startsAt = wallClockInTimeZoneToUtc(localStamp, timeZone);
+    if (!startsAt) return session;
+
+    const hydrated: NonNullable<PublicSessionDto['upcomingSlots']> = [
+      {
+        id: `${session.id}-db-earlier-slot`,
+        eventId: session.id,
+        startsAt,
+        endsAt: null,
+        dateLabel: formatDate(startsAt, timeZone),
+        timeLabel: formatTime(startsAt, timeZone),
+        timeBucket: timeBucket(startsAt, timeZone),
+        timeZone,
+        purchaseUrl: session.purchaseUrl ?? null,
+      } as NonNullable<PublicSessionDto['upcomingSlots']>[number],
+      ...existing.slice(0, Math.max(0, targetSlotCount - 1)).map((slot) => ({ ...slot })),
+    ];
+    if (hydrated.length > slotLimit) hydrated.length = slotLimit;
+    const primary = hydrated[0];
+    return {
+      ...session,
+      upcomingSlots: hydrated,
+      sessionCount: Math.max(session.sessionCount || 0, hydrated.length),
+      ...(primary?.startsAt
+        ? {
+            startsAt: primary.startsAt,
+            dateLabel: primary.dateLabel,
+            timeLabel: primary.timeLabel,
+            timeBucket: primary.timeBucket,
+          }
+        : {}),
+    };
+  });
 }

@@ -17,6 +17,8 @@ import type { PublicCatalogQuery } from './types/schemas.js';
 
 export const LITE_EVENTS_FLAG_ENV = 'DAIBILET_LITE_EVENTS';
 export const LITE_EVENTS_DIR_ENV = 'DAIBILET_LITE_EVENTS_DIR';
+/** Ops knob: byte budget of the cached city documents (see `LiteEventsGenerationStore`). */
+export const LITE_EVENTS_CACHE_BYTES_ENV = 'DAIBILET_LITE_EVENTS_CACHE_BYTES';
 
 export function isLiteEventsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return String(env[LITE_EVENTS_FLAG_ENV] ?? '').trim() === '1';
@@ -26,6 +28,11 @@ export function resolveLiteEventsDir(env: NodeJS.ProcessEnv = process.env): stri
   const fromEnv = String(env[LITE_EVENTS_DIR_ENV] ?? '').trim();
   if (fromEnv) return path.resolve(fromEnv);
   return path.join(resolveProjectRoot(import.meta.url), 'var', 'cache', 'lite-events');
+}
+
+export function resolveLiteEventsCacheBytes(env: NodeJS.ProcessEnv = process.env): number | undefined {
+  const raw = Number(String(env[LITE_EVENTS_CACHE_BYTES_ENV] ?? '').trim());
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : undefined;
 }
 
 export interface LiteEventsCatalogServiceMetrics {
@@ -45,6 +52,8 @@ export interface LiteEventsCatalogServiceOptions {
   enabled?: () => boolean;
   dir?: string;
   store?: LiteEventsGenerationStore;
+  /** Byte budget of the cached city documents; falls back to the env knob. */
+  maxCachedCityBytes?: number;
   warn?: (message: string) => void;
   warningIntervalMs?: number;
   now?: () => Date;
@@ -62,8 +71,13 @@ export function createLiteEventsCatalogService(
 ): LiteEventsCatalogService {
   const legacy = options.legacy ?? buildPublicCatalogDto;
   const enabled = options.enabled ?? (() => isLiteEventsEnabled());
+  const maxCachedCityBytes = options.maxCachedCityBytes ?? resolveLiteEventsCacheBytes();
   const store = options.store
-    ?? new LiteEventsGenerationStore({ dir: options.dir ?? resolveLiteEventsDir(), ...(options.now ? { now: () => options.now!().getTime() } : {}) });
+    ?? new LiteEventsGenerationStore({
+      dir: options.dir ?? resolveLiteEventsDir(),
+      ...(maxCachedCityBytes ? { maxCachedCityBytes } : {}),
+      ...(options.now ? { now: () => options.now!().getTime() } : {}),
+    });
   const warn = options.warn ?? ((message: string) => console.warn(message));
   const warningIntervalMs = Math.max(0, options.warningIntervalMs ?? 10_000);
   const metrics: LiteEventsCatalogServiceMetrics = {

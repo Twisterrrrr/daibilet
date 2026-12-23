@@ -12,7 +12,7 @@
  *   - `catTokens`   category membership tokens (`category`, `pickCatalogSubcategories(session)`,
  *                   `catalogSubcategory.slug/title`, `catalogCategory.slug/title`)
  *   - `tagTokens`   `tags` + `catalogLists` keys/titles
- *   - `slotDays` / `slotWeekends` / `hasValidCandidate` / `openDate` / `evening` / `ageN` / `tzId`
+ *   - `slotDays` / `slotWeekends` / `hasValidCandidate` / `openDate` / `evening` / `startHour` / `ageN` / `tzId`
  *
  * Everything is derived from the same `PublicSessionDto` fields the R2 predicate
  * reads, once at projection time, so a request evaluates integer comparisons
@@ -21,7 +21,7 @@
  */
 import { pickCatalogSubcategories } from './public-catalog.mapper.js';
 import { parseSessionStartsAt } from './public-datetime.js';
-import { getLocalDateParts, isLocalWeekend, resolveCityTimeZone } from './city-timezone.js';
+import { getLocalDateParts, isLocalWeekend, localHourFromInstant, resolveCityTimeZone } from './city-timezone.js';
 import { findLandingRule } from './landing-rules.js';
 import { isHpComboListingExcluded } from './public-catalog-exclusions.js';
 import { LiteEventsGenerationError } from './lite-events-generation.js';
@@ -84,7 +84,7 @@ export function liteEventTagTokens(session: PublicSessionDto): string[] {
   return tokens;
 }
 
-/** Per-row numeric keys stored in the compact row (generation schema v4). */
+/** Per-row numeric keys stored in the compact row (generation schema v5). */
 export type LiteIndexFields = Pick<
   LiteFilterFields,
   | 'destId'
@@ -101,6 +101,7 @@ export type LiteIndexFields = Pick<
   | 'slotWeekends'
   | 'hasValidCandidate'
   | 'evening'
+  | 'startHour'
   | 'openDate'
   | 'hpCombo'
 >;
@@ -159,6 +160,16 @@ export function liteEventIndexFields(
   const effectiveTimeZone = String(filterSource.timeZone || 'Europe/Moscow');
   const tzId = intern(accumulator.timeZones, effectiveTimeZone);
 
+  // The snapshot row's own primary start: R2's `evening` preset reads
+  // `session.timeBucket`, which the snapshot mapper derives from exactly this
+  // instant (`timeBucket(startsAt, timeZone)`). The hydrated card may carry a
+  // different primary slot, so the hour is kept as the flag's own witness.
+  const filterStartMs = filterSource.startsAt ? parseSessionStartsAt(filterSource.startsAt).getTime() : Number.NaN;
+  const rawStartHour = Number.isFinite(filterStartMs)
+    ? localHourFromInstant(new Date(filterStartMs), effectiveTimeZone)
+    : Number.NaN;
+  const startHour = Number.isInteger(rawStartHour) && rawStartHour >= 0 && rawStartHour <= 24 ? rawStartHour : -1;
+
   const candidates = new Set<string>();
   if (filterSource.startsAt) candidates.add(filterSource.startsAt);
   for (const slot of filterSource.upcomingSlots || []) {
@@ -189,6 +200,7 @@ export function liteEventIndexFields(
     slotWeekends,
     hasValidCandidate: slotDays.length > 0,
     evening: filterSource.timeBucket === 'evening' || filterSource.timeBucket === 'night',
+    startHour,
     openDate:
       String(filterSource.kind || '').toUpperCase() === 'OPEN_DATE' ||
       String(filterSource.sourceStatus || '').toLowerCase() === 'open_date',
@@ -271,6 +283,14 @@ const MAX_FACET_CATEGORY_TOKENS = 4;
 
 const TIME_BUCKETS = new Set(['morning', 'day', 'evening', 'night']);
 const isEveningBucket = (bucket: string): boolean => bucket === 'evening' || bucket === 'night';
+/**
+ * Evening-ness straight from the local hour. `timeBucket` (public-datetime)
+ * returns evening for 17..22 and night for 23..5, so the two buckets that the
+ * `evening` preset matches are `hour >= 17` and `hour < 6`. Keeping the second
+ * arithmetic copy of the same calendar fact is what lets the row verify its own
+ * flag without re-rendering the bucket.
+ */
+const isEveningHour = (hour: number): boolean => hour >= 17 || hour < 6;
 
 /**
  * Day number -> weekend flag. Day numbers are local calendar days counted from
@@ -338,6 +358,18 @@ function validateCommonRowSemantics(row: LiteFilterFields, dict: LiteEventsDict,
     throw rowError(
       rowId,
       `hasValidCandidate ${row.hasValidCandidate} contradicts ${row.slotDays.length} slot day(s)`,
+    );
+  }
+  // The `evening` flag is an R2 *filter* input: the snapshot row's `timeBucket`,
+  // which the snapshot mapper derives from that row's own start instant
+  // (`timeBucket(startsAt, timeZone)`). Its witness is therefore the local hour
+  // of that instant, stored next to the flag - not the card: the card is built
+  // after DB hydration and may legitimately carry another primary slot (and
+  // another bucket). Open-date rows never match the preset, so they are exempt.
+  if (!row.openDate && row.startHour >= 0 && row.evening !== isEveningHour(row.startHour)) {
+    throw rowError(
+      rowId,
+      `evening ${row.evening} contradicts the filter start hour ${row.startHour}`,
     );
   }
   // Weekend flags are a calendar fact of the day numbers (R2 computes them from
@@ -494,14 +526,12 @@ function validateCityRowSemantics(row: LiteEventRow, dict: LiteEventsDict, rowId
       `tzId ${row.tzId} resolves to "${dict.timeZones[row.tzId]}", but the card city resolves to "${cityZone}"`,
     );
   }
-  // Evening flag vs the card's own time of day. R2 derives both from the session's
-  // start time and timezone, so an evening flag on a daytime row is a contradiction
-  // no matter what the facet document says.
+  // Card-internal time of day: R2 renders `timeBucket` and `timeLabel` from the
+  // card's own primary instant, so those two must agree with each other. The
+  // card is *not* compared with `row.evening` - see the filter-start invariant in
+  // `validateCommonRowSemantics`: hydration can move the primary slot.
   if (!TIME_BUCKETS.has(item.timeBucket)) {
     throw rowError(rowId, `list card timeBucket "${item.timeBucket}" is not a known bucket`);
-  }
-  if (row.evening !== isEveningBucket(item.timeBucket)) {
-    throw rowError(rowId, `evening ${row.evening} contradicts the card timeBucket "${item.timeBucket}"`);
   }
   if (!row.openDate) {
     // `timeLabel` is R2's rendering of the same instant in the same zone: when it
@@ -569,6 +599,14 @@ export function validateLiteFilterRows(
     }
     if (typeof row.ageN !== 'number' || !Number.isSafeInteger(row.ageN) || row.ageN < -1) {
       throw dictError(`row ${rowId} ageN ${String(row.ageN)} is invalid`);
+    }
+    if (
+      typeof row.startHour !== 'number' ||
+      !Number.isSafeInteger(row.startHour) ||
+      row.startHour < -1 ||
+      row.startHour > 24
+    ) {
+      throw dictError(`row ${rowId} startHour ${String(row.startHour)} is invalid`);
     }
     if (row.priceFrom != null && (typeof row.priceFrom !== 'number' || !Number.isFinite(row.priceFrom))) {
       throw dictError(`row ${rowId} priceFrom is not a finite number`);
@@ -699,6 +737,7 @@ export function liteEventIndexFieldsFingerprint(row: LiteFilterFields): string {
     row.slotWeekends,
     row.hasValidCandidate,
     row.evening,
+    row.startHour,
     row.openDate,
     row.hpCombo,
     row.destination,
