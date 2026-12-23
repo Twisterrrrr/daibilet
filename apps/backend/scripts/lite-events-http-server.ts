@@ -128,6 +128,35 @@ const lagTimer = setInterval(() => {
 }, 20);
 lagTimer.unref();
 
+/**
+ * Peak memory sampler. The metrics read after a wave only show what is left
+ * once the wave drained; a transient peak inside the wave is what matters for
+ * the memory budget, so PSS/RSS/heap are sampled every 50 ms and the maximum
+ * since the last reset is reported. `/proc/self/smaps_rollup` is one small file
+ * read, so 20 samples per second barely touch the measured process.
+ */
+const memoryPeak = {
+  pssBytes: 0,
+  rssBytes: 0,
+  heapUsedBytes: 0,
+  heapTotalBytes: 0,
+  externalBytes: 0,
+  samples: 0,
+};
+function sampleMemoryPeak(): void {
+  const usage = process.memoryUsage();
+  memoryPeak.rssBytes = Math.max(memoryPeak.rssBytes, usage.rss);
+  memoryPeak.heapUsedBytes = Math.max(memoryPeak.heapUsedBytes, usage.heapUsed);
+  memoryPeak.heapTotalBytes = Math.max(memoryPeak.heapTotalBytes, usage.heapTotal);
+  memoryPeak.externalBytes = Math.max(memoryPeak.externalBytes, usage.external);
+  const smaps = readPss();
+  if (smaps.pssBytes !== null) memoryPeak.pssBytes = Math.max(memoryPeak.pssBytes, smaps.pssBytes);
+  memoryPeak.samples += 1;
+}
+const memoryPeakTimer = setInterval(sampleMemoryPeak, 50);
+memoryPeakTimer.unref();
+sampleMemoryPeak();
+
 function lagSnapshot(): { maxMs: number; p95Ms: number; p99Ms: number; samples: number } {
   const sorted = [...lagState.samples].sort((left, right) => left - right);
   const p95 = sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(0.95 * sorted.length) - 1)]! : 0;
@@ -160,6 +189,14 @@ function metrics(): Record<string, unknown> {
       externalBytes: usage.external,
       pssBytes: smaps.pssBytes,
       anonymousBytes: smaps.anonymousBytes,
+    },
+    peakMemory: {
+      pssBytes: memoryPeak.pssBytes || null,
+      rssBytes: memoryPeak.rssBytes,
+      heapUsedBytes: memoryPeak.heapUsedBytes,
+      heapTotalBytes: memoryPeak.heapTotalBytes,
+      externalBytes: memoryPeak.externalBytes,
+      samples: memoryPeak.samples,
     },
     eventLoop: {
       utilizationPct: Math.round(loop.utilization * 1000) / 10,
@@ -199,6 +236,14 @@ const server = http.createServer((request, response) => {
       lagState.expected = performance.now() + 20;
       metricsState.eventLoopBaseline = performance.eventLoopUtilization();
       metricsState.cpuBaseline = process.cpuUsage();
+      // Peaks are per-wave: seed the baseline, then let the sampler catch the rest.
+      memoryPeak.pssBytes = 0;
+      memoryPeak.rssBytes = 0;
+      memoryPeak.heapUsedBytes = 0;
+      memoryPeak.heapTotalBytes = 0;
+      memoryPeak.externalBytes = 0;
+      memoryPeak.samples = 0;
+      sampleMemoryPeak();
       return json({ ok: true });
     }
     if (url.pathname === '/__audit/quit') {

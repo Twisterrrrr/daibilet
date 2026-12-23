@@ -292,21 +292,45 @@ export function assertLiteRowsMatchSource(
       );
     }
   }
-  // Cheap identity check of the card against the hydrated row it was built from.
+  // The ticket payload is the card the response ships, so the oracle compares the
+  // whole card - slots, price, purchase links, labels, taxonomy - with the card the
+  // hydrated session produces. Only `item` is in the city document; the facet
+  // document carries filter fields only.
   for (let index = 0; index < sources.length; index += 1) {
     const { session } = sources[index]!;
     const card = cityRows[index]!.item;
-    if (
-      card.id !== session.id ||
-      card.title !== session.title ||
-      card.startsAt !== session.startsAt ||
-      card.destination !== (session.destination || '')
-    ) {
+    if (!sameJsonValue(card, toPublicCatalogListItem(session))) {
       throw new LiteEventsGenerationError(
         'validation_failed',
         `source oracle: the card of row ${session.id} does not match its hydrated session`,
       );
     }
   }
+}
+
+/**
+ * Structural equality for JSON values (no allocation): the oracle compares the
+ * stored card with a freshly built one field by field, arrays included.
+ */
+function sameJsonValue(left: unknown, right: unknown): boolean {
+  if (left === right) return true;
+  if (left === null || right === null) return false;
+  if (typeof left !== 'object' || typeof right !== 'object') return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index += 1) {
+      if (!sameJsonValue(left[index], right[index])) return false;
+    }
+    return true;
+  }
+  const a = left as Record<string, unknown>;
+  const b = right as Record<string, unknown>;
+  const keysA = Object.keys(a);
+  if (keysA.length !== Object.keys(b).length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+    if (!sameJsonValue(a[key], b[key])) return false;
+  }
+  return true;
 }
 

@@ -845,6 +845,26 @@ test('the producer oracle ties both documents to the source rows', () => {
     () => assertLiteRowsMatchSource(brokenCard, facetRows, sources, accumulator),
     /the card of row .* does not match its hydrated session/,
   );
+  // The whole ticket payload is compared, not just the identity fields: a
+  // purchase link or a slot chip the row never carried from its source is drift.
+  const patchedTicket = cityRows.map((row, position) =>
+    position === 0
+      ? {
+          ...row,
+          item: {
+            ...row.item,
+            purchaseUrl: `${row.item.purchaseUrl ?? 'https://example.invalid/cta'}?patched=1`,
+            upcomingSlots: (row.item.upcomingSlots ?? []).map((slot, slotIndex) =>
+              slotIndex === 0 ? { ...slot, startsAt: '2026-12-31T19:00:00.000Z' } : slot,
+            ),
+          },
+        }
+      : row,
+  );
+  assert.throws(
+    () => assertLiteRowsMatchSource(patchedTicket, facetRows, sources, accumulator),
+    /the card of row .* does not match its hydrated session/,
+  );
 });
 
 

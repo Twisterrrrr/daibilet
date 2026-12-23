@@ -237,6 +237,11 @@ interface WaveResult {
     /** Retained source bytes at the end of the wave (city cache + pinned facets). */
     cachedCityBytes: number;
     pinnedFacetBytes: number;
+    /** Peak during the wave (50 ms sampler), not just the post-wave value. */
+    peakPssMb: number;
+    peakRssMb: number;
+    peakHeapMb: number;
+    peakSamples: number;
   };
 }
 
@@ -295,6 +300,10 @@ async function runWave(port: number, urls: string[], concurrency: number, total:
       cityDocumentLoads: Number(storeAfter.cityDocumentLoads ?? 0) - Number(storeBefore.cityDocumentLoads ?? 0),
       cachedCityBytes: Number(storeAfter.cachedCityBytes ?? 0),
       pinnedFacetBytes: Number(storeAfter.pinnedFacetBytes ?? 0),
+      peakPssMb: Math.round(Number(after.peakMemory?.pssBytes ?? 0) / 1048576),
+      peakRssMb: Math.round(Number(after.peakMemory?.rssBytes ?? 0) / 1048576),
+      peakHeapMb: Math.round(Number(after.peakMemory?.heapUsedBytes ?? 0) / 1048576),
+      peakSamples: Number(after.peakMemory?.samples ?? 0),
     },
   };
 }
@@ -483,6 +492,9 @@ interface Aggregate {
   cityDocumentLoads: number;
   cachedCityBytes: number;
   pinnedFacetBytes: number;
+  peakPssMb: number;
+  peakRssMb: number;
+  peakHeapMb: number;
 }
 
 function aggregate(waves: WaveResult[]): Aggregate {
@@ -507,6 +519,9 @@ function aggregate(waves: WaveResult[]): Aggregate {
     cityDocumentLoads: median(waves.map((wave) => wave.server.cityDocumentLoads)),
     cachedCityBytes: median(waves.map((wave) => wave.server.cachedCityBytes)),
     pinnedFacetBytes: median(waves.map((wave) => wave.server.pinnedFacetBytes)),
+    peakPssMb: median(waves.map((wave) => wave.server.peakPssMb)),
+    peakRssMb: median(waves.map((wave) => wave.server.peakRssMb)),
+    peakHeapMb: median(waves.map((wave) => wave.server.peakHeapMb)),
   };
 }
 
@@ -616,6 +631,14 @@ async function main(): Promise<void> {
     lite: median(armRuns('lite').map((run) => run.finalMemory.pssMb)),
     r2: median(armRuns('r2').map((run) => run.finalMemory.pssMb)),
   };
+  // Peak PSS per repeat: the repeats run one after another in the same process,
+  // so an equal peak across repeats is the no-accumulation evidence.
+  for (const arm of ['lite', 'r2'] as const) {
+    summary[`peakPssMbByRepeat_${arm}`] = armRuns(arm).map((run) => {
+      const waves = [...Object.values(run.scenarios).flatMap((byConc) => Object.values(byConc)), run.warm];
+      return Math.max(...waves.map((wave) => wave.server.peakPssMb));
+    });
+  }
   summary.residual = {};
   for (const arm of ['lite', 'r2'] as const) {
     const samples = armRuns(arm).flatMap((run) => run.residual);
