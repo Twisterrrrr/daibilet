@@ -1,5 +1,6 @@
 import {
   decideLandingHtmlIndexability,
+  hasNoIndexDirective,
   type LandingHtmlVerdict,
 } from '@/lib/landing-html-indexability';
 
@@ -14,15 +15,19 @@ import {
  *
  * QA 2026-12-23 rules:
  *  - a TTL memo is a stale window: verdicts are revalidated with `ETag` /
- *    `Last-Modified` instead, and a 304 reuses the stored verdict only because
- *    the server proved the document did not change;
+ *    `Last-Modified` instead, and a 304 reuses the stored verdict only when the
+ *    304 itself is a trusted revalidation (not stale / no-cache);
+ *  - a 304 from a stale or `no-cache`/`no-store` representation is NOT proof of
+ *    indexable HTML: the verifier re-reads the document without conditionals
+ *    and fails closed (`unavailable`) if it cannot obtain a 200 body;
  *  - a truncated document (stream ended before `</h1>`/`</html>`) is
  *    `unavailable`, never a silent `noindex`;
- *  - `X-Robots-Tag` is a page decision only on a 200 answer: a 503 with that
- *    header stays `unavailable`;
+ *  - `X-Robots-Tag` (including `googlebot:` directives) is a page decision only
+ *    on a 200 answer: a 503 with that header stays `unavailable`;
  *  - `unavailable` keeps the chunk closed instead of silently dropping URLs,
- *    and the global in-flight budget covers the queue wait too, so a slow pass
- *    cannot outlive the call deadline.
+ *    removes the cached verdict (a failed revalidation never falls back to an
+ *    old `indexable`), and the deadline has no floor/extension: the whole call
+ *    and every request are bounded by the remaining budget.
  */
 
 export type LandingHtmlRead = {
@@ -137,7 +142,30 @@ function readHeader(response: Response, name: string): string {
   return String(headers.get(name) || '');
 }
 
-const NOINDEX_ROBOTS_VALUE = /(^|[\s,])(noindex|none)([\s,]|$)/i;
+/**
+ * A response served from a stale cache or marked no-cache/no-store cannot be
+ * used to prove the current representation is unchanged: a 304 for such a
+ * response may describe a generation that is no longer the indexable HTML.
+ */
+function isStaleOrNoCacheResponse(response: Response): boolean {
+  const cacheControl = readHeader(response, 'cache-control').toLowerCase();
+  if (/(?:^|[\s,])(no-cache|no-store)(?=$|[\s,])/.test(cacheControl)) return true;
+  if (/stale/i.test(cacheControl)) return true;
+  if (/max-age\s*=\s*0(?=$|[\s,])/.test(cacheControl)) return true;
+  const nextCache = readHeader(response, 'x-nextjs-cache').toLowerCase();
+  if (nextCache.includes('stale')) return true;
+  const vercelCache = readHeader(response, 'x-vercel-cache').toLowerCase();
+  if (vercelCache.includes('stale')) return true;
+  const cfCache = readHeader(response, 'cf-cache-status').toLowerCase();
+  if (cfCache.includes('stale') || cfCache.includes('expired')) return true;
+  const ageRaw = readHeader(response, 'age').trim();
+  if (ageRaw && Number.isFinite(Number(ageRaw)) && Number(ageRaw) > 0) return true;
+  const cacheStatus = readHeader(response, 'cache-status').toLowerCase();
+  if (cacheStatus.includes('stale') || cacheStatus.includes('no-cache')) return true;
+  const warning = readHeader(response, 'warning').toLowerCase();
+  if (warning.includes('stale') || /(?:^|\W)110(?:\W|$)/.test(warning)) return true;
+  return false;
+}
 
 /** A usable prefix has the closed head (robots/canonical) and the H1 shell. */
 function hasUsablePrefix(html: string): boolean {
@@ -182,6 +210,11 @@ async function readHtmlPrefix(response: Response): Promise<LandingHtmlRead> {
 }
 
 function nonOkVerdict(status: number): LandingHtmlVerdict {
+  // 304 without a usable cached 200 proof is not a redirect and not a page
+  // decision: the representation could not be read.
+  if (status === 304) {
+    return { ...UNAVAILABLE_VERDICT, reason: 'http-304' };
+  }
   if (status >= 300 && status < 400) {
     return { status: 'noindex', robots: '', canonicalPath: null, reason: `redirect-${status}` };
   }
@@ -192,12 +225,27 @@ function nonOkVerdict(status: number): LandingHtmlVerdict {
 }
 
 function okVerdict(path: string, html: string, origin: string, xRobotsTag: string): LandingHtmlVerdict {
-  // QA 2026-12-22: an `X-Robots-Tag: noindex` header on a served page is as
-  // binding as the meta robots tag.
-  if (NOINDEX_ROBOTS_VALUE.test(xRobotsTag)) {
+  // QA 2026-12-22: an `X-Robots-Tag: noindex` (including `googlebot: noindex`)
+  // header on a served page is as binding as the meta robots tag.
+  if (hasNoIndexDirective(xRobotsTag)) {
     return { status: 'noindex', robots: xRobotsTag, canonicalPath: null, reason: 'x-robots-noindex' };
   }
   return decideLandingHtmlIndexability({ path, origin, html });
+}
+
+async function fetchWithTimeout(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error('timeout')), Math.max(0, timeoutMs));
+  try {
+    return await fetchImpl(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function verifyOne(
@@ -210,32 +258,63 @@ async function verifyOne(
   const url = `${origin.replace(/\/$/, '')}${path}`;
   const key = `${origin}${path}`;
   const cached = verifiedCache.get(key);
+  const deadlinePassed = () => options.now() >= options.deadlineAt;
+  const unavailable = (reason: string): LandingHtmlVerdict => {
+    // Any unproven result discards the previous state: a later 304 must not
+    // resurrect an older `indexable` verdict.
+    verifiedCache.delete(key);
+    return { ...UNAVAILABLE_VERDICT, reason };
+  };
 
   const acquired = await acquireVerificationSlot(options.deadlineAt, options.now);
-  if (!acquired) return { ...UNAVAILABLE_VERDICT, reason: 'deadline' };
+  if (!acquired) return unavailable('deadline');
+  if (deadlinePassed()) {
+    releaseVerificationSlot();
+    return unavailable('deadline');
+  }
 
   try {
-    const remainingMs = options.deadlineAt - options.now();
-    if (remainingMs <= 0) return { ...UNAVAILABLE_VERDICT, reason: 'deadline' };
-    const requestTimeoutMs = Math.max(500, Math.min(options.timeoutMs, remainingMs));
-
-    const headers: Record<string, string> = {
-      accept: 'text/html',
-      'user-agent': 'daibilet-sitemap-verify/1.0',
-      'cache-control': 'no-cache',
+    const request = async (conditional: boolean): Promise<Response | null> => {
+      const remainingMs = options.deadlineAt - options.now();
+      if (remainingMs <= 0) return null;
+      // No artificial floor: the request must not outlive the shared deadline.
+      const requestTimeoutMs = Math.min(options.timeoutMs, remainingMs);
+      const headers: Record<string, string> = {
+        accept: 'text/html',
+        'user-agent': 'daibilet-sitemap-verify/1.0',
+        'cache-control': 'no-cache',
+      };
+      if (conditional && cached?.etag) headers['if-none-match'] = cached.etag;
+      if (conditional && cached?.lastModified) headers['if-modified-since'] = cached.lastModified;
+      return fetchWithTimeout(
+        fetchImpl,
+        url,
+        { headers, redirect: 'manual' },
+        requestTimeoutMs,
+      );
     };
-    if (cached?.etag) headers['if-none-match'] = cached.etag;
-    if (cached?.lastModified) headers['if-modified-since'] = cached.lastModified;
 
-    const response = await fetchImpl(url, {
-      headers,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(requestTimeoutMs),
-    });
+    let response = await request(true);
+    if (!response) return unavailable('deadline');
+    if (deadlinePassed()) return unavailable('deadline');
 
-    // Conditional revalidation: 304 proves the document did not change, so the
-    // stored verdict is current — there is no time window to go stale.
-    if (response.status === 304 && cached) return cached.verdict;
+    if (response.status === 304) {
+      const trusted304 = Boolean(cached) && !isStaleOrNoCacheResponse(response);
+      if (trusted304 && cached) {
+        // The server proved the stored representation did not change and the
+        // 304 itself is not from a stale/no-cache cache.
+        return cached.verdict;
+      }
+      // A 304 from a stale/no-cache representation (or with no stored state
+      // to prove) is never enough: read the document without conditionals.
+      const fresh = await request(false);
+      if (!fresh) return unavailable('deadline');
+      if (deadlinePassed()) return unavailable('deadline');
+      if (fresh.status === 304) {
+        return unavailable('unproven-304');
+      }
+      response = fresh;
+    }
 
     const etag = readHeader(response, 'etag') || null;
     const lastModified = readHeader(response, 'last-modified') || null;
@@ -243,6 +322,7 @@ async function verifyOne(
     let verdict: LandingHtmlVerdict;
     if (response.status === 200) {
       const { html, truncated } = await readHtml(response);
+      if (deadlinePassed()) return unavailable('deadline');
       verdict = truncated
         ? { ...UNAVAILABLE_VERDICT, reason: 'truncated-html' }
         : okVerdict(path, html, origin, readHeader(response, 'x-robots-tag'));
@@ -252,17 +332,26 @@ async function verifyOne(
       verdict = nonOkVerdict(response.status);
     }
 
+    if (deadlinePassed()) return unavailable('deadline');
+
     if (verdict.status === 'unavailable') {
-      // Keep the previous validators for the next conditional revalidation.
-    } else if (etag || lastModified) {
+      // A failed revalidation never falls back to an old `indexable`: the
+      // current indexability is unproven, so the stored state is discarded and
+      // the next attempt must read a fresh 200 document.
+      verifiedCache.delete(key);
+    } else if ((etag || lastModified) && !isStaleOrNoCacheResponse(response)) {
       verifiedCache.set(key, { verdict, etag, lastModified });
     } else {
-      // Without validators a cached verdict could hide a later flip: always
-      // verify from scratch.
+      // Without validators, or from a stale/no-cache representation, a cached
+      // verdict could hide a later flip: always verify from scratch.
       verifiedCache.delete(key);
     }
     return verdict;
   } catch (error) {
+    if (deadlinePassed()) return unavailable('deadline');
+    // A transport failure is unproven: drop the old state instead of letting a
+    // later 304 resurrect an indexable verdict.
+    verifiedCache.delete(key);
     const message = error instanceof Error ? error.name || error.message : String(error);
     return { ...UNAVAILABLE_VERDICT, reason: `fetch-error:${message}` };
   } finally {
@@ -276,7 +365,10 @@ export async function verifyLandingHtml(
   const now = options.now || (() => Date.now());
   const concurrency = Math.max(1, Math.floor(options.concurrency ?? DEFAULT_CONCURRENCY));
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const deadlineMs = Math.max(1_000, options.deadlineMs ?? DEFAULT_DEADLINE_MS);
+  const deadlineMsRaw = options.deadlineMs ?? DEFAULT_DEADLINE_MS;
+  // No floor: a small deadline (e.g. a queued chunk with seconds left) is
+  // honoured exactly, never extended to a minimum.
+  const deadlineMs = Number.isFinite(deadlineMsRaw) ? Math.max(0, deadlineMsRaw) : DEFAULT_DEADLINE_MS;
   const origin = options.origin;
   const deadlineAt = now() + deadlineMs;
   const uniquePaths = [...new Set(options.paths.map((path) => String(path || '').trim()).filter(Boolean))];

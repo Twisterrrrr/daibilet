@@ -23,17 +23,28 @@ export type LandingHtmlVerdict = {
 };
 
 function readAttribute(tag: string, name: string): string | null {
-  const match = new RegExp(`\\b${name}\\s*=\\s*(?:["']([^"']*)["']|([^\\s>]+))`, 'i').exec(tag);
+  const match = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:["']([^"']*)["']|([^\\s>]+))`, 'i').exec(tag);
   if (!match) return null;
   return match[1] ?? match[2] ?? '';
 }
 
-/** Every `<meta name="robots">` content in document order. */
+/**
+ * Directives that forbid indexing. `noindex`/`none` may follow a crawler
+ * prefix (`googlebot: noindex`) and may be separated by `:` without a space,
+ * so plain word boundaries are not enough.
+ */
+export function hasNoIndexDirective(value: string): boolean {
+  return /(?:^|[^a-z0-9_-])(noindex|none)(?=$|[^a-z0-9_-])/i.test(String(value || ''));
+}
+
+/** Every robots directive that applies to Googlebot: `robots` and `googlebot*`. */
+const ROBOTS_META_NAME = /^(robots|googlebot(?:-[a-z0-9-]+)?)$/i;
+
 export function readRobotsMetas(html: string): string[] {
   const values: string[] = [];
   for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
     const name = (readAttribute(tag, 'name') || '').trim().toLowerCase();
-    if (name !== 'robots') continue;
+    if (!ROBOTS_META_NAME.test(name)) continue;
     values.push(readAttribute(tag, 'content') ?? '');
   }
   return values;
@@ -44,13 +55,18 @@ export function readRobotsMeta(html: string): string | null {
   return readRobotsMetas(html)[0] ?? null;
 }
 
-export function readCanonicalHref(html: string): string | null {
+export function readCanonicalHrefs(html: string): string[] {
+  const values: string[] = [];
   for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
     const rel = (readAttribute(tag, 'rel') || '').trim();
     if (!/(^|\s)canonical(\s|$)/i.test(rel)) continue;
-    return readAttribute(tag, 'href');
+    values.push(readAttribute(tag, 'href') ?? '');
   }
-  return null;
+  return values;
+}
+
+export function readCanonicalHref(html: string): string | null {
+  return readCanonicalHrefs(html)[0] ?? null;
 }
 
 function normalizePathname(value: string): string {
@@ -84,15 +100,14 @@ export function hasRenderedHeading(html: string): boolean {
 export function isIndexRobots(robots: string): boolean {
   const value = String(robots || '').toLowerCase();
   if (!value.trim()) return false;
-  if (/(^|[\s,])noindex([\s,]|$)/.test(value)) return false;
-  if (/(^|[\s,])none([\s,]|$)/.test(value)) return false;
-  return /(^|[\s,])index([\s,]|$)/.test(value);
+  if (hasNoIndexDirective(value)) return false;
+  return /(?:^|[^a-z0-9_-])index(?=$|[^a-z0-9_-])/.test(value);
 }
 
 /** A page is indexable only when every robots meta allows it. */
 export function isIndexRobotsList(values: readonly string[]): boolean {
   if (!values.length) return false;
-  if (values.some((value) => /(^|[\s,])(noindex|none)([\s,]|$)/i.test(value))) return false;
+  if (values.some((value) => hasNoIndexDirective(value))) return false;
   return values.some((value) => isIndexRobots(value));
 }
 
@@ -111,7 +126,8 @@ export function decideLandingHtmlIndexability(input: {
   const html = String(input.html || '');
   const robotsValues = readRobotsMetas(html);
   const robots = robotsValues.join(', ');
-  const canonicalHref = readCanonicalHref(html) || '';
+  const canonicalHrefs = readCanonicalHrefs(html);
+  const canonicalHref = canonicalHrefs[0] || '';
   const canonicalPath = normalizePathname(canonicalHref) || null;
   const expectedPath = normalizePathname(input.path);
   const expectedOrigin = normalizeOrigin(input.origin);
@@ -127,6 +143,10 @@ export function decideLandingHtmlIndexability(input: {
   }
   if (!canonicalPath) {
     return { status: 'noindex', robots, canonicalPath, reason: 'missing-canonical' };
+  }
+  // Conflicting rel=canonical links leave the canonical unproven.
+  if (new Set(canonicalHrefs.map((value) => value.trim()).filter(Boolean)).size > 1) {
+    return { status: 'noindex', robots, canonicalPath, reason: 'multiple-canonical' };
   }
   let canonicalOrigin: string | null = null;
   let canonicalUrl: URL | null = null;

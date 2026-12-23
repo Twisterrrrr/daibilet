@@ -301,12 +301,22 @@ export function listIntentSitemapCandidatePaths(): string[] {
   return [...paths];
 }
 
+export function listPodborkiCityHubSitemapPaths(): string[] {
+  return PODBORKI_SEO_PILOT_CITY_SLUGS.map((city) => buildPodborkiCityCanonicalPath(city));
+}
+
 async function buildIntentSitemapCandidates(): Promise<LandingGateCandidate[]> {
   const codeIndexable = new Set(await buildIndexableIntentSitemapPaths());
-  return listIntentSitemapCandidatePaths().map((path) => ({
+  const candidates: LandingGateCandidate[] = listIntentSitemapCandidatePaths().map((path) => ({
     path,
     codeIndexable: codeIndexable.has(path),
   }));
+  // City hub pages are indexable by policy (pilot skeleton) but the served
+  // HTML is still the authority: a noindex hub must not be emitted.
+  for (const path of listPodborkiCityHubSitemapPaths()) {
+    candidates.push({ path, codeIndexable: true });
+  }
+  return candidates;
 }
 
 export type StaticSitemapChunkResult = {
@@ -323,9 +333,7 @@ export async function buildStaticSitemapChunk(deps?: SitemapChunkDeps): Promise<
   const intentCandidates = deps?.intentCandidates ?? (await buildIntentSitemapCandidates());
   const gate = await gateLandingPaths(intentCandidates, deps);
   const intentPaths = new Set(intentCandidates.map((candidate) => candidate.path));
-  const podborkiCityHubPaths = PODBORKI_SEO_PILOT_CITY_SLUGS.map((city) =>
-    buildPodborkiCityCanonicalPath(city),
-  );
+  const podborkiCityHubPaths = new Set(listPodborkiCityHubSitemapPaths());
   const entries = [
     entry('/', 'hourly', 1),
     entry('/events', 'hourly', 0.8),
@@ -336,8 +344,7 @@ export async function buildStaticSitemapChunk(deps?: SitemapChunkDeps): Promise<
     entry('/places/institution', 'daily', 0.8),
     entry('/places/location', 'daily', 0.8),
     entry('/podborki', 'daily', 0.8),
-    ...podborkiCityHubPaths.map((path) => entry(path, 'daily', 0.75)),
-    ...gate.paths.map((path) => entry(path, 'daily', 0.7)),
+    ...gate.paths.map((path) => entry(path, 'daily', podborkiCityHubPaths.has(path) ? 0.75 : 0.7)),
     entry('/blog', 'daily', 0.8),
     entry('/help', 'monthly', 0.5),
     entry('/contacts', 'monthly', 0.5),
