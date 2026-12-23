@@ -323,3 +323,394 @@ test('schedule-v1 matches exact typed sessions on a 726-row published fixture an
     await prisma.$disconnect();
   }
 });
+
+/**
+ * PERF.P1.A regression: a published EventPage must not re-read the requested
+ * Event via findUnique, and the TicketsCloud meta sibling hydration must ask
+ * the database only for ids that are missing from the loaded EventPage set.
+ */
+test('published EventPage reuses requested Event and meta sibling hydration', async () => {
+  const key = randomUUID();
+  const cityId = `p1a-city-${key}`;
+  const requestedId = `p1a-requested-${key}`;
+  const knownId = `p1a-known-${key}`;
+  const missingId = `p1a-missing-${key}`;
+  const pageId = `p1a-page-${key}`;
+  const pageSlug = `p1a-page-${key}`;
+  const metaExternalId = `p1a-meta-${key}`;
+  const startsAt = new Date(Date.now() + 7 * 86_400_000);
+  const eventIds = [requestedId, knownId, missingId];
+  const eventDelegate = prisma.event as unknown as {
+    findMany: (...args: unknown[]) => Promise<unknown>;
+    findUnique: (...args: unknown[]) => Promise<unknown>;
+  };
+  const originalFindMany = eventDelegate.findMany;
+  const originalFindUnique = eventDelegate.findUnique;
+  const findManyCalls: Array<{ ids: string[] | null; hasInclude: boolean }> = [];
+  let findUniqueCalls = 0;
+
+  try {
+    const source = await prisma.source.upsert({
+      where: { code: 'TICKETSCLOUD' },
+      update: {},
+      create: { code: 'TICKETSCLOUD', name: 'Ticketscloud' },
+    });
+    await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Москва', isDestination: true } });
+    await prisma.event.createMany({
+      data: eventIds.map((id, index) => ({
+        id,
+        slug: id,
+        title: `P1.A event ${index}`,
+        kind: 'RECURRING' as const,
+        status: 'READY' as const,
+        sourceStatus: 'PUBLIC',
+        primaryCityId: cityId,
+      })),
+    });
+    await prisma.eventSession.createMany({
+      data: eventIds.map((eventId, index) => ({
+        id: `${eventId}-session`,
+        eventId,
+        startsAt: new Date(startsAt.getTime() + index * 60_000),
+        sourceStatus: 'PUBLIC',
+      })),
+    });
+    await prisma.eventSourceLink.createMany({
+      data: eventIds.map((eventId) => ({
+        id: `${eventId}-link`,
+        eventId,
+        sourceId: source.id,
+        externalId: `ext-${eventId}`,
+        metaExternalId,
+      })),
+    });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${requestedId}-offer`,
+        eventId: requestedId,
+        sourceCode: 'TICKETSCLOUD',
+        title: 'P1.A offer',
+        priceRub: 500,
+        widgetUrl: 'https://ticketscloud.com/event/p1a-fixture',
+      },
+    });
+    await prisma.eventPage.create({
+      data: {
+        id: pageId,
+        slug: pageSlug,
+        title: 'P1.A page',
+        content: {},
+        status: 'READY',
+        isIndexable: true,
+        publishedAt: new Date(),
+        events: {
+          createMany: {
+            data: [
+              { eventId: requestedId, position: 0 },
+              { eventId: knownId, position: 1 },
+            ],
+          },
+        },
+      },
+    });
+
+    eventDelegate.findUnique = function patchedFindUnique(this: unknown, ...args: unknown[]) {
+      findUniqueCalls += 1;
+      return originalFindUnique.apply(this, args);
+    };
+    eventDelegate.findMany = function patchedFindMany(this: unknown, ...args: unknown[]) {
+      const arg = (args[0] ?? {}) as { where?: { id?: { in?: unknown } }; include?: unknown };
+      const rawIds = arg.where?.id?.in;
+      findManyCalls.push({
+        ids: Array.isArray(rawIds) ? rawIds.map(String) : null,
+        hasInclude: Boolean(arg.include),
+      });
+      return originalFindMany.apply(this, args);
+    };
+
+    clearPublicEventDtoCache();
+    const dto = await buildPublicEventDto(pageSlug, true);
+
+    assert.ok(dto, 'published EventPage DTO must resolve');
+    assert.equal(dto.event.id, requestedId);
+    assert.equal(findUniqueCalls, 0, 'requested Event must be reused from published membership');
+    assert.deepEqual(
+      [...(dto.event.groupEventIds || [])].sort(),
+      [...eventIds].sort(),
+      'meta siblings from membership and outside it must stay in the group',
+    );
+
+    const hydrationCalls = findManyCalls.filter((call) => call.hasInclude && call.ids);
+    const membershipCalls = hydrationCalls.filter((call) => call.ids!.includes(requestedId));
+    assert.equal(membershipCalls.length, 1, 'published membership must be read once');
+    assert.deepEqual([...membershipCalls[0]!.ids!].sort(), [requestedId, knownId].sort());
+    const missingHydrationCalls = hydrationCalls.filter((call) => call.ids!.includes(missingId));
+    assert.equal(missingHydrationCalls.length, 1, 'meta siblings must hydrate once');
+    assert.deepEqual(missingHydrationCalls[0]!.ids, [missingId], 'only missing meta sibling ids are read');
+    assert.equal(
+      hydrationCalls.some((call) => call.ids!.includes(knownId) && call.ids!.includes(missingId)),
+      false,
+      'already hydrated meta sibling must not be requested again',
+    );
+  } finally {
+    eventDelegate.findMany = originalFindMany;
+    eventDelegate.findUnique = originalFindUnique;
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.eventSourceLink.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.eventSession.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+    await prisma.city.deleteMany({ where: { id: cityId } });
+    await prisma.$disconnect();
+  }
+});
+
+/**
+ * PERF.P1.A regression: when the published page's requested event is hidden or
+ * draft, it is filtered out of membership and the findUnique fallback must load
+ * it exactly as before (hidden/draft access semantics unchanged).
+ */
+test('published EventPage falls back to findUnique for HIDDEN/DRAFT requested event', async () => {
+  const key = randomUUID();
+  const cityId = `p1a-hd-city-${key}`;
+  const requestedId = `p1a-hd-hidden-${key}`;
+  const visibleId = `p1a-hd-visible-${key}`;
+  const pageId = `p1a-hd-page-${key}`;
+  const pageSlug = `p1a-hd-page-${key}`;
+  const startsAt = new Date(Date.now() + 7 * 86_400_000);
+  const eventIds = [requestedId, visibleId];
+  const eventDelegate = prisma.event as unknown as {
+    findUnique: (...args: unknown[]) => Promise<unknown>;
+  };
+  const originalFindUnique = eventDelegate.findUnique;
+  const findUniqueWhereIds: string[] = [];
+
+  try {
+    await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Москва', isDestination: true } });
+    await prisma.event.createMany({
+      data: [
+        {
+          id: requestedId, slug: requestedId, title: 'P1.A hidden requested', kind: 'RECURRING',
+          status: 'HIDDEN', sourceStatus: 'PUBLIC', primaryCityId: cityId,
+        },
+        {
+          id: visibleId, slug: visibleId, title: 'P1.A visible membership', kind: 'RECURRING',
+          status: 'READY', sourceStatus: 'PUBLIC', primaryCityId: cityId,
+        },
+      ],
+    });
+    await prisma.eventSession.createMany({
+      data: eventIds.map((eventId, index) => ({
+        id: `${eventId}-session`, eventId, startsAt: new Date(startsAt.getTime() + index * 60_000), sourceStatus: 'PUBLIC',
+      })),
+    });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${requestedId}-offer`, eventId: requestedId, sourceCode: 'TICKETSCLOUD',
+        title: 'P1.A hidden offer', priceRub: 500, widgetUrl: 'https://ticketscloud.com/event/p1a-hidden',
+      },
+    });
+    await prisma.eventPage.create({
+      data: {
+        id: pageId, slug: pageSlug, title: 'P1.A hidden page', content: {}, status: 'READY',
+        isIndexable: true, publishedAt: new Date(),
+        events: {
+          createMany: { data: [{ eventId: requestedId, position: 0 }, { eventId: visibleId, position: 1 }] },
+        },
+      },
+    });
+
+    eventDelegate.findUnique = function patchedFindUnique(this: unknown, ...args: unknown[]) {
+      const whereId = (args[0] as { where?: { id?: string } } | undefined)?.where?.id;
+      if (typeof whereId === 'string') findUniqueWhereIds.push(whereId);
+      return originalFindUnique.apply(this, args);
+    };
+
+    clearPublicEventDtoCache();
+    const dto = await buildPublicEventDto(pageSlug, true);
+
+    assert.ok(dto, 'hidden requested event must still resolve through fallback');
+    assert.equal(dto.event.id, requestedId);
+    assert.deepEqual(findUniqueWhereIds, [requestedId], 'fallback must load only the filtered requested event');
+    assert.equal(dto.event.groupEventIds?.[0], requestedId);
+    assert.equal(dto.event.groupEventIds?.includes(visibleId), true);
+  } finally {
+    eventDelegate.findUnique = originalFindUnique;
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.eventSession.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+    await prisma.city.deleteMany({ where: { id: cityId } });
+    await prisma.$disconnect();
+  }
+});
+
+/**
+ * PERF.P1.A regression: historical EventPageRoute aliases keep resolving to the
+ * target page and reuse its published membership without a second Event read.
+ */
+test('legacy EventPage alias resolves and reuses published membership', async () => {
+  const key = randomUUID();
+  const cityId = `p1a-alias-city-${key}`;
+  const requestedId = `p1a-alias-event-${key}`;
+  const pageId = `p1a-alias-page-${key}`;
+  const pageSlug = `p1a-alias-target-${key}`;
+  const aliasSlug = `p1a-alias-old-${key}`;
+  const startsAt = new Date(Date.now() + 7 * 86_400_000);
+  let findUniqueCalls = 0;
+  const eventDelegate = prisma.event as unknown as {
+    findUnique: (...args: unknown[]) => Promise<unknown>;
+  };
+  const originalFindUnique = eventDelegate.findUnique;
+
+  try {
+    await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Москва', isDestination: true } });
+    await prisma.event.create({
+      data: {
+        id: requestedId, slug: requestedId, title: 'P1.A alias event', kind: 'RECURRING',
+        status: 'READY', sourceStatus: 'PUBLIC', primaryCityId: cityId,
+      },
+    });
+    await prisma.eventSession.create({
+      data: { id: `${requestedId}-session`, eventId: requestedId, startsAt, sourceStatus: 'PUBLIC' },
+    });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${requestedId}-offer`, eventId: requestedId, sourceCode: 'TICKETSCLOUD',
+        title: 'P1.A alias offer', priceRub: 500, widgetUrl: 'https://ticketscloud.com/event/p1a-alias',
+      },
+    });
+    await prisma.eventPage.create({
+      data: {
+        id: pageId, slug: pageSlug, title: 'P1.A alias target', content: {}, status: 'READY',
+        isIndexable: true, publishedAt: new Date(),
+        events: { create: { eventId: requestedId, position: 0 } },
+        routes: {
+          create: { path: `/events/${aliasSlug}`, kind: 'HISTORICAL', source: `eventpage-merge:p1a-${key}` },
+        },
+      },
+    });
+
+    eventDelegate.findUnique = function patchedFindUnique(this: unknown, ...args: unknown[]) {
+      findUniqueCalls += 1;
+      return originalFindUnique.apply(this, args);
+    };
+
+    clearPublicEventDtoCache();
+    const dto = await buildPublicEventDto(aliasSlug, true);
+
+    assert.ok(dto, 'historical alias must resolve to the target EventPage');
+    assert.equal(dto.event.id, requestedId);
+    assert.equal(dto.eventPage?.slug, pageSlug);
+    assert.equal(dto.eventPageRoute?.historicalAlias, true);
+    assert.equal(findUniqueCalls, 0, 'alias target membership must be reused without findUnique');
+  } finally {
+    eventDelegate.findUnique = originalFindUnique;
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: requestedId } });
+    await prisma.eventSession.deleteMany({ where: { eventId: requestedId } });
+    await prisma.event.deleteMany({ where: { id: requestedId } });
+    await prisma.city.deleteMany({ where: { id: cityId } });
+    await prisma.$disconnect();
+  }
+});
+
+/**
+ * PERF.P1.A regression: TicketsCloud meta sibling reuse must keep the published
+ * EventPage membership order first and append only newly hydrated siblings
+ * (deterministically, in database order) without re-reading known records.
+ */
+test('meta sibling reuse preserves participant order', async () => {
+  const key = randomUUID();
+  const cityId = `p1a-order-city-${key}`;
+  const requestedId = `p1a-metaorder-req-${key}`;
+  const knownId = `p1a-metaorder-known-${key}`;
+  const missingAId = `p1a-metaorder-a-${key}`;
+  const missingBId = `p1a-metaorder-b-${key}`;
+  const pageId = `p1a-order-page-${key}`;
+  const pageSlug = `p1a-order-page-${key}`;
+  const metaExternalId = `p1a-order-meta-${key}`;
+  const startsAt = new Date(Date.now() + 7 * 86_400_000);
+  const eventIds = [requestedId, knownId, missingAId, missingBId];
+  const findManyIds: string[][] = [];
+  const eventDelegate = prisma.event as unknown as {
+    findMany: (...args: unknown[]) => Promise<unknown>;
+  };
+  const originalFindMany = eventDelegate.findMany;
+
+  try {
+    const source = await prisma.source.upsert({
+      where: { code: 'TICKETSCLOUD' },
+      update: {},
+      create: { code: 'TICKETSCLOUD', name: 'Ticketscloud' },
+    });
+    await prisma.city.create({ data: { id: cityId, slug: cityId, title: 'Москва', isDestination: true } });
+    await prisma.event.createMany({
+      data: eventIds.map((id, index) => ({
+        id, slug: id, title: `P1.A order event ${index}`, kind: 'RECURRING',
+        status: 'READY', sourceStatus: 'PUBLIC', primaryCityId: cityId,
+      })),
+    });
+    await prisma.eventSession.createMany({
+      data: eventIds.map((eventId, index) => ({
+        id: `${eventId}-session`, eventId,
+        startsAt: new Date(startsAt.getTime() + index * 60_000), sourceStatus: 'PUBLIC',
+      })),
+    });
+    await prisma.eventSourceLink.createMany({
+      data: eventIds.map((eventId) => ({
+        id: `${eventId}-link`, eventId, sourceId: source.id,
+        externalId: `ext-${eventId}`, metaExternalId,
+      })),
+    });
+    await prisma.eventOffer.create({
+      data: {
+        id: `${requestedId}-offer`, eventId: requestedId, sourceCode: 'TICKETSCLOUD',
+        title: 'P1.A order offer', priceRub: 500, widgetUrl: 'https://ticketscloud.com/event/p1a-order',
+      },
+    });
+    await prisma.eventPage.create({
+      data: {
+        id: pageId, slug: pageSlug, title: 'P1.A order page', content: {}, status: 'READY',
+        isIndexable: true, publishedAt: new Date(),
+        events: {
+          createMany: { data: [{ eventId: requestedId, position: 0 }, { eventId: knownId, position: 1 }] },
+        },
+      },
+    });
+
+    eventDelegate.findMany = function patchedFindMany(this: unknown, ...args: unknown[]) {
+      const rawIds = (args[0] as { where?: { id?: { in?: unknown } } } | undefined)?.where?.id?.in;
+      if (Array.isArray(rawIds)) findManyIds.push(rawIds.map(String));
+      return originalFindMany.apply(this, args);
+    };
+
+    clearPublicEventDtoCache();
+    const first = await buildPublicEventDto(pageSlug, true);
+    clearPublicEventDtoCache();
+    const second = await buildPublicEventDto(pageSlug, true);
+    assert.ok(first && second);
+
+    const expectedOrder = [requestedId, knownId, missingAId, missingBId];
+    assert.deepEqual(first.event.groupEventIds, expectedOrder);
+    assert.deepEqual(second.event.groupEventIds, expectedOrder, 'participant order must be deterministic');
+    const metaHydration = findManyIds.find((ids) => ids.includes(missingAId) || ids.includes(missingBId));
+    assert.ok(metaHydration, 'new meta siblings must be hydrated');
+    assert.deepEqual([...metaHydration].sort(), [missingAId, missingBId].sort());
+    assert.equal(metaHydration.includes(knownId), false, 'known sibling must not be re-read');
+    assert.equal(metaHydration.includes(requestedId), false, 'requested event must not be re-read');
+  } finally {
+    eventDelegate.findMany = originalFindMany;
+    clearPublicEventDtoCache();
+    await prisma.eventPage.deleteMany({ where: { id: pageId } });
+    await prisma.eventOffer.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.eventSourceLink.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.eventSession.deleteMany({ where: { eventId: { in: eventIds } } });
+    await prisma.event.deleteMany({ where: { id: { in: eventIds } } });
+    await prisma.city.deleteMany({ where: { id: cityId } });
+    await prisma.$disconnect();
+  }
+});
