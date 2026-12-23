@@ -5,6 +5,27 @@
 **Границы:** ничего не мержили и не закрывали; production менялся только read-only
 запросами (GET/HEAD/Chromium); новые фичи не создавались.
 
+## 2026-12-24 — Перенос неактивных PR в Issues (актуальный срез)
+
+После первой уборки (#211, предшествующий срез 45 open) по решению владельца закрыто ещё **29 PR без merge**, создано **12 тематических Issues #212–#223**. Проверка GitHub: **16 open PR**, из них 15 рабочих и #211 (docs). Все 29 remote-веток после закрытия повторно сверены по исходным HEAD; ветки не удалены. Закрытие означает снятие старого diff из активной очереди, не исправление дефекта, не отказ от инициативы и не публикацию. В Issues сохранены точные SHA, основания, зависимости и условия возврата. Исторический аудит ниже не переписывается.
+
+| Backlog issue | Задача | Закрытые PR с квитанциями |
+|---|---|---|
+| [#212](https://github.com/Twisterrrrr/daibilet/issues/212) | Финконтур Admission / checkout / order access | [#49](https://github.com/Twisterrrrr/daibilet/pull/49#issuecomment-8012623821), [#5](https://github.com/Twisterrrrr/daibilet/pull/5#issuecomment-8012624831), [#2](https://github.com/Twisterrrrr/daibilet/pull/2#issuecomment-8012624529) |
+| [#213](https://github.com/Twisterrrrr/daibilet/issues/213) | My Day: остаток UX и добавление событий | [#58](https://github.com/Twisterrrrr/daibilet/pull/58#issuecomment-8012624219) |
+| [#214](https://github.com/Twisterrrrr/daibilet/issues/214) | Узкие оптимизации DTO и EventPage после профилирования | [#147](https://github.com/Twisterrrrr/daibilet/pull/147#issuecomment-8012628814), [#148](https://github.com/Twisterrrrr/daibilet/pull/148#issuecomment-8012627772), [#189](https://github.com/Twisterrrrr/daibilet/pull/189#issuecomment-8012628069) |
+| [#215](https://github.com/Twisterrrrr/daibilet/issues/215) | CityFirst readiness harness и Events Picker offline | [#152](https://github.com/Twisterrrrr/daibilet/pull/152#issuecomment-8012628444), [#155](https://github.com/Twisterrrrr/daibilet/pull/155#issuecomment-8012633541) |
+| [#216](https://github.com/Twisterrrrr/daibilet/issues/216) | EventPage: архитектура публикации и URL-политика | [#178](https://github.com/Twisterrrrr/daibilet/pull/178#issuecomment-8012633218), [#162](https://github.com/Twisterrrrr/daibilet/pull/162#issuecomment-8012632880), [#191](https://github.com/Twisterrrrr/daibilet/pull/191#issuecomment-8012633840), [#190](https://github.com/Twisterrrrr/daibilet/pull/190#issuecomment-8012637400) |
+| [#217](https://github.com/Twisterrrrr/daibilet/issues/217) | Редакционная очередь: наследие rewrite PR и связь с contracts | [#205](https://github.com/Twisterrrrr/daibilet/pull/205#issuecomment-8012638062), [#204](https://github.com/Twisterrrrr/daibilet/pull/204#issuecomment-8012637029), [#203](https://github.com/Twisterrrrr/daibilet/pull/203#issuecomment-8012637672), [#32](https://github.com/Twisterrrrr/daibilet/pull/32#issuecomment-8012640974) |
+| [#218](https://github.com/Twisterrrrr/daibilet/issues/218) | Типизация Events при импорте и совместимость Places | [#136](https://github.com/Twisterrrrr/daibilet/pull/136#issuecomment-8012640695), [#131](https://github.com/Twisterrrrr/daibilet/pull/131#issuecomment-8012669709) |
+| [#219](https://github.com/Twisterrrrr/daibilet/issues/219) | Editorial Gateway: архитектурная приёмка и контракт Places PDP | [#92](https://github.com/Twisterrrrr/daibilet/pull/92#issuecomment-8012640311) |
+| [#220](https://github.com/Twisterrrrr/daibilet/issues/220) | Новый год: authoritative date slots | [#160](https://github.com/Twisterrrrr/daibilet/pull/160#issuecomment-8012639914) |
+| [#221](https://github.com/Twisterrrrr/daibilet/issues/221) | CityFirst Places: city-only scope и canonical sitemap | [#169](https://github.com/Twisterrrrr/daibilet/pull/169#issuecomment-8012643370), [#181](https://github.com/Twisterrrrr/daibilet/pull/181#issuecomment-8012644037), [#166](https://github.com/Twisterrrrr/daibilet/pull/166#issuecomment-8012643666) |
+| [#222](https://github.com/Twisterrrrr/daibilet/issues/222) | Prepared Landings XML: legacy + v2 | [#182](https://github.com/Twisterrrrr/daibilet/pull/182#issuecomment-8012642562), [#180](https://github.com/Twisterrrrr/daibilet/pull/180#issuecomment-8012645930) |
+| [#223](https://github.com/Twisterrrrr/daibilet/issues/223) | Остаточные дефекты Web SSR / sitemap | [#14](https://github.com/Twisterrrrr/daibilet/pull/14#issuecomment-8012664986), [#90](https://github.com/Twisterrrrr/daibilet/pull/90#issuecomment-8012666615), [#95](https://github.com/Twisterrrrr/daibilet/pull/95#issuecomment-8012668187) |
+
+**Живые PR:** #186, #187, #188, #192, #193, #194, #195, #196, #197, #199, #200, #201, #208, #209, #210; #211 — документация. Ideas (#192/#194/#200), Lite #208, EventPage #209 и отдельный P0 #210; CityFirst — единая интеграционная цепочка; #199/#201 — единственный согласованный alerting. Приёмка не означает GO на merge/deploy. После review и merge #211 останется 15. Не открывать новые PR без конкретного готовящегося к интеграции изменения; задачи/планы ведутся в Issues. Никаких production операций, rebase/force-push или удаления веток в ходе этой уборки.
+
 ## Методика
 
 1. `gh pr list/view --json` по каждому PR: метаданные, коммиты, файлы, checks, ревью,
