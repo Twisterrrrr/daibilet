@@ -49,12 +49,13 @@ test('weekend intent routes render the two-block view instead of the preset cata
   assert.match(city, /robotsForListingIndexability\(decision\.indexable\)/);
 });
 
-test('weekend loader fetches the buffered day range, not the future-wide weekend preset', () => {
+test('weekend loader fetches the window day range, not the future-wide weekend preset', () => {
   const loader = fs.readFileSync(path.join(WEB_ROOT, 'src/server/weekend-collection.ts'), 'utf8');
-  // QA 2026-12-23: each window is fetched on its own padded range (the old
-  // single shared range lost the next weekend behind a busy current one).
-  assert.match(loader, /const from = shiftIsoDay\(input\.window\.startDay, -1\)/);
-  assert.match(loader, /const to = shiftIsoDay\(input\.window\.endDay, 1\)/);
+  // QA 2026-12-24: Moscow windows are queried without the ±1-day buffer (it
+  // pushed 600 Friday rows ahead of Saturday); other city zones keep padding.
+  assert.match(loader, /const pad = input\.timeZone === CATALOG_DAY_FILTER_TIME_ZONE \? 0 : 1;/);
+  assert.match(loader, /const from = shiftIsoDay\(input\.window\.startDay, -pad\);/);
+  assert.match(loader, /const to = shiftIsoDay\(input\.window\.endDay, pad\);/);
   assert.match(loader, /for \(const window of \[windows\.current, windows\.next\]\)/);
   assert.equal(/date:\s*'weekend'/.test(loader), false);
   assert.match(loader, /sort:\s*'time'/);

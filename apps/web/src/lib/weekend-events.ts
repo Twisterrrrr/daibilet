@@ -65,7 +65,13 @@ export type WeekendSplitResult<T> = {
   next: T[];
 };
 
-type SlotEntry = { startMs: number; startsAt: string; vacant: number | null; fromSlot: boolean };
+type SlotEntry = {
+  startMs: number;
+  startsAt: string;
+  vacant: number | null;
+  purchaseUrl: string | null;
+  fromSlot: boolean;
+};
 type Candidate = SlotEntry & { day: string };
 
 function candidateKey(item: WeekendCatalogLike): string {
@@ -100,7 +106,12 @@ function displayKey(item: WeekendCatalogLike, startMs: number): string {
  */
 function collectSlotEntries(item: WeekendCatalogLike): SlotEntry[] {
   const byStart = new Map<number, SlotEntry>();
-  const remember = (rawStart: string | null | undefined, vacant: number | null, fromSlot: boolean) => {
+  const remember = (
+    rawStart: string | null | undefined,
+    vacant: number | null,
+    purchaseUrl: string | null,
+    fromSlot: boolean,
+  ) => {
     const startsAt = String(rawStart || '').trim();
     if (!startsAt) return;
     const startMs = parseSessionStartsAt(startsAt).getTime();
@@ -108,21 +119,25 @@ function collectSlotEntries(item: WeekendCatalogLike): SlotEntry[] {
     const previous = byStart.get(startMs);
     if (previous && (previous.fromSlot || (previous.vacant != null && vacant == null))) return;
     const resolvedVacant = vacant ?? (fromSlot ? null : previous?.vacant ?? null);
+    // QA 2026-12-24: a slot may carry its own purchase link; the card must open
+    // the matched slot, not the row's representative show.
+    const resolvedUrl = purchaseUrl ?? previous?.purchaseUrl ?? null;
     byStart.set(startMs, {
       startMs,
       startsAt,
       vacant: resolvedVacant,
+      purchaseUrl: resolvedUrl,
       fromSlot: fromSlot || Boolean(previous?.fromSlot),
     });
   };
 
-  remember(item.startsAt, item.vacant ?? null, false);
+  remember(item.startsAt, item.vacant ?? null, item.purchaseUrl ?? null, false);
   for (const slot of item.upcomingSlots || []) {
     // The public list DTO carries `vacant` only for the representative slot
     // (`item.startsAt`): per-slot availability is not sent, so an extra slot is
     // «unknown» rather than «sold out». Inheriting the representative value
     // used to drop every later slot as soon as the nearest one was sold out.
-    remember(slot.startsAt, slot.vacant ?? null, true);
+    remember(slot.startsAt, slot.vacant ?? null, slot.purchaseUrl ?? null, true);
   }
   return [...byStart.values()];
 }
@@ -171,10 +186,13 @@ function buildCardItem<T extends WeekendCatalogLike>(
     dateLabel: formatSessionDate(matched.startsAt, item.dateLabel ?? null, timeZone),
     timeLabel: formatSessionTime(matched.startsAt, item.timeLabel ?? null, timeZone),
     vacant: matched.vacant,
+    // QA 2026-12-24: the card must buy the matched slot, not the representative.
+    purchaseUrl: matched.purchaseUrl ?? item.purchaseUrl ?? null,
     sessionCount: windowCandidates.length,
     upcomingSlots: windowCandidates.map((candidate) => ({
       startsAt: candidate.startsAt,
       vacant: candidate.vacant,
+      ...(candidate.purchaseUrl ? { purchaseUrl: candidate.purchaseUrl } : {}),
     })),
   };
   return card as T;

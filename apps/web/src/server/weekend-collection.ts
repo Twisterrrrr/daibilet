@@ -15,6 +15,9 @@ export const WEEKEND_FETCH_LIMIT = 200;
  * following weekend out of the list entirely. Each window is fetched on its own
  * range now; the page cap only bounds a truly enormous window.
  */
+/** Zone the catalog day filter falls back to when a session carries no time zone. */
+const CATALOG_DAY_FILTER_TIME_ZONE = 'Europe/Moscow';
+
 export const WEEKEND_FETCH_MAX_PAGES = 3;
 
 export type WeekendBlock = {
@@ -37,8 +40,12 @@ export type WeekendCollection = {
   complete: boolean;
 };
 
-export function weekendRangeHref(window: WeekendWindow): string {
-  return `/events?from=${window.startDay}&to=${window.endDay}`;
+export function weekendRangeHref(window: WeekendWindow, citySlug?: string | null): string {
+  // QA 2026-12-24: the city page must keep its city in the «все события» link.
+  const city = String(citySlug || '').trim();
+  const params = [`from=${window.startDay}`, `to=${window.endDay}`];
+  if (city) params.unshift(`city=${encodeURIComponent(city)}`);
+  return `/events?${params.join('&')}`;
 }
 
 /**
@@ -50,12 +57,19 @@ async function fetchWindowRows(
   input: {
     apiCitySlug?: string | null;
     window: WeekendWindow;
+    timeZone: string;
   },
   getCatalog: typeof getCachedCatalog,
-): Promise<PublicCatalogListItemDto[]> {
+): Promise<{ rows: PublicCatalogListItemDto[]; complete: boolean }> {
   const rows: PublicCatalogListItemDto[] = [];
-  const from = shiftIsoDay(input.window.startDay, -1);
-  const to = shiftIsoDay(input.window.endDay, 1);
+  // QA 2026-12-24: the catalog matches a session in its own time zone, so the
+  // ±1-day padding is only needed when the city calendar differs from the
+  // catalog day filter zone. Padding a Moscow window pulled in 600 Friday rows
+  // and pushed Saturday to page 4 — never reached inside the page cap.
+  const pad = input.timeZone === CATALOG_DAY_FILTER_TIME_ZONE ? 0 : 1;
+  const from = shiftIsoDay(input.window.startDay, -pad);
+  const to = shiftIsoDay(input.window.endDay, pad);
+  let complete = false;
   for (let page = 1; page <= WEEKEND_FETCH_MAX_PAGES; page += 1) {
     const query = parseCatalogPageQuery({
       city: input.apiCitySlug || undefined,
@@ -68,10 +82,24 @@ async function fetchWindowRows(
     const catalog = await getCatalog(query);
     const items = catalog?.items || [];
     rows.push(...items);
-    const total = Number(catalog?.total ?? rows.length);
-    if (!items.length || rows.length >= total) break;
+    const rawTotal = catalog?.total;
+    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : null;
+    if (total == null) {
+      // QA 2026-12-24: a missing total cannot prove coverage.
+      complete = false;
+      break;
+    }
+    if (rows.length >= total) {
+      complete = true;
+      break;
+    }
+    if (!items.length) {
+      // The server claims more rows but returned nothing: coverage is unproven.
+      complete = false;
+      break;
+    }
   }
-  return rows;
+  return { rows, complete };
 }
 
 /**
@@ -97,8 +125,12 @@ export async function loadWeekendCollection(input: {
   let complete = true;
   for (const window of [windows.current, windows.next]) {
     try {
-      const rows = await fetchWindowRows({ apiCitySlug: input.apiCitySlug, window }, getCatalog);
-      fetched.push(...rows);
+      const result = await fetchWindowRows(
+        { apiCitySlug: input.apiCitySlug, window, timeZone: input.timeZone },
+        getCatalog,
+      );
+      fetched.push(...result.rows);
+      if (!result.complete) complete = false;
     } catch (error) {
       complete = false;
       console.warn('[weekend-collection] catalog read failed:', error);
@@ -115,7 +147,7 @@ export async function loadWeekendCollection(input: {
     window,
     items: rows.slice(0, WEEKEND_BLOCK_LIMIT),
     total: rows.length,
-    href: weekendRangeHref(window),
+    href: weekendRangeHref(window, input.apiCitySlug),
   });
 
   return {

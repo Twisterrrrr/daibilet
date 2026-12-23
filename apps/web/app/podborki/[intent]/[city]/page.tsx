@@ -97,23 +97,40 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     sort: filters.sort,
   });
 
-  // QA 2026-12-24: for «На выходных» an unreadable catalog is "unknown", not
-  // zero — a transient API failure must not flip robots to noindex.
-  let offers: number | null = 0;
-  try {
-    if (intent.intent === 'na-vyhodnye') {
+  // QA 2026-12-24: an incomplete weekend read is "unknown": never a false zero
+  // and never a forced index. Fall back to the documented `date=weekend` preset
+  // count (the pre-weekend source of truth); only a fully failed read lands on 0
+  // like any other intent page.
+  let offers = 0;
+  if (intent.intent === 'na-vyhodnye') {
+    let weekendOffers: number | null = null;
+    try {
       // QA 2026-12-23: the SEO count must be the same number the landing
       // renders (both concrete weekend windows), not the `date=weekend` preset.
-      offers = await countWeekendOffers({
+      weekendOffers = await countWeekendOffers({
         apiCitySlug: apiCitySlug || citySlug,
         timeZone: resolveCityTimeZone(cityName),
       });
+    } catch {
+      weekendOffers = null;
+    }
+    if (weekendOffers != null) {
+      offers = weekendOffers;
     } else {
+      try {
+        const catalog = await getCachedCatalog(pageQuery);
+        offers = catalog?.total ?? catalog?.items?.length ?? 0;
+      } catch {
+        offers = 0;
+      }
+    }
+  } else {
+    try {
       const catalog = await getCachedCatalog(pageQuery);
       offers = catalog?.total ?? catalog?.items?.length ?? 0;
+    } catch {
+      offers = 0;
     }
-  } catch {
-    offers = intent.intent === 'na-vyhodnye' ? null : 0;
   }
 
   const path = catalogIntentPath(intent.intent, citySlug);
@@ -152,16 +169,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           cityName,
         }));
 
-  const decision = offers == null
-    // Count unknown (catalog read failed): keep the indexable decision instead
-    // of degrading a page that still renders its last valid ISR version.
-    ? { indexable: true }
-    : evaluateListingIndexability({
-        offers,
-        stablePilotIndex: isPilot,
-        // Intent pages always have H1 + seoBody skeleton; for pilot cities keep index even at 0.
-        hasSeoSkeleton: isPilot,
-      });
+  const decision = evaluateListingIndexability({
+    offers,
+    stablePilotIndex: isPilot,
+    // Intent pages always have H1 + seoBody skeleton; for pilot cities keep index even at 0.
+    hasSeoSkeleton: isPilot,
+  });
 
   return {
     title: { absolute: title },

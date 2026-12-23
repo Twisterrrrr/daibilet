@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { countWeekendOffers, loadWeekendCollection, WEEKEND_FETCH_LIMIT } from '../server/weekend-collection.ts';
+import {
+  countWeekendOffers,
+  loadWeekendCollection,
+  WEEKEND_FETCH_LIMIT,
+  weekendRangeHref,
+} from '../server/weekend-collection.ts';
 
 /**
  * QA 2026-12-23 (PR-4): the two weekend blocks used to share one buffered
@@ -87,7 +92,7 @@ test('QA: a busy current weekend no longer truncates the next weekend block', as
   assert.equal(collection.current.total, 250);
   assert.equal(collection.next.total, 3, 'the next weekend must not be pushed out by the current one');
   assert.equal(collection.next.items.length, 3);
-  assert.ok(calls.some((call) => call.from === '2027-01-01'), 'the next window gets its own buffered range');
+  assert.ok(calls.some((call) => call.from === '2027-01-02'), 'the next window gets its own buffered range');
 });
 
 test('QA: the current window is paginated instead of stopping at one 200-row page', async () => {
@@ -98,7 +103,7 @@ test('QA: the current window is paginated instead of stopping at one 200-row pag
     now: NOW,
     getCatalog,
   });
-  const currentCalls = calls.filter((call) => call.from === '2026-12-25');
+  const currentCalls = calls.filter((call) => call.from === '2026-12-26');
   assert.ok(currentCalls.length >= 2, 'page 2 must be requested when the first page is full');
   assert.ok(collection.current.total > WEEKEND_FETCH_LIMIT);
 });
@@ -141,9 +146,9 @@ test('QA: the same row id arriving from both padded ranges keeps the slots of bo
   const getCatalog = (async (query: Record<string, unknown>) => {
     const from = String(query.from || '');
     calls.push(from);
-    const items = from === '2026-12-25'
+    const items = from === '2026-12-26'
       ? [shared(['2026-12-25T19:00:00+03:00'])]
-      : from === '2027-01-01'
+      : from === '2027-01-02'
         ? [shared(['2027-01-02T19:00:00+03:00'])]
         : [];
     return { items, total: items.length, limit: 200, offset: 0, page: 1 };
@@ -155,7 +160,7 @@ test('QA: the same row id arriving from both padded ranges keeps the slots of bo
     now: NOW,
     getCatalog,
   });
-  assert.ok(calls.includes('2026-12-25') && calls.includes('2027-01-01'));
+  assert.ok(calls.includes('2026-12-26') && calls.includes('2027-01-02'));
   assert.equal(collection.current.total, 0, 'Friday 25 Dec is outside the current weekend');
   assert.deepEqual(
     collection.next.items.map((item) => item.id),
@@ -189,4 +194,74 @@ test('QA: a transient catalog failure is an unknown count, never a real zero', a
     /weekend-catalog-incomplete/,
     'metadata must not treat an outage as 0 offers (it would flip robots to noindex)',
   );
+});
+
+// ---------------------------------------------------------------------------
+// QA 2026-12-24 (PR-4): Friday buffer rows, completeness, city in the link
+// ---------------------------------------------------------------------------
+
+test('QA: 600 Friday rows no longer hide Saturday (Moscow is queried without the buffer)', async () => {
+  const rows: ReturnType<typeof row>[] = [];
+  for (let i = 0; i < 600; i += 1) {
+    rows.push(row(`fri-${i}`, `2026-12-25T${String(10 + (i % 10)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}:00+03:00`));
+  }
+  for (let i = 0; i < 5; i += 1) {
+    rows.push(row(`sat-${i}`, `2026-12-26T12:00:00+03:00`.replace('12:00', `1${i}:00`)));
+  }
+  const dataset = rows;
+  const ranges: Array<{ from: string; to: string }> = [];
+  const getCatalog = (async (query: Record<string, unknown>) => {
+    const from = String(query.from);
+    const to = String(query.to);
+    ranges.push({ from, to });
+    const limit = Number(query.limit || 50);
+    const page = Number(query.page || 1);
+    const filtered = dataset.filter((item) => {
+      const day = moscowDay(item.startsAt);
+      return day >= from && day <= to;
+    });
+    const start = (page - 1) * limit;
+    return { items: filtered.slice(start, start + limit), total: filtered.length, limit, offset: start, page };
+  }) as never;
+
+  const collection = await loadWeekendCollection({
+    apiCitySlug: 'moskva',
+    timeZone: MOSCOW,
+    now: NOW,
+    getCatalog,
+  });
+  const currentRange = ranges[0];
+  assert.deepEqual(currentRange, { from: '2026-12-26', to: '2026-12-27' }, 'no Friday buffer for a Moscow window');
+  assert.equal(collection.current.total, 5, 'Saturday rows are on page 1, not behind 600 Friday rows');
+  assert.equal(collection.complete, true);
+});
+
+test('QA: a missing total or a hit page cap is incomplete, never silently complete', async () => {
+  const nullTotal = await loadWeekendCollection({
+    apiCitySlug: 'moskva',
+    timeZone: MOSCOW,
+    now: NOW,
+    getCatalog: (async () => ({ items: [row('a', '2026-12-26T12:00:00+03:00')], total: null, limit: 200, offset: 0, page: 1 })) as never,
+  });
+  assert.equal(nullTotal.complete, false, 'a null total cannot prove coverage');
+
+  let pageCalls = 0;
+  const capped = await loadWeekendCollection({
+    apiCitySlug: 'moskva',
+    timeZone: MOSCOW,
+    now: NOW,
+    getCatalog: (async (query: Record<string, unknown>) => {
+      pageCalls += 1;
+      const page = Number(query.page || 1);
+      const items = Array.from({ length: 200 }, (_, index) => row(`p${page}-${index}`, '2026-12-26T12:00:00+03:00'));
+      return { items, total: 1000, limit: 200, offset: (page - 1) * 200, page };
+    }) as never,
+  });
+  assert.equal(capped.complete, false, '600 of 1000 rows is not a complete read');
+  assert.ok(pageCalls >= 3, 'pagination stopped at the cap');
+});
+
+test('QA: the «все события» link keeps the city', () => {
+  assert.match(weekendRangeHref({ startDay: '2026-12-26', endDay: '2026-12-27' } as never, 'moskva'), /^\/events\?city=moskva&from=2026-12-26&to=2026-12-27$/);
+  assert.equal(/city=/.test(weekendRangeHref({ startDay: '2026-12-26', endDay: '2026-12-27' } as never)), false);
 });

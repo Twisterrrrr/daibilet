@@ -308,3 +308,43 @@ test('QA: merging keeps different rows apart', () => {
   ]);
   assert.deepEqual(merged.map((row) => row.id).sort(), ['a', 'b']);
 });
+
+test('QA: the card buys the matched slot, not the representative purchaseUrl', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'slot-url',
+        eventPageSlug: 'slot-url',
+        startsAt: '2026-12-24T19:00:00+03:00',
+        purchaseUrl: 'https://widget.example/rep-slot',
+        upcomingSlots: [
+          { startsAt: '2026-12-26T19:00:00+03:00', purchaseUrl: 'https://widget.example/sat-slot' },
+        ],
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.equal(result.current.length, 1);
+  const card = result.current[0];
+  assert.equal(card.startsAt, '2026-12-26T19:00:00+03:00');
+  assert.equal(card.purchaseUrl, 'https://widget.example/sat-slot');
+  assert.equal(card.upcomingSlots?.[0]?.purchaseUrl, 'https://widget.example/sat-slot');
+});
+
+test('QA: without a slot purchaseUrl the card keeps the row purchaseUrl', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'plain-url',
+        eventPageSlug: 'plain-url',
+        startsAt: '2026-12-24T19:00:00+03:00',
+        purchaseUrl: 'https://widget.example/rep',
+        upcomingSlots: [{ startsAt: '2026-12-26T19:00:00+03:00' }],
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.equal(result.current[0].purchaseUrl, 'https://widget.example/rep');
+});
