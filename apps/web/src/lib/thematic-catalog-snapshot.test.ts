@@ -160,6 +160,113 @@ test('QA: an open-date row (hop-on-hop-off) legitimately has no startsAt and sta
   assert.equal(regularRow.ok ? '' : regularRow.problem, 'item-starts-at-invalid');
 });
 
+test('QA 2026-12-23: OPEN_DATE stays legal without startsAt but rejects non-empty garbage', () => {
+  const openDate = { id: 'od-1', title: 'Open date row', kind: 'OPEN_DATE', sourceStatus: 'open_date' };
+  // Legal: missing, null and empty string.
+  for (const startsAt of [undefined, null, '', '   ']) {
+    const row = startsAt === undefined ? openDate : { ...openDate, startsAt };
+    const verdict = classifyCatalogPage(page({ items: [row], total: 1 }), { offset: 0 });
+    assert.equal(verdict.ok, true, `startsAt=${JSON.stringify(startsAt)}`);
+  }
+  // Non-empty garbage is rejected even for OPEN_DATE rows.
+  for (const startsAt of [
+    'soon',
+    '2026-02-30T12:00:00.000Z',
+    '2026-13-01T12:00:00.000Z',
+    '2026-12-26T25:00:00.000Z',
+    '2026-12-26T12:00:00.000Zjunk',
+    '2026-12-26T12:00:00',
+    '2026-12-26',
+    123,
+    false,
+    {},
+  ]) {
+    const verdict = classifyCatalogPage(
+      page({ items: [{ ...openDate, startsAt }], total: 1 }),
+      { offset: 0 },
+    );
+    assert.equal(verdict.ok ? '' : verdict.problem, 'item-starts-at-invalid', `startsAt=${JSON.stringify(startsAt)}`);
+  }
+  // Valid ISO values are still accepted (Z and explicit offsets).
+  for (const startsAt of ['2026-12-26T12:00:00.000Z', '2026-12-26T15:00:00+03:00', '2026-12-26T12:00:00Z']) {
+    const verdict = classifyCatalogPage(page({ items: [{ ...openDate, startsAt }], total: 1 }), { offset: 0 });
+    assert.equal(verdict.ok, true, startsAt);
+  }
+});
+
+test('QA 2026-12-23: generatedAt is strict ISO with real calendar values', () => {
+  for (const generatedAt of [
+    'garbage',
+    '2026-02-30T00:00:00.000Z',
+    '2026-12-22T00:00:00.000Zjunk',
+    '2026-12-22T00:00:00',
+    '2026-12-22T24:00:00.000Z',
+  ]) {
+    const classified = classifyCatalogPage(page({ generatedAt }), { offset: 0, now: NOW });
+    assert.equal(classified.ok ? '' : classified.problem, 'generated-at-invalid', generatedAt);
+  }
+  assert.equal(
+    classifyCatalogPage(page({ generatedAt: '2026-12-22T03:00:00+03:00' }), { offset: 0, now: NOW }).ok,
+    true,
+  );
+});
+
+test('clock rollover: New Year midnight timestamp stays inside the skew tolerance', () => {
+  const justBeforeMidnight = page({ generatedAt: '2026-12-31T23:59:59.500Z' });
+  assert.equal(
+    classifyCatalogPage(justBeforeMidnight, { offset: 0, now: Date.parse('2027-01-01T00:00:00.000Z') }).ok,
+    true,
+  );
+  const tooFarAhead = page({ generatedAt: '2027-01-01T00:01:01.000Z' });
+  assert.equal(
+    classifyCatalogPage(tooFarAhead, { offset: 0, now: Date.parse('2027-01-01T00:00:00.000Z') }).ok,
+    false,
+  );
+});
+
+test('three families: new-year / concerts-genre / family-kids real-shape totals are accepted', () => {
+  const families = [
+    { slug: 'new-year', total: 549, pages: 3 },
+    { slug: 'concerts-genre', total: 1748, pages: 9 },
+    { slug: 'family-kids', total: 250, pages: 2 },
+  ] as const;
+  for (const family of families) {
+    const first = page({ items: items('f', 200), total: family.total, catalogRevision: `3:${family.total}` });
+    const rest = [];
+    for (let index = 1; index < family.pages; index += 1) {
+      const offset = index * 200;
+      const count = Math.min(200, family.total - offset);
+      rest.push(page({
+        items: items(`f${index}`, count),
+        total: family.total,
+        offset,
+        generatedAt: `2026-12-22T00:00:0${index}.000Z`,
+        catalogRevision: `3:${family.total}`,
+      }));
+    }
+    if (family.slug === 'family-kids') {
+      rest[0] = page({
+        ...rest[0],
+        items: [...items('f1-open', 49), {
+          id: 'hop-on-hop-off',
+          title: 'Экскурсия HOP ON - HOP OFF',
+          startsAt: '',
+          kind: 'OPEN_DATE',
+          sourceStatus: 'open_date',
+        }],
+      });
+    }
+    const snapshot = buildThematicCatalogSnapshot<{ id: string }>({
+      landingSlug: family.slug,
+      first,
+      rest,
+    });
+    assert.equal(snapshot.total, family.total, family.slug);
+    assert.equal(snapshot.events.length, family.total, family.slug);
+    assert.equal(new Set(snapshot.events.map((event) => event.id)).size, family.total, family.slug);
+  }
+});
+
 test('DOT: wrong page size is rejected even when total and limit look sane', () => {
   const shortFirst = page({ items: items('p1', 100), total: 450 });
   const classified = classifyCatalogPage(shortFirst, { offset: 0 });
