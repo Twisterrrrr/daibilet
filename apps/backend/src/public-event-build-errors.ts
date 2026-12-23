@@ -64,6 +64,11 @@ const TRANSIENT_PRISMA_CODES = new Set([
   'P1017', // Server closed the connection
   'P2024', // Timed out fetching a connection from the pool
   'P2028', // Interactive transaction timed out / closed
+  '57014', // statement_timeout / query_canceled
+  '55P03', // lock_timeout / lock_not_available
+  '40001', // serialization failure
+  '40P01', // deadlock detected
+  '53300', // too many connections
 ]);
 
 const TRANSIENT_MESSAGE_PATTERNS = [
@@ -73,8 +78,13 @@ const TRANSIENT_MESSAGE_PATTERNS = [
   /connection (?:terminated|refused|reset|closed)/i,
   /econnrefused|econnreset|etimedout|epipe|enotfound/i,
   /timed out fetching a new connection/i,
+  /timeout exceeded when trying to connect/i,
   /connection pool/i,
   /timeout expired/i,
+  /query read timeout/i,
+  /canceling statement due to (?:statement|lock) timeout/i,
+  /remaining connection slots are reserved/i,
+  /too many clients already/i,
   /server closed the connection/i,
 ];
 

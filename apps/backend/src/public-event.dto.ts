@@ -4,7 +4,7 @@ import {
   type PublicEventDtoCacheStats,
 } from './public-event-dto-cache.js';
 import type { Prisma } from '@daibilet/db';
-import { prisma } from '@daibilet/db';
+import { publicEventPrisma as prisma } from './public-event-db.js';
 import { join } from '@daibilet/db/sql';
 import {
   hasUpcomingOrOpenSchedule,

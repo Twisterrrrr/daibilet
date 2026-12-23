@@ -57,3 +57,4 @@ export async function disconnectPrisma() {
 export { PrismaClient } from './generated/prisma/client.ts';
 export type { Prisma } from './generated/prisma/client.ts';
 export * from './generated/prisma/enums.ts';
+export { PrismaPg };
