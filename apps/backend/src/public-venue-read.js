@@ -1353,7 +1353,10 @@ function schedulePublicVenueHubRebuild(cacheKey, take, options = {}) {
         staleUntil: builtAt + PUBLIC_VENUE_HUB_STALE_MS,
         rows: merged,
         shell: options.shell === true,
-        scopeProjection: process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && take === 500 && !options.shell
+        // Build the city venue projection for the canonical 500-row hub regardless of
+        // the feature flag: the flag only switches the read path, and flipping it on
+        // a warm process must not 503 until the next rebuild.
+        scopeProjection: take === 500 && !options.shell
           ? createCityVenueProjection(merged, canonicalVenueProjectionKeys)
           : null,
       };
@@ -1409,7 +1412,9 @@ function findSoftVenueHubRows(take, options = {}) {
 // Read a ready venue hub, if any. This path must never schedule a rebuild.
 export function readPreparedCityVenueScope(take = 500) {
   const entry = findSoftVenueHubRows(take)?.cached;
-  if (!entry?.scopeProjection || Date.now() >= entry.expiresAt) return null;
+  // The 5-minute fresh TTL must not drop a ready projection when no newer
+  // generation has been published: keep it until the stale window ends.
+  if (!entry?.scopeProjection || Date.now() >= entry.staleUntil) return null;
   return {
     identity: entry,
     resolve(sessions) {
