@@ -138,11 +138,28 @@ export interface LiteRetiredGeneration {
   retiredAt: number;
 }
 
+/**
+ * Full identity of a generation: the sequence alone is not unique over time (a
+ * rolled-back sequence can be reused by a careless publisher), so every cache and
+ * every pointer comparison keys on `sequence` plus the manifest digest.
+ */
+export function liteGenerationIdentity(
+  ref: Pick<LiteGenerationRef, 'sequence' | 'manifestSha256'>,
+): string {
+  return `${ref.sequence}|${ref.manifestSha256}`;
+}
+
 export interface LitePointer {
-  version: 2;
+  version: 3;
   current: LiteGenerationRef | null;
   previous: LiteGenerationRef | null;
   retired: LiteRetiredGeneration[];
+  /**
+   * Highest sequence ever published into this directory. Monotonic: a rollback
+   * moves `current` back but never lowers the watermark, so a rolled-back
+   * sequence cannot be republished with different content.
+   */
+  watermark: number;
 }
 
 export function isLiteGenerationRef(value: unknown): value is LiteGenerationRef {

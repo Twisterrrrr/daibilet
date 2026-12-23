@@ -469,7 +469,7 @@ test('a document that is not valid JSON is reported as document_corrupt, not a S
     }
     fs.writeFileSync(path.join(generationDir, 'manifest.json'), manifestBody);
     const pointer: LitePointer = {
-      version: 2,
+      version: 3,
       current: {
         sequence: 1,
         manifestSha256,
@@ -480,6 +480,7 @@ test('a document that is not valid JSON is reported as document_corrupt, not a S
       },
       previous: null,
       retired: [],
+      watermark: 1,
     };
     fs.writeFileSync(path.join(dir, 'pointer.json'), `${JSON.stringify(pointer)}\n`);
 
@@ -497,6 +498,187 @@ test('a document that is not valid JSON is reported as document_corrupt, not a S
     // A healthy city document of the same generation still loads.
     const healthy = await store.loadCityDocument(active, 'kazan');
     assert.ok(healthy && healthy.rows.length > 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** Write a generation directory and pointer by hand, bypassing publication. */
+function writeRawGeneration(
+  dir: string,
+  manifest: LiteEventsManifest,
+  files: Map<string, string | Buffer>,
+  options: { previous?: LitePointer['current']; watermark?: number } = {},
+): LitePointer {
+  const manifestBody = `${JSON.stringify(manifest)}\n`;
+  const manifestSha256 = liteEventsSha256(manifestBody);
+  const generationDir = liteEventsGenerationPath(dir, { sequence: manifest.sequence, manifestSha256 });
+  fs.mkdirSync(generationDir, { recursive: true });
+  for (const [file, body] of files) {
+    const full = path.join(generationDir, file);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, body);
+  }
+  fs.writeFileSync(path.join(generationDir, 'manifest.json'), manifestBody);
+  const pointer: LitePointer = {
+    version: 3,
+    current: {
+      sequence: manifest.sequence,
+      manifestSha256,
+      sourceBuiltAt: manifest.sourceBuiltAt,
+      builtAt: manifest.builtAt,
+      validFrom: manifest.validFrom,
+      validUntil: manifest.validUntil,
+    },
+    previous: options.previous ?? null,
+    retired: [],
+    watermark: options.watermark ?? manifest.sequence,
+  };
+  fs.writeFileSync(path.join(dir, 'pointer.json'), `${JSON.stringify(pointer)}\n`);
+  return pointer;
+}
+
+test('a cached generation stops being served once its source is too old', async () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0, 24 * 60 * 60_000); // long lease, source built at T0
+    let now = T0 + 1_000;
+    const store = new LiteEventsGenerationStore({ dir, now: () => now });
+    const cached = await store.resolveActive();
+    assert.equal(cached.status, 'ok');
+
+    // Advance past the source age limit while the lease still covers `now` and the
+    // pointer has not changed: the store's cache hit must apply the same rule as
+    // the direct resolver instead of serving the cached generation forever.
+    now = T0 + 2 * 60 * 60_000;
+    assert.equal(resolveLiteEventsGeneration(dir, now).status, 'stale');
+    assert.equal((await store.resolveActive()).status, 'stale');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a document built for another generation is rejected at publication', () => {
+  const dir = tempDir();
+  try {
+    const sessions = buildLiteEventsFixtureSessions();
+    const projection = buildLiteEventsProjection({ sessions, sequence: 1, sourceBuiltAt: T0, builtAt: T0 });
+    const foreign = buildLiteEventsProjection({ sessions, sequence: 777, sourceBuiltAt: T0, builtAt: T0 });
+    const cityFile = projection.manifest.cities.moskva!.file;
+    // Same bytes contract (schema, row count, digest) but the document says it
+    // belongs to generation 777.
+    const foreignBody = foreign.files.get(foreign.manifest.cities.moskva!.file)!;
+    projection.files.set(cityFile, foreignBody);
+    for (const [key, entry] of Object.entries(projection.manifest.cities)) {
+      if (entry.file === cityFile) {
+        projection.manifest.cities[key] = {
+          ...entry,
+          sha256: liteEventsSha256(foreignBody),
+          bytes: Buffer.byteLength(foreignBody),
+        };
+      }
+    }
+    assert.throws(
+      () => publishLiteEventsGeneration(dir, { manifest: projection.manifest, files: projection.files, leaseMs: 60_000, now: T0 }),
+      (error: unknown) =>
+        error instanceof LiteEventsGenerationError &&
+        error.code === 'invalid_payload' &&
+        /belongs to generation 777/.test(error.message),
+    );
+    assert.equal(readLiteEventsPointer(dir), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('rollback refuses a generation whose documents are broken', () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0, 600_000);
+    publish(dir, 2, T0 + 1_000, 600_000);
+    const target = readLiteEventsPointer(dir)?.previous;
+    assert.equal(target?.sequence, 1);
+    const targetDir = liteEventsGenerationPath(dir, target!);
+    const manifest = JSON.parse(fs.readFileSync(path.join(targetDir, 'manifest.json'), 'utf8')) as LiteEventsManifest;
+    const cityFile = path.join(targetDir, manifest.cities.moskva!.file);
+    const original = fs.readFileSync(cityFile);
+    fs.writeFileSync(cityFile, Buffer.from(original.toString('utf8').replace('Москва', 'Тверь')));
+
+    assert.throws(
+      () => rollbackLiteEventsGeneration(dir, { now: T0 + 2_000 }),
+      isCode('validation_failed'),
+      'a target with a broken document must not take the pointer',
+    );
+    assert.equal(readLiteEventsPointer(dir)?.current?.sequence, 2, 'pointer must stay on the serving generation');
+
+    // Repaired bytes: the same rollback now succeeds.
+    fs.writeFileSync(cityFile, original);
+    const rolled = rollbackLiteEventsGeneration(dir, { now: T0 + 2_000 });
+    assert.equal(rolled.restored.sequence, 1);
+    assert.equal(resolveLiteEventsGeneration(dir, T0 + 2_000).status, 'ok');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a rolled-back sequence cannot be republished with other content', () => {
+  const dir = tempDir();
+  try {
+    publish(dir, 1, T0, 600_000);
+    publish(dir, 2, T0 + 1_000, 600_000);
+    rollbackLiteEventsGeneration(dir, { now: T0 + 2_000 });
+    const afterRollback = readLiteEventsPointer(dir);
+    assert.equal(afterRollback?.current?.sequence, 1);
+    assert.equal(afterRollback?.watermark, 2, 'the watermark never goes back');
+
+    // Republishing 2 (free in current/previous again) would put different content
+    // under a sequence readers may still have cached.
+    assert.throws(() => publish(dir, 2, T0 + 3_000), isCode('sequence_not_newer'));
+    const third = publish(dir, 3, T0 + 4_000);
+    assert.equal(third.pointer.current?.sequence, 3);
+    assert.equal(third.pointer.watermark, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the store keys its document cache on the full generation identity', async () => {
+  const dir = tempDir();
+  try {
+    const sessions = buildLiteEventsFixtureSessions();
+    const first = buildLiteEventsProjection({ sessions, sequence: 1, sourceBuiltAt: T0, builtAt: T0 });
+    first.manifest.validFrom = T0;
+    first.manifest.validUntil = T0 + 600_000;
+    const pointerA = writeRawGeneration(dir, first.manifest, first.files);
+    const store = new LiteEventsGenerationStore({ dir, now: () => T0 + 1_000 });
+    const activeA = await store.resolveActive();
+    assert.equal(activeA.status, 'ok');
+    if (activeA.status !== 'ok') throw new Error('unreachable');
+    const cityA = await store.loadCityDocument(activeA, 'moskva');
+    assert.ok(cityA && cityA.rows.length > 0);
+    const titleA = cityA!.rows[0]!.title;
+
+    // A different generation that happens to reuse sequence 1 (same sequence, new
+    // manifest digest): the cache must key on the identity, not on the sequence.
+    const second = buildLiteEventsProjection({
+      sessions: sessions.map((session) => ({ ...session, title: `${session.title} v2` })),
+      sequence: 1,
+      sourceBuiltAt: T0,
+      builtAt: T0,
+    });
+    second.manifest.validFrom = T0;
+    second.manifest.validUntil = T0 + 600_000;
+    const pointerB = writeRawGeneration(dir, second.manifest, second.files);
+    assert.notEqual(pointerB.current?.manifestSha256, pointerA.current?.manifestSha256);
+
+    const activeB = await store.resolveActive();
+    assert.equal(activeB.status, 'ok');
+    if (activeB.status !== 'ok') throw new Error('unreachable');
+    assert.equal(activeB.ref.manifestSha256, pointerB.current?.manifestSha256);
+    const cityB = await store.loadCityDocument(activeB, 'moskva');
+    assert.ok(cityB && cityB.rows.length > 0);
+    assert.equal(cityB!.rows[0]!.title, `${titleA} v2`, 'documents of the new generation must be reloaded');
+    assert.equal(store.metrics.cityDocumentCacheHits, 0, 'the old entry must not be reused');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

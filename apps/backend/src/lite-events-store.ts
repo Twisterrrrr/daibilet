@@ -13,6 +13,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import {
   LITE_EVENTS_POINTER_FILE,
+  isLiteGenerationServable,
   liteEventsGenerationPath,
   resolveLiteEventsGeneration,
   LiteEventsGenerationError,
@@ -21,6 +22,7 @@ import {
   LITE_EVENTS_CITY_SCHEMA,
   LITE_EVENTS_FACETS_SCHEMA,
   liteEventsSha256,
+  liteGenerationIdentity,
   type LiteCityDocument,
   type LiteEventsManifest,
   type LiteFacetsDocument,
@@ -93,13 +95,14 @@ export class LiteEventsGenerationStore {
   #pointerStamp: string | null = null;
   #active: LiteActiveGeneration | null = null;
   #resolvePromise: Promise<LiteActiveGeneration> | null = null;
-  #activeSequence = 0;
+  /** Full identity (`sequence|manifestSha256`) of the generation the caches belong to. */
+  #activeIdentity = '';
   #cityDocs = new Map<string, LiteCityDocument>();
   #cityPromises = new Map<string, Promise<LiteCityDocument | null>>();
   #facetsDoc: LiteFacetsDocument | null = null;
-  #facetsSequence = 0;
+  #facetsIdentity = '';
   #facetsPromise: Promise<LiteFacetsDocument> | null = null;
-  #facetsPromiseSequence = 0;
+  #facetsPromiseIdentity = '';
 
   constructor(options: LiteEventsStoreOptions) {
     this.#dir = options.dir;
@@ -134,7 +137,14 @@ export class LiteEventsGenerationStore {
     }
     const cached = this.#active;
     if (cached && stamp === this.#pointerStamp) {
-      if (cached.status === 'ok' && now >= cached.ref.validFrom && now < cached.ref.validUntil) return cached;
+      // Cache hit must apply the same freshness rule as the direct resolver:
+      // a lease that still covers `now` does not keep a stale source servable.
+      if (
+        cached.status === 'ok' &&
+        isLiteGenerationServable(cached.ref, now, this.#maxSourceAgeMs ?? undefined)
+      ) {
+        return cached;
+      }
     }
     this.#pointerStamp = stamp;
     this.#metrics.pointerReloads += 1;
@@ -154,22 +164,23 @@ export class LiteEventsGenerationStore {
       manifest: resolved.manifest,
     };
     this.#active = active;
-    if (this.#activeSequence !== resolved.ref.sequence) {
-      this.#activeSequence = resolved.ref.sequence;
+    const identity = liteGenerationIdentity(resolved.ref);
+    if (this.#activeIdentity !== identity) {
+      this.#activeIdentity = identity;
       this.#metrics.generationSwitches += 1;
-      this.#dropStaleDocuments(resolved.ref.sequence);
+      this.#dropStaleDocuments(identity);
       this.#metrics.lastAdoptMs = Math.round((performance.now() - started) * 1000) / 1000;
     }
     return active;
   }
 
-  #dropStaleDocuments(sequence: number): void {
+  #dropStaleDocuments(identity: string): void {
     for (const key of [...this.#cityDocs.keys()]) {
-      if (!key.startsWith(`${sequence}|`)) this.#cityDocs.delete(key);
+      if (!key.startsWith(`${identity}|`)) this.#cityDocs.delete(key);
     }
-    if (this.#facetsSequence !== sequence) {
+    if (this.#facetsIdentity !== identity) {
       this.#facetsDoc = null;
-      this.#facetsSequence = 0;
+      this.#facetsIdentity = '';
     }
   }
 
@@ -219,7 +230,8 @@ export class LiteEventsGenerationStore {
   ): Promise<LiteCityDocument | null> {
     const ref = this.cityFileRef(active, cityKey);
     if (!ref) return null;
-    const cacheKey = `${active.ref.sequence}|${ref.file}`;
+    const identity = liteGenerationIdentity(active.ref);
+    const cacheKey = `${identity}|${ref.file}`;
     const cached = this.#cityDocs.get(cacheKey);
     if (cached) {
       this.#metrics.cityDocumentCacheHits += 1;
@@ -236,7 +248,7 @@ export class LiteEventsGenerationStore {
         ref.file,
       );
       // Do not resurrect a document of a generation that was switched out while loading.
-      if (cacheKey.startsWith(`${this.#activeSequence}|`)) this.#rememberCity(cacheKey, parsed);
+      if (cacheKey.startsWith(`${this.#activeIdentity}|`)) this.#rememberCity(cacheKey, parsed);
       return parsed;
     })().finally(() => {
       this.#cityPromises.delete(cacheKey);
@@ -245,15 +257,16 @@ export class LiteEventsGenerationStore {
     return promise;
   }
 
-  /** Load the national facet index of the active generation (cached per sequence). */
+  /** Load the national facet index of the active generation (cached per generation identity). */
   async loadFacetsDocument(active: Extract<LiteActiveGeneration, { status: 'ok' }>): Promise<LiteFacetsDocument> {
-    if (this.#facetsDoc && this.#facetsSequence === active.ref.sequence) {
+    const identity = liteGenerationIdentity(active.ref);
+    if (this.#facetsDoc && this.#facetsIdentity === identity) {
       this.#metrics.facetDocumentCacheHits += 1;
       return this.#facetsDoc;
     }
-    if (this.#facetsPromise && this.#facetsPromiseSequence === active.ref.sequence) return this.#facetsPromise;
+    if (this.#facetsPromise && this.#facetsPromiseIdentity === identity) return this.#facetsPromise;
     this.#metrics.facetDocumentLoads += 1;
-    this.#facetsPromiseSequence = active.ref.sequence;
+    this.#facetsPromiseIdentity = identity;
     const promise = (async () => {
       const ref = active.manifest.facets;
       const parsed = assertFacetsDocument(
@@ -261,13 +274,13 @@ export class LiteEventsGenerationStore {
         ref.file,
       );
       // A generation switch while loading must not resurrect the old index.
-      if (this.#activeSequence === active.ref.sequence) {
+      if (this.#activeIdentity === identity) {
         this.#facetsDoc = parsed;
-        this.#facetsSequence = active.ref.sequence;
+        this.#facetsIdentity = identity;
       }
       return parsed;
     })().finally(() => {
-      if (this.#facetsPromiseSequence === active.ref.sequence) this.#facetsPromise = null;
+      if (this.#facetsPromiseIdentity === identity) this.#facetsPromise = null;
     });
     this.#facetsPromise = promise;
     return promise;
@@ -277,8 +290,9 @@ export class LiteEventsGenerationStore {
   clearCaches(): void {
     this.#cityDocs.clear();
     this.#facetsDoc = null;
-    this.#facetsSequence = 0;
+    this.#facetsIdentity = '';
     this.#pointerStamp = null;
     this.#active = null;
+    this.#activeIdentity = '';
   }
 }

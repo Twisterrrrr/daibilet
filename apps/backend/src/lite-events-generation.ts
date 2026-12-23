@@ -128,6 +128,22 @@ function isRetiredEntry(value: unknown): value is LiteRetiredGeneration {
   return typeof value.retiredAt === 'number' && Number.isFinite(value.retiredAt) && value.retiredAt > 0;
 }
 
+/** Highest sequence referenced by any pointer slot. */
+export function pointerSequenceCeiling(pointer: {
+  current: LiteGenerationRef | null;
+  previous: LiteGenerationRef | null;
+  retired: LiteRetiredGeneration[];
+}): number {
+  let max = 0;
+  for (const ref of [pointer.current, pointer.previous]) {
+    if (ref && ref.sequence > max) max = ref.sequence;
+  }
+  for (const entry of pointer.retired) {
+    if (entry.ref.sequence > max) max = entry.ref.sequence;
+  }
+  return max;
+}
+
 export function readLiteEventsPointerState(dir: string): LitePointerRead {
   let raw: Buffer | null;
   try {
@@ -142,20 +158,32 @@ export function readLiteEventsPointerState(dir: string): LitePointerRead {
   } catch {
     return { status: 'corrupt' };
   }
-  if (!isPlainObject(parsed) || parsed.version !== 2) return { status: 'corrupt' };
+  if (!isPlainObject(parsed) || parsed.version !== 3) return { status: 'corrupt' };
   const current = parsed.current ?? null;
   const previous = parsed.previous ?? null;
   if (current !== null && !isLiteGenerationRef(current)) return { status: 'corrupt' };
   if (previous !== null && !isLiteGenerationRef(previous)) return { status: 'corrupt' };
   const retiredRaw = parsed.retired ?? [];
   if (!Array.isArray(retiredRaw) || !retiredRaw.every(isRetiredEntry)) return { status: 'corrupt' };
+  const retired = retiredRaw as LiteRetiredGeneration[];
+  const watermark = parsed.watermark;
+  if (typeof watermark !== 'number' || !Number.isSafeInteger(watermark) || watermark < 0) {
+    return { status: 'corrupt' };
+  }
+  const ceiling = pointerSequenceCeiling({
+    current: current as LiteGenerationRef | null,
+    previous: previous as LiteGenerationRef | null,
+    retired,
+  });
+  if (watermark < ceiling) return { status: 'corrupt' };
   return {
     status: 'ok',
     pointer: {
-      version: 2,
+      version: 3,
       current: current as LiteGenerationRef | null,
       previous: previous as LiteGenerationRef | null,
-      retired: retiredRaw as LiteRetiredGeneration[],
+      retired,
+      watermark,
     },
   };
 }
@@ -259,6 +287,21 @@ function readManifestForRef(dir: string, ref: LiteGenerationRef): { status: 'ok'
   } catch {
     return { status: 'corrupt' };
   }
+}
+
+/**
+ * Whether a generation may be served at `now`: its lease must cover `now` and its
+ * source snapshot must be younger than `maxSourceAgeMs`. Shared by the direct
+ * resolver and by the store's cache-hit fast path, so an already cached generation
+ * cannot outlive its source age while the lease is still running.
+ */
+export function isLiteGenerationServable(
+  ref: Pick<LiteGenerationRef, 'validFrom' | 'validUntil' | 'sourceBuiltAt'>,
+  now: number,
+  maxSourceAgeMs: number = DEFAULT_MAX_SOURCE_AGE_MS,
+): boolean {
+  if (now < ref.validFrom || now >= ref.validUntil) return false;
+  return now - ref.sourceBuiltAt <= maxSourceAgeMs;
 }
 
 export type LiteGenerationResolution =
@@ -578,12 +621,60 @@ function validatePayloadDocument(file: string, body: string | Buffer, manifest: 
   if (parsed.schema !== expectedSchema) {
     throw new LiteEventsGenerationError('invalid_payload', `${file} schema ${String(parsed.schema)} is not ${expectedSchema}`);
   }
+  // The document must belong to *this* generation: a payload built for another
+  // sequence (or build time) is a different generation, whatever its digest says.
+  const documentGeneration = parsed.generation;
+  if (!isPlainObject(documentGeneration)) {
+    throw new LiteEventsGenerationError('invalid_payload', `${file} has no generation block`);
+  }
+  if (documentGeneration.sequence !== manifest.sequence || documentGeneration.builtAt !== manifest.builtAt) {
+    throw new LiteEventsGenerationError(
+      'invalid_payload',
+      `${file} belongs to generation ${String(documentGeneration.sequence)}@${String(documentGeneration.builtAt)}, manifest declares ${manifest.sequence}@${manifest.builtAt}`,
+    );
+  }
   const declared = isFacets ? manifest.facets.events : findCityEvents(manifest, file);
   if (declared === null) {
     throw new LiteEventsGenerationError('invalid_payload', `${file} is not referenced by the manifest`);
   }
   if (parsed.rows.length !== declared) {
     throw new LiteEventsGenerationError('invalid_payload', `${file} holds ${parsed.rows.length} rows, manifest declares ${declared}`);
+  }
+}
+
+/**
+ * Verify every document a generation references: digest, JSON, schema, row count
+ * and generation identity. Rollback uses it so a target generation that cannot
+ * serve (broken city JSON, mismatched digest) never takes the pointer; it is also
+ * useful as a maintenance check (`lite-events:verify`).
+ */
+export function verifyGenerationDocuments(
+  dir: string,
+  ref: LiteGenerationRef,
+  manifest: LiteEventsManifest,
+): void {
+  const root = liteEventsGenerationPath(dir, ref);
+  const files = new Map<string, string>([[manifest.facets.file, manifest.facets.sha256]]);
+  for (const entry of Object.values(manifest.cities)) files.set(entry.file, entry.sha256);
+  for (const [file, expectedSha] of files) {
+    const full = path.join(root, file);
+    let raw: Buffer;
+    try {
+      raw = fs.readFileSync(full);
+    } catch (error) {
+      throw new LiteEventsGenerationError('validation_failed', `${file} is unreadable: ${(error as Error).message}`);
+    }
+    if (liteEventsSha256(raw) !== expectedSha) {
+      throw new LiteEventsGenerationError('validation_failed', `sha256 mismatch for ${file}`);
+    }
+    try {
+      validatePayloadDocument(file, raw, manifest);
+    } catch (error) {
+      throw new LiteEventsGenerationError(
+        'validation_failed',
+        error instanceof Error ? error.message : String(error),
+      );
+    }
   }
 }
 
@@ -631,7 +722,18 @@ export function publishLiteEventsGeneration(
       throw new LiteEventsGenerationError('pointer_corrupt', 'pointer.json is unreadable; pass recover to replace it');
     }
     const previousPointer: LitePointer | null = pointerState.status === 'ok' ? pointerState.pointer : null;
-    const watermark = Math.max(previousPointer?.current?.sequence ?? 0, previousPointer?.previous?.sequence ?? 0);
+    // Monotonic watermark: a rollback lowers `current` but must never free the
+    // rolled-back sequence for republication with different content.
+    const watermark = Math.max(
+      previousPointer?.watermark ?? 0,
+      previousPointer
+        ? pointerSequenceCeiling({
+            current: previousPointer.current,
+            previous: previousPointer.previous,
+            retired: previousPointer.retired,
+          })
+        : 0,
+    );
     if (manifest.sequence <= watermark) {
       throw new LiteEventsGenerationError('sequence_not_newer', `sequence ${manifest.sequence} is not newer than ${watermark}`);
     }
@@ -684,10 +786,11 @@ export function publishLiteEventsGeneration(
         if (droppedName !== keepName) retired.push({ ref: droppedRef, retiredAt });
       }
       const candidatePointer: LitePointer = {
-        version: 2,
+        version: 3,
         current: nextCurrent,
         previous: nextPrevious,
         retired,
+        watermark: Math.max(watermark, manifest.sequence),
       };
       // Drop the retired entries whose grace window is over (and their directories)
       // before the pointer is written, so a reader never sees a retired entry whose
@@ -782,6 +885,10 @@ export function rollbackLiteEventsGeneration(
         `previous generation source is too old (${Math.round((now - target.sourceBuiltAt) / 1000)} s)`,
       );
     }
+    // The target must actually serve: a readable manifest with a broken document
+    // (bad sha, unparsable JSON, wrong shape) would flip the pointer and then hand
+    // every request a `document_corrupt` fallback.
+    verifyGenerationDocuments(dir, target, loaded.manifest);
     const retired = [...pointer.retired];
     const dropped = pointer.current;
     if (dropped) {
@@ -791,7 +898,14 @@ export function rollbackLiteEventsGeneration(
         retired.push({ ref: dropped, retiredAt: now });
       }
     }
-    const next: LitePointer = { version: 2, current: target, previous: null, retired };
+    const next: LitePointer = {
+      version: 3,
+      current: target,
+      previous: null,
+      retired,
+      // A rollback never lowers the watermark.
+      watermark: Math.max(pointer.watermark, target.sequence),
+    };
     writePointer(dir, next);
     const verify = readLiteEventsPointerState(dir);
     if (verify.status !== 'ok' || verify.pointer.current?.sequence !== next.current!.sequence) {
