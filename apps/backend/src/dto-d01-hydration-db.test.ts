@@ -97,90 +97,117 @@ interface SeededGroup {
   createdSourceId: string | null;
 }
 
+type SeedFailurePoint = 'events' | 'links' | 'sessions';
+
 /**
- * Seeds events, provider links and sessions for one group.
+ * Seeds events, provider links and sessions for one group inside a single
+ * transaction.
  *
- * The stand database must be empty for these ids: if any id already exists the
- * test aborts instead of touching a row it did not create. Every row created
- * here gets an explicit id, so cleanup deletes exactly these ids and nothing
- * else — no prefix-wide deletes.
+ * A partial failure can never leave rows behind: the whole seed commits or
+ * rolls back, so there is no window where a half-seeded group survives without
+ * reaching `finally`. The clean-database precondition is inside the same
+ * transaction. Every created row has an explicit id, so cleanup (and residue
+ * checks) address exact ids — there are no prefix-wide deletes anywhere.
+ *
+ * `injectFailure` exists for the rollback test only.
  */
 async function seedGroup(
   prisma: Awaited<typeof import('@daibilet/db')>['prisma'],
   eventIds: string[],
   plan: SeedPlan,
+  options: { injectFailure?: SeedFailurePoint } = {},
 ): Promise<SeededGroup> {
-  const existing = await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true } });
-  assert.equal(
-    existing.length,
-    0,
-    `stand database is not clean: ${existing.length} seeded id(s) already exist; refusing to touch them`,
-  );
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.event.findMany({ where: { id: { in: eventIds } }, select: { id: true } });
+    assert.equal(
+      existing.length,
+      0,
+      `stand database is not clean: ${existing.length} seeded id(s) already exist; refusing to touch them`,
+    );
 
-  const existingSource = await prisma.source.findUnique({
-    where: { code: 'TICKETSCLOUD' },
-    select: { id: true },
-  });
-  const source =
-    existingSource ??
-    (await prisma.source.create({
-      data: { id: `${SEED_TAG}source`, code: 'TICKETSCLOUD', name: `${SEED_TAG}source` },
-    }));
+    const existingSource = await tx.source.findUnique({
+      where: { code: 'TICKETSCLOUD' },
+      select: { id: true },
+    });
+    const source =
+      existingSource ??
+      (await tx.source.create({
+        data: { id: `${SEED_TAG}source`, code: 'TICKETSCLOUD', name: `${SEED_TAG}source` },
+      }));
 
-  await prisma.event.createMany({
-    data: eventIds.map((eventId, index) => ({
-      id: eventId,
-      slug: `${SEED_TAG}${index}-${eventId}`,
-      title: `${SEED_TAG}${index}`,
-      kind: 'RECURRING' as const,
-    })),
-  });
+    await tx.event.createMany({
+      data: eventIds.map((eventId, index) => ({
+        id: eventId,
+        slug: `${SEED_TAG}${index}-${eventId}`,
+        title: `${SEED_TAG}${index}`,
+        kind: 'RECURRING' as const,
+      })),
+    });
+    if (options.injectFailure === 'events') throw new Error('D01 injected failure: after events');
 
-  const providerLinkIds = eventIds.map((eventId) => `${SEED_TAG}pl-${eventId}`);
-  await prisma.providerLink.createMany({
-    data: eventIds.map((eventId, index) => ({
-      id: providerLinkIds[index] as string,
-      sourceId: source.id,
-      entityKind: 'EVENT' as const,
-      eventId,
-      externalId: `${SEED_TAG}${eventId}`,
-    })),
-  });
-
-  const base = new Date(Date.now() + 48 * 3600_000);
-  const perEvent = Array.isArray(plan.sessionsPerEvent)
-    ? plan.sessionsPerEvent
-    : eventIds.map(() => plan.sessionsPerEvent as number);
-  const starts: Date[] = [];
-  const sessionIds: string[] = [];
-  const rowsToCreate: Array<{ id: string; eventId: string; startsAt: Date; endsAt: Date }> = [];
-  eventIds.forEach((eventId, eventIndex) => {
-    const count = perEvent[eventIndex] ?? 0;
-    for (let i = 0; i < count; i += 1) {
-      const start = new Date(base.getTime() + eventIndex * 3600_000 + i * 1800_000);
-      const id = `${SEED_TAG}${eventIndex}-${i}-${eventId}`;
-      starts.push(start);
-      sessionIds.push(id);
-      rowsToCreate.push({
-        id,
+    const providerLinkIds = eventIds.map((eventId) => `${SEED_TAG}pl-${eventId}`);
+    await tx.providerLink.createMany({
+      data: eventIds.map((eventId, index) => ({
+        id: providerLinkIds[index] as string,
+        sourceId: source.id,
+        entityKind: 'EVENT' as const,
         eventId,
-        startsAt: start,
-        endsAt: new Date(start.getTime() + 5400_000),
+        externalId: `${SEED_TAG}${eventId}`,
+      })),
+    });
+    if (options.injectFailure === 'links') throw new Error('D01 injected failure: after provider links');
+
+    const base = new Date(Date.now() + 48 * 3600_000);
+    const perEvent = Array.isArray(plan.sessionsPerEvent)
+      ? plan.sessionsPerEvent
+      : eventIds.map(() => plan.sessionsPerEvent as number);
+    const starts: Date[] = [];
+    const sessionIds: string[] = [];
+    const rowsToCreate: Array<{ id: string; eventId: string; startsAt: Date; endsAt: Date }> = [];
+    eventIds.forEach((eventId, eventIndex) => {
+      const count = perEvent[eventIndex] ?? 0;
+      for (let i = 0; i < count; i += 1) {
+        const start = new Date(base.getTime() + eventIndex * 3600_000 + i * 1800_000);
+        const id = `${SEED_TAG}${eventIndex}-${i}-${eventId}`;
+        starts.push(start);
+        sessionIds.push(id);
+        rowsToCreate.push({
+          id,
+          eventId,
+          startsAt: start,
+          endsAt: new Date(start.getTime() + 5400_000),
+        });
+      }
+    });
+    if (rowsToCreate.length) {
+      await tx.eventSession.createMany({
+        data: rowsToCreate.map((row) => ({ ...row, sourceStatus: 'widget', isActive: true })),
       });
     }
+    if (options.injectFailure === 'sessions') throw new Error('D01 injected failure: after sessions');
+
+    return {
+      starts,
+      eventIds,
+      sessionIds,
+      providerLinkIds,
+      createdSourceId: existingSource ? null : source.id,
+    };
   });
-  if (rowsToCreate.length) {
-    await prisma.eventSession.createMany({
-      data: rowsToCreate.map((row) => ({ ...row, sourceStatus: 'widget', isActive: true })),
-    });
-  }
-  return {
-    starts,
-    eventIds,
-    sessionIds,
-    providerLinkIds,
-    createdSourceId: existingSource ? null : source.id,
-  };
+}
+
+/** Residue for one seed: how many of its exact ids exist in each table. */
+async function seedResidue(
+  prisma: Awaited<typeof import('@daibilet/db')>['prisma'],
+  eventIds: string[],
+): Promise<{ events: number; sessions: number; links: number; source: number }> {
+  const [events, sessions, links, source] = await Promise.all([
+    prisma.event.count({ where: { id: { in: eventIds } } }),
+    prisma.eventSession.count({ where: { eventId: { in: eventIds } } }),
+    prisma.providerLink.count({ where: { eventId: { in: eventIds } } }),
+    prisma.source.count({ where: { id: `${SEED_TAG}source` } }),
+  ]);
+  return { events, sessions, links, source };
 }
 
 /** Deletes exactly the rows seedGroup created, by their explicit ids. */
@@ -297,6 +324,40 @@ test('13th group member: the only session lives there, cap-12 starves it', { ski
   } finally {
     await cleanupGroup(prisma, seeded);
   }
+});
+
+test('seed rollback: an injected failure leaves zero residue on the disposable DB', { skip: !standUrl }, async () => {
+  process.env.DATABASE_URL = standUrl;
+  const { prisma } = await import('@daibilet/db');
+
+  const eventIds = (deepGroup.groupEventIds ?? []).slice(0, 4);
+  assert.equal(eventIds.length, 4);
+
+  // Disposable stand: the seed ids must not exist before or after.
+  assert.deepEqual(await seedResidue(prisma, eventIds), { events: 0, sessions: 0, links: 0, source: 0 });
+
+  for (const point of ['events', 'links', 'sessions'] as const) {
+    await assert.rejects(
+      () => seedGroup(prisma, eventIds, { sessionsPerEvent: 2 }, { injectFailure: point }),
+      /D01 injected failure/,
+      `injected failure after ${point} must reject`,
+    );
+    assert.deepEqual(
+      await seedResidue(prisma, eventIds),
+      { events: 0, sessions: 0, links: 0, source: 0 },
+      `seed rolled back at ${point} must leave nothing behind`,
+    );
+  }
+
+  // The clean precondition still holds after three rolled-back seeds.
+  const seeded = await seedGroup(prisma, eventIds, { sessionsPerEvent: 1 });
+  try {
+    assert.equal(seeded.sessionIds.length, 4);
+    assert.deepEqual(await seedResidue(prisma, eventIds), { events: 4, sessions: 4, links: 4, source: 1 });
+  } finally {
+    await cleanupGroup(prisma, seeded);
+  }
+  assert.deepEqual(await seedResidue(prisma, eventIds), { events: 0, sessions: 0, links: 0, source: 0 });
 });
 
 after(async () => {

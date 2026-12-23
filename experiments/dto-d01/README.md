@@ -64,7 +64,24 @@ D01_STAND_DATABASE_URL=postgresql://stand:stand@127.0.0.1:5455/d01stand \
   удалений (`startsWith`) больше нет; после прогона стенд пуст: Event/EventSession/
   ProviderLink/Source = 0.
 
+## Этап 6 (после ревью 7e5b62796)
+
+- **Транзакционный сид.** `seedGroup` выполняет проверку чистоты и вставку
+  `Source`/`Event`/`ProviderLink`/`EventSession` одной транзакцией; частичное падение
+  откатывается целиком. Есть failure injection (`injectFailure: 'events'|'links'|'sessions'`)
+  и тест «rollback → zero residue» на одноразовой БД `d01stand`; после прогона стенд
+  пуст (`Event/EventSession/ProviderLink/Source = 0`).
+- **Ворота снимка.** `stand/check-snapshot.mjs` — PASS только при совпадении размера
+  27 431 369 B, SHA `a1ddfe97…` **и** переданного свидетельства generation/serving
+  pointer. Нет файла / нет свидетельства → `HOLD`; golden-фикстура отклоняется.
+  Контрольного снимка в окружении нет → п.2 и п.3 остаются **HOLD**, golden24 не
+  подменяет снимок.
+- **Границы.** D01 — предметные проекции; Lite — listing/facets; CityFirst #196 —
+  единственный generation/pointer/lease. Runtime wiring, флаги, merge и deploy
+  запрещены до отдельного GO.
+
 ## Границы
+
 
 
 

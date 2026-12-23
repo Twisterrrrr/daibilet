@@ -506,3 +506,72 @@ Cap-12 больше нет: строки хранят полное членст�
 - `tsc --noEmit`: 0 ошибок.
 - Стенд остановлен и удалён. D01 остаётся экспериментом: интеграция HOLD до
   контрольного снимка, MSK не нагружался, нового read-path в проде нет.
+
+## 13. Этап 6 — транзакционный сид, ворота снимка и границы архитектуры
+
+### 13.1 Сид группы — одна транзакция
+
+`seedGroup` выполняет всю последовательность (проверка «id свободны» → `Source` →
+`Event` → `ProviderLink` → `EventSession`) внутри `prisma.$transaction`. Частичное
+падение откатывается целиком: полузасеянной группы, которая «не дошла до finally»,
+не существует. Все созданные строки имеют явные id; удалений по префиксу нет.
+
+Failure injection: `seedGroup(..., { injectFailure: 'events' | 'links' | 'sessions' })`
+бросает ошибку после соответствующего шага. Тест `seed rollback: an injected failure
+leaves zero residue on the disposable DB` проверяет на одноразовой БД `d01stand`:
+
+| Шаг | Ожидание |
+|---|---|
+| до сида | `events/sessions/links/source = 0/0/0/0` |
+| после инъекции на `events` | откат, `0/0/0/0` |
+| после инъекции на `links` | откат, `0/0/0/0` |
+| после инъекции на `sessions` | откат, `0/0/0/0` |
+| контрольный успешный сид | `4/4/4/1`, затем очистка → `0/0/0/0` |
+
+После всего прогона (все три DB-теста) стенд проверен отдельно:
+`Event = 0, EventSession = 0, ProviderLink = 0, Source = 0`. Доступа к MSK/prod нет:
+адрес стенда — локальный контейнер, guard отклоняет чужие БД и MSK-адрес.
+
+### 13.2 Контрольный снимок — HOLD
+
+Поиск в доступных местах (`C:\Users\twist` глубина 3, `Downloads`,
+`DaibiletPrivateRestore`, `daibilet-museums-s08-s09`, `D:\coding`, `D:\coding\_scratch`)
+файла размером 27 431 369 B не нашёл; SHA `a1ddfe97…` нигде не подтвердился.
+Связь generation/serving pointer без доступа к MSK/R2 доказать нельзя.
+
+`stand/check-snapshot.mjs` — ворота: PASS только при совпадении размера, SHA **и**
+переданного свидетельства указателя; отсутствие файла, несовпадение и отсутствие
+свидетельства дают `HOLD` с причиной. Подмена golden-фикстуры запрещена: на неё
+скрипт отвечает `size mismatch` и `HOLD`.
+
+**Итог по п.2 и п.3: HOLD.** Замеры на реальном снимке (R2 oracle, tags/subcategories
+>4, полное членство, DB-гидратация 13-го, группы 2465/1716/1123, JSON parity,
+cold parse / retained heap / PSS / HTTP p95, фасеты, суммарный размер документа
+членства) не выполнялись, потому что снимка нет. Числа этапов 1–5 получены на
+профильной/golden-фикстуре и остаются помеченными как архивные.
+
+Когда снимок появится, порядок такой:
+
+```bash
+node experiments/dto-d01/stand/check-snapshot.mjs /path/public-catalog-dto.json \
+  --pointer-evidence "<CityFirst pointer/lease record naming this generation>"
+node experiments/dto-d01/stand/stage-snapshot.mjs /path/public-catalog-dto.json \
+  --stand experiments/dto-d01/stand/generation --expect a1ddfe97…
+SNAP=experiments/dto-d01/stand/generation/public-catalog-dto.json
+node --expose-gc experiments/dto-d01/bench-baseline.mjs "$SNAP"  --out out/baseline-stand.json
+node --expose-gc experiments/dto-d01/bench-projection.mjs "$SNAP" --out out/projection-stand.json
+node experiments/dto-d01/bench-load.mjs "$SNAP" --clients 1,4,8,16 --seconds 10 --out out/load-stand.json
+node experiments/dto-d01/bench-budget.mjs --fixture "$SNAP" --out out/budget-stand.json
+```
+
+и те же тесты, но с `D01_SNAPSHOT_OVERRIDE`-строкой вместо golden-фикстуры
+(сейчас тесты читают `fixtures/golden-v3-snapshot.json`). Стенд после прогона
+удаляется.
+
+### 13.3 Границы архитектуры
+
+- **D01** — только предметные проекции (listing / schedule / detail / membership).
+- **Lite** — listing и фасеты; агрегат берётся у Lite, свой контракт не вводится.
+- **CityFirst #196** — единственный generation / pointer / lease. D01 не создаёт
+  ни указателя, ни поколения, ни аренды и не претендует на них.
+- Runtime wiring, feature flags, merge и deploy — запрещены до отдельного GO.
