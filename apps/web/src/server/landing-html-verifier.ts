@@ -243,6 +243,21 @@ async function cancelReaderWithinDeadline(
   }
 }
 
+/**
+ * QA 2026-12-24: the truncation flag must be computed on the same prefix the
+ * robots/H1 decision sees. Judging the whole document marked a >262144-char
+ * page with `<h1>` beyond the cap as «sufficient», sliced it, and the verdict
+ * read the missing H1 as `noindex/missing-h1`.
+ */
+function buildHtmlRead(fullHtml: string, ended: boolean): LandingHtmlRead {
+  const prefix = fullHtml.slice(0, MAX_HTML_CHARS);
+  const complete = hasUsablePrefix(prefix) || /<\/html>/i.test(prefix);
+  return {
+    html: prefix,
+    truncated: !complete && (ended || fullHtml.length > MAX_HTML_CHARS),
+  };
+}
+
 async function readHtmlPrefix(
   response: Response,
   context: { deadlineAt?: number; now?: () => number } = {},
@@ -272,17 +287,10 @@ async function readHtmlPrefix(
       // Never let the cleanup outlive the budget (see cancelReaderWithinDeadline).
       await cancelReaderWithinDeadline(reader, deadlineAt, now);
     }
-    const sufficient = hasUsablePrefix(html) || /<\/html>/i.test(html);
-    return {
-      html: html.slice(0, MAX_HTML_CHARS),
-      // The stream ended (or hit the cap) without a complete document: a cut-off
-      // response must not be judged as a robots decision.
-      truncated: !sufficient && (ended || html.length >= MAX_HTML_CHARS),
-    };
+    return buildHtmlRead(html, ended);
   }
   const text = String((await raceBodyDeadline(response.text(), deadlineAt, now)) || '');
-  const sufficient = hasUsablePrefix(text) || /<\/html>/i.test(text);
-  return { html: text.slice(0, MAX_HTML_CHARS), truncated: !sufficient };
+  return buildHtmlRead(text, true);
 }
 
 function nonOkVerdict(status: number): LandingHtmlVerdict {

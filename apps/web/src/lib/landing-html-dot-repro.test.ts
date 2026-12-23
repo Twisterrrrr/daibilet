@@ -553,3 +553,57 @@ test('DOT round 6: a working editorial lookup keeps PDP paths and never swaps a 
   assert.ok(paths.includes('/places/c/kazan'), 'the city places catalog stays independent of the editorial noindex');
 });
 
+
+// ---------------------------------------------------------------------------
+// QA 2026-12-24: a page whose H1 sits beyond the 262144-char cap
+// ---------------------------------------------------------------------------
+
+function hugeHtmlWithLateH1(): string {
+  const padding = 'x'.repeat(300_000);
+  return `<!DOCTYPE html><html><head><meta name="robots" content="index, follow"/><link rel="canonical" href="${ORIGIN}/huge"/></head><body><p>${padding}</p><h1>Заголовок</h1></body></html>`;
+}
+
+test('DOT round 8: an H1 beyond the prefix cap is truncation, not a missing-H1 noindex (text fallback)', async () => {
+  clearLandingHtmlVerificationCache();
+  const html = hugeHtmlWithLateH1();
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/huge'],
+    fetchImpl: (async () => fakeResponse(200, html)) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(result.get('/huge')?.status, 'unavailable');
+  assert.equal(result.get('/huge')?.reason, 'truncated-html');
+});
+
+test('DOT round 8: an H1 beyond the prefix cap is truncation, not a missing-H1 noindex (stream)', async () => {
+  clearLandingHtmlVerificationCache();
+  const html = hugeHtmlWithLateH1();
+  const encoder = new TextEncoder();
+  const chunks = [html.slice(0, 150_000), html.slice(150_000)];
+  const streamResponse = {
+    status: 200,
+    headers: { get: () => null },
+    body: {
+      getReader: () => {
+        let index = 0;
+        return {
+          read: async () =>
+            index < chunks.length
+              ? { value: encoder.encode(chunks[index++]), done: false }
+              : { value: undefined, done: true },
+          cancel: async () => {},
+        };
+      },
+    },
+    text: async () => '',
+  } as unknown as Response;
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/huge-stream'],
+    fetchImpl: (async () => streamResponse) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(result.get('/huge-stream')?.status, 'unavailable');
+  assert.equal(result.get('/huge-stream')?.reason, 'truncated-html');
+});
