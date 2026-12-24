@@ -1,3 +1,25 @@
+## 2026-12-24 - Media source registry: 61 источник, матрица лицензий, каскадный поиск
+
+### Что сделано
+- `data/media/media-source-registry.json`: 61 источник (географические фотобанки 8, исторические архивы 10, универсальные фотобанки 20, музеи 10, российские специализированные 13) с полями ТЗ: лицензии, коммерческое использование, производные, атрибуция, API, геопоиск, приоритет, статус проверки; 6 шагов каскада.
+- `data/media/license-policy.json`: матрица ALLOW / REVIEW / BLOCK / HOLD. Порядок правил: NC, all rights reserved, fair use, ND, no known restrictions, GFDL, затем разрешающие (CC0, PD, CC BY-SA, CC BY, Unsplash/Pexels/Pixabay, etalab, source-owned).
+- `scripts/lib/media-source-registry.mjs`: загрузка реестра и политики, `buildCascade()`, `findRegistryGaps()`, `licenseDecision()` (decision, commercial_use, derivatives_allowed, attribution_required, reason).
+- `scripts/lib/open-photo-providers.mjs`: новые провайдеры без ключей - PastVu (API2 geosearch, REVIEW), Library of Congress (JSON, REVIEW), Panoramax (bbox geosearch, REVIEW/etalab), Internet Archive (advancedsearch); по ключам - Flickr (license=4,5,9,10), Europeana (reusability=open), Pixabay.
+- `open-photo-search.mjs`: `isOpenCommercialLicense()` стал обёрткой над `licenseDecision()`; `rankCandidates()` отбрасывает BLOCK/HOLD, REVIEW пускает только с `includeReview`, не отбрасывает фото с неизвестными размерами (width=0); в таблице появилась колонка decision.
+- `find-open-photos.mjs`: каскад по умолчанию (порядок из реестра, стоп после `--enough` ALLOW, по умолчанию 6), флаги `--include-review`, `--enough`, `--list-sources`, `--provider` для фиксированного списка; пропущенные без ключа и manual-источники печатаются явно.
+- `package.json`: скрипт `media:sources`; `.env.example`: PIXABAY_API_KEY, FLICKR_API_KEY, EUROPEANA_API_KEY; `docs/media-source-registry.md`: описание реестра, матрицы, каскада и лимитов.
+
+### Проверки
+- `node --test scripts/lib/open-photo-search.test.mjs scripts/lib/media-source-registry.test.mjs scripts/lib/open-photo-providers.test.mjs`: 38/38.
+- Живые прогоны: каскад `Уфа` + координаты остановился на шаге 1 (commons=40, ALLOW=31 при enough=6); PastVu geosearch Уфы (20 кандидатов, REVIEW); LoC `Ufa` вернул фотографии Прокудина-Горского; Panoramax Париж (bbox, etalab и CC-BY-SA); Internet Archive `russia`; Flickr без ключа - skip, с невалидным ключом - warning без падения.
+
+### Ограничения
+- Реализованы 11 провайдеров; остальные источники реестра остаются manual и печатаются в `Manual next`.
+- PastVu, LoC, Panoramax, Internet Archive - кандидаты (REVIEW), публикация только после проверки карточки.
+- Openverse анонимно 10 поисков в день.
+
+---
+
 ## 2026-12-24 - Поиск фото с открытой лицензией по контексту (CLI)
 
 ### Что сделано
