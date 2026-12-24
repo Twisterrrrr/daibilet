@@ -26,6 +26,7 @@ import {
   sessionHasCoverImage,
 } from './public-catalog-grouping.js';
 import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.js';
+import { isExcludedHpProviderCatalogSession } from './excluded-provider-scope.js';
 import { withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import {
@@ -520,7 +521,10 @@ async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCand
   const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
-    (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
+    (session) =>
+      !isPublicCatalogExcludedMuseumAdmission(session) &&
+      !isExcludedHpProviderCatalogSession(session) &&
+      (byIds || !isTemporaryHpComboListingExcluded(session)),
   );
   // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
   let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
@@ -679,7 +683,10 @@ export async function buildPublicCatalogDtoFromSessions(
   }
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
-    (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
+    (session) =>
+      !isPublicCatalogExcludedMuseumAdmission(session) &&
+      !isExcludedHpProviderCatalogSession(session) &&
+      (byIds || !isTemporaryHpComboListingExcluded(session)),
   );
   const sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
   const filtered = sourceSessions.filter((session) => matchesCatalogQuery(session, query, { date: false }));
@@ -719,7 +726,7 @@ export async function getPublicCatalogSessions(
     if (catalogCache?.sessions) {
       catalogCache = { ...catalogCache, expiresAt: 0, staleUntil: 0 };
     }
-    const sessions = await awaitCatalogRebuild('force-refresh');
+    const sessions = withoutPermanentlyExcludedCatalogSessions(await awaitCatalogRebuild('force-refresh'));
     return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
   }
 
@@ -727,14 +734,16 @@ export async function getPublicCatalogSessions(
   if (catalogCache?.sessions?.length) {
     const cached = catalogCache;
     if (now < cached.expiresAt) {
-      return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+      const sessions = withoutPermanentlyExcludedCatalogSessions(cached.sessions);
+      return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
     }
     // Soft-SWR: serve stale immediately; cheap mtime-gated promote may refresh memory if worker wrote newer file.
     logStaleCatalogUsage(now, cached);
     void promoteDiskCacheIfNewerAsync();
     const reason = now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire';
     triggerBackgroundCatalogRebuild(reason);
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+    const sessions = withoutPermanentlyExcludedCatalogSessions(cached.sessions);
+    return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
   }
 
   // Cold: await async disk promote once, then rebuild if still empty.
@@ -742,14 +751,16 @@ export async function getPublicCatalogSessions(
   if (catalogCache?.sessions?.length) {
     const cached = catalogCache;
     if (now < (cached.expiresAt || 0)) {
-      return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+      const sessions = withoutPermanentlyExcludedCatalogSessions(cached.sessions);
+      return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
     }
     logStaleCatalogUsage(now, cached);
     triggerBackgroundCatalogRebuild(now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+    const sessions = withoutPermanentlyExcludedCatalogSessions(cached.sessions);
+    return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
   }
 
-  const sessions = await awaitCatalogRebuild('cold');
+  const sessions = withoutPermanentlyExcludedCatalogSessions(await awaitCatalogRebuild('cold'));
   return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
 }
 
@@ -1977,6 +1988,7 @@ function clampNumber(value: number | undefined, min: number, max: number, fallba
 
 function filterCatalogSessions(sessions: PublicSessionDto[]): PublicSessionDto[] {
   return sessions.filter((session) =>
+    !isExcludedHpProviderCatalogSession(session) &&
     isSaleableForPublicCatalog({
       kind: session.kind ?? null,
       sourceStatus: session.sourceStatus ?? null,
@@ -1985,6 +1997,11 @@ function filterCatalogSessions(sessions: PublicSessionDto[]): PublicSessionDto[]
       priceFrom: session.priceFrom ?? null,
     }),
   );
+}
+
+function withoutPermanentlyExcludedCatalogSessions(sessions: PublicSessionDto[]): PublicSessionDto[] {
+  const filtered = sessions.filter((session) => !isExcludedHpProviderCatalogSession(session));
+  return filtered.length === sessions.length ? sessions : filtered;
 }
 
 /**

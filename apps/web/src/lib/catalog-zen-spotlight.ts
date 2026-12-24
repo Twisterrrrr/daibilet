@@ -1,6 +1,6 @@
 import type { PublicCatalogListItemDto } from '@daibilet/contracts/public';
 
-import { isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
+import { isCatalogExcludedHpProviderSession, isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
 import { resolveEventCardFallbackImage, resolveEventCardPrimaryImage } from '@/lib/event-card-image';
 import { formatPublicTitle } from '@/lib/format-public-title';
 
@@ -33,7 +33,7 @@ function canPickZenItem(
   seenTitles: Set<string>,
   seenVenues: Set<string>,
 ): { titleKey: string; venueKey: string } | null {
-  if (isCatalogExcludedMuseumAdmission(item)) return null;
+  if (isCatalogExcludedMuseumAdmission(item) || isCatalogExcludedHpProviderSession(item)) return null;
   const image = resolveEventCardPrimaryImage(item) || resolveEventCardFallbackImage(item);
   const titleKey = zenTitleKey(item);
   const venueKey = zenVenueDedupeKey(item);

@@ -1,6 +1,10 @@
 import type { SitemapReceipt } from './prepared-events-sitemap';
 import type { PublicCatalogDto, PublicVenueDto, PublicVenuePageDto } from '@daibilet/contracts/public';
 import { prisma } from '@daibilet/db';
+import {
+  createPrismaExclusionQuery,
+  loadExcludedHpEventPageSlugs,
+} from '@daibilet/backend/excluded-provider-scope';
 
 import { evaluateCityIndexability, evaluateRegionIndexability, evaluateVenueIndexability } from '@/lib/hub-indexability';
 import {
@@ -21,6 +25,7 @@ import {
   listCatalogIntents,
 } from '@/lib/catalog-intent-routes';
 import { isEventsCatalogSitemapEligibleUrl } from '@/lib/events-catalog-indexing';
+import { isCatalogExcludedHpProviderSession, isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
 import { isLandingRouteIndexable } from '@/lib/landing-indexability';
 import { lowSignalPilotSitemapSlug } from './low-signal-seo-pilot';
 import { evaluateListingIndexability, MIN_LISTING_OFFERS_FOR_INDEX } from '@/lib/seo-listing-meta';
@@ -329,6 +334,7 @@ export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]
     }
     for (const event of page.items || []) {
       if (entries.length >= MAX_EVENTS) break;
+      if (isCatalogExcludedMuseumAdmission(event) || isCatalogExcludedHpProviderSession(event)) continue;
       const defaultSlug = eventSitemapSlug(event);
       const slug = defaultSlug && defaultSlug === event.eventPageIndexableSlug
         ? lowSignalPilotSitemapSlug(event)
@@ -348,7 +354,7 @@ export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]
   // a grouped catalog card (for example, a specific dated product in a series).
   // The catalog list alone can therefore omit their stable, indexable URLs.
   try {
-    const pages = await prisma.eventPage.findMany({
+    let pages = await prisma.eventPage.findMany({
       where: {
         status: 'READY',
         publishedAt: { not: null },
@@ -357,9 +363,29 @@ export async function buildEventsSitemapEntries(proof?: SitemapReceipt["counts"]
         // containers, not independent indexable EventPages.
         events: { some: {} },
       },
-      select: { slug: true, updatedAt: true, publishedAt: true },
+      select: {
+        slug: true,
+        updatedAt: true,
+        publishedAt: true,
+        events: { select: { eventId: true } },
+      },
       orderBy: { slug: 'asc' },
     });
+    try {
+      const excludedPageSlugs = await loadExcludedHpEventPageSlugs(
+        createPrismaExclusionQuery(prisma),
+        pages.map((page) => ({
+          slug: page.slug,
+          eventIds: page.events.map((link) => link.eventId),
+        })),
+      );
+      if (excludedPageSlugs.size) {
+        pages = pages.filter((page) => !excludedPageSlugs.has(page.slug));
+      }
+    } catch (error) {
+      if (proof) throw error;
+      console.error('[sitemap] excluded provider EventPage filter failed', error);
+    }
     if (proof && pages.length !== proof.eventPages) throw new Error("Sitemap EventPage count mismatch");
     for (const page of pages) {
       const slug = String(page.slug || '').trim();

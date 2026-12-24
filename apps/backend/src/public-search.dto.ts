@@ -12,6 +12,11 @@ import {
 } from './public-search-venues.ts';
 import { collapsePublicSearchEventRows, publicSearchEventHref } from './public-search-events.ts';
 import { resolveEventPageSlugsForEventIds } from './public-event-page-links.ts';
+import {
+  createPrismaExclusionQuery,
+  loadExcludedHpEventIds,
+  loadExcludedHpEventPageSlugs,
+} from './excluded-provider-scope.js';
 
 const LANDING_CATEGORY_PATH: Record<string, string> = {
   'river-cruises': 'rechnye-progulki',
@@ -388,7 +393,32 @@ async function attachEventPageSlugs<T extends TrgmRow>(rows: T[]): Promise<T[]> 
       rows: await prisma.$queryRawUnsafe<Array<{ eventId: string; slug: string }>>(query, ...params),
     }),
   }, { publishedOnly: true });
-  return rows.map((row) => ({ ...row, eventPageSlug: slugByEventId.get(row.id) ?? null }));
+  const slugs = [...new Set([...slugByEventId.values()].filter(Boolean))];
+  let excludedPageSlugs = new Set<string>();
+  if (slugs.length) {
+    try {
+      const pages = await prisma.$queryRawUnsafe<Array<{ slug: string; eventIds: string[] }>>(
+        `SELECT page.slug,
+                ARRAY(
+                  SELECT link."eventId" FROM "EventPageEvent" link
+                  WHERE link."eventPageId" = page.id
+                ) AS "eventIds"
+           FROM "EventPage" page
+          WHERE page.slug = ANY($1::text[])`,
+        slugs,
+      );
+      excludedPageSlugs = await loadExcludedHpEventPageSlugs(
+        createPrismaExclusionQuery(prisma),
+        pages.map((page) => ({ slug: page.slug, eventIds: page.eventIds })),
+      );
+    } catch {
+      // EventPage migration may be absent during a rolling deploy.
+    }
+  }
+  return rows.map((row) => {
+    const slug = slugByEventId.get(row.id) ?? null;
+    return { ...row, eventPageSlug: slug && !excludedPageSlugs.has(slug) ? slug : null };
+  });
 }
 
 /**
@@ -446,10 +476,24 @@ async function searchEventsTrgm(
     limit ${limit}
   `);
   try {
-    return await query(true);
+    return await filterExcludedHpSearchRows(await query(true));
   } catch {
     // An installation without pg_trgm still uses the same public availability gate.
-    return query(false);
+    return filterExcludedHpSearchRows(await query(false));
+  }
+}
+
+async function filterExcludedHpSearchRows<T extends TrgmRow>(rows: T[]): Promise<T[]> {
+  if (!rows.length) return rows;
+  try {
+    const excludedHp = await loadExcludedHpEventIds(
+      createPrismaExclusionQuery(prisma),
+      rows.map((row) => row.id),
+    );
+    return excludedHp.size ? rows.filter((row) => !excludedHp.has(row.id)) : rows;
+  } catch {
+    // Rolling deploy without EventSourceLink/RawImportRecord migrations.
+    return rows;
   }
 }
 

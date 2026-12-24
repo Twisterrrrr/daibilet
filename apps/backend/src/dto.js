@@ -3,6 +3,7 @@ import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { isPlaceType } from '@daibilet/contracts/place-pdp';
 import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.ts';
+import { createPgExclusionQuery, isExcludedHpProviderCatalogSession, loadExcludedHpEventIds } from './excluded-provider-scope.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -4823,7 +4824,7 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', s
   if (!rule) return null;
 
   const catalogSessions = await publicCatalogSessions(db);
-  const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session) && !isTemporaryHpComboListingExcluded(session));
+  const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session) && !isExcludedHpProviderCatalogSession(session) && !isTemporaryHpComboListingExcluded(session));
   const seasonalRange = !scheduleDay && isPhysicalSeasonalLanding(rule.slug) ? resolvePhysicalSeasonalDateRange(rule.slug) : null;
   const landingRows = scheduleDay
     ? await selectDatedLandingSessions(scoped.filter((session) => matchesLandingRule(session, rule)), rule, scheduleDay)
@@ -4923,7 +4924,7 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   const seasonalRange = !scheduleDay && isPhysicalSeasonalLanding(rule.slug) ? resolvePhysicalSeasonalDateRange(rule.slug) : null;
   const candidates = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => {
     // Global catalog exclusions win over PINNED, including stale cache reads.
-    if (isPublicCatalogExcludedMuseumAdmission(session) || isTemporaryHpComboListingExcluded(session)) return false;
+    if (isPublicCatalogExcludedMuseumAdmission(session) || isExcludedHpProviderCatalogSession(session) || isTemporaryHpComboListingExcluded(session)) return false;
     const ids = sessionGroupIds(session);
     if (ids.some((id) => excludedIds.has(id))) return false;
     if (ids.some((id) => pinnedIds.has(id))) return true;
@@ -5137,6 +5138,16 @@ export async function buildPublicEventPage(
   if (!catalogSessions) {
     catalogSessions = await publicCatalogSessions(db);
   }
+  const legacyExclusionQuery = createPgExclusionQuery(db);
+  const isLegacyExcludedEvent = async (eventIds) => {
+    try {
+      return await loadExcludedHpEventIds(legacyExclusionQuery, eventIds);
+    } catch (error) {
+      if (error?.code === '42P01' || error?.cause?.code === '42P01' || error?.code === 'P2021') return new Set();
+      throw error;
+    }
+  };
+  if ((await isLegacyExcludedEvent([event.id])).has(event.id)) return null;
   const eventCity = cleanDisplayName(event.city);
   const eventHubs = STANDALONE_CITY_NAMES.has(eventCity) ? new Set([eventCity]) : undefined;
   const eventDestination = publicDestinationForCity(event, eventHubs);
@@ -5195,6 +5206,11 @@ export async function buildPublicEventPage(
       ...groupEventIds,
       ...metaResult.rows.map((row) => row.id),
     ]);
+  }
+  {
+    const excludedHp = await isLegacyExcludedEvent(groupEventIds);
+    if (excludedHp.size) groupEventIds = groupEventIds.filter((eventId) => !excludedHp.has(eventId));
+    if (!groupEventIds.length) return null;
   }
 
   // Ticket tariffs must be loaded from the page event (and merge peers), not from

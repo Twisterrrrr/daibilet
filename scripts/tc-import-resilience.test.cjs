@@ -118,3 +118,28 @@ test('partial sync run status is always FAILED', () => {
   assert.equal(catalogSyncRunStatus(true), 'FAILED');
   assert.equal(catalogSyncRunStatus(false), 'SUCCESS');
 });
+
+test('excluded TicketsCloud organizer is passed to event import and counted', async () => {
+  const { isExcludedHpProviderEvent } = await import('../apps/backend/src/excluded-provider-scope.js');
+  const contexts = [];
+  const result = await processCatalogEventRows(fakeClient(), [
+    event('hp-new', { venue: { id: 'other', city: { id: 'other' } } }),
+    event('other-provider', { venue: { id: 'other', city: { id: 'other' } } }),
+  ], {
+    metadataByExternalId: new Map([
+      ['hp-new', { externalId: 'hp-new', organizerId: '683ddb43ac9d861c07494608' }],
+      ['other-provider', { externalId: 'other-provider', organizerId: 'organizer-other' }],
+    ]),
+    isExcludedHpProviderEvent,
+    persistEvent: async (item, _cityCache, context) => {
+      contexts.push([item.externalId, context]);
+      return { eventId: `evt_${item.externalId}`, sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: false };
+    },
+    persistMetadata: async () => {},
+  });
+  assert.deepEqual(contexts, [
+    ['hp-new', { excludedProvider: true }],
+    ['other-provider', { excludedProvider: false }],
+  ]);
+  assert.equal(result.excludedProviderEvents, 1);
+});

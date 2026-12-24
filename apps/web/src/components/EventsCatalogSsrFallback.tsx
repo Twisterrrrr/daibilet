@@ -2,7 +2,7 @@ import type { PublicCatalogDto, PublicCatalogListItemDto } from '@daibilet/contr
 
 import { CatalogPaginationLinks } from '@/components/CatalogPaginationLinks';
 import { EventCard } from '@/components/EventCard';
-import { isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
+import { isCatalogExcludedHpProviderSession, isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
 import { pluralEvents } from '@/lib/format';
 import { collapseCatalogComboFamilies } from '@/lib/home-showcase-sections';
 import { inCityPrepositional } from '@/lib/city-declension';
@@ -14,7 +14,7 @@ export function selectEventsCatalogSsrItems(
   items: PublicCatalogListItemDto[],
 ): PublicCatalogListItemDto[] {
   return collapseCatalogComboFamilies(items).filter(
-    (item) => !isCatalogExcludedMuseumAdmission(item),
+    (item) => !isCatalogExcludedMuseumAdmission(item) && !isCatalogExcludedHpProviderSession(item),
   );
 }
 

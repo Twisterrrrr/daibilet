@@ -94,7 +94,7 @@ test('actual managed/legacy source branches apply authoritative window before ca
     range, publicCatalogSessions:async()=>cards, resolveLandingRuleBySlug:()=>({slug:'international-womens-day'}),
     isPhysicalSeasonalLanding:()=>true,resolvePhysicalSeasonalDateRange:()=>range,
     scopePublicCatalogSessions,selectLandingScheduleSessions,
-    isPublicCatalogExcludedMuseumAdmission:()=>false,isTemporaryHpComboListingExcluded:(s:PublicSessionDto)=>s.id==='quarantined',sessionGroupIds:(s:PublicSessionDto)=>[s.id],
+    isPublicCatalogExcludedMuseumAdmission:()=>false,isExcludedHpProviderCatalogSession:()=>false,isTemporaryHpComboListingExcluded:(s:PublicSessionDto)=>s.id==='quarantined',sessionGroupIds:(s:PublicSessionDto)=>[s.id],
     matchesLandingRule:(s:PublicSessionDto)=>s.id!=='pinned',sessionMatchesLandingSchedule:()=>true,
     selectUndatedSeasonalLandingSessions:async(s:PublicSessionDto[])=>{
       states.push('season:'+s.map(x=>x.id).join(',')); return s.filter(x=>x.id==='eligible');

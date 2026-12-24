@@ -10,7 +10,7 @@ import { CatalogListRow } from '@/components/CatalogListRow.client';
 import { ScrollRail } from '@/components/ScrollRail.client';
 import type { PublicCatalogListItemDto } from '@daibilet/contracts/public';
 import { trackCatalogBannerClick } from '@/lib/catalog-analytics';
-import { isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
+import { isCatalogExcludedHpProviderSession, isCatalogExcludedMuseumAdmission } from '@/lib/catalog-exclusions';
 import { catalogItemHasLiveSignal } from '@/lib/event-card-badges';
 import { resolveEventCardFallbackImage, resolveEventCardPrimaryImage } from '@/lib/event-card-image';
 import { formatMoneyRange } from '@/lib/format';
@@ -189,7 +189,7 @@ export function CatalogResults({
   const filtersLayout = useCatalogFiltersLayout();
   const filtersCollapsed = filtersLayout?.desktopCollapsed ?? false;
   const catalogItems = collapseCatalogComboFamilies(items).filter(
-    (item) => !isCatalogExcludedMuseumAdmission(item),
+    (item) => !isCatalogExcludedMuseumAdmission(item) && !isCatalogExcludedHpProviderSession(item),
   );
   const liveRailItems = pickLiveRailItems(catalogItems, sort);
   // Owner 2026-08-13: temporarily hide «Сейчас выбирают» / «Популярное сейчас» rail on /events.

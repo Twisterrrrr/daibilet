@@ -171,10 +171,14 @@ async function importCatalogEvents(catalog, options = {}) {
   const metadataByExternalId = new Map(
     (options.providerMetadata || []).map((item) => [normalizeExternalId(item.externalId), { ...item, externalId: normalizeExternalId(item.externalId) }]),
   );
+  // Keep the excluded-provider decision in one shared policy module (plain
+  // ESM so the backend read paths and the CJS import script can both use it).
+  const excludedProviderScope = await import('../apps/backend/src/excluded-provider-scope.js');
 
   const stats = {
     sourceEvents: catalog.length,
     importedEvents: 0,
+    excludedProviderEvents: 0,
     sessions: 0,
     offers: 0,
     tags: 0,
@@ -229,11 +233,13 @@ async function importCatalogEvents(catalog, options = {}) {
     const rowResults = await processCatalogEventRows(client, catalog, {
       summary,
       metadataByExternalId,
-      persistEvent: (event, cityIdCache) => importCatalogEvent(client, event, summary, cityIdCache),
+      isExcludedHpProviderEvent: excludedProviderScope.isExcludedHpProviderEvent,
+      persistEvent: (event, cityIdCache, context) => importCatalogEvent(client, event, summary, cityIdCache, context),
       persistMetadata: (metadata) => upsertTicketscloudProviderMetadata(client, metadata),
     });
     const importedEventIds = rowResults.importedEventIds;
     const importedExternalIds = new Set(rowResults.importedExternalIds);
+    stats.excludedProviderEvents = rowResults.excludedProviderEvents || 0;
     stats.rejectedEvents = rowResults.rejectedEvents;
     stats.providerMetadataRows = rowResults.providerMetadataRows;
     stats.importedEvents = rowResults.importedEvents;
@@ -304,8 +310,8 @@ async function importCatalogEvents(catalog, options = {}) {
     await client.query(
       `
         update "SourceSyncRun"
-        set status = $4, "finishedAt" = $2, stats = $3::jsonb,
-            error = CASE WHEN $4 = 'FAILED' THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
+        set status = $4::"SyncStatus", "finishedAt" = $2, stats = $3::jsonb,
+            error = CASE WHEN $4::text = 'FAILED' THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
         where id = $1
       `,
       [syncId, new Date().toISOString(), JSON.stringify(stats), catalogSyncRunStatus(stats.partial)],
@@ -335,10 +341,10 @@ async function importCatalogEvents(catalog, options = {}) {
   }
 }
 
-async function processCatalogEventRows(client, catalog, { summary, metadataByExternalId = new Map(), persistEvent, persistMetadata }) {
+async function processCatalogEventRows(client, catalog, { summary, metadataByExternalId = new Map(), persistEvent, persistMetadata, isExcludedHpProviderEvent = null }) {
   const result = {
     importedExternalIds: [], importedEventIds: [], rejectedEvents: [], providerMetadataRows: 0,
-    importedEvents: 0, sessions: 0, offers: 0, tags: 0, venues: 0, cities: 0,
+    importedEvents: 0, excludedProviderEvents: 0, sessions: 0, offers: 0, tags: 0, venues: 0, cities: 0,
     offersWithWidgetUrl: 0, eventsWithoutWidgetUrl: 0,
   };
   const cityIdCache = new Map();
@@ -350,14 +356,26 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
       result.rejectedEvents.push({ externalId: externalId || null, row: index + 1, stage: "validation", reasons: validationErrors });
       continue;
     }
+    const metadata = metadataByExternalId.get(externalId);
+    const providerExcluded = Boolean(isExcludedHpProviderEvent?.({
+      eventId: `evt_${externalId}`,
+      venueId: event?.venue?.id ? `venue_${String(event.venue.id).replace(/[^a-zA-Z0-9_]+/g, '_').slice(0, 80)}` : null,
+      cityId: event?.venue?.city?.id ? `city_${String(event.venue.city.id).replace(/[^a-zA-Z0-9_]+/g, '_').slice(0, 80)}` : null,
+      sourceLinks: [{
+        sourceId: TICKETSCLOUD_SOURCE_ID,
+        sourceCode: 'TICKETSCLOUD',
+        externalId,
+        metaExternalId: event?.metaExternalId || null,
+        organizerId: metadata?.organizerId || null,
+      }],
+    }));
     const normalizedEvent = { ...event, externalId };
     await client.query("SAVEPOINT tc_event_import");
     let rowStats;
     let metadataRows = 0;
     const cityCacheBeforeRow = new Map(cityIdCache);
     try {
-      rowStats = await persistEvent(normalizedEvent, cityIdCache, summary);
-      const metadata = metadataByExternalId.get(externalId);
+      rowStats = await persistEvent(normalizedEvent, cityIdCache, { excludedProvider: providerExcluded });
       if (metadata) {
         await persistMetadata(metadata);
         metadataRows = 1;
@@ -375,6 +393,7 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
     }
     result.importedExternalIds.push(externalId);
     result.importedEvents += 1;
+    if (providerExcluded) result.excludedProviderEvents += 1;
     result.providerMetadataRows += metadataRows;
     if (rowStats.eventId) result.importedEventIds.push(rowStats.eventId);
     result.sessions += rowStats.sessions;
@@ -463,7 +482,7 @@ async function importProviderMetadata(providerMetadata, options = {}) {
   }
 }
 
-async function importCatalogEvent(client, event, summary, cityIdCache) {
+async function importCatalogEvent(client, event, summary, cityIdCache, { excludedProvider = false } = {}) {
   const rowStats = { eventId: null, sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: false };
   const externalId = normalizeExternalId(event.externalId);
   event = { ...event, externalId };
@@ -477,8 +496,9 @@ async function importCatalogEvent(client, event, summary, cityIdCache) {
   const kind = eventKind(event.eventType);
   const priceFromRub = money(event.priceFrom);
   const ticketsVacant = intOrNull(event.ticketsAmountVacant);
-  const status =
-    event.imageUrl && (priceFromRub || priceFromRub === 0) && (event.startsAt || kind === "OPEN_DATE") ? "READY" : "REVIEW";
+  const status = excludedProvider
+    ? "HIDDEN"
+    : event.imageUrl && (priceFromRub || priceFromRub === 0) && (event.startsAt || kind === "OPEN_DATE") ? "READY" : "REVIEW";
   const widgetUrl = buildTicketscloudWidgetUrl(externalId);
 
   let resolvedCityId = cityId;
@@ -604,6 +624,16 @@ async function importCatalogEvent(client, event, summary, cityIdCache) {
       categoryId,
     ],
   );
+  if (excludedProvider) {
+    // Existing editorial overrides must not keep an excluded supplier READY:
+    // force the public status and indexability back to private on every sync.
+    await client.query(
+      `update "Event"
+          set status = 'HIDDEN'::"PublishStatus", "isIndexable" = false, "updatedAt" = now()
+        where id = $1`,
+      [eventId],
+    );
+  }
 
   for (const link of tagLinks) {
     await client.query(
@@ -712,6 +742,28 @@ async function importCatalogEvent(client, event, summary, cityIdCache) {
     widgetUrl,
     rowStats,
   });
+
+  if (excludedProvider) {
+    await client.query(
+      `update "EventSession"
+          set "isActive" = false,
+              "sourceStatus" = 'hidden',
+              "cancelledAt" = coalesce("cancelledAt", now())
+        where "eventId" = $1
+          and ("isActive" is distinct from false
+            or "cancelledAt" is null
+            or lower(coalesce("sourceStatus", '')) <> 'hidden')`,
+      [eventId],
+    );
+    await client.query(
+      `update "EventOffer"
+          set active = false
+        where "eventId" = $1
+          and "sourceCode" = 'TICKETSCLOUD'
+          and active is distinct from false`,
+      [eventId],
+    );
+  }
 
   return rowStats;
 }

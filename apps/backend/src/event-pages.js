@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { EDITORIAL_SOURCE_HASH_VERSION, editorialPageSourceHash, editorialSourceHash } from './editorial-text.js';
 import { eventPageDraftEditorialRouteSql } from './event-page-editorial-route-contract.js';
+import { createPgExclusionQuery, loadExcludedHpEventIds } from './excluded-provider-scope.js';
 
 const EDITORIAL_STATUSES = new Set(['DRAFT', 'REVIEW', 'READY']);
 const ROUTE_KINDS = new Set(['CANDIDATE', 'HISTORICAL', 'CURRENT']);
@@ -50,6 +51,17 @@ export function eventPageCandidateSlug(eventSlug, eventId) {
     }
   }
   return transliterateEventSlug(withoutIdentity) || transliterateEventSlug(eventId) || 'event';
+}
+
+async function isExcludedProviderEventId(client, eventId) {
+  try {
+    const excluded = await loadExcludedHpEventIds(createPgExclusionQuery(client), [eventId]);
+    return excluded.has(eventId);
+  } catch (error) {
+    // Rolling deploys may hit a catalog database before optional migrations.
+    if (error?.code === '42P01' || error?.cause?.code === '42P01' || error?.code === 'P2021') return false;
+    throw error;
+  }
 }
 
 function isHarryPotterNumberedCombo(event) {
@@ -1236,6 +1248,9 @@ export async function ensureDraftEventPageForEvent(client, eventId, { skipEventA
     const lockKey = `event-page-event:${eventId}`;
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
   }
+  // Sync must never recreate or auto-group an EventPage for the excluded
+  // TicketsCloud museum supplier, even though the feed still carries rows.
+  if (await isExcludedProviderEventId(client, eventId)) return null;
   const existing = await client.query(`
     SELECT page.id, page.slug
     FROM "EventPageEvent" link JOIN "EventPage" page ON page.id = link."eventPageId"
@@ -1450,6 +1465,11 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
               )
             )
         ) AS "hasSaleableEvents",
+        ARRAY(
+          SELECT link."eventId" FROM "EventPageEvent" link
+          WHERE link."eventPageId" = page.id
+          ORDER BY link.position, link."createdAt", link."eventId"
+        ) AS "eventIds",
         EXISTS (
           SELECT 1 FROM "EventPageRoute" route
           WHERE route."eventPageId" = page.id AND lower(route.path) = lower('/events/' || page.slug)
@@ -1461,6 +1481,26 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
       ORDER BY page.id
       FOR UPDATE OF page
     `);
+
+    const pageEventIds = [...new Set(
+      result.rows.flatMap((page) => (Array.isArray(page.eventIds) ? page.eventIds : []).map(String)),
+    )];
+    let excludedHpEventIds = new Set();
+    if (pageEventIds.length) {
+      try {
+        excludedHpEventIds = await loadExcludedHpEventIds(
+          createPgExclusionQuery({ query: (sql, params) => query(sql, params) }),
+          pageEventIds,
+        );
+      } catch (error) {
+        if (error?.code !== '42P01' && error?.cause?.code !== '42P01') throw error;
+      }
+    }
+    const pagesToReconcile = result.rows.map((page) => {
+      const linked = Array.isArray(page.eventIds) ? page.eventIds.map(String) : [];
+      const onlyExcludedProvider = linked.length > 0 && linked.every((eventId) => excludedHpEventIds.has(eventId));
+      return onlyExcludedProvider ? { ...page, hasSaleableEvents: false } : page;
+    });
 
     const summary = {
       checked: result.rows.length,
@@ -1477,7 +1517,7 @@ export async function reconcileActiveRewriteIndexability(db, { actorId = null, d
       reviewRequired: [],
     };
 
-    for (const page of result.rows) {
+    for (const page of pagesToReconcile) {
       if (page.isIndexable === true) summary.currentlyIndexed += 1;
       else summary.currentlyNoindex += 1;
       const canonicalPath = `/events/${page.slug}`;

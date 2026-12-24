@@ -10,6 +10,7 @@ import type { PublicSessionDto } from './types/public.js';
 import { LIST_SLOT_PREVIEW_LIMIT, toPublicCatalogListItem } from './public-catalog-list-item.js';
 import { hydrateCatalogUpcomingSlots } from './public-catalog.dto.js';
 import { isPublicCatalogExcludedMuseumAdmission } from './public-catalog-exclusions.js';
+import { isExcludedHpProviderCatalogSession } from './excluded-provider-scope.js';
 import { sessionHasCoverImage } from './public-catalog-grouping.js';
 import { LiteEventsGenerationError } from './lite-events-generation.js';
 import {
@@ -155,6 +156,7 @@ export function buildLiteEventsProjection(input: LiteEventsProjectionInput): Lit
 
   for (const session of input.sessions) {
     if (isPublicCatalogExcludedMuseumAdmission(session)) continue;
+    if (isExcludedHpProviderCatalogSession(session)) continue;
     if (!sessionHasCoverImage(session)) continue;
     const filterSource = filterById.get(session.id) ?? session;
     const row = compactLiteEventRow(session, filterSource, indexDict);

@@ -3,6 +3,11 @@ import {
   resolvePublicEventBuildLimits,
   type PublicEventDtoCacheStats,
 } from './public-event-dto-cache.js';
+import {
+  createPrismaExclusionQuery,
+  loadExcludedHpEventIds,
+  loadExcludedHpEventPageSlugs,
+} from './excluded-provider-scope.js';
 import type { Prisma } from '@daibilet/db';
 import { publicEventPrisma as prisma } from './public-event-db.js';
 import { join } from '@daibilet/db/sql';
@@ -420,38 +425,98 @@ async function loadPublicEventDto(
   // (page link position 0) is reused from it instead of a second full
   // eventInclude hydration for the same id.
   const slugStablePagePublished = stablePageBySlug?.status === 'READY' && stablePageBySlug.publishedAt != null;
-  const slugStablePageEvents = slugStablePagePublished && stablePageBySlug.eventIds.length
+  // Excluded provider check runs before any heavy Event hydration. The organizer
+  // id is resolved in one bounded query; the exact venue/known-id fallback
+  // covers historical rows that have no provider metadata. Never choose an
+  // identity from a title alone.
+  const exclusionQuery = createPrismaExclusionQuery(prisma);
+  const excludedHpEventIds = new Set<string>();
+  const addExcludedHpEventIds = async (eventIds: readonly string[]) => {
+    const found = await loadExcludedHpEventIds(exclusionQuery, eventIds);
+    for (const eventId of found) excludedHpEventIds.add(eventId);
+    return found;
+  };
+  if (slugStablePagePublished && stablePageBySlug.eventIds.length) {
+    await addExcludedHpEventIds(stablePageBySlug.eventIds);
+    if (stablePageBySlug.eventIds.every((eventId) => excludedHpEventIds.has(eventId))) return null;
+  }
+  const slugStablePageEventIds = slugStablePagePublished
+    ? stablePageBySlug.eventIds.filter((eventId) => !excludedHpEventIds.has(eventId))
+    : [];
+  const slugStablePageEvents = slugStablePageEventIds.length
     ? await prisma.event.findMany({
-        where: { id: { in: stablePageBySlug.eventIds }, status: { notIn: ['HIDDEN', 'DRAFT'] } },
+        where: { id: { in: slugStablePageEventIds }, status: { notIn: ['HIDDEN', 'DRAFT'] } },
         include: eventInclude,
       })
     : [];
   const reusedRequestedEvent = slugStablePagePublished
     ? slugStablePageEvents.find((event) => event.id === stablePageBySlug.eventId) || null
     : null;
-  const requestedEvent = reusedRequestedEvent || (stablePageBySlug
+  const requestedEventCandidate = reusedRequestedEvent || (stablePageBySlug
     ? await prisma.event.findUnique({ where: { id: stablePageBySlug.eventId }, include: eventInclude })
     : await resolveEvent(eventSlugOrId));
-  if (!requestedEvent) return null;
+  if (!requestedEventCandidate) return null;
+  await addExcludedHpEventIds([requestedEventCandidate.id]);
+  let requestedEvent = requestedEventCandidate;
+  if (excludedHpEventIds.has(requestedEvent.id)) {
+    if (!stablePageBySlug) return null;
+    // A published mixed page may keep another provider's active event; a page
+    // with only excluded events disappears completely.
+    const pageEventsById = new Map(slugStablePageEvents.map((event) => [event.id, event]));
+    const allowedEventId = (stablePageBySlug.eventIds ?? []).find((eventId) =>
+      !excludedHpEventIds.has(eventId) && pageEventsById.has(eventId),
+    );
+    const allowedEvent = allowedEventId ? pageEventsById.get(allowedEventId) || null : null;
+    if (!allowedEvent) return null;
+    requestedEvent = allowedEvent;
+  }
   const seoImportPending = inheritedSeoImportPending ?? (!stablePageBySlug && requestedEvent.seoImportPending === true);
   const stablePage = stablePageBySlug || await loadStableEventPage('eventId', requestedEvent.id);
   const stablePagePublished = stablePage?.status === 'READY' && stablePage.publishedAt != null;
-  const stablePageEventIds = stablePagePublished ? stablePage.eventIds : [];
-  const stablePageEvents = stablePage === stablePageBySlug
-    ? slugStablePageEvents
+  if (stablePage && stablePage !== stablePageBySlug && stablePage.eventIds.length) {
+    await addExcludedHpEventIds(stablePage.eventIds);
+  }
+  let stablePageEventIds = stablePagePublished
+    ? stablePage.eventIds.filter((eventId) => !excludedHpEventIds.has(eventId))
+    : [];
+  let stablePageEvents = stablePage === stablePageBySlug
+    ? slugStablePageEvents.filter((event) => !excludedHpEventIds.has(event.id))
     : stablePageEventIds.length
-      ? await prisma.event.findMany({
+      ? (await prisma.event.findMany({
           where: { id: { in: stablePageEventIds }, status: { notIn: ['HIDDEN', 'DRAFT'] } },
           include: eventInclude,
-        })
+        })).filter((event) => !excludedHpEventIds.has(event.id))
       : [];
-  const mergeGroupMembers = await loadMergeGroupMembers([requestedEvent, ...stablePageEvents]);
+  let mergeGroupMembers = await loadMergeGroupMembers([requestedEvent, ...stablePageEvents]);
+  if (mergeGroupMembers.length) {
+    await addExcludedHpEventIds(mergeGroupMembers.map((member) => member.id));
+    mergeGroupMembers = mergeGroupMembers.filter((member) => !excludedHpEventIds.has(member.id));
+  }
   // PERF.P1.A: TicketsCloud meta siblings already hydrated above are reused;
   // only ids missing from the loaded group sets are read from the database.
   const knownGroupEvents = new Map<string, EventRecord>([[requestedEvent.id, requestedEvent]]);
   for (const event of stablePageEvents) knownGroupEvents.set(event.id, event);
   for (const member of mergeGroupMembers) knownGroupEvents.set(member.id, member);
-  const metaGroupMembers = await loadMetaGroupMembers(requestedEvent, knownGroupEvents);
+  let metaGroupMembers = await loadMetaGroupMembers(requestedEvent, knownGroupEvents, exclusionQuery);
+  metaGroupMembers = metaGroupMembers.filter((member) => !excludedHpEventIds.has(member.id));
+  // Fresh check after group loads: a concurrent sync can add an event or fix
+  // organizer metadata while this build is running. Never leak it if it flips.
+  const finalExcluded = await loadExcludedHpEventIds(exclusionQuery, [
+    requestedEvent.id,
+    ...stablePageEvents.map((event) => event.id),
+    ...mergeGroupMembers.map((member) => member.id),
+    ...metaGroupMembers.map((member) => member.id),
+  ]);
+  if (finalExcluded.has(requestedEvent.id)) return null;
+  if (finalExcluded.size) {
+    for (const eventId of finalExcluded) excludedHpEventIds.add(eventId);
+    stablePageEvents = stablePageEvents.filter((event) => !excludedHpEventIds.has(event.id));
+    mergeGroupMembers = mergeGroupMembers.filter((member) => !excludedHpEventIds.has(member.id));
+    metaGroupMembers = metaGroupMembers.filter((member) => !excludedHpEventIds.has(member.id));
+    stablePageEventIds = stablePagePublished
+      ? stablePage.eventIds.filter((eventId) => !excludedHpEventIds.has(eventId))
+      : [];
+  }
   const requestedSessionContext = inheritedSessionContext === undefined
     ? mergeGroupMembers.length || metaGroupMembers.length
       ? await loadRequestedSessionContext(requestedEvent)
@@ -831,8 +896,30 @@ async function loadPublicEventDto(
     requestedEvent,
     eventPurchaseUrl,
   );
-  const related = await loadRelatedSessionsFromDb(requestedEvent, groupEventIds, 12);
-  const explicitTour = await loadPublishedTourPeers(requestedEvent.id);
+  let related = await loadRelatedSessionsFromDb(requestedEvent, groupEventIds, 12);
+  if (related.length) {
+    const relatedExcludedHp = await loadExcludedHpEventIds(
+      exclusionQuery,
+      related.map((session) => String(session.id || '')),
+    );
+    if (relatedExcludedHp.size) {
+      related = related.filter((session) => !relatedExcludedHp.has(String(session.id || '')));
+    }
+  }
+  const explicitTourRaw = await loadPublishedTourPeers(requestedEvent.id);
+  let explicitTour = explicitTourRaw;
+  if (explicitTourRaw.peers.length) {
+    const peerExcludedHp = await loadExcludedHpEventIds(
+      exclusionQuery,
+      explicitTourRaw.peers.map((peer) => peer.id),
+    );
+    if (peerExcludedHp.size) {
+      explicitTour = {
+        ...explicitTourRaw,
+        peers: explicitTourRaw.peers.filter((peer) => !peerExcludedHp.has(peer.id)),
+      };
+    }
+  }
   const inferredPeerCandidates = mergedGroupEvents.filter((peer) =>
     peer.id !== requestedEvent.id && peer.primaryCityId && peer.primaryCityId !== requestedEvent.primaryCityId,
   );
@@ -892,13 +979,32 @@ async function loadPublicEventDto(
     return null;
   }
 
-  const publishedEventPageAliasSlug = !stablePage && (
+  let publishedEventPageAliasSlug = !stablePage && (
     requestedEvent.override?.mergeGroupKey || requestedEvent.sourceLinks.some((link) => link.metaExternalId)
   ) ? (await resolveEventPageSlugsForEventIds([requestedEvent.id], {
     query: async (query, params) => ({
       rows: await prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(query, ...params),
     }),
   }, { publishedOnly: true })).get(requestedEvent.id) : undefined;
+  if (publishedEventPageAliasSlug) {
+    const aliasPages = await prisma.$queryRawUnsafe<Array<{ slug: string; eventIds: string[] }>>(
+      `SELECT page.slug,
+              ARRAY(
+                SELECT link."eventId" FROM "EventPageEvent" link
+                WHERE link."eventPageId" = page.id
+                ORDER BY link.position, link."createdAt"
+              ) AS "eventIds"
+         FROM "EventPage" page
+        WHERE page.slug = $1
+        LIMIT 1`,
+      publishedEventPageAliasSlug,
+    );
+    const excludedAliasPages = await loadExcludedHpEventPageSlugs(
+      exclusionQuery,
+      aliasPages.map((page) => ({ slug: page.slug, eventIds: page.eventIds })),
+    );
+    if (excludedAliasPages.has(publishedEventPageAliasSlug)) publishedEventPageAliasSlug = undefined;
+  }
 
   return {
     generatedAt: new Date().toISOString(),
@@ -1453,6 +1559,8 @@ async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<Ev
 async function loadMetaGroupMembers(
   requestedEvent: EventRecord,
   knownEvents?: Map<string, EventRecord>,
+  exclusionQuery: (sql: string, params: unknown[]) => Promise<Array<Record<string, unknown>>> =
+    createPrismaExclusionQuery(prisma),
 ): Promise<EventRecord[]> {
   const tcMetaLinks = requestedEvent.sourceLinks
     .filter((link) => link.source.code.toUpperCase() === 'TICKETSCLOUD' && link.metaExternalId)
@@ -1498,7 +1606,11 @@ async function loadMetaGroupMembers(
     eventIds = [...new Set(siblingRows.map((row) => row.eventId))];
   }
   if (!eventIds.length) return [];
-
+  {
+    const excludedHpEventIds = await loadExcludedHpEventIds(exclusionQuery, eventIds);
+    eventIds = eventIds.filter((eventId) => !excludedHpEventIds.has(eventId));
+    if (!eventIds.length) return [];
+  }
   if (!knownEvents?.size) {
     return prisma.event.findMany({
       where: {
