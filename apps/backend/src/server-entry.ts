@@ -17,6 +17,7 @@ import { createAdminAuthConfig } from './auth.js';
 import { readBackendEnv } from './env.js';
 import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTicket } from './dto.js';
 import { buildPublicCatalogCountDto, buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
+import { createLiteEventsCatalogService } from './lite-events-service.js';
 import { buildPublicArticlePageDto, buildPublicArticlesListDto, clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { createPublicArticlesRouteHandler } from './public-articles-handler.js';
 import { createPublicCatalogRouteHandler } from './public-catalog-handler.js';
@@ -60,6 +61,9 @@ const adminFlags = {
   events: env.DAIBILET_TS_ADMIN_EVENTS === '1',
   orders: env.DAIBILET_TS_ADMIN_ORDERS === '1',
 };
+// DAIBILET Lite Events read path: default OFF; the flag is read per request in
+// the service so a restart is not needed to roll back to R2.
+const liteEventsCatalog = createLiteEventsCatalogService();
 registerPublicCacheInvalidator(() => {
   clearPublicCatalogDtoCache();
   clearPublicCityDtoCache();
@@ -92,7 +96,7 @@ const server = startServer({
     adminAuth,
     routeHandlers: [
       createPublicCatalogRouteHandler({
-        buildPublicCatalog: buildPublicCatalogDto,
+        buildPublicCatalog: liteEventsCatalog.buildCatalog,
         invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
         buildPublicCatalogCount: buildPublicCatalogCountDto,
       }),
