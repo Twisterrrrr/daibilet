@@ -103,3 +103,7 @@ docs/drafts/_*
 
 # Local, disposable catalog benchmark outputs
 /work/data-lifecycle-benchmark/
+
+# MEDIA.OPEN-SEARCH.V3 pilot: full evaluated results are regenerated locally
+docs/reports/2026/media-open-search-v3-pilot-2026-12-24/results.json
+

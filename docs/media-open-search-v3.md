@@ -141,8 +141,46 @@ JSON/JSONL/CSV input, resume/state and operator-decision preservation.
 ## Pilot
 
 Pilot artifacts: `docs/reports/2026/media-open-search-v3-pilot-2026-12-24/`
-(`pilot-input.json`, `report.md`, `summary.json`, `contact-sheets.html`,
+(`pilot-input.json`, `report.md`, `report.summary.json`, `contact-sheets.html`,
 `SOURCES.generated.md`). Contact sheets are an internal acceptance artifact, not a
 publication. Mass run over all 2 607 PDP is intentionally not started before DOT/GPT
 visual acceptance.
+
+### Pilot run 2026-12-24 (first pass, QA_PENDING)
+
+Selection: 50 PDP, 27 cities (big/mid/small), types: MUSEUM 10, MONUMENT 8,
+ARCHITECTURE 8, NATURE 8 (parks), URBAN 8 (embankments), RELIGION 5, TRANSPORT 3.
+Run: `--profile gallery --threshold 40 --enough 3 --providers wikidata,commons,pastvu,archive`.
+
+| Metric | Value |
+|---|---|
+| places | 50 |
+| queries generated | 242 |
+| raw candidates | 1234 |
+| stored candidates (deduped, above threshold) | 289 |
+| duplicates removed | 964 |
+| Wikidata items resolved | 17 |
+| elapsed | 282 s |
+| license | ALLOW 800, REVIEW 420, HOLD 7 |
+| identity | MATCH 242, PROBABLE 26, UNKNOWN 959 |
+| publication | ACCEPTED 197, REVIEW 44, REJECTED 48 |
+| cache | hits 45, writes 204 |
+
+Per provider: wikidata 65 requests (11 cache hits, 33 places with no item), commons
+82 requests (21 cache hits, 566 candidates, 197 ACCEPTED), pastvu 28 requests (420
+REVIEW candidates), archive 29 requests (0 candidates, 35 empty results - the query
+is too generic for Russian places).
+
+Notes on this pass:
+
+- Openverse was disabled after HTTP 429 with a day-long `Retry-After`: the retry
+  helper now caps the wait (`maxRetryAfterMs`), the provider is skipped when the
+  daily quota is exhausted. It is still queried by default in the cascade.
+- Loc, Panoramax, AIC, Cleveland and Wellcome ran on the first PDPs with the full
+  cascade before the run was narrowed to the core provider set for speed.
+- ACCEPTED here means "ready for visual acceptance" (ALLOW + identity MATCH from
+  Wikidata P18 / Commons category + quality PASS); nothing was published.
+- The full `results.json` (3.9 MB) is generated locally by the same command and is
+  not committed; the summary, report and contact sheets are in the folder above.
+
 

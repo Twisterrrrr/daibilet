@@ -68,6 +68,20 @@ test('fetchJsonWithRetry honours Retry-After on 429', async () => {
   assert.deepEqual(sleeps, [3000]);
 });
 
+test('fetchJsonWithRetry does not sleep on a huge Retry-After (daily quota)', async () => {
+  const sleeps = [];
+  await assert.rejects(
+    () =>
+      fetchJsonWithRetry('https://example.test/x', {
+        fetchImpl: async () => mockResponse({ status: 429, headers: { 'retry-after': '3600' } }),
+        sleep: async (ms) => sleeps.push(ms),
+        retries: 2,
+      }),
+    /429/,
+  );
+  assert.deepEqual(sleeps, [], 'must not wait for an hour');
+});
+
 test('fetchJsonWithRetry does not retry 404', async () => {
   let calls = 0;
   await assert.rejects(

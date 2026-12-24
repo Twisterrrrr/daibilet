@@ -1,0 +1,117 @@
+{
+ "generated_at": "2026-12-24T19:14:16.685Z",
+ "elapsed_ms": 282085,
+ "places": 50,
+ "queries_total": 242,
+ "raw_candidates": 1234,
+ "stored_candidates": 289,
+ "duplicates_removed": 964,
+ "license": {
+  "ALLOW": 800,
+  "REVIEW": 420,
+  "HOLD": 7
+ },
+ "identity": {
+  "MATCH": 242,
+  "PROBABLE": 26,
+  "UNKNOWN": 959
+ },
+ "publication": {
+  "ACCEPTED": 197,
+  "REJECTED": 48,
+  "REVIEW": 44
+ },
+ "wikidata_resolved": 17,
+ "by_provider": {
+  "wikidata": {
+   "requests": 65,
+   "cache_hits": 11,
+   "candidates": 248,
+   "no_results": 33,
+   "errors": 0,
+   "errors_sample": [],
+   "license": {},
+   "identity": {},
+   "publication": {}
+  },
+  "commons": {
+   "requests": 82,
+   "cache_hits": 21,
+   "candidates": 566,
+   "no_results": 8,
+   "errors": 0,
+   "errors_sample": [],
+   "license": {
+    "ALLOW": 800,
+    "HOLD": 7
+   },
+   "identity": {
+    "MATCH": 242,
+    "UNKNOWN": 547,
+    "PROBABLE": 18
+   },
+   "publication": {
+    "ACCEPTED": 197,
+    "REJECTED": 64,
+    "HOLD": 7,
+    "REVIEW": 539
+   }
+  },
+  "pastvu": {
+   "requests": 28,
+   "cache_hits": 7,
+   "candidates": 420,
+   "no_results": 0,
+   "errors": 0,
+   "errors_sample": [],
+   "license": {
+    "REVIEW": 420
+   },
+   "identity": {
+    "PROBABLE": 8,
+    "UNKNOWN": 412
+   },
+   "publication": {
+    "REVIEW": 420
+   }
+  },
+  "archive": {
+   "requests": 29,
+   "cache_hits": 6,
+   "candidates": 0,
+   "no_results": 35,
+   "errors": 0,
+   "errors_sample": [],
+   "license": {},
+   "identity": {},
+   "publication": {}
+  }
+ },
+ "cache": {
+  "hits": 45,
+  "misses": 204,
+  "writes": 204
+ },
+ "breaker": {
+  "pastvu": {
+   "failures": 0,
+   "openUntil": 0,
+   "totalFailures": 0
+  },
+  "archive": {
+   "failures": 0,
+   "openUntil": 0,
+   "totalFailures": 0
+  },
+  "wikidata": {
+   "failures": 0,
+   "openUntil": 0,
+   "totalFailures": 0
+  },
+  "commons": {
+   "failures": 0,
+   "openUntil": 0,
+   "totalFailures": 0
+  }
+ }
+}

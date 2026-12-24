@@ -123,6 +123,7 @@ export async function fetchJsonWithRetry(
     timeoutMs = 20000,
     retries = 2,
     baseDelayMs = 800,
+    maxRetryAfterMs = 60000,
     fetchImpl = globalThis.fetch,
     sleep = defaultSleep,
     onAttempt = () => {},
@@ -137,10 +138,17 @@ export async function fetchJsonWithRetry(
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (response.status === 429) {
-        const wait =
+        const requested =
           parseRetryAfter(response.headers.get('retry-after'), now()) ?? baseDelayMs * 2 ** attempt;
         lastError = new Error('HTTP 429 rate limited');
         lastError.status = 429;
+        if (requested > maxRetryAfterMs) {
+          // Retry-After is longer than the allowed wait (e.g. a daily quota):
+          // do not sleep for hours, surface the rate limit instead.
+          onAttempt({ attempt, url, status: 429, waitMs: 0, skippedWaitMs: requested });
+          break;
+        }
+        const wait = requested;
         onAttempt({ attempt, url, status: 429, waitMs: wait });
         if (attempt === retries) break;
         await sleep(wait);
