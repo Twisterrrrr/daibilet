@@ -416,22 +416,42 @@ async function loadPublicEventDto(
   // PERF.E5: resolve by slug/id via Prisma - do NOT load full public catalog (~2600 rows).
   const requestedSlug = publicSlug(eventSlugOrId);
   const stablePageBySlug = await loadStableEventPage('slug', requestedSlug);
-  const requestedEvent = stablePageBySlug
+  // PERF.P1.A: published membership is read once and the requested Event
+  // (page link position 0) is reused from it instead of a second full
+  // eventInclude hydration for the same id.
+  const slugStablePagePublished = stablePageBySlug?.status === 'READY' && stablePageBySlug.publishedAt != null;
+  const slugStablePageEvents = slugStablePagePublished && stablePageBySlug.eventIds.length
+    ? await prisma.event.findMany({
+        where: { id: { in: stablePageBySlug.eventIds }, status: { notIn: ['HIDDEN', 'DRAFT'] } },
+        include: eventInclude,
+      })
+    : [];
+  const reusedRequestedEvent = slugStablePagePublished
+    ? slugStablePageEvents.find((event) => event.id === stablePageBySlug.eventId) || null
+    : null;
+  const requestedEvent = reusedRequestedEvent || (stablePageBySlug
     ? await prisma.event.findUnique({ where: { id: stablePageBySlug.eventId }, include: eventInclude })
-    : await resolveEvent(eventSlugOrId);
+    : await resolveEvent(eventSlugOrId));
   if (!requestedEvent) return null;
   const seoImportPending = inheritedSeoImportPending ?? (!stablePageBySlug && requestedEvent.seoImportPending === true);
   const stablePage = stablePageBySlug || await loadStableEventPage('eventId', requestedEvent.id);
   const stablePagePublished = stablePage?.status === 'READY' && stablePage.publishedAt != null;
   const stablePageEventIds = stablePagePublished ? stablePage.eventIds : [];
-  const stablePageEvents = stablePageEventIds.length
-    ? await prisma.event.findMany({
-        where: { id: { in: stablePageEventIds }, status: { notIn: ['HIDDEN', 'DRAFT'] } },
-        include: eventInclude,
-      })
-    : [];
+  const stablePageEvents = stablePage === stablePageBySlug
+    ? slugStablePageEvents
+    : stablePageEventIds.length
+      ? await prisma.event.findMany({
+          where: { id: { in: stablePageEventIds }, status: { notIn: ['HIDDEN', 'DRAFT'] } },
+          include: eventInclude,
+        })
+      : [];
   const mergeGroupMembers = await loadMergeGroupMembers([requestedEvent, ...stablePageEvents]);
-  const metaGroupMembers = await loadMetaGroupMembers(requestedEvent);
+  // PERF.P1.A: TicketsCloud meta siblings already hydrated above are reused;
+  // only ids missing from the loaded group sets are read from the database.
+  const knownGroupEvents = new Map<string, EventRecord>([[requestedEvent.id, requestedEvent]]);
+  for (const event of stablePageEvents) knownGroupEvents.set(event.id, event);
+  for (const member of mergeGroupMembers) knownGroupEvents.set(member.id, member);
+  const metaGroupMembers = await loadMetaGroupMembers(requestedEvent, knownGroupEvents);
   const requestedSessionContext = inheritedSessionContext === undefined
     ? mergeGroupMembers.length || metaGroupMembers.length
       ? await loadRequestedSessionContext(requestedEvent)
@@ -1430,7 +1450,10 @@ async function loadMergeGroupMembers(requestedEvents: EventRecord[]): Promise<Ev
 }
 
 /** Same TicketsCloud meta product → sibling dated events with future slots. */
-async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventRecord[]> {
+async function loadMetaGroupMembers(
+  requestedEvent: EventRecord,
+  knownEvents?: Map<string, EventRecord>,
+): Promise<EventRecord[]> {
   const tcMetaLinks = requestedEvent.sourceLinks
     .filter((link) => link.source.code.toUpperCase() === 'TICKETSCLOUD' && link.metaExternalId)
     .map((link) => ({ sourceId: link.sourceId, metaExternalId: link.metaExternalId!.trim() }));
@@ -1476,13 +1499,32 @@ async function loadMetaGroupMembers(requestedEvent: EventRecord): Promise<EventR
   }
   if (!eventIds.length) return [];
 
-  return prisma.event.findMany({
-    where: {
-      id: { in: eventIds },
-      status: { notIn: ['HIDDEN', 'DRAFT'] },
-    },
-    include: eventInclude,
-  });
+  if (!knownEvents?.size) {
+    return prisma.event.findMany({
+      where: {
+        id: { in: eventIds },
+        status: { notIn: ['HIDDEN', 'DRAFT'] },
+      },
+      include: eventInclude,
+    });
+  }
+  // PERF.P1.A reuse: hydrate only ids missing from the loaded group sets.
+  const missingIds = eventIds.filter((eventId) => !knownEvents.has(eventId));
+  const fetched = missingIds.length
+    ? await prisma.event.findMany({
+        where: {
+          id: { in: missingIds },
+          status: { notIn: ['HIDDEN', 'DRAFT'] },
+        },
+        include: eventInclude,
+      })
+    : [];
+  // Existing records already have their positions in the caller's Map; newly
+  // loaded rows keep the original relative database order of `id IN (...)`.
+  const knownMembers = eventIds
+    .map((eventId) => knownEvents.get(eventId))
+    .filter((event): event is EventRecord => Boolean(event));
+  return [...fetched, ...knownMembers];
 }
 
 /**
