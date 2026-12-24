@@ -791,6 +791,10 @@ model EventSourceLink {
   @@unique([sourceId, externalId])
   @@index([eventId])
   @@index([sourceId, metaExternalId])
+  // Expression index EventSourceLink_sourceId_trimMetaExternalId_idx
+  // (("sourceId", trim("metaExternalId"))) is created by migration
+  // 20261222133000_eventsourcelink_trim_meta_index; Prisma schema cannot
+  // represent expression indexes, so it is intentionally absent here.
 }
 
 model EventSession {
