@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   countWeekendOffers,
   loadWeekendCollection,
+  resolveWeekendSeoOffers,
   WEEKEND_FETCH_LIMIT,
   weekendRangeHref,
 } from '../server/weekend-collection.ts';
@@ -264,4 +265,24 @@ test('QA: a missing total or a hit page cap is incomplete, never silently comple
 test('QA: the «все события» link keeps the city', () => {
   assert.match(weekendRangeHref({ startDay: '2026-12-26', endDay: '2026-12-27' } as never, 'moskva'), /^\/events\?city=moskva&from=2026-12-26&to=2026-12-27$/);
   assert.equal(/city=/.test(weekendRangeHref({ startDay: '2026-12-26', endDay: '2026-12-27' } as never)), false);
+});
+
+test('QA: double API failure keeps the count unknown instead of a false zero', async () => {
+  const presetOk = await resolveWeekendSeoOffers({
+    weekend: async () => {
+      throw new Error('weekend read failed');
+    },
+    preset: async () => 7,
+  });
+  assert.equal(presetOk, 7, 'an incomplete weekend read falls back to the preset count');
+
+  const doubleFail = await resolveWeekendSeoOffers({
+    weekend: async () => {
+      throw new Error('weekend read failed');
+    },
+    preset: async () => {
+      throw new Error('preset read failed');
+    },
+  });
+  assert.equal(doubleFail, null, 'unknown count, never a false 0 that flips robots to noindex');
 });

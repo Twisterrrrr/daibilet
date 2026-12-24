@@ -25,7 +25,7 @@ import { resolveWeekendWindows } from '@/lib/weekend-window';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
-import { countWeekendOffers, loadWeekendCollection } from '@/server/weekend-collection';
+import { countWeekendOffers, loadWeekendCollection, resolveWeekendSeoOffers } from '@/server/weekend-collection';
 
 export const revalidate = 300;
 
@@ -66,30 +66,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     sort: filters.sort,
   });
 
-  // QA 2026-12-24: an incomplete weekend read is "unknown": never a false zero
-  // and never a forced index. Fall back to the documented `date=weekend` preset
-  // count (the pre-weekend source of truth); only a fully failed read lands on 0
-  // like any other intent page.
-  let offers = 0;
+  // QA 2026-12-24: an incomplete weekend read falls back to the documented
+  // `date=weekend` preset count; if both reads fail the count is unknown (null)
+  // and the page must not be turned into a false noindex.
+  let offers: number | null = 0;
   if (intent.intent === 'na-vyhodnye') {
-    let weekendOffers: number | null = null;
-    try {
-      // QA 2026-12-23: the SEO count must be the same number the landing
-      // renders (both concrete weekend windows), not the `date=weekend` preset.
-      weekendOffers = await countWeekendOffers({ timeZone: SITE_TIME_ZONE });
-    } catch {
-      weekendOffers = null;
-    }
-    if (weekendOffers != null) {
-      offers = weekendOffers;
-    } else {
-      try {
+    offers = await resolveWeekendSeoOffers({
+      weekend: () => countWeekendOffers({ timeZone: SITE_TIME_ZONE }),
+      preset: async () => {
         const catalog = await getCachedCatalog(pageQuery);
-        offers = catalog?.total ?? catalog?.items?.length ?? 0;
-      } catch {
-        offers = 0;
-      }
-    }
+        return catalog?.total ?? catalog?.items?.length ?? 0;
+      },
+    });
   } else {
     try {
       const catalog = await getCachedCatalog(pageQuery);
@@ -100,7 +88,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const path = catalogIntentPath(intent.intent);
-  const decision = evaluateListingIndexability({ offers });
+  const decision = offers == null ? { indexable: true } : evaluateListingIndexability({ offers });
   const weekendSeo =
     intent.intent === 'na-vyhodnye'
       ? buildWeekendIntentSeo({

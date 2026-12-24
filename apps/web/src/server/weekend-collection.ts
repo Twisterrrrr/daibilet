@@ -179,3 +179,24 @@ export async function countWeekendOffers(input: {
   }
   return collection.current.total + collection.next.total;
 }
+
+/**
+ * SEO offer count for «На выходных»: the weekend windows first, then the
+ * documented `date=weekend` preset; `null` means the count is unknown (both
+ * reads failed) so the caller must not turn an outage into a false noindex.
+ */
+export async function resolveWeekendSeoOffers(input: {
+  weekend: () => Promise<number>;
+  preset: () => Promise<number>;
+}): Promise<number | null> {
+  try {
+    return await input.weekend();
+  } catch {
+    /* incomplete weekend read */
+  }
+  try {
+    return await input.preset();
+  } catch {
+    return null;
+  }
+}

@@ -186,8 +186,10 @@ function buildCardItem<T extends WeekendCatalogLike>(
     dateLabel: formatSessionDate(matched.startsAt, item.dateLabel ?? null, timeZone),
     timeLabel: formatSessionTime(matched.startsAt, item.timeLabel ?? null, timeZone),
     vacant: matched.vacant,
-    // QA 2026-12-24: the card must buy the matched slot, not the representative.
-    purchaseUrl: matched.purchaseUrl ?? item.purchaseUrl ?? null,
+    // QA 2026-12-24: the card buys exactly the matched slot. A slot without its
+    // own link must not borrow the representative session's purchaseUrl — that
+    // opened the wrong show.
+    purchaseUrl: matched.purchaseUrl ?? null,
     sessionCount: windowCandidates.length,
     upcomingSlots: windowCandidates.map((candidate) => ({
       startsAt: candidate.startsAt,

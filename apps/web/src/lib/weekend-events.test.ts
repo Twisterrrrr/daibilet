@@ -332,7 +332,7 @@ test('QA: the card buys the matched slot, not the representative purchaseUrl', (
   assert.equal(card.upcomingSlots?.[0]?.purchaseUrl, 'https://widget.example/sat-slot');
 });
 
-test('QA: without a slot purchaseUrl the card keeps the row purchaseUrl', () => {
+test('QA: a matched slot without its own link never borrows the representative session link', () => {
   const result = splitCatalogItemsByWeekend(
     [
       item({
@@ -346,5 +346,26 @@ test('QA: without a slot purchaseUrl the card keeps the row purchaseUrl', () => 
     windows,
     NOW,
   );
-  assert.equal(result.current[0].purchaseUrl, 'https://widget.example/rep');
+  assert.equal(result.current[0].startsAt, '2026-12-26T19:00:00+03:00');
+  assert.equal(
+    result.current[0].purchaseUrl,
+    null,
+    'the representative session link would open the wrong show',
+  );
+});
+
+test('QA: a weekend slot that IS the representative keeps its own link', () => {
+  const result = splitCatalogItemsByWeekend(
+    [
+      item({
+        id: 'primary-slot',
+        eventPageSlug: 'primary-slot',
+        startsAt: '2026-12-26T19:00:00+03:00',
+        purchaseUrl: 'https://widget.example/sat',
+      }),
+    ],
+    windows,
+    NOW,
+  );
+  assert.equal(result.current[0].purchaseUrl, 'https://widget.example/sat');
 });
