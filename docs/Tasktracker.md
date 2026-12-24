@@ -4,6 +4,12 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-24 - Фото с открытой лицензией по контексту
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| IMAGES.OPEN-SEARCH | CLI-поиск фото по контексту в банках с открытой лицензией (Commons, Openverse, опционально Unsplash/Pexels) с лицензионным гейтом и генерацией строк SOURCES.md | Средний | ✅ `scripts/find-open-photos.mjs` + `scripts/lib/open-photo-search.mjs`, 17/17 тестов, живые прогоны Commons/Openverse; скачивание и sidecars остаются ручным шагом |
+
 ## 2026-12-06 - Legacy API Retirement: API-first sequence
 
 PR #100 и PR #103 приняты и смёржены в `feat/next-monorepo`. После merge #84
