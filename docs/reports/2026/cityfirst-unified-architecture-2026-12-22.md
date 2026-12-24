@@ -7,6 +7,8 @@
 
 ## 1. Что уже есть (факты на MSK, 2026-12-21)
 
+> Уточнение 24.12: ниже исторический срез, не текущая приёмка. #195/#196/#186/#197 собраны в integration branch (#225): 851b6d63, CI 51603949731 — 3/3 SUCCESS; main ещё не включает #225, runtime wiring и активация не выполнены. Prepared sitemap имеет отдельный принятый цикл; Lite #208 в main с флагом OFF.
+
 - Снапшот `/opt/daibilet/var/cache/public-catalog-dto.json`: **version 3**, 4070 сессий, `indexes`: `destinationIndex` (1103 ключа), `venueIndex` (3833), `slugIndex` (41480), `catalogFacets` (5). Пересборка таймером каждые 8 минут; активное поколение - pointer epoch **518**, sha `e6116b1c…`.
 - Прототип #142 (`8b592ebdc`) merged, но **выключен**: `DAIBILET_CITY_SCOPE_FIRST` не задан в `.env`/drop-ins; `DAIBILET_PUBLIC_STARTUP_WARM=0`, `DAIBILET_PUBLIC_PREWARM_BEFORE_LISTEN` не задан; `DAIBILET_PERF_LOG` не задан.
 - При флаге on city hub читает только производные in-memory структуры: `catalogCache.byId` (строится в `adoptCatalogCache` **только при флаге on**), `scopeProjection` venue-hub 500 (строится только при флаге on), `destinationsCache`. При отсутствии любого источника - `CitySnapshotUnavailable` -> **503 no-store** `{"error":"city_snapshot_unavailable"}` (без fallback на полный DTO).
@@ -28,13 +30,15 @@
 
 **Принцип:** CityFirst - не новый каталог, а единый контракт чтения городской проекции по поколению каталога. Все существующие производные (`destinationIndex`, `venueIndex`, `scopeProjection`, `city-venue-projection`, `prepared-events-sitemap`) остаются частями одного контракта.
 
+> Уточнение контракта: «одно поколение» — одна проверенная идентичность источника, не один физический pointer-файл для всех форматов. #196 реализует изолированный CityFirst pointer v1 (sequence/watermark, payload SHA, validFrom/validUntil); Lite в main использует отдельную существующую схему pointer v3 (manifest SHA, sourceBuiltAt), R2 — действующий MSK catalog_pointer/LKG, prepared sitemap — свой существующий manifest/pointer/revisions. Это разные уже имеющиеся форматы, не взаимозаменяемые файлы. Связь source identity и atomic accept ещё требует review; новый пер-city формат или издатель запрещён. readCityProjection, materialization, rollout-флаги ниже — целевой дизайн, не существующий runtime API.
+
 1. **Поколение (generation identity).** Единственный источник истины - поколение каталога: `{epoch, builtAt, sha}` (pointer) + `snapshot.builtAt`. Любое городское чтение фиксирует поколение и возвращает его с данными; смешивать проекции разных поколений запрещено.
 2. **Артефакты одного поколения.** Снапшот v3 (sessions + индексы) + подготовленные городские проекции, материализуемые на публикации/adopt:
    - `city:{cityKey}:events` - карточки, фасеты, счётчики, слоты/ссылки покупки (PR-D);
    - `city:{cityKey}:places` - площадки/локации, счётчики (PR-F; обобщение `city-venue-projection`);
    - `city:{cityKey}:landings` - подборки/лендинги города (PR-G);
    - `city:{cityKey}:facets` - фасеты города (часть Events, отделяемая).
-   Проекции публикуются атомарно вместе с новым поколением (тот же pointer/атомарный rename), с lease/expiry.
+   Цель — принимать проекции одного доказанного источника с lease/expiry и атомарной публикацией по существующему соответствующему контракту. Это не требование общего физического pointer; порядок согласованного accept между форматами ещё не реализован.
 3. **Reader.** Один резолвер: `readCityProjection(generation, cityKey, domain)` -> `{identity, data}` | `Unavailable`. Реализация переиспользует `destinationIndex`/`venueIndex`/`byId`/`scopeProjection`; узкий маршрут **никогда** не вызывает `getPublicCatalogSessions*`/`publicCatalogSessions`/`loadPublicCatalogRows`.
 4. **Single-flight.** In-flight dedupe по ключу `(generation, cityKey, domain)` (для web - `runSingleFlight` из PR-C); фоновый публикатор - single-flight, один на поколение.
 5. **Флаги.** Один корневой флаг `DAIBILET_CITY_FIRST=1` (совместим с `DAIBILET_CITY_SCOPE_FIRST`) + поэтапные под-флаги по доменам (`..._EVENTS`, `..._PLACES`, `..._LANDINGS`) для rollout. `NEXT_PUBLIC_CITY_URL_MODE` остаётся только про URL, не про источник данных.

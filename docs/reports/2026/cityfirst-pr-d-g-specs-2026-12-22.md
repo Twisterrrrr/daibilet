@@ -1,5 +1,7 @@
 # CityFirst: технические спецификации PR-D – PR-G (черновик, 2026-12-22)
 
+> Уточнение 24.12: PR-D/F/G остаются предложениями после isolated CityFirst (#225 @851b6d63, CI 3/3, не merged в main и не deployed); PR-E исторический backlog 21.12, не заявление о текущем состоянии sitemap. Lite #208 merged, flag OFF, D01 отдельный эксперимент HOLD. Не создавать дублирующий reader/pointer/издателя; приёмка на точном source identity, MSK sole publisher, SPB только producer при отдельных GO.
+
 - База: `origin/feat/next-monorepo` @ `9c916fa49`; см. [Unified CityFirst Architecture](./cityfirst-unified-architecture-2026-12-22.md) и [аудит 2026-12-21](./catalog-full-read-architecture-2026-12-21.md).
 - Общие ограничения для всех PR: production не менять; MSK/SPB, таймеры, feature flags, деплой, SEO-политику не трогать; не объединять PR в одну ветку; не переписывать работающие механизмы без доказанного выигрыша; сокращение HTTP-запросов не считать доказательством сокращения памяти.
 - Общий Definition of Done: backend typecheck + `backend:test:ts`; `web typecheck` (0 ошибок) + `web:test:ci`; guard-ledger PR-B не растёт; ledger городских маршрутов стремится к 0; отдельный PR с точным SHA и критериями ниже.
