@@ -5,6 +5,8 @@ import { catalogIntentFilterValues, listCatalogIntents } from '@/lib/catalog-int
 import { buildCatalogHref, catalogFiltersFromQuery } from '@/lib/catalog-url';
 import {
   applyCatalogRouteFilters,
+  hasEmptyCatalogPriceIntersection,
+  emptyCatalogPriceIntersection,
   catalogFilterValuesFromQuery,
   resolveIntentCatalogQuery,
 } from '@/lib/catalog-route-filters';
@@ -248,4 +250,26 @@ test('QA free intent: a paid price filter in the URL cannot override the free in
   });
   assert.equal(cheap.pageQuery.minPrice, 500, 'narrowing inside the bound is allowed');
   assert.equal(cheap.pageQuery.maxPrice, 2000, 'the route ceiling is not widened by the URL');
+});
+
+test('independent QA: cheap ceiling narrows, zero is free, disjoint is locally empty', () => {
+  const route = routeFiltersFor('do-2000');
+  const resolve = (searchParams: Record<string,string>) =>
+    resolveIntentCatalogQuery({ searchParams, routeFilters: route, city: 'moskva' });
+  const narrow = resolve({maxPrice:'500'});
+  assert.equal(narrow.pageQuery.maxPrice,500);
+  assert.equal(narrow.queryKey,clientQueryKey('do-2000','moskva',{maxPrice:'500'}));
+  assert.equal(resolve({maxPrice:'9000'}).pageQuery.maxPrice,2000);
+  assert.equal(resolve({maxPrice:'0'}).pageQuery.maxPrice,0);
+  assert.equal(resolve({maxPrice:'0'}).pageQuery.minPrice,0);
+  const disjoint = resolve({minPrice:'2500',maxPrice:'9000',page:'2'});
+  assert.equal(disjoint.pageQuery.maxPrice,2000);
+  assert.equal(disjoint.pageQuery.minPrice,2500);
+  assert.equal(hasEmptyCatalogPriceIntersection(disjoint.pageQuery),true);
+  const empty = emptyCatalogPriceIntersection(disjoint.pageQuery,disjoint.pageQuery.page);
+  assert.deepEqual(empty.items,[]);
+  assert.equal(empty.total,0);
+  assert.equal(empty.hasMore,false);
+  assert.equal(empty.offset,disjoint.pageQuery.limit);
+  assert.equal(resolveIntentCatalogQuery({searchParams:{minPrice:'2500'},routeFilters:routeFiltersFor('besplatno')}).pageQuery.minPrice,0);
 });

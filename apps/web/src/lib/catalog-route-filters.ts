@@ -1,4 +1,5 @@
-import { isCatalogPageSize } from '@daibilet/contracts/catalog';
+import type { PublicCatalogDto } from '@daibilet/contracts/public';
+import { CATALOG_PAGE_SIZE_DEFAULT, isCatalogPageSize } from '@daibilet/contracts/catalog';
 import { catalogFiltersFromQuery, normalizeCatalogSort, type CatalogFilterValues } from '@/lib/catalog-url';
 import {
   catalogFiltersCacheKey,
@@ -40,6 +41,9 @@ export function applyCatalogRouteFilters(
   options: { urlSortExplicit?: boolean } = {},
 ): CatalogFilterValues {
   if (!route) return values;
+  const maxPrice = route.maxPrice == null ? values.maxPrice
+    : values.maxPrice == null ? route.maxPrice : Math.min(route.maxPrice, values.maxPrice);
+  const minPrice = route.minPrice ?? values.minPrice ?? (maxPrice === 0 ? 0 : undefined);
   return {
     ...values,
     q: values.q ?? route.q,
@@ -52,12 +56,26 @@ export function applyCatalogRouteFilters(
     to: values.to ?? route.to,
     // QA 2026-12-24 (owner decision): a paid filter must not override the free
     // intent — route price bounds are a ceiling, the URL may only narrow them.
-    minPrice: route.minPrice ?? values.minPrice,
-    maxPrice: route.maxPrice ?? values.maxPrice,
+    minPrice,
+    maxPrice,
     ageMax: values.ageMax ?? route.ageMax,
     sort: options.urlSortExplicit
       ? values.sort
       : normalizeCatalogSort(route.sort ?? values.sort),
+  };
+}
+
+/** Disjoint price bounds mean a known empty intersection, not a widened fetch. */
+export function hasEmptyCatalogPriceIntersection(values: { minPrice?: number; maxPrice?: number }): boolean {
+  return values.minPrice != null && values.maxPrice != null && values.minPrice > values.maxPrice;
+}
+
+/** Local synthetic result for an impossible intersection; never stored in the API cache. */
+export function emptyCatalogPriceIntersection(values: { limit?: number }, page: number): PublicCatalogDto {
+  const limit = values.limit ?? CATALOG_PAGE_SIZE_DEFAULT;
+  return {
+    items: [], total: 0, limit, offset: Math.max(0, page - 1) * limit, hasMore: false,
+    facets: { cities: [], categories: [], subcategories: [], landings: [], priceSteps: [] },
   };
 }
 
