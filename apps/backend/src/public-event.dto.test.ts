@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import pg from 'pg';
 import { prisma } from '@daibilet/db';
+import { closePublicEventDb, publicEventPrisma } from './public-event-db.js';
 import { buildPublicEventPage, loadPublicEventSessionPage } from './dto.js';
 import { CERTIFIED_PUBLIC_EVENT_SCHEDULE_SQL } from './public-event-schedule-read.js';
 import { PUBLIC_SALES_BLOCKED_STATUSES } from './catalog-availability.js';
@@ -20,6 +21,10 @@ import {
   publicSlug,
   resolveTicketTariffEventIds,
 } from './public-event.dto.js';
+
+after(async () => {
+  await closePublicEventDb();
+});
 
 test('EventPage session paging returns the 65th and later slots', async () => {
   const id = `session-page-${randomUUID()}`;
@@ -340,7 +345,7 @@ test('published EventPage reuses requested Event and meta sibling hydration', as
   const metaExternalId = `p1a-meta-${key}`;
   const startsAt = new Date(Date.now() + 7 * 86_400_000);
   const eventIds = [requestedId, knownId, missingId];
-  const eventDelegate = prisma.event as unknown as {
+  const eventDelegate = publicEventPrisma.event as unknown as {
     findMany: (...args: unknown[]) => Promise<unknown>;
     findUnique: (...args: unknown[]) => Promise<unknown>;
   };
@@ -480,7 +485,7 @@ test('published EventPage falls back to findUnique for HIDDEN/DRAFT requested ev
   const pageSlug = `p1a-hd-page-${key}`;
   const startsAt = new Date(Date.now() + 7 * 86_400_000);
   const eventIds = [requestedId, visibleId];
-  const eventDelegate = prisma.event as unknown as {
+  const eventDelegate = publicEventPrisma.event as unknown as {
     findUnique: (...args: unknown[]) => Promise<unknown>;
   };
   const originalFindUnique = eventDelegate.findUnique;
@@ -560,7 +565,7 @@ test('legacy EventPage alias resolves and reuses published membership', async ()
   const aliasSlug = `p1a-alias-old-${key}`;
   const startsAt = new Date(Date.now() + 7 * 86_400_000);
   let findUniqueCalls = 0;
-  const eventDelegate = prisma.event as unknown as {
+  const eventDelegate = publicEventPrisma.event as unknown as {
     findUnique: (...args: unknown[]) => Promise<unknown>;
   };
   const originalFindUnique = eventDelegate.findUnique;
@@ -636,7 +641,7 @@ test('meta sibling reuse preserves participant order', async () => {
   const startsAt = new Date(Date.now() + 7 * 86_400_000);
   const eventIds = [requestedId, knownId, missingAId, missingBId];
   const findManyIds: string[][] = [];
-  const eventDelegate = prisma.event as unknown as {
+  const eventDelegate = publicEventPrisma.event as unknown as {
     findMany: (...args: unknown[]) => Promise<unknown>;
   };
   const originalFindMany = eventDelegate.findMany;

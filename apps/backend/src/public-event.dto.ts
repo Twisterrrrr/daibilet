@@ -1,6 +1,10 @@
-import { createPublicEventDtoCache } from './public-event-dto-cache.js';
+import {
+  createPublicEventDtoCache,
+  resolvePublicEventBuildLimits,
+  type PublicEventDtoCacheStats,
+} from './public-event-dto-cache.js';
 import type { Prisma } from '@daibilet/db';
-import { prisma } from '@daibilet/db';
+import { publicEventPrisma as prisma } from './public-event-db.js';
 import { join } from '@daibilet/db/sql';
 import {
   hasUpcomingOrOpenSchedule,
@@ -40,6 +44,7 @@ import {
 import { formatReviewDisplayName } from './review-display.js';
 import { spreadCatalogSessionsByCoverImage } from './public-catalog-spread.js';
 import { pickRelatedSessions } from './event-related.js';
+import { settleAllOrThrow } from './public-event-parallel.js';
 import { resolveEventPageSlugsForEventIds } from './public-event-page-links.js';
 import { formatPublicEventTitle } from './event-title-normalize.ts';
 import type {
@@ -118,7 +123,15 @@ interface MappedOffer extends PublicOfferDto {
 type PublicEventSession = PublicEventPageDto['sessions'][number];
 type RequestedSessionContext = NonNullable<PublicEventPageDto['requestedSessionContext']>;
 
-const eventDtoCache = createPublicEventDtoCache<PublicEventPageDto | null>();
+const eventDtoCache = createPublicEventDtoCache<PublicEventPageDto | PublicEventSchedulePage | null>(
+  resolvePublicEventBuildLimits(),
+);
+
+function isPublicEventSchedulePage(
+  value: PublicEventPageDto | PublicEventSchedulePage,
+): value is PublicEventSchedulePage {
+  return 'scheduleVersion' in value && (value as { scheduleVersion?: unknown }).scheduleVersion === 'v1';
+}
 
 type PublicTourPeer = NonNullable<PublicEventPageDto['peerEvents']>[number];
 
@@ -327,23 +340,46 @@ export function clearPublicEventDtoCache(): void {
   eventDtoCache.clear();
 }
 
+/** Process-local diagnostics for EventPage build concurrency/queue/limits. */
+export function getPublicEventDtoCacheStats(): PublicEventDtoCacheStats {
+  return eventDtoCache.stats();
+}
+
 export async function buildPublicEventDto(
   eventSlugOrId: string,
   forceRefresh = false,
   paginationInput?: PublicEventPagination,
+  options?: { signal?: AbortSignal },
 ): Promise<PublicEventPageDto | null> {
   const pagination = normalizePublicEventPagination(paginationInput);
   const key = `${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
-  return eventDtoCache.read(key, () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination), forceRefresh);
+  const result = await eventDtoCache.read(
+    key,
+    () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination),
+    forceRefresh,
+    options?.signal ? { signal: options.signal } : {},
+  );
+  return result && !isPublicEventSchedulePage(result) ? result : null;
 }
 
 export async function buildPublicEventSchedulePage(
   eventSlugOrId: string,
   paginationInput?: PublicEventPagination,
+  options?: { signal?: AbortSignal },
 ): Promise<PublicEventSchedulePage | null> {
   const pagination = normalizePublicEventPagination(paginationInput);
-  const result = await loadPublicEventDto(eventSlugOrId, true, undefined, pagination, true);
-  if (!result || 'scheduleVersion' in result) return result;
+  const key = `schedule:${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
+  const result = await eventDtoCache.read(
+    key,
+    () => loadPublicEventDto(eventSlugOrId, true, undefined, pagination, true),
+    false,
+    {
+      ...(options?.signal ? { signal: options.signal } : {}),
+      cacheResult: false,
+    },
+  );
+  if (!result) return null;
+  if (isPublicEventSchedulePage(result)) return result;
   return {
     scheduleVersion: 'v1',
     sessions: result.sessions,
@@ -508,7 +544,9 @@ async function loadPublicEventDto(
       }),
     );
   const tryCertifiedSchedule = scheduleOnly && stablePagePublished && requestedEvent.kind !== 'OPEN_DATE';
-  const [fullSessionRows, offerRows] = await Promise.all([
+  // Wait for both queries to settle before rejecting: an early reject must not
+  // release the build concurrency slot while the sibling SQL is still running.
+  const [fullSessionRows, offerRows] = await settleAllOrThrow([
     tryCertifiedSchedule ? null : readFullSessionRows(),
     prisma.eventOffer.findMany({
       where: {
@@ -1004,7 +1042,9 @@ async function loadPublicEventReviews(
   const ids = [...new Set(eventIds.filter(Boolean))];
   if (!ids.length) return [null, []];
   const where = { eventId: { in: ids }, status: 'APPROVED' as const };
-  const [aggregate, rows] = await Promise.all([
+  // Same reason as in the main loader: do not let an early reject free the
+  // build slot while the sibling review query is still running.
+  const [aggregate, rows] = await settleAllOrThrow([
     prisma.review.aggregate({ where, _avg: { rating: true }, _count: { _all: true } }),
     prisma.review.findMany({
       where,
