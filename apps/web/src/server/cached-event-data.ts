@@ -12,15 +12,9 @@ import {
 } from '@/server/cache-config';
 import { fetchPublicApiJson } from '@/server/public-api-client';
 
-export { EVENT_PAGE_CACHE_TAG, EVENT_PAGE_REVALIDATE, eventPageCacheTag };
+import { cacheEventDtoRead, normalizeEventSlug } from '@/server/event-dto-request-cache';
 
-function normalizeEventSlug(slug: string): string {
-  try {
-    return decodeURIComponent(String(slug || '').trim());
-  } catch {
-    return String(slug || '').trim();
-  }
-}
+export { EVENT_PAGE_CACHE_TAG, EVENT_PAGE_REVALIDATE, eventPageCacheTag };
 
 class EventDtoMissError extends Error {
   constructor(slug: string) {
@@ -77,9 +71,8 @@ export async function getCachedPublicEventDto(slug: string) {
   }
 }
 
-/** Preserve true misses separately from upstream failures and keep the original error identity. */
-export async function loadEventDto(slug: string): Promise<EventDtoLoad> {
-  const key = normalizeEventSlug(slug);
+/** Request-scoped read for both metadata and HTML; no process-wide DTO retention. */
+const readEventDtoForRequest = cacheEventDtoRead(async (key: string): Promise<EventDtoLoad> => {
   if (!key) return { kind: 'miss' };
 
   try {
@@ -89,6 +82,11 @@ export async function loadEventDto(slug: string): Promise<EventDtoLoad> {
   } catch (error) {
     return { kind: 'unavailable', error };
   }
+});
+
+/** Preserve true misses separately from upstream failures and keep the original error identity. */
+export async function loadEventDto(slug: string): Promise<EventDtoLoad> {
+  return readEventDtoForRequest(slug);
 }
 
 export type EventAggregateRating = {

@@ -7,27 +7,27 @@ export type EventPageClientPayload = Omit<PublicEventPageDto, 'eventPage'> & { e
 /** Pass identity and purchase data to the client, not the editorial document. */
 export function toEventPageClientPayload(payload: PublicEventPageDto): EventPageClientPayload {
   const page = payload.eventPage;
-  return JSON.parse(
-    JSON.stringify({
-      generatedAt: payload.generatedAt,
-      event: payload.event,
-      eventPage: page ? {
-        slug: page.slug,
-        title: page.title,
-        seoH1: page.seoH1,
-        heroImageUrl: page.heroImageUrl,
-      } : null,
-      requestedSessionContext: payload.requestedSessionContext ?? null,
-      sessions: payload.sessions ?? [],
-      offers: payload.offers ?? [],
-      ticketPrices: payload.ticketPrices ?? [],
-      purchaseOptions: payload.purchaseOptions ?? [],
-      related: payload.related ?? [],
-      peerEvents: payload.peerEvents ?? [],
-      landings: payload.landings ?? [],
-      stats: payload.stats ?? { sessions: 0 },
-    }),
-  ) as EventPageClientPayload;
+  // The public API response was already parsed from JSON. Reuse its plain data
+  // rather than serializing and parsing the full client purchase payload again.
+  return {
+    generatedAt: payload.generatedAt,
+    event: payload.event,
+    eventPage: page ? {
+      slug: page.slug,
+      title: page.title,
+      seoH1: page.seoH1,
+      ...(page.heroImageUrl !== undefined ? { heroImageUrl: page.heroImageUrl } : {}),
+    } : null,
+    requestedSessionContext: payload.requestedSessionContext ?? null,
+    sessions: payload.sessions ?? [],
+    offers: payload.offers ?? [],
+    ticketPrices: payload.ticketPrices ?? [],
+    purchaseOptions: payload.purchaseOptions ?? [],
+    related: payload.related ?? [],
+    peerEvents: payload.peerEvents ?? [],
+    landings: payload.landings ?? [],
+    stats: payload.stats ?? { sessions: 0 },
+  };
 }
 
 /** EventPage renders only gallery and facts in the supplemental PDP block. */
