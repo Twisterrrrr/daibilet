@@ -607,3 +607,39 @@ test('DOT round 8: an H1 beyond the prefix cap is truncation, not a missing-H1 n
   assert.equal(result.get('/huge-stream')?.status, 'unavailable');
   assert.equal(result.get('/huge-stream')?.reason, 'truncated-html');
 });
+
+test('DOT round 9: exactly 262144 chars without </html> is truncation, not a missing-H1 noindex', async () => {
+  clearLandingHtmlVerificationCache();
+  const head = `<!DOCTYPE html><html><head><meta name="robots" content="index, follow"/><link rel="canonical" href="${ORIGIN}/cap"/></head><body><p>`;
+  const tail = '</p><h1>Заголовок</h1>';
+  const html = `${head}${'x'.repeat(262_144 - head.length)}`;
+  assert.equal(html.length, 262_144);
+  assert.equal(html.includes(tail), false);
+  const encoder = new TextEncoder();
+  const streamResponse = {
+    status: 200,
+    headers: { get: () => null },
+    body: {
+      getReader: () => {
+        let sent = false;
+        return {
+          read: async () => {
+            if (sent) return { value: undefined, done: true };
+            sent = true;
+            return { value: encoder.encode(html), done: false };
+          },
+          cancel: async () => {},
+        };
+      },
+    },
+    text: async () => '',
+  } as unknown as Response;
+  const result = await verifyLandingHtml({
+    origin: ORIGIN,
+    paths: ['/cap'],
+    fetchImpl: (async () => streamResponse) as unknown as typeof fetch,
+    now: () => 1,
+  });
+  assert.equal(result.get('/cap')?.status, 'unavailable');
+  assert.equal(result.get('/cap')?.reason, 'truncated-html');
+});

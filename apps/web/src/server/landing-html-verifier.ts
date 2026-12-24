@@ -254,7 +254,10 @@ function buildHtmlRead(fullHtml: string, ended: boolean): LandingHtmlRead {
   const complete = hasUsablePrefix(prefix) || /<\/html>/i.test(prefix);
   return {
     html: prefix,
-    truncated: !complete && (ended || fullHtml.length > MAX_HTML_CHARS),
+    // QA 2026-12-24: exactly MAX_HTML_CHARS is already at the cap — the stream
+    // stopped there without `</html>`, so it is truncation, not «the document
+    // has no H1».
+    truncated: !complete && (ended || fullHtml.length >= MAX_HTML_CHARS),
   };
 }
 
