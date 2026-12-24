@@ -17,13 +17,14 @@
  *     [--requests 24] [--concurrency 1,4,8,16,32] [--repeats 3]
  */
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { publishLiteEventsGeneration } from '../src/lite-events-generation.js';
+import { publishLiteEventsGeneration, readLiteEventsPointer, rollbackLiteEventsGeneration } from '../src/lite-events-generation.js';
 import { buildLiteEventsProjection } from '../src/lite-events-projection.js';
 import { readAuditSnapshot, subsetAuditSessions } from '../src/lite-events-audit-support.js';
 import type { PublicSessionDto } from '../src/types/public.js';
@@ -544,6 +545,21 @@ async function runArm(
     let switchMs: number | null = null;
     let switchErrors = 0;
     const switchUrls = SCENARIOS['multi-city']!.map(url);
+    const normalize = (raw: string) => {
+      const body = JSON.parse(raw);
+      delete body.generatedAt;
+      return { digest: createHash('sha256').update(JSON.stringify(body)).digest('hex'), total: body.total };
+    };
+    const witness = async (target = singleUrl) => {
+      const response = await get(server.port, target);
+      if (response.status !== 200) throw new Error(`witness HTTP ${response.status}`);
+      return normalize(response.body);
+    };
+    const fullWitness = arm === 'lite' ? await witness() : null;
+    const fullByUrl = new Map<string, string>();
+    const observedByUrl = new Map<string, Map<string, number>>();
+    if (arm === 'lite') for (const target of switchUrls) fullByUrl.set(target, (await witness(target)).digest);
+    const beforeSwitch = arm === 'lite' ? await metrics(server.port) : null;
     await reset(server.port);
     let switching = true;
     let cursor = 0;
@@ -552,8 +568,15 @@ async function runArm(
         const index = cursor;
         cursor += 1;
         try {
-          const response = await get(server.port, switchUrls[index % switchUrls.length]!);
+          const target = switchUrls[index % switchUrls.length]!;
+          const response = await get(server.port, target);
           if (response.status !== 200) switchErrors += 1;
+          else if (arm === 'lite') {
+            const digest = normalize(response.body).digest;
+            const seen = observedByUrl.get(target) ?? new Map<string, number>();
+            seen.set(digest, (seen.get(digest) ?? 0) + 1);
+            observedByUrl.set(target, seen);
+          }
         } catch {
           switchErrors += 1;
         }
@@ -571,7 +594,7 @@ async function runArm(
             '--import', 'tsx', path.join(here, 'lite-events-bench-switch.ts'),
             '--snapshot', snapshotFile,
             '--dir', options.genDir,
-            '--sequence', '2',
+            '--sequence', String(repeat + 1),
             '--lease', String(leaseMs),
           ],
           { cwd: path.resolve(here, '..'), stdio: ['ignore', 'pipe', 'pipe'] },
@@ -589,7 +612,32 @@ async function runArm(
     }
     switching = false;
     await switchLoad;
-    const final = await metrics(server.port);
+    let final = await metrics(server.port);
+    if (arm === 'lite') {
+      const switched = readLiteEventsPointer(options.genDir);
+      if (switched?.current.sequence !== repeat + 1 || switched.watermark !== repeat + 1 || switched.previous?.sequence !== 1) throw new Error('monotonic publication pointer check failed');
+      const subsetWitness = await witness();
+      let observedResponses = 0;
+      let unexpectedResponses = 0;
+      for (const target of switchUrls) {
+        const subset = await witness(target);
+        for (const [digest, count] of observedByUrl.get(target) ?? []) {
+          observedResponses += count;
+          if (digest !== fullByUrl.get(target) && digest !== subset.digest) unexpectedResponses += count;
+        }
+      }
+      if (!observedResponses || unexpectedResponses) throw new Error(`switch payload mismatch: observed=${observedResponses} unexpected=${unexpectedResponses}`);
+      const afterSwitch = await metrics(server.port);
+      if (subsetWitness.digest === fullWitness?.digest || afterSwitch.legacyCalls !== 0 || afterSwitch.lite.store.generationSwitches <= beforeSwitch!.lite.store.generationSwitches || afterSwitch.lite.servedLite <= beforeSwitch!.lite.servedLite) throw new Error('subset adoption witness failed');
+      const rolled = rollbackLiteEventsGeneration(options.genDir);
+      const restored = readLiteEventsPointer(options.genDir);
+      const afterRollbackWitness = await witness();
+      for (const target of switchUrls) if ((await witness(target)).digest !== fullByUrl.get(target)) throw new Error('full rollback payload mismatch');
+      const afterRollback = await metrics(server.port);
+      if (restored?.current.sequence !== 1 || restored.watermark !== repeat + 1 || afterRollbackWitness.digest !== fullWitness?.digest || afterRollback.legacyCalls !== 0 || afterRollback.lite.store.generationSwitches <= afterSwitch.lite.store.generationSwitches || afterRollback.lite.servedLite <= afterSwitch.lite.servedLite) throw new Error('rollback adoption witness failed');
+      console.log(JSON.stringify({ phase: 'generation-transition', repeat, pid: server.pid, published: switched.current.sequence, previous: switched.previous?.sequence, watermark: switched.watermark, rollback: restored.current.sequence, rollbackWatermark: restored.watermark, fullWitness, subsetWitness, afterRollbackWitness, previousSwitches: beforeSwitch!.lite.store.generationSwitches, switchedCount: afterSwitch.lite.store.generationSwitches, rollbackCount: afterRollback.lite.store.generationSwitches, servedLite: afterRollback.lite.servedLite, legacyCalls: afterRollback.legacyCalls, observedResponses, unexpectedResponses, switchErrors, rollbackResult: rolled }));
+      final = afterRollback;
+    }
     // Idle residual: the same long-lived process stays alive with the generation
     // loaded and nothing in flight. Heap comes from the process; PSS/RSS come from
     // the external /proc sampler and stay `null` when it took no sample.
@@ -781,11 +829,7 @@ async function main(): Promise<void> {
           switchErrors: run.switchErrors,
           residual: run.residual,
         }));
-        if (arm === 'lite') {
-          // The switch scenario published sequence 2; restore a clean generation.
-          fs.rmSync(genDir, { recursive: true, force: true });
-          publishLiteEventsGeneration(genDir, { manifest: projection.manifest, files: projection.files, leaseMs, now: Date.now() });
-        }
+        // runArm already verified rollback to previous full generation on the same PID; watermark is retained.
       }
     }
   } finally {
