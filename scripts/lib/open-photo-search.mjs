@@ -1,15 +1,19 @@
 /**
  * Open-license photo search helpers (Wikimedia Commons, Openverse, Unsplash,
- * Pexels).
+ * Pexels and the providers in open-photo-providers.mjs).
  *
  * Pure functions only: query building, response parsing, license gate,
  * relevance scoring and SOURCES.md formatting. Network calls live in
  * scripts/find-open-photos.mjs so this module stays unit-testable offline.
  *
- * License policy (project default): photos must allow commercial use and
- * modification - CC0 / public domain / CC BY / CC BY-SA only. Anything with
- * NC (non-commercial) or ND (no derivatives) is rejected before ranking.
+ * License policy (data/media/license-policy.json): ALLOW / REVIEW / BLOCK /
+ * HOLD. Only ALLOW candidates are shown by default; REVIEW needs a human
+ * check and is printed only with includeReview.
  */
+import { licenseDecision } from './media-source-registry.mjs';
+
+export { licenseDecision };
+
 
 const STOPWORDS = new Set([
   // Russian
@@ -104,20 +108,12 @@ export function normalizeLicenseCode(value) {
 }
 
 /**
- * True when the license allows commercial use and modification.
- * Rejects NC / ND / fair use / GFDL / unknown labels, so the tool never
- * suggests a photo that cannot be used and attributed safely.
+ * True when the license policy returns ALLOW (commercial use and derivatives
+ * permitted). Kept as a boolean helper for callers that do not need the full
+ * decision object; see licenseDecision() for ALLOW / REVIEW / BLOCK / HOLD.
  */
 export function isOpenCommercialLicense(value) {
-  const raw = String(value || '').trim().toLowerCase();
-  if (!raw) return false;
-  const code = normalizeLicenseCode(raw);
-  if (/\b(nc|noncommercial|non commercial)\b/.test(code)) return false;
-  if (/\b(nd|noderivs|no derivative|no derivatives)\b/.test(code)) return false;
-  if (code.includes('fair use')) return false;
-  if (code.includes('gfdl')) return false;
-  if (code === 'unsplash' || code === 'pexels') return true;
-  return code === 'cc0' || code === 'pd' || code === 'cc-by' || code === 'cc-by-sa';
+  return licenseDecision(value).decision === 'ALLOW';
 }
 
 /** Human readable license label: "CC0 1.0", "CC BY-SA 4.0", "Unsplash License". */
@@ -419,27 +415,30 @@ function dedupeKey(candidate) {
 }
 
 /**
- * Filter (open license, size, landscape), dedupe and sort by relevance.
+ * Filter (license decision, size, landscape), dedupe and sort by relevance.
  * Openverse re-indexes Commons files, so the dedupe key is the landing URL;
  * a second key covers same-title/same-size re-uploads.
+ *
+ * License decisions: BLOCK and HOLD are always dropped; REVIEW (PastVu,
+ * Flickr Commons, source-owned licenses) is kept only with includeReview.
+ * Photos with unknown dimensions (width = 0) are not dropped by minWidth.
  */
 export function rankCandidates(
   candidates,
   tokens,
-  { minWidth = 800, landscape = true, requireOpenLicense = true } = {},
+  { minWidth = 800, landscape = true, requireOpenLicense = true, includeReview = false } = {},
 ) {
   const seenUrl = new Set();
   const seenTitle = new Set();
   const ranked = [];
   for (const candidate of candidates || []) {
     if (!candidate || !candidate.directUrl) continue;
-    if (
-      requireOpenLicense &&
-      !isOpenCommercialLicense(candidate.license?.code || candidate.license?.label)
-    ) {
-      continue;
+    const decision = licenseDecision(candidate.license?.label || candidate.license?.code || '');
+    if (requireOpenLicense) {
+      if (decision.decision === 'BLOCK' || decision.decision === 'HOLD') continue;
+      if (decision.decision === 'REVIEW' && !includeReview) continue;
     }
-    if (minWidth && (candidate.width || 0) < minWidth) continue;
+    if (minWidth && candidate.width && candidate.width < minWidth) continue;
     if (landscape && candidate.width && candidate.height && candidate.height >= candidate.width) {
       continue;
     }
@@ -453,9 +452,19 @@ export function rankCandidates(
     if ((urlKey && seenUrl.has(urlKey)) || seenTitle.has(titleKey)) continue;
     if (urlKey) seenUrl.add(urlKey);
     seenTitle.add(titleKey);
-    ranked.push({ ...candidate, score: scoreCandidate(candidate, tokens) });
+    ranked.push({
+      ...candidate,
+      decision: decision.decision,
+      decision_reason: decision.reason,
+      score: scoreCandidate(candidate, tokens),
+    });
   }
-  ranked.sort((a, b) => b.score - a.score || candidateArea(b) - candidateArea(a));
+  ranked.sort(
+    (a, b) =>
+      b.score - a.score ||
+      Number(a.decision !== 'ALLOW') - Number(b.decision !== 'ALLOW') ||
+      candidateArea(b) - candidateArea(a),
+  );
   return ranked;
 }
 
@@ -498,11 +507,11 @@ export function renderMarkdownTable(candidates) {
     const title = String(c.title || '').replace(/\|/g, '/').slice(0, 60);
     const author = String(c.author || '-').replace(/\|/g, '/').slice(0, 30);
     const size = `${c.width || '?'}x${c.height || '?'}`;
-    return `| ${i + 1} | ${c.source} | [${title}](${c.landingUrl}) | ${author} | ${c.license.label} | ${size} | ${c.score} |`;
+    return `| ${i + 1} | ${c.source} | [${title}](${c.landingUrl}) | ${author} | ${c.license.label} | ${size} | ${c.score} | ${c.decision || '-'} |`;
   });
   return [
-    '| # | source | title | author | license | size | score |',
-    '|---|---|---|---|---|---|---|',
+    '| # | source | title | author | license | size | score | decision |',
+    '|---|---|---|---|---|---|---|---|',
     ...rows,
   ].join('\n');
 }

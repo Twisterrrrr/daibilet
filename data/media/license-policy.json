@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "effective_from": "2026-12-24",
+  "owner": "Daibilet Media Registry",
+  "default_decision": "HOLD",
+  "decisions": {
+    "ALLOW": "Commercial use and derivatives allowed; publish with attribution when the license requires it.",
+    "REVIEW": "Commercial use may be allowed, but a human must check the source-specific terms, photo-specific license or rights statement before publishing.",
+    "BLOCK": "Commercial use is prohibited (NC) or the asset is explicitly all rights reserved.",
+    "HOLD": "License is unknown or missing - do not publish until it is confirmed."
+  },
+  "rules": [
+    {
+      "id": "nc",
+      "match": ["\\bnc\\b", "noncommercial", "non commercial", "non-commercial"],
+      "decision": "BLOCK",
+      "commercial_use": "blocked",
+      "derivatives_allowed": "blocked",
+      "attribution_required": "depends",
+      "reason": "NonCommercial clause forbids commercial use"
+    },
+    {
+      "id": "all-rights-reserved",
+      "match": ["all rights reserved", "\\barr\\b"],
+      "decision": "BLOCK",
+      "commercial_use": "blocked",
+      "derivatives_allowed": "blocked",
+      "attribution_required": "yes",
+      "reason": "All rights reserved - only with a direct permission from the rightsholder"
+    },
+    {
+      "id": "fair-use",
+      "match": ["fair use"],
+      "decision": "BLOCK",
+      "commercial_use": "blocked",
+      "derivatives_allowed": "blocked",
+      "attribution_required": "depends",
+      "reason": "Fair use is not a commercial publication license"
+    },
+    {
+      "id": "nd",
+      "match": ["\\bnd\\b", "noderivs", "no derivative", "no derivatives"],
+      "decision": "REVIEW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "blocked",
+      "attribution_required": "yes",
+      "reason": "NoDerivatives: commercial use is allowed only without adaptation (no crop, no convert)"
+    },
+    {
+      "id": "no-known-restrictions",
+      "match": ["no known copyright restrictions", "no known copyright"],
+      "decision": "REVIEW",
+      "commercial_use": "review",
+      "derivatives_allowed": "review",
+      "attribution_required": "depends",
+      "reason": "Flickr Commons style statement - rights are not guaranteed, check the item page"
+    },
+    {
+      "id": "gfdl",
+      "match": ["gfdl"],
+      "decision": "REVIEW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "yes",
+      "reason": "GFDL requires full license text distribution - impractical for editorial pages"
+    },
+    {
+      "id": "cc0",
+      "match": ["^cc0", "^cc zero", "^zero"],
+      "decision": "ALLOW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "no",
+      "reason": "CC0 public domain dedication"
+    },
+    {
+      "id": "public-domain",
+      "match": ["^public domain", "^pd\\b", "^pdm\\b"],
+      "decision": "ALLOW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "no",
+      "reason": "Public domain - confirm the status on the source page"
+    },
+    {
+      "id": "cc-by-sa",
+      "match": ["^cc by sa", "^by sa"],
+      "decision": "ALLOW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "yes",
+      "reason": "CC BY-SA: attribution and ShareAlike for derivatives"
+    },
+    {
+      "id": "cc-by",
+      "match": ["^cc by", "^by\\b"],
+      "decision": "ALLOW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "yes",
+      "reason": "CC BY: attribution required"
+    },
+    {
+      "id": "unsplash-license",
+      "match": ["^unsplash"],
+      "decision": "ALLOW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "no",
+      "reason": "Unsplash License: free commercial use, no selling unmodified copies"
+    },
+    {
+      "id": "pexels-license",
+      "match": ["^pexels"],
+      "decision": "ALLOW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "no",
+      "reason": "Pexels License: free commercial use, no selling unmodified copies"
+    },
+    {
+      "id": "pixabay-license",
+      "match": ["^pixabay"],
+      "decision": "ALLOW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "no",
+      "reason": "Pixabay Content License: free commercial use, no selling unmodified copies"
+    },
+    {
+      "id": "etalab",
+      "match": ["etalab"],
+      "decision": "REVIEW",
+      "commercial_use": "allowed",
+      "derivatives_allowed": "allowed",
+      "attribution_required": "yes",
+      "reason": "Etalab Open License (Panoramax instances) - not in the base allowlist, confirm per instance"
+    },
+    {
+      "id": "source-owned",
+      "match": ["custom", "proprietary", "source license", "editorial only", "free for editorial"],
+      "decision": "REVIEW",
+      "commercial_use": "review",
+      "derivatives_allowed": "review",
+      "attribution_required": "depends",
+      "reason": "Own license of a stock/archive: terms differ per source"
+    }
+  ],
+  "unknown_license_aliases": ["", "unknown", "n/a", "none", "see source", "individual", "per-photo review", "check"]
+}

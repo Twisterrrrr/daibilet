@@ -4,6 +4,14 @@
 > повторной проверки по коду, staging/production и связанным отчётам. Закрытие
 > задачи фиксируйте в её записи, не копируйте её как открытую без новой даты.
 
+## 2026-12-24 - Media source registry и каскадный поиск фото
+
+| ID | Задача | Приоритет | Статус |
+|----|--------|-----------|--------|
+| MEDIA.REGISTRY | Реестр 61 источника (data/media/media-source-registry.json) + матрица лицензий ALLOW/REVIEW/BLOCK/HOLD (data/media/license-policy.json) | Высокий | ✅ реестр и политика в репозитории, 38/38 тестов, docs/media-source-registry.md |
+| MEDIA.CASCADE | Каскадный поиск: Wikimedia -> Openverse -> Flickr -> PastVu -> архивы -> музеи -> фотобанки, стоп после enough ALLOW; провайдеры PastVu, LoC, Panoramax, IA, Flickr, Europeana, Pixabay | Высокий | ✅ реализовано в scripts/find-open-photos.mjs; источники без API - manual next |
+| MEDIA.KEYS | Подключить ключи Flickr/Europeana/Pixabay/Unsplash/Pexels на машине оператора и прогнать каскад на 2 607 PDP | Средний | ⏳ ключи не заданы; прогон по PDP не выполнялся |
+
 ## 2026-12-24 - Фото с открытой лицензией по контексту
 
 | ID | Задача | Приоритет | Статус |
