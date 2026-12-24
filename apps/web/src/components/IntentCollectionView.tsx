@@ -5,6 +5,7 @@ import { CatalogShell } from '@/components/CatalogShell.client';
 import { SectionPageHero } from '@/components/PageBreadcrumbs';
 import type { CatalogIntentDefinition } from '@/lib/catalog-intent-routes';
 import { catalogIntentPath, catalogIntentFilterValues, formatIntentSeoBody, listCatalogIntents } from '@/lib/catalog-intent-routes';
+import { emptyCatalogPriceIntersection, hasEmptyCatalogPriceIntersection } from '@/lib/catalog-route-filters';
 import { sanitizeEventHtml } from '@/lib/event-description-format';
 import { cityHref } from '@/lib/routes';
 import type { CatalogPageQuery } from '@/server/catalog-query';
@@ -42,7 +43,9 @@ export async function IntentCollectionView({
 }) {
   let initialCatalog: Awaited<ReturnType<typeof getCachedCatalog>> | null = null;
   try {
-    initialCatalog = await getCachedCatalog(pageQuery);
+    initialCatalog = hasEmptyCatalogPriceIntersection(pageQuery)
+      ? emptyCatalogPriceIntersection(pageQuery, pageQuery.page)
+      : await getCachedCatalog(pageQuery);
   } catch {
     initialCatalog = null;
   }

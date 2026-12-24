@@ -38,7 +38,8 @@ test('weekend intent routes render the two-block view instead of the preset cata
   const city = fs.readFileSync(path.join(WEB_ROOT, 'app/podborki/[intent]/[city]/page.tsx'), 'utf8');
   for (const source of [national, city]) {
     assert.match(source, /intent\.intent === 'na-vyhodnye'/);
-    assert.match(source, /loadWeekendCollection/);
+    assert.match(source, /await loadRenderableWeekendCollection\(/);
+    assert.match(source, /if \(weekendOffers == null\) throw new Error\('weekend-seo-count-unavailable'\)/);
     assert.match(source, /WeekendCollectionView/);
     assert.match(source, /buildWeekendIntentSeo/);
   }

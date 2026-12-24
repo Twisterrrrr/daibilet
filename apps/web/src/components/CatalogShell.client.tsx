@@ -25,7 +25,7 @@ import {
   type CatalogSort,
 } from '@/lib/catalog-url';
 import { catalogClientFetchTimeoutMs } from '@/lib/catalog-client-fetch';
-import { applyCatalogRouteFilters, catalogFilterValuesFromQuery, type CatalogRouteFilters } from '@/lib/catalog-route-filters';
+import { applyCatalogRouteFilters, catalogFilterValuesFromQuery, emptyCatalogPriceIntersection, hasEmptyCatalogPriceIntersection, type CatalogRouteFilters } from '@/lib/catalog-route-filters';
 import { pluralEvents } from '@/lib/format';
 import { resolveCatalogFetchCity } from '@/lib/selected-city';
 import {
@@ -339,6 +339,18 @@ export function CatalogShell({
       return;
     }
 
+    // An impossible price intersection is a known empty set, not an API error.
+    // Keep SSR and URL-driven hydration in agreement without widening the query.
+    if (routeFilters && hasEmptyCatalogPriceIntersection(filterValues)) {
+      setCatalog(emptyCatalogPriceIntersection(filterValues, listPage));
+      setLoading(false);
+      setLoadingMore(false);
+      setError(null);
+      pagingModeRef.current = 'replace';
+      fetchedQueryKeyRef.current = effectiveQueryKey;
+      return;
+    }
+
     const appendMode = pagingModeRef.current === 'append';
 
     if (!appendMode && fetchedQueryKeyRef.current === effectiveQueryKey && catalogRef.current) {
@@ -390,6 +402,7 @@ export function CatalogShell({
         return response.json() as Promise<PublicCatalogDto>;
       })
       .then((payload) => {
+        if (cancelled) return;
         setCatalog((prev) => {
           if (appendMode && prev) {
             const items = mergeCatalogItems(prev.items, payload.items);
@@ -406,6 +419,7 @@ export function CatalogShell({
         fetchedQueryKeyRef.current = effectiveQueryKey;
       })
       .catch((fetchError) => {
+        if (cancelled) return;
         if (fetchError instanceof Error && fetchError.name === 'AbortError') {
           if (timedOut && !cancelled) {
             setError('Каталог загружается дольше обычного. Попробуйте уменьшить «На странице» или обновить.');
@@ -435,6 +449,8 @@ export function CatalogShell({
     urlHasCity,
     fixedCityRoute,
     filterValues,
+    routeFilters,
+    listPage,
   ]);
 
   const setViewMode = useCallback(

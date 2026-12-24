@@ -25,7 +25,7 @@ import { resolveWeekendWindows } from '@/lib/weekend-window';
 import { parseCatalogPageQuery } from '@/server/catalog-query';
 import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
-import { countWeekendOffers, loadWeekendCollection, resolveWeekendSeoOffers } from '@/server/weekend-collection';
+import { countWeekendOffers, loadRenderableWeekendCollection, resolveWeekendSeoOffers } from '@/server/weekend-collection';
 
 export const revalidate = 300;
 
@@ -68,16 +68,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   // QA 2026-12-24: an incomplete weekend read falls back to the documented
   // `date=weekend` preset count; if both reads fail the count is unknown (null)
-  // and the page must not be turned into a false noindex.
-  let offers: number | null = 0;
+  // and rendering must fail rather than publishing a false index/noindex decision.
+  let offers = 0;
   if (intent.intent === 'na-vyhodnye') {
-    offers = await resolveWeekendSeoOffers({
+    const weekendOffers = await resolveWeekendSeoOffers({
       weekend: () => countWeekendOffers({ timeZone: SITE_TIME_ZONE }),
       preset: async () => {
         const catalog = await getCachedCatalog(pageQuery);
-        return catalog?.total ?? catalog?.items?.length ?? 0;
+        return catalog?.total;
       },
     });
+    if (weekendOffers == null) throw new Error('weekend-seo-count-unavailable');
+    offers = weekendOffers;
   } else {
     try {
       const catalog = await getCachedCatalog(pageQuery);
@@ -88,7 +90,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const path = catalogIntentPath(intent.intent);
-  const decision = offers == null ? { indexable: true } : evaluateListingIndexability({ offers });
+  const decision = evaluateListingIndexability({ offers });
   const weekendSeo =
     intent.intent === 'na-vyhodnye'
       ? buildWeekendIntentSeo({
@@ -124,7 +126,7 @@ export default async function PodborkiIntentPage({ params, searchParams }: PageP
   const { citySlug, cityName } = await resolveCityLabel(null);
 
   if (intent.intent === 'na-vyhodnye') {
-    const collection = await loadWeekendCollection({ timeZone: SITE_TIME_ZONE });
+    const collection = await loadRenderableWeekendCollection({ timeZone: SITE_TIME_ZONE });
     const seo = buildWeekendIntentSeo({ cityName: null, window: collection.windows.current });
     return (
       <SiteLayout>

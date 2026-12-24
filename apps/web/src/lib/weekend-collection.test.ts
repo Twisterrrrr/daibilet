@@ -4,6 +4,7 @@ import test from 'node:test';
 import {
   countWeekendOffers,
   loadWeekendCollection,
+  loadRenderableWeekendCollection,
   resolveWeekendSeoOffers,
   WEEKEND_FETCH_LIMIT,
   weekendRangeHref,
@@ -77,6 +78,7 @@ function fakeCatalog(dataset: ReturnType<typeof buildDataset>) {
       limit,
       offset: start,
       page,
+      hasMore: start + limit < filtered.length,
     };
   };
   return { getCatalog: getCatalog as never, calls };
@@ -152,7 +154,7 @@ test('QA: the same row id arriving from both padded ranges keeps the slots of bo
       : from === '2027-01-02'
         ? [shared(['2027-01-02T19:00:00+03:00'])]
         : [];
-    return { items, total: items.length, limit: 200, offset: 0, page: 1 };
+    return { items, total: items.length, limit: 200, offset: 0, page: 1, hasMore: false };
   }) as never;
 
   const collection = await loadWeekendCollection({
@@ -222,7 +224,7 @@ test('QA: 600 Friday rows no longer hide Saturday (Moscow is queried without the
       return day >= from && day <= to;
     });
     const start = (page - 1) * limit;
-    return { items: filtered.slice(start, start + limit), total: filtered.length, limit, offset: start, page };
+    return { items: filtered.slice(start, start + limit), total: filtered.length, limit, offset: start, page, hasMore: start + limit < filtered.length };
   }) as never;
 
   const collection = await loadWeekendCollection({
@@ -242,7 +244,7 @@ test('QA: a missing total or a hit page cap is incomplete, never silently comple
     apiCitySlug: 'moskva',
     timeZone: MOSCOW,
     now: NOW,
-    getCatalog: (async () => ({ items: [row('a', '2026-12-26T12:00:00+03:00')], total: null, limit: 200, offset: 0, page: 1 })) as never,
+    getCatalog: (async () => ({ items: [row('a', '2026-12-26T12:00:00+03:00')], total: null, limit: 200, offset: 0, page: 1, hasMore: false })) as never,
   });
   assert.equal(nullTotal.complete, false, 'a null total cannot prove coverage');
 
@@ -255,7 +257,7 @@ test('QA: a missing total or a hit page cap is incomplete, never silently comple
       pageCalls += 1;
       const page = Number(query.page || 1);
       const items = Array.from({ length: 200 }, (_, index) => row(`p${page}-${index}`, '2026-12-26T12:00:00+03:00'));
-      return { items, total: 1000, limit: 200, offset: (page - 1) * 200, page };
+      return { items, total: 1000, limit: 200, offset: (page - 1) * 200, page, hasMore: true };
     }) as never,
   });
   assert.equal(capped.complete, false, '600 of 1000 rows is not a complete read');
@@ -285,4 +287,47 @@ test('QA: double API failure keeps the count unknown instead of a false zero', a
     },
   });
   assert.equal(doubleFail, null, 'unknown count, never a false 0 that flips robots to noindex');
+});
+
+test('independent QA: malformed/short/misaligned pages never prove coverage', async () => {
+  const r = row('a','2026-12-26T12:00:00+03:00');
+  for (const payload of [
+    null,
+    { items: [], total: -1, limit: 200, offset: 0, hasMore: false },
+    { items: [r], total: 0.5, limit: 200, offset: 0, hasMore: false },
+    { items: [r], total: 0, limit: 200, offset: 0, hasMore: false },
+    { items: null, total: 0, limit: 200, offset: 0, hasMore: false },
+    { items: [r], total: 1, limit: 200, offset: 200, hasMore: false },
+    { items: [r], total: 1, limit: 50, offset: 0, hasMore: false },
+    { items: [r], total: 201, limit: 200, offset: 0, hasMore: true },
+    { items: [r,r], total: 2, limit: 200, offset: 0, hasMore: false },
+    { items: [r], total: 1, limit: 200, offset: 0, hasMore: true },
+    { items: [], total: 0, limit: 200, offset: 0 },
+  ]) {
+    const input = {timeZone:MOSCOW,now:NOW,getCatalog:(async()=>payload) as never};
+    assert.equal((await loadWeekendCollection(input)).complete,false);
+    await assert.rejects(()=>loadRenderableWeekendCollection(input), /weekend-catalog-incomplete/);
+  }
+});
+test('independent QA: duplicate/drifting second page never proves coverage', async () => {
+  const rows=Array.from({length:200},(_,i)=>row(String(i),'2026-12-26T12:00:00+03:00'));
+  for (const second of [
+    {items:[rows[0]],total:201,limit:200,offset:200,hasMore:false},
+    {items:[row('new','2026-12-26T12:00:00+03:00')],total:202,limit:200,offset:200,hasMore:true},
+    {items:[row('new','2026-12-26T12:00:00+03:00')],total:200,limit:200,offset:200,hasMore:false},
+  ]) {
+    const getCatalog=(async(q:Record<string,unknown>)=>q.page===1
+      ? {items:rows,total:201,limit:200,offset:0,hasMore:true}
+      : second) as never;
+    await assert.rejects(()=>loadRenderableWeekendCollection({timeZone:MOSCOW,now:NOW,getCatalog}),/weekend-catalog-incomplete/);
+  }
+});
+test('independent QA: genuine empty is renderable but dual outage is not', async () => {
+  const empty=await loadRenderableWeekendCollection({timeZone:MOSCOW,now:NOW,getCatalog:(async()=>({items:[],total:0,limit:200,offset:0,hasMore:false})) as never});
+  assert.equal(empty.complete,true);
+  assert.equal(empty.current.total,0);
+  await assert.rejects(()=>loadRenderableWeekendCollection({timeZone:MOSCOW,now:NOW,getCatalog:(async()=>{throw new Error('unavailable')}) as never}),/weekend-catalog-incomplete/);
+  for(const total of [-1,0.5,NaN,Infinity,null]) {
+    assert.equal(await resolveWeekendSeoOffers({weekend:async()=>total as number,preset:async()=>total as number}),null);
+  }
 });

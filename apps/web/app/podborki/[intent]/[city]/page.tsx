@@ -30,7 +30,7 @@ import { getCachedCatalog } from '@/server/cached-catalog-data';
 import { getCachedDestinations } from '@/server/cached-public-surfaces';
 import { resolveCatalogCityApiSlug } from '@/server/city-catalog-slug';
 import { findSeoOverride } from '@/server/seo-override';
-import { countWeekendOffers, loadWeekendCollection, resolveWeekendSeoOffers } from '@/server/weekend-collection';
+import { countWeekendOffers, loadRenderableWeekendCollection, resolveWeekendSeoOffers } from '@/server/weekend-collection';
 
 export const revalidate = 300;
 
@@ -99,19 +99,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   // QA 2026-12-24: an incomplete weekend read falls back to the documented
   // `date=weekend` preset count; if both reads fail the count is unknown (null)
-  // and the page must not be turned into a false noindex.
-  let offers: number | null = 0;
+  // and rendering must fail rather than publishing a false index/noindex decision.
+  let offers = 0;
   if (intent.intent === 'na-vyhodnye') {
-    offers = await resolveWeekendSeoOffers({
+    const weekendOffers = await resolveWeekendSeoOffers({
       weekend: () => countWeekendOffers({
         apiCitySlug: apiCitySlug || citySlug,
         timeZone: resolveCityTimeZone(cityName),
       }),
       preset: async () => {
         const catalog = await getCachedCatalog(pageQuery);
-        return catalog?.total ?? catalog?.items?.length ?? 0;
+        return catalog?.total;
       },
     });
+    if (weekendOffers == null) throw new Error('weekend-seo-count-unavailable');
+    offers = weekendOffers;
   } else {
     try {
       const catalog = await getCachedCatalog(pageQuery);
@@ -157,11 +159,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           cityName,
         }));
 
-  const decision = offers == null
-    // Both reads failed: the count is unknown. Do not emit a false noindex for a
-    // page that still serves its last valid ISR version.
-    ? { indexable: true }
-    : evaluateListingIndexability({
+  const decision = evaluateListingIndexability({
         offers,
         stablePilotIndex: isPilot,
         // Intent pages always have H1 + seoBody skeleton; for pilot cities keep index even at 0.
@@ -219,7 +217,7 @@ export default async function PodborkiIntentCityPage({ params, searchParams }: P
 
   if (intent.intent === 'na-vyhodnye') {
     const timeZone = resolveCityTimeZone(cityName);
-    const collection = await loadWeekendCollection({
+    const collection = await loadRenderableWeekendCollection({
       apiCitySlug: apiCitySlug || citySlug,
       timeZone,
     });

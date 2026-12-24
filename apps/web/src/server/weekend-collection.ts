@@ -53,6 +53,10 @@ export function weekendRangeHref(window: WeekendWindow, citySlug?: string | null
  * server time zone, so the range is padded by a day on each side and the exact
  * membership is decided later in the city time zone.
  */
+function isValidTotal(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
 async function fetchWindowRows(
   input: {
     apiCitySlug?: string | null;
@@ -70,6 +74,8 @@ async function fetchWindowRows(
   const from = shiftIsoDay(input.window.startDay, -pad);
   const to = shiftIsoDay(input.window.endDay, pad);
   let complete = false;
+  let expectedTotal: number | undefined;
+  const seenIds = new Set<string>();
   for (let page = 1; page <= WEEKEND_FETCH_MAX_PAGES; page += 1) {
     const query = parseCatalogPageQuery({
       city: input.apiCitySlug || undefined,
@@ -80,22 +86,32 @@ async function fetchWindowRows(
       page: String(page),
     });
     const catalog = await getCatalog(query);
-    const items = catalog?.items || [];
+    if (!catalog || !Array.isArray(catalog.items) || !isValidTotal(catalog.total)
+        || catalog.limit !== query.limit || catalog.offset !== query.offset) break;
+    const { items, total } = catalog;
+    if (expectedTotal !== undefined && total !== expectedTotal) break;
+    expectedTotal = total;
+    const offset = query.offset ?? 0;
+    const limit = query.limit ?? WEEKEND_FETCH_LIMIT;
+    const expectedLength = Math.min(limit, Math.max(total - offset, 0));
+    if (items.length !== expectedLength) break;
+    const pageIds = new Set<string>();
+    let validIds = true;
+    for (const item of items) {
+      if (!item || typeof item.id !== 'string' || !item.id.trim()
+          || seenIds.has(item.id) || pageIds.has(item.id)) {
+        validIds = false;
+        break;
+      }
+      pageIds.add(item.id);
+    }
+    if (!validIds) break;
+    const hasMore = offset + items.length < total;
+    if (catalog.hasMore !== hasMore) break;
+    for (const id of pageIds) seenIds.add(id);
     rows.push(...items);
-    const rawTotal = catalog?.total;
-    const total = typeof rawTotal === 'number' && Number.isFinite(rawTotal) ? rawTotal : null;
-    if (total == null) {
-      // QA 2026-12-24: a missing total cannot prove coverage.
-      complete = false;
-      break;
-    }
-    if (rows.length >= total) {
+    if (rows.length === total) {
       complete = true;
-      break;
-    }
-    if (!items.length) {
-      // The server claims more rows but returned nothing: coverage is unproven.
-      complete = false;
       break;
     }
   }
@@ -107,8 +123,9 @@ async function fetchWindowRows(
  *
  * Each window gets its own buffered catalog request, the exact membership is
  * decided in the city time zone, and the block total is the number of events
- * actually matched for that window. A failed catalog read renders an empty block
- * instead of throwing: the route stays a valid page.
+ * actually matched for that window. An incomplete read is returned for
+ * diagnosis only; the rendering boundary rejects it rather than replacing a
+ * valid ISR version with an outage.
  */
 export async function loadWeekendCollection(input: {
   apiCitySlug?: string | null;
@@ -158,6 +175,13 @@ export async function loadWeekendCollection(input: {
   };
 }
 
+/** Rendering must never promote a partial read into a new page version. */
+export async function loadRenderableWeekendCollection(input: Parameters<typeof loadWeekendCollection>[0]): Promise<WeekendCollection> {
+  const collection = await loadWeekendCollection(input);
+  if (!collection.complete) throw new Error('weekend-catalog-incomplete');
+  return collection;
+}
+
 /**
  * Offer count for the «На выходных» SEO surfaces: the same number the landing
  * renders (both concrete windows), not the `date=weekend` preset that counts
@@ -173,10 +197,7 @@ export async function countWeekendOffers(input: {
   now?: Date;
   getCatalog?: typeof getCachedCatalog;
 }): Promise<number> {
-  const collection = await loadWeekendCollection(input);
-  if (!collection.complete) {
-    throw new Error('weekend-catalog-incomplete');
-  }
+  const collection = await loadRenderableWeekendCollection(input);
   return collection.current.total + collection.next.total;
 }
 
@@ -190,12 +211,15 @@ export async function resolveWeekendSeoOffers(input: {
   preset: () => Promise<number>;
 }): Promise<number | null> {
   try {
-    return await input.weekend();
+    const total = await input.weekend();
+    if (isValidTotal(total)) return total;
   } catch {
     /* incomplete weekend read */
   }
   try {
-    return await input.preset();
+    const total = await input.preset();
+    if (isValidTotal(total)) return total;
+    return null;
   } catch {
     return null;
   }
