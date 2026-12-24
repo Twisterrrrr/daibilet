@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 import { notifyIndexNowForPaths } from '@/lib/indexnow';
 import { isAuthorizedInternalRequest, isSafeRevalidatePath } from '@/lib/internal-route-auth';
-import { EVENT_PAGE_CACHE_TAG, HOME_PAGE_CACHE_TAG, eventPageCacheTag } from '@/server/cache-config';
+import { EVENT_PAGE_CACHE_TAG, HOME_PAGE_CACHE_TAG, eventPageCacheTag, venuePageCacheTag } from '@/server/cache-config';
 import {
   clearPublicArticlesDtoCache,
   clearPublicCityDtoCache,
@@ -18,6 +18,11 @@ type RevalidateBody = {
   paths?: string[];
   /** Convenience: invalidate `/events/[slug]` Data Cache + Full Route Cache. */
   slug?: string;
+  /**
+   * Convenience: invalidate one venue DTO tag + `/venues/[slug]` path.
+   * Uses the per-slug tag only (never the shared `venue-page` tag).
+   */
+  venueSlug?: string;
   /** Skip IndexNow (rare); default notifies changed HTML paths. */
   skipIndexNow?: boolean;
 };
@@ -34,6 +39,10 @@ function normalizeEventSlug(raw: unknown): string {
   } catch {
     return value;
   }
+}
+
+function normalizeVenueSlug(raw: unknown): string {
+  return normalizeEventSlug(raw).trim().toLowerCase();
 }
 
 export async function POST(request: Request) {
@@ -80,6 +89,12 @@ export async function POST(request: Request) {
     tags.add(EVENT_PAGE_CACHE_TAG);
     tags.add(eventPageCacheTag(slug));
     paths.add(`/events/${encodeURIComponent(slug)}`);
+  }
+
+  const venueSlug = normalizeVenueSlug(body.venueSlug);
+  if (venueSlug) {
+    tags.add(venuePageCacheTag(venueSlug));
+    paths.add(`/venues/${encodeURIComponent(venueSlug)}`);
   }
 
   if (!tags.size && !paths.size) {

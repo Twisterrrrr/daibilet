@@ -5,6 +5,10 @@ import { prisma } from '@daibilet/db';
 import { closePublicEventDb } from './public-event-db.js';
 import { buildPublicEventDto, buildPublicEventSchedulePage, clearPublicEventDtoCache } from './public-event.dto.js';
 import { buildPublicSearchResultsDto } from './public-search.dto.js';
+import { buildPublicVenuePage } from './public-venue-read.js';
+import { buildPublicVenueDto, buildPublicVenuesDto, clearPublicVenueDtoCache } from './public-venue.dto.js';
+import { createDb } from './db.js';
+import { resolveProjectRoot } from './project-root.js';
 import {
   EXCLUDED_HP_CITY_ID,
   EXCLUDED_HP_OLD_EVENT_ID,
@@ -16,8 +20,11 @@ import {
   loadExcludedHpEventPageSlugs,
 } from './excluded-provider-scope.js';
 
+const legacyDb = createDb(resolveProjectRoot(import.meta.url));
+
 after(async () => {
   clearPublicEventDtoCache();
+  clearPublicVenueDtoCache();
   await closePublicEventDb();
   await prisma.$disconnect().catch(() => undefined);
 });
@@ -195,9 +202,9 @@ test('excluded HP supplier is removed from detail, schedule, alias, mixed groups
     try {
       await prisma.venue.upsert({
         where: { id: EXCLUDED_HP_VENUE_ID },
-        update: { pageStatus: 'HIDDEN' },
+        update: { pageStatus: 'HIDDEN', slug: 'muzei-garri-pottera-683e8e0935b8fc7a60f565d3' },
         create: {
-          id: EXCLUDED_HP_VENUE_ID, slug: `hp-museum-${EXCLUDED_HP_VENUE_ID}`,
+          id: EXCLUDED_HP_VENUE_ID, slug: 'muzei-garri-pottera-683e8e0935b8fc7a60f565d3',
           title: 'Музей Гарри Поттера', cityId: EXCLUDED_HP_CITY_ID,
           kind: 'MUSEUM_ART_SPACE', pageStatus: 'HIDDEN', address: 'Думская, 4',
         },
@@ -213,11 +220,13 @@ test('excluded HP supplier is removed from detail, schedule, alias, mixed groups
         data: {
           id, slug: `${slug}-${key}`, title, cityId,
           kind: 'MUSEUM_ART_SPACE', pageStatus: 'PUBLISHED',
+          address: `ул. Тестовая, ${key}`,
+          shortDescription: `Тестовая площадка ${key} для проверки публичной страницы.`,
         },
       });
     };
     const allowedVenue = await addVenue('hp-allowed-venue', 'Разрешённая площадка', EXCLUDED_HP_CITY_ID);
-    const nskVenue = await addVenue('hp-nsk-venue', 'Хогвартс Холл', nskCityId);
+    const nskVenue = await addVenue('muzei-garri-pottera-hogvarts-holl', 'Хогвартс Холл', nskCityId);
 
     const hpOld = await addEvent({
       id: EXCLUDED_HP_OLD_EVENT_ID,
@@ -324,6 +333,45 @@ test('excluded HP supplier is removed from detail, schedule, alias, mixed groups
     const nsk = await buildPublicEventDto(nskEvent.id, true);
     assert.ok(nsk, 'Novosibirsk museum event must remain available');
     assert.equal(nsk.event.canonicalPath, `/events/${nsk.event.slug}`);
+
+    // Venue read path: the HIDDEN excluded venue must not resolve through its
+    // computed short alias, stored long slug, or raw id. The Novosibirsk twin
+    // shares the title prefix and must stay public without touching canonical.
+    clearPublicVenueDtoCache();
+    assert.equal(await buildPublicVenuePage(legacyDb, 'muzei-garri-pottera'), null);
+    assert.equal(await buildPublicVenuePage(legacyDb, 'muzei-garri-pottera-683e8e0935b8fc7a60f565d3'), null);
+    assert.equal(await buildPublicVenuePage(legacyDb, EXCLUDED_HP_VENUE_ID), null);
+    assert.equal(await buildPublicVenueDto('muzei-garri-pottera', true), null);
+    assert.equal(await buildPublicVenueDto('muzei-garri-pottera'), null);
+    const nskVenuePage = await buildPublicVenuePage(legacyDb, nskVenue.slug);
+    assert.ok(nskVenuePage, 'Novosibirsk venue stays available');
+    assert.equal(nskVenuePage.venue.id, nskVenue.id);
+    assert.equal(nskVenuePage.venue.canonicalPath, `/venues/${nskVenue.slug}`);
+
+    // Venue catalog list and venue search apply the same HIDDEN filter.
+    const spbVenues = await buildPublicVenuesDto(
+      new URLSearchParams({ city: 'saint-petersburg', limit: '100' }),
+      true,
+    );
+    assert.equal(
+      spbVenues.venues.some((venue) => venue.id === EXCLUDED_HP_VENUE_ID),
+      false,
+      'excluded venue must not appear in the public venue list',
+    );
+    const venueSearch = await buildPublicSearchResultsDto(
+      new URLSearchParams({ q: 'Музей Гарри Поттера', type: 'venues' }),
+    );
+    const venueHrefs = venueSearch.sections.venues?.items.map((item) => item.href) || [];
+    assert.equal(venueHrefs.includes('/venues/muzei-garri-pottera'), false);
+    assert.equal(venueHrefs.includes('/venues/muzei-garri-pottera-683e8e0935b8fc7a60f565d3'), false);
+    const nskSearch = await buildPublicSearchResultsDto(
+      new URLSearchParams({ q: 'Хогвартс Холл', type: 'venues' }),
+    );
+    const nskHrefs = nskSearch.sections.venues?.items.map((item) => item.href) || [];
+    assert.ok(
+      nskHrefs.includes(`/venues/${nskVenue.slug}`),
+      'Novosibirsk venue remains searchable',
+    );
 
     // Sitemap page filter drops only pages whose every linked event is excluded.
     const excludedPageSlugs = await loadExcludedHpEventPageSlugs(prismaQuery, [

@@ -15,6 +15,14 @@ export const EXCLUDED_HP_OLD_EXTERNAL_ID = '6a568f4808c10ea61b06df62';
 export const EXCLUDED_HP_PARENT_PRODUCT_ID = '6a568c1342dd22af7c657577';
 export const EXCLUDED_HP_MERGE_GROUP_KEY = 'harry-potter-spb';
 
+/** Verified public venue slugs for the excluded SPB museum (exact match only). */
+export const EXCLUDED_HP_VENUE_SHORT_SLUG = 'muzei-garri-pottera';
+export const EXCLUDED_HP_VENUE_DB_SLUG = 'muzei-garri-pottera-683e8e0935b8fc7a60f565d3';
+export const EXCLUDED_HP_VENUE_PUBLIC_SLUGS = Object.freeze([
+  EXCLUDED_HP_VENUE_SHORT_SLUG,
+  EXCLUDED_HP_VENUE_DB_SLUG,
+]);
+
 /** Verified TicketsCloud parent/product ids from the archived admission inventory. */
 export const EXCLUDED_HP_KNOWN_PRODUCT_IDS = Object.freeze([
   '6a568c1342dd22af7c657577',
@@ -94,6 +102,28 @@ export function isTicketscloudSourceLink(link) {
   const sourceId = String(link && link.sourceId || '').trim();
   const sourceCode = String(link && link.sourceCode || '').trim().toUpperCase();
   return sourceId === 'src_ticketscloud' || sourceCode === 'TICKETSCLOUD';
+}
+
+/**
+ * @param {string|null|undefined} value
+ * @returns {boolean}
+ */
+export function isExcludedHpVenueId(value) {
+  return String(value == null ? '' : value).trim().toLowerCase() === EXCLUDED_HP_VENUE_ID;
+}
+
+/**
+ * Exact public slug check for the excluded supplier venue.
+ * Novosibirsk "Хогвартс Холл" shares the title prefix but never these slugs.
+ *
+ * @param {string|null|undefined} value
+ * @returns {boolean}
+ */
+export function isExcludedHpVenuePublicSlug(value) {
+  const slug = String(value == null ? '' : value).trim().toLowerCase();
+  if (!slug) return false;
+  if (slug === EXCLUDED_HP_VENUE_ID) return true;
+  return EXCLUDED_HP_VENUE_PUBLIC_SLUGS.includes(slug);
 }
 
 /**

@@ -69,9 +69,9 @@ try {
     ON CONFLICT (id) DO NOTHING
   `, [CITY]);
   await pool.query(`
-    INSERT INTO "Venue" (id, slug, title, "cityId", kind, "pageStatus", address, "updatedAt")
-    VALUES ($1, $2, 'Музей Гарри Поттера', $3, 'MUSEUM_ART_SPACE', 'HIDDEN', 'Думская, 4', now())
-    ON CONFLICT (id) DO UPDATE SET "pageStatus" = 'HIDDEN'
+    INSERT INTO "Venue" (id, slug, title, "cityId", kind, "pageStatus", "isIndexable", address, "updatedAt")
+    VALUES ($1, $2, 'Музей Гарри Поттера', $3, 'MUSEUM_ART_SPACE', 'HIDDEN', false, 'Думская, 4', now())
+    ON CONFLICT (id) DO UPDATE SET "pageStatus" = 'HIDDEN', "isIndexable" = false
   `, [VENUE, `hp-museum-${VENUE}`, CITY]);
 
   // Pre-existing state: the old product is READY with an editorial override
@@ -118,6 +118,20 @@ try {
     { externalId: excludedLegacyExternal, organizerId: null, seller: null, artistIds: [] },
     { externalId: allowedExternal, organizerId: 'organizer-other', seller: null, artistIds: [] },
   ];
+  const readVenue = async () => {
+    const row = await pool.query(
+      `SELECT "pageStatus"::text AS status, "isIndexable" FROM "Venue" WHERE id = $1`,
+      [VENUE],
+    );
+    return row.rows[0];
+  };
+  const assertVenueHidden = async (label) => {
+    const venue = await readVenue();
+    assert.equal(venue?.status, 'HIDDEN', `excluded venue must be HIDDEN: ${label}`);
+    assert.equal(venue?.isIndexable, false, `excluded venue must stay noindex: ${label}`);
+  };
+  await assertVenueHidden('seed');
+
   const first = await importCatalogEvents(catalog, {
     mode: 'hp excluded provider integration test',
     providerMetadata,
@@ -147,6 +161,7 @@ try {
   };
   await checkExcluded(excludedNewExternal);
   await checkExcluded(excludedLegacyExternal);
+  await assertVenueHidden('first sync');
 
   const allowed = await pool.query(
     `SELECT status::text AS status FROM "Event" WHERE id = $1`,
@@ -164,6 +179,7 @@ try {
   await pool.query(`UPDATE "Event" SET status = 'READY', "isIndexable" = true WHERE id = $1`, [`evt_${excludedLegacyExternal}`]);
   await pool.query(`UPDATE "EventSession" SET "isActive" = true, "cancelledAt" = NULL, "sourceStatus" = 'PUBLIC' WHERE "eventId" = $1`, [`evt_${excludedLegacyExternal}`]);
   await pool.query(`UPDATE "EventOffer" SET active = true WHERE "eventId" = $1`, [`evt_${excludedLegacyExternal}`]);
+  await pool.query(`UPDATE "Venue" SET "pageStatus" = 'PUBLISHED', "isIndexable" = true WHERE id = $1`, [VENUE]);
   const pageLinksBefore = await pool.query(`SELECT count(*)::int AS count FROM "EventPageEvent" WHERE "eventId" IN ($1, $2)`,
     [`evt_${excludedLegacyExternal}`, `evt_${excludedNewExternal}`]);
   const second = await importCatalogEvents(catalog, {
@@ -175,6 +191,7 @@ try {
   assert.equal(second.excludedProviderEvents, 2);
   await checkExcluded(excludedLegacyExternal);
   await checkExcluded(excludedNewExternal);
+  await assertVenueHidden('repeat sync');
   const pageLinksAfter = await pool.query(`SELECT count(*)::int AS count FROM "EventPageEvent" WHERE "eventId" IN ($1, $2)`,
     [`evt_${excludedLegacyExternal}`, `evt_${excludedNewExternal}`]);
   assert.equal(pageLinksAfter.rows[0].count, pageLinksBefore.rows[0].count, 'repeat sync must not add excluded products to EventPages');

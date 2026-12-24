@@ -32,6 +32,15 @@ export const CITY_PAGE_CACHE_TAG = 'city-page';
 /** `unstable_cache` tag for /venues/[slug] and /locations/[slug] DTO. */
 export const VENUE_PAGE_CACHE_TAG = 'venue-page';
 
+/**
+ * Per-slug tag for targeted venue DTO invalidation
+ * (`POST /api/internal/revalidate` with `venueSlug`). Never use a bare
+ * `venue-page` tag to remove one venue: it purges every venue DTO.
+ */
+export function venuePageCacheTag(slug: string): string {
+  return `venue-page:${String(slug || '').trim().toLowerCase()}`;
+}
+
 /** Shared Cache-Control for CDN/nginx and browser. */
 export const PUBLIC_CACHE_CONTROL = 'public, max-age=60, s-maxage=300, stale-while-revalidate=600';
 

@@ -234,6 +234,7 @@ async function importCatalogEvents(catalog, options = {}) {
       summary,
       metadataByExternalId,
       isExcludedHpProviderEvent: excludedProviderScope.isExcludedHpProviderEvent,
+      isExcludedHpVenueId: excludedProviderScope.isExcludedHpVenueId,
       persistEvent: (event, cityIdCache, context) => importCatalogEvent(client, event, summary, cityIdCache, context),
       persistMetadata: (metadata) => upsertTicketscloudProviderMetadata(client, metadata),
     });
@@ -341,7 +342,7 @@ async function importCatalogEvents(catalog, options = {}) {
   }
 }
 
-async function processCatalogEventRows(client, catalog, { summary, metadataByExternalId = new Map(), persistEvent, persistMetadata, isExcludedHpProviderEvent = null }) {
+async function processCatalogEventRows(client, catalog, { summary, metadataByExternalId = new Map(), persistEvent, persistMetadata, isExcludedHpProviderEvent = null, isExcludedHpVenueId = null }) {
   const result = {
     importedExternalIds: [], importedEventIds: [], rejectedEvents: [], providerMetadataRows: 0,
     importedEvents: 0, excludedProviderEvents: 0, sessions: 0, offers: 0, tags: 0, venues: 0, cities: 0,
@@ -375,7 +376,10 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
     let metadataRows = 0;
     const cityCacheBeforeRow = new Map(cityIdCache);
     try {
-      rowStats = await persistEvent(normalizedEvent, cityIdCache, { excludedProvider: providerExcluded });
+      rowStats = await persistEvent(normalizedEvent, cityIdCache, {
+        excludedProvider: providerExcluded,
+        ...(isExcludedHpVenueId ? { isExcludedHpVenueId } : {}),
+      });
       if (metadata) {
         await persistMetadata(metadata);
         metadataRows = 1;
@@ -482,7 +486,7 @@ async function importProviderMetadata(providerMetadata, options = {}) {
   }
 }
 
-async function importCatalogEvent(client, event, summary, cityIdCache, { excludedProvider = false } = {}) {
+async function importCatalogEvent(client, event, summary, cityIdCache, { excludedProvider = false, isExcludedHpVenueId = null } = {}) {
   const rowStats = { eventId: null, sessions: 0, offers: 0, tags: 0, venue: false, city: false, hasWidgetUrl: false };
   const externalId = normalizeExternalId(event.externalId);
   event = { ...event, externalId };
@@ -518,6 +522,7 @@ async function importCatalogEvent(client, event, summary, cityIdCache, { exclude
     const venueSlug = slugify(`${venue.name || "venue"}-${venue.id}`);
     const existingBySlug = await client.query(`select id from "Venue" where slug = $1 limit 1`, [venueSlug]);
     const targetVenueId = existingBySlug.rows[0]?.id || venueId;
+    const excludedVenue = Boolean(excludedProvider && isExcludedHpVenueId?.(targetVenueId));
     const canon = applyVenueAddressCanon({
       id: targetVenueId,
       title: venue.name || "Площадка без названия",
@@ -547,8 +552,16 @@ async function importCatalogEvent(client, event, summary, cityIdCache, { exclude
             then "Venue".kind
             else excluded.kind
           end,
-          "pageStatus" = case when "Venue"."pageStatus" in ('PUBLISHED', 'HIDDEN') then "Venue"."pageStatus" else 'CANDIDATE'::"VenuePageStatus" end,
-          "isIndexable" = case when "Venue"."pageStatus" = 'PUBLISHED' then "Venue"."isIndexable" else false end,
+          "pageStatus" = case
+            when $11 then 'HIDDEN'::"VenuePageStatus"
+            when "Venue"."pageStatus" in ('PUBLISHED', 'HIDDEN') then "Venue"."pageStatus"
+            else 'CANDIDATE'::"VenuePageStatus"
+          end,
+          "isIndexable" = case
+            when $11 then false
+            when "Venue"."pageStatus" = 'PUBLISHED' then "Venue"."isIndexable"
+            else false
+          end,
           "updatedAt" = now()
         returning id
       `,
@@ -562,7 +575,8 @@ async function importCatalogEvent(client, event, summary, cityIdCache, { exclude
         venue.coordinates?.latitude ?? null,
         venue.coordinates?.longitude ?? null,
         venueKind(venue.typeGuess),
-        venuePageStatus(venue.typeGuess, venueEvents),
+        excludedVenue ? "HIDDEN" : venuePageStatus(venue.typeGuess, venueEvents),
+        excludedVenue,
       ],
     );
     resolvedVenueId = venueResult.rows[0]?.id || targetVenueId;

@@ -16,6 +16,7 @@ import {
   evaluateEventsCatalogIndexing,
 } from '@/lib/events-catalog-indexing';
 import { resolveLegacyLandingRedirect } from '@/lib/landing-routes';
+import { isExcludedProviderVenuePath } from '@/lib/excluded-venue-paths';
 import { resolvePodborkiCityQueryRedirect } from '@/lib/podborki-city-seo';
 import { resolveCityFirstRedirectPath } from '@/lib/city-first-route-slugs';
 import { isCityFirstUrlMode } from '@/lib/routes';
@@ -95,6 +96,12 @@ export async function proxy(request: NextRequest) {
     const denied = await enforceAdminAuth(request);
     if (denied) return denied;
     return NextResponse.next();
+  }
+
+  // Permanently removed supplier venue: short-circuit before the ISR/Data
+  // cache so a previously cached 200 HTML cannot survive the HIDDEN status.
+  if (isExcludedProviderVenuePath(pathname)) {
+    return excludedVenueGoneResponse();
   }
 
   const eventSlugRedirect = redirectCyrillicEventSlug(request);
@@ -191,6 +198,13 @@ function redirectEventRedirectMap(request: NextRequest): NextResponse | null {
     });
   }
   return null;
+}
+
+function excludedVenueGoneResponse(): NextResponse {
+  return new NextResponse('Gone', {
+    status: 410,
+    headers: { 'Cache-Control': 'public, max-age=86400' },
+  });
 }
 
 function redirectCyrillicCitySlug(request: NextRequest): NextResponse | null {

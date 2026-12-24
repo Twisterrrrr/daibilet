@@ -2,8 +2,12 @@ import { unstable_cache } from 'next/cache';
 
 import '@/lib/env';
 import type { PublicVenuePageDto } from '@daibilet/contracts/public';
-import { PUBLIC_PAGE_REVALIDATE, VENUE_PAGE_CACHE_TAG } from '@/server/cache-config';
+import { PUBLIC_PAGE_REVALIDATE, VENUE_PAGE_CACHE_TAG, venuePageCacheTag } from '@/server/cache-config';
 import { fetchPublicApiJson } from '@/server/public-api-client';
+import {
+  VENUE_DTO_RECHECK_REVALIDATE_SECONDS,
+  needsVenueDtoRecheck,
+} from '@/server/venue-dto-cache-policy';
 
 export { VENUE_PAGE_CACHE_TAG };
 
@@ -28,6 +32,46 @@ class VenueDtoMissError extends Error {
 }
 
 /**
+ * Bounded freshness re-check for a positive DTO that is older than its TTL.
+ *
+ * unstable_cache returns the last cached value when a stale refresh throws
+ * (Next 16 unstable-cache.js catch -> cachedResponse). The main cache throws on
+ * a 404 so a miss is never cached, which lets a hidden venue keep producing a
+ * positive DTO and 200 HTML indefinitely. The probe stores a miss (null) for a
+ * short TTL instead of throwing; a transient backend failure keeps the stale
+ * payload so an outage never turns a live venue into a 404.
+ */
+async function recheckStaleVenueDto(
+  key: string,
+  stale: PublicVenuePageDto,
+  tags: string[],
+): Promise<PublicVenuePageDto | null> {
+  const probe = unstable_cache(
+    async () => {
+      const fresh = await fetchPublicApiJson<PublicVenuePageDto | null>(
+        `/api/public/venues/${encodeURIComponent(key)}`,
+        {
+          timeoutMs: 12_000,
+          retries: 1,
+          notFoundAsNull: true,
+          revalidateSeconds: VENUE_DTO_RECHECK_REVALIDATE_SECONDS,
+        },
+      );
+      return fresh?.venue ? fresh : null;
+    },
+    ['public-venue-dto-fresh-probe-v1', key],
+    { revalidate: VENUE_DTO_RECHECK_REVALIDATE_SECONDS, tags },
+  );
+  try {
+    return await probe();
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.warn(`[venue-dto-cache] freshness probe failed for ${key}:`, msg);
+    return stale;
+  }
+}
+
+/**
  * Shared cached venue DTO for generateMetadata + page (avoids double cold build).
  * Next Data Cache is required for ISR HIT on `/venues/[slug]` (Prisma alone stays dynamic/no-store).
  *
@@ -42,6 +86,7 @@ class VenueDtoMissError extends Error {
 export async function getCachedPublicVenueDto(slug: string) {
   const key = normalizeVenueSlug(slug);
   if (!key) return null;
+  const cacheTags = [VENUE_PAGE_CACHE_TAG, venuePageCacheTag(key)];
 
   const cached = unstable_cache(
     async () => {
@@ -59,11 +104,12 @@ export async function getCachedPublicVenueDto(slug: string) {
       return payload;
     },
     ['public-venue-dto-v8-transient-retry', key],
-    venueCacheOptions,
+    { ...venueCacheOptions, tags: cacheTags },
   );
 
+  let payload: PublicVenuePageDto | null;
   try {
-    return await cached();
+    payload = await cached();
   } catch (error) {
     // True miss → null → HTTP 404. Next often wraps the throw; match by message too.
     const msg = error instanceof Error ? error.message : String(error);
@@ -72,4 +118,7 @@ export async function getCachedPublicVenueDto(slug: string) {
     console.warn(`[venue-dto-cache] unavailable after cache error for ${key}:`, msg);
     throw error instanceof Error ? error : new Error(msg);
   }
+
+  if (!payload?.venue || !needsVenueDtoRecheck(payload)) return payload;
+  return await recheckStaleVenueDto(key, payload, cacheTags);
 }

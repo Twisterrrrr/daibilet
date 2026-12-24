@@ -89,3 +89,5 @@ src/server/eventpage-prepared-reader.test.ts
 src/server/eventpage-ssr-http-status.test.ts
 src/server/event-dto-request-cache.test.ts
 src/server/web-runtime-diagnostics.test.ts
+src/lib/excluded-venue-paths.test.ts
+src/server/venue-dto-cache-policy.test.ts
