@@ -1,3 +1,24 @@
+## 2026-12-24 - MEDIA.OPEN-SEARCH.V3: статусы, профили, batch, кеш, пилот 50 PDP
+
+### Что сделано
+- `scripts/lib/media-v3-core.mjs`: четыре независимых статуса (license_decision, identity_status, quality_status, publication_status). MATCH только из структурированного источника (Wikidata P18 / Commons category), текст и гео - максимум PROBABLE. Профили hero/gallery/article/historical/card; дедуп-ключи (original_id, canonical URL, normalized file URL, sha256/phash при наличии) и mergeCandidates с found_by; атрибуция и SOURCES.md из метаданных; транслитерация и генерация запросов (name, name_city, translit, alias, historical, english, name_type).
+- `scripts/lib/media-v3-net.mjs`: файловый кеш var/media-cache/http (TTL 7 дней, gitignored), per-provider лимиты (concurrency + minInterval), fetch с retry/backoff/Retry-After, circuit breaker.
+- `scripts/lib/media-v3-providers.mjs`: Wikidata-резолвер (P18/P373/P625, отсев по 25 км), Commons P18/категория, Art Institute of Chicago, Cleveland, Wellcome; Met переведён в disabled (search API 410 Gone), Geograph/Smithsonian/DigitaltMuseum/NYPL - api_key или manual.
+- `scripts/lib/media-v3-batch.mjs`: JSON/JSONL/CSV, нормализация PDP, state + resume, фильтры review/hold/city/limit, сохранение operator_decision при повторном запуске.
+- `scripts/media-search-v3.mjs`: CLI - PDP/город/очередь/файл; каскад wikidata -> commons+openverse -> исторические (PastVu, LoC, Internet Archive, Panoramax) -> музеи (только MUSEUM) -> keyed -> stock off; стоп по ACCEPTED (`--enough`), `--threshold`, `--profile`, `--dry-run`, `--report`, `--out`, `--contact-sheets`, `--sources-md`.
+- Аудит реестра: добавлены verification_evidence, hotlink_policy, attribution_notes, alias_of/collection_of; Unsplash/Pexels/Flickr - attribution_required yes_api; Met - manual (410), DigitaltMuseum - manual (DNS), Geograph/NYPL - api_key; отчёт `docs/reports/2026/media-open-search-v3-audit-2026-12-24.md`.
+- Документация: `docs/media-open-search-v3.md`.
+
+### Проверки
+- `node --test scripts/lib/media-v3-core.test.mjs scripts/lib/media-v3-net.test.mjs scripts/lib/media-v3-batch.test.mjs scripts/lib/media-source-registry.test.mjs scripts/lib/open-photo-providers.test.mjs scripts/lib/open-photo-search.test.mjs`: 65/65.
+- Живые API (2026-12-24): Wikidata, Commons, Openverse, PastVu, LoC, Panoramax, Internet Archive, AIC, Cleveland, Wellcome - 200; Europeana/Flickr - нужен ключ; Met search - 410; NYPL - 401; DigitaltMuseum - DNS.
+
+### Ограничения
+- Пилот 50 PDP: артефакты в `docs/reports/2026/media-open-search-v3-pilot-2026-12-24/`; массовый прогон не запускался до визуальной приёмки DOT/GPT.
+- Ключевые и ручные источники (Smithsonian, Rijksmuseum, Getty, DPLA, NYPL, DigitaltMuseum, Met, Geograph, Mapillary, 13 российских) остаются manual по решению аудита.
+
+---
+
 ## 2026-12-24 - Media source registry: 61 источник, матрица лицензий, каскадный поиск
 
 ### Что сделано
