@@ -1,3 +1,24 @@
+## 2026-12-24 - Поиск фото с открытой лицензией по контексту (CLI)
+
+### Что сделано
+- `scripts/find-open-photos.mjs` + `scripts/lib/open-photo-search.mjs`: поиск фото по свободному тексту (место, статья, хаб) в банках с открытой лицензией. Команда: `pnpm images:find-open "Ульяновск набережная Волги"`.
+- Провайдеры: Wikimedia Commons (полнотекстовый поиск + `geosearch` по lat/lon), Openverse (агрегатор CC-индекса); Unsplash и Pexels опционально, по ключам из `.env` (`UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`), для Openverse можно `OPENVERSE_TOKEN`.
+- Лицензионный гейт: проходят только CC0 / public domain / CC BY / CC BY-SA (плюс Unsplash License, Pexels License); NC, ND, fair use, GFDL и неизвестные лицензии отклоняются до ранжирования. Нормализация кода лицензии сохраняет флаги NC/ND, иначе `CC BY-NC-SA` схлопывался в `cc-by` (найдено тестом).
+- Ранжирование: пересечение токенов контекста с title/description/tags (простая нормализация русских окончаний), бонус за geosearch; фильтр по ширине (>=800) и горизонтали; дедуп по landing URL и по title без расширения (Openverse дублирует файлы Commons).
+- Вывод: markdown-таблица, `--json`, `--sources-md` (строки в формате существующих SOURCES.md), `--out <file>`, `--hero` (строгий гейт 800x600 / 1.2-2.2).
+- Устойчивость: проверка `error` в HTTP 200 ответах MediaWiki, ретрай на сетевые сбои, фолбэк на `generator=prefixsearch`, когда CirrusSearch отвечает `cirrussearch-too-busy` (наблюдалось на живых запросах).
+
+### Проверки
+- `node --test scripts/lib/open-photo-search.test.mjs`: 17/17 (фикстуры Commons/Openverse/Unsplash/Pexels, лицензионный гейт, дедуп с нормализацией расширения, формат SOURCES.md, URL провайдеров).
+- Живые прогоны: Commons `geosearch` Ульяновска (20 кандидатов, 19 после фильтров), Commons text search `Ulyanovsk` (20 кандидатов, 18 после фильтров), Openverse `Ufa city hall` (`--sources-md` вернул корректную строку с автором и CC BY-SA 4.0).
+
+### Ограничения
+- Поиск не скачивает и не конвертирует файлы: проверка сюжета вручную, sidecar-конвейер остаётся `scripts/compress-card-images.mjs`.
+- Анонимный лимит Openverse: 10 поисков в день (по заголовкам `x-ratelimit-*`), `OPENVERSE_TOKEN` поднимает лимит.
+- Кириллические запросы в Commons ищутся хуже латинских: транслитерация передаётся через `--query`.
+
+---
+
 ## 2026-10-24 - SEO хвост sitemap после Next 16.4
 
 ### Что проверено на live до правки
