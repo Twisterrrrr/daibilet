@@ -152,3 +152,34 @@ test('EventPage hero and purchase card SSR HTML are unchanged by removing the JS
   assert.match(before, /<h1/);
   assert.match(before, /data-tc-event="0123456789abcdef01234567"/);
 });
+
+test('EventPage projection preserves schedule paging and stable route only when present', () => {
+  const raw = fixture();
+  raw.event = {
+    id: 'evt_0123456789abcdef01234567', slug: 'physical-alias', title: 'Fixture event',
+    category: 'Concert', tags: [], city: 'Москва', citySlug: 'moskva',
+    venue: 'Fixture venue', venueKind: 'concert_hall', eventType: 'CONCERT', landingSlugs: [],
+    purchaseProvider: 'TICKETSCLOUD', widgetProvider: 'TICKETSCLOUD',
+    externalId: '0123456789abcdef01234567', purchaseUrl: 'https://ticketscloud.com/v1/widgets/common?token=fixture&event=0123456789abcdef01234567',
+  };
+  raw.eventPageRoute = { slug: 'stable-page', published: true, isIndexable: true, status: 'PUBLISHED' };
+  raw.sessionsOffset = 0;
+  raw.sessionsNextOffset = 32;
+  raw.sessionsHasMore = true;
+  raw.stats = { sessions: 64, priceFrom: 1000 };
+  const result = toEventPageClientPayload(raw);
+  assert.strictEqual(result.eventPageRoute, raw.eventPageRoute);
+  assert.equal(result.sessionsOffset, 0);
+  assert.equal(result.sessionsNextOffset, 32);
+  assert.equal(result.sessionsHasMore, true);
+  const html = renderToStaticMarkup(React.createElement(EventBuyCard, { payload: result }));
+  assert.match(html, /Показать все даты/);
+  const missing = toEventPageClientPayload(fixture());
+  assert.equal('sessionsHasMore' in missing, false);
+  assert.equal('eventPageRoute' in missing, false);
+  const terminal = toEventPageClientPayload({ ...raw, sessionsHasMore: false, sessionsNextOffset: 64 });
+  const endHtml = renderToStaticMarkup(React.createElement(EventBuyCard, { payload: terminal }));
+  assert.doesNotMatch(endHtml, /Показать все даты/);
+  assert.equal(terminal.sessionsHasMore, false);
+  assert.equal(terminal.sessionsNextOffset, 64);
+});
