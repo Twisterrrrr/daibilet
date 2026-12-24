@@ -53,7 +53,7 @@ import { resolveProjectRoot } from './project-root.js';
 import { resolveEditorialEventGroupImage } from './event-cover-images.js';
 import { serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.js';
 import type { PublicCatalogMappingRow } from './public-catalog.mapper.js';
-import type { PublicCatalogDto, PublicSessionDto } from './types/public.js';
+import type { PublicCatalogDto, PublicCatalogListItemDto, PublicSessionDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
 import type { PurchaseProvider } from './types/common.js';
 
@@ -565,19 +565,25 @@ export async function buildPublicCatalogCountDto(
   return { total: sortCatalogSessions(ranked, sortKey, query).length };
 }
 
-export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
-  const { byIds, sourceSessions, filtered } = await resolveCatalogSelection(query);
-  const sortKey = query.sort || 'time';
-  // City/scoped lists are small enough to hydrate next-session times before sort.
-  // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
-  const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
-  const ranked = hydrateAllForSort
-    ? await hydrateCatalogUpcomingSlots(filtered, LIST_SLOT_PREVIEW_LIMIT)
-    : filtered;
-  const sorted = sortCatalogSessions(ranked, sortKey, query);
+export interface ComposeHydratedCatalogDtoInput {
+  byIds: boolean;
+  sourceSessions: PublicSessionDto[];
+  /** Sessions after ranking hydration for the all-hydrated branch, otherwise the pre-sort list. */
+  ranked: PublicSessionDto[];
+  query: PublicCatalogQuery;
+  /** Lite: list card already precomputed per compact row (`toPublicCatalogListItem` output). */
+  toItem?: (session: PublicSessionDto) => PublicCatalogListItemDto;
+  /** Lite: `cities` facet counted over the national compact index instead of `sourceSessions`. */
+  citiesFacet?: PublicCatalogDto['facets']['cities'];
+}
+
+export function resolveCatalogPageWindow(
+  query: PublicCatalogQuery,
+  total: number,
+  byIds: boolean,
+): { limit: number; offset: number } {
   const defaultLimit = byIds ? Math.min(Math.max(query.ids!.length, 1), CATALOG_PAGE_SIZE_MAX) : CATALOG_PAGE_SIZE_DEFAULT;
   const limit = clampNumber(query.limit, 1, CATALOG_PAGE_SIZE_MAX, defaultLimit);
-  const total = sorted.length;
   const maxOffset = total > 0 ? Math.floor((total - 1) / limit) * limit : 0;
   // Prefer explicit offset; otherwise map `page` (catalog UI «Показать ещё»).
   const rawOffset =
@@ -586,15 +592,22 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
       : query.page != null && query.page > 1
         ? (Math.max(1, query.page) - 1) * limit
         : 0;
-  const offset = Math.min(rawOffset, maxOffset);
-  const pageRows = sorted.slice(offset, offset + limit);
-  const hydratedPage = hydrateAllForSort
-    ? pageRows
-    : await hydrateCatalogUpcomingSlots(pageRows, LIST_SLOT_PREVIEW_LIMIT);
-  const orderedPage = orderHydratedCatalogPage(hydratedPage, sortKey);
-  const items = orderedPage.map(toPublicCatalogListItem);
+  return { limit, offset: Math.min(rawOffset, maxOffset) };
+}
+
+function composeCatalogDtoFromPage(
+  input: ComposeHydratedCatalogDtoInput,
+  pageRows: PublicSessionDto[],
+  total: number,
+  limit: number,
+  offset: number,
+): PublicCatalogDto {
+  const sortKey = input.query.sort || 'time';
+  const orderedPage = orderHydratedCatalogPage(pageRows, sortKey);
+  const items = orderedPage.map(input.toItem ?? toPublicCatalogListItem);
   // Facets are conditional: each dimension counts against sibling filters (not the full catalog).
-  const facets = buildConditionalCatalogFacets(sourceSessions, query);
+  const facets = buildConditionalCatalogFacets(input.sourceSessions, input.query);
+  if (input.citiesFacet) facets.cities = input.citiesFacet;
 
   return {
     generatedAt: new Date().toISOString(),
@@ -605,6 +618,96 @@ export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<
     items,
     facets,
   };
+}
+
+/** Compose a catalog page when every ranked row is already slot-hydrated (city/scoped lists). */
+export function composeHydratedCatalogDto(input: ComposeHydratedCatalogDtoInput): PublicCatalogDto {
+  const sortKey = input.query.sort || 'time';
+  const sorted = sortCatalogSessions(input.ranked, sortKey, input.query);
+  const total = sorted.length;
+  const { limit, offset } = resolveCatalogPageWindow(input.query, total, input.byIds);
+  return composeCatalogDtoFromPage(input, sorted.slice(offset, offset + limit), total, limit, offset);
+}
+
+async function composeCatalogDtoFromSelection(
+  input: ComposeHydratedCatalogDtoInput,
+  hydrateAllForSort: boolean,
+): Promise<PublicCatalogDto> {
+  if (hydrateAllForSort) {
+    return composeHydratedCatalogDto({
+      ...input,
+      ranked: await hydrateCatalogUpcomingSlots(input.ranked, LIST_SLOT_PREVIEW_LIMIT),
+    });
+  }
+  const sorted = sortCatalogSessions(input.ranked, input.query.sort || 'time', input.query);
+  const total = sorted.length;
+  const { limit, offset } = resolveCatalogPageWindow(input.query, total, input.byIds);
+  const pageRows = sorted.slice(offset, offset + limit);
+  const hydratedPage = await hydrateCatalogUpcomingSlots(pageRows, LIST_SLOT_PREVIEW_LIMIT);
+  return composeCatalogDtoFromPage(input, hydratedPage, total, limit, offset);
+}
+
+export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
+  const { byIds, sourceSessions, filtered } = await resolveCatalogSelection(query);
+  // City/scoped lists are small enough to hydrate next-session times before sort.
+  // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
+  const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
+  return composeCatalogDtoFromSelection({ byIds, sourceSessions, ranked: filtered, query }, hydrateAllForSort);
+}
+
+export interface BuildPublicCatalogFromSessionsOptions {
+  hydrateSlotsFromDb?: boolean;
+  /**
+   * Audit/parity hook: replaces the Prisma slot hydration with a caller-supplied
+   * hydrator, so a harness can keep the production order of operations
+   * (filter on the snapshot -> hydrate -> rank) without a database.
+   * Never set in production.
+   */
+  hydrateSlots?: (sessions: PublicSessionDto[]) => Promise<PublicSessionDto[]>;
+}
+
+/**
+ * R2 replay over a caller-supplied session snapshot: the exact selection + compose
+ * pipeline of `buildPublicCatalogDto`, minus the shared cache/rebuild and the DB.
+ * Used by parity / A-B harnesses; `from`/`to` date-range needs the DB and is rejected.
+ */
+export async function buildPublicCatalogDtoFromSessions(
+  sessions: PublicSessionDto[],
+  query: PublicCatalogQuery,
+  options: BuildPublicCatalogFromSessionsOptions = {},
+): Promise<PublicCatalogDto> {
+  if (query.from || query.to) {
+    throw new Error('buildPublicCatalogDtoFromSessions: from/to date range requires catalog selection');
+  }
+  const byIds = Boolean(query.ids?.length);
+  const visibleSessions = sessions.filter(
+    (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
+  );
+  const sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
+  const filtered = sourceSessions.filter((session) => matchesCatalogQuery(session, query, { date: false }));
+  const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
+  if (options.hydrateSlots) {
+    // Audit/parity hook: production order of operations (filter the snapshot, then
+    // hydrate the filtered rows before ranking) with a caller-supplied hydrator.
+    if (!hydrateAllForSort) {
+      throw new Error('buildPublicCatalogDtoFromSessions: hydrateSlots supports only queries hydrated before ranking');
+    }
+    return composeHydratedCatalogDto({
+      byIds,
+      sourceSessions,
+      ranked: await options.hydrateSlots(filtered),
+      query,
+    });
+  }
+  if (options.hydrateSlotsFromDb === false) {
+    // A/B harness on a frozen snapshot: the snapshot already carries the slot
+    // preview the Lite generation was built from (no DB round-trip in either arm).
+    if (!hydrateAllForSort) {
+      throw new Error('buildPublicCatalogDtoFromSessions: hydrateSlotsFromDb=false supports only queries hydrated before ranking');
+    }
+    return composeHydratedCatalogDto({ byIds, sourceSessions, ranked: filtered, query });
+  }
+  return composeCatalogDtoFromSelection({ byIds, sourceSessions, ranked: filtered, query }, hydrateAllForSort);
 }
 
 export async function getPublicCatalogSessions(
@@ -1569,7 +1672,7 @@ function matchesCatalogCity(session: PublicSessionDto, city: string): boolean {
   );
 }
 
-function matchesCatalogQuery(
+export function matchesCatalogQuery(
   session: PublicSessionDto,
   query: PublicCatalogQuery,
   ignore: Partial<
@@ -1638,11 +1741,21 @@ function matchesCatalogQuery(
     .includes(search);
 }
 
-function buildConditionalCatalogFacets(
+/** `cities` facet counts against sibling filters only (the city filter is ignored). */
+export function buildCatalogCitiesFacet(
+  sessions: PublicSessionDto[],
+  query: PublicCatalogQuery,
+): PublicCatalogDto['facets']['cities'] {
+  const forCities = sessions.filter((session) => matchesCatalogQuery(session, query, { city: true }));
+  return countCatalogValues(forCities.map((session) => session.destination || session.city))
+    .filter(([name, events]) => name !== 'Не указан' && events >= 1)
+    .map(([name, events]) => ({ name, events }));
+}
+
+export function buildConditionalCatalogFacets(
   sessions: PublicSessionDto[],
   query: PublicCatalogQuery,
 ): PublicCatalogDto['facets'] {
-  const forCities = sessions.filter((session) => matchesCatalogQuery(session, query, { city: true }));
   const forCategories = sessions.filter((session) => matchesCatalogQuery(session, query, { category: true }));
   // Keep theme counts visible while excludeLanding is on so chips stay toggleable.
   const forLandings = sessions.filter((session) =>
@@ -1652,9 +1765,7 @@ function buildConditionalCatalogFacets(
   const forSubcategories = forCategories;
 
   return {
-    cities: countCatalogValues(forCities.map((session) => session.destination || session.city))
-      .filter(([name, events]) => name !== 'Не указан' && events >= 1)
-      .map(([name, events]) => ({ name, events })),
+    cities: buildCatalogCitiesFacet(sessions, query),
     categories: countCatalogValues(forCategories
       .map((session) => session.catalogSubcategory?.title || '')
       .filter(Boolean))
@@ -1723,7 +1834,7 @@ function catalogSortDedupes(
     !String(query.q || '').trim() && !query.ids?.length;
 }
 
-function sortCatalogSessions(
+export function sortCatalogSessions(
   sessions: PublicSessionDto[],
   sort: NonNullable<PublicCatalogQuery['sort']>,
   query: PublicCatalogQuery,

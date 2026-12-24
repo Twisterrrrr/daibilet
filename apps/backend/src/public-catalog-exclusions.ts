@@ -38,8 +38,17 @@ export function isPublicCatalogExcludedMuseumAdmission(
 }
 
 
+/**
+ * Env-free part of the temporary HP combo switch: the row matches the hidden
+ * merge group. Precomputed into the generation row so a request checks one
+ * boolean instead of calling `process.env` per row.
+ */
+export function isHpComboListingExcluded(session: PublicCatalogExclusionFields & { venueId?: string | null }): boolean {
+  const [kind, key] = String(session.groupKey || '').trim().toLowerCase().split('|');
+  return kind === 'merge' && key === 'harry-potter-spb' && session.venueId === 'venue_683e8e0935b8fc7a60f565d3';
+}
+
 export function isTemporaryHpComboListingExcluded(session: PublicCatalogExclusionFields & { venueId?: string | null }): boolean {
   if (process.env.DAIBILET_TEMP_HIDE_HP_COMBO !== "1") return false;
-  const [kind,key] = String(session.groupKey || "").trim().toLowerCase().split("|");
-  return kind === "merge" && key === "harry-potter-spb" && session.venueId === "venue_683e8e0935b8fc7a60f565d3";
+  return isHpComboListingExcluded(session);
 }

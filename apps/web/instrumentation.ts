@@ -4,6 +4,8 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { registerEventPageSsrHttpStatus } = await import('./src/server/eventpage-ssr-http-status');
     registerEventPageSsrHttpStatus();
+    const { registerWebRuntimeDiagnostics } = await import('./src/server/web-runtime-diagnostics');
+    registerWebRuntimeDiagnostics();
   }
 }
 

@@ -107,9 +107,15 @@ const CALENDAR_FORMATTER_LIMIT = 64;
 const calendarFormatters = new Map();
 
 function getCalendarFormatter(kind, timeZone) {
-  const make = () => kind === 'date-parts'
-    ? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
-    : new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone });
+  const make = () => {
+    if (kind === 'date-parts') {
+      return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
+    }
+    if (kind === 'hour') {
+      return new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hour12: false });
+    }
+    return new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone });
+  };
   // Preserve Intl validation/coercion for uncommon non-string inputs.
   if (typeof timeZone !== 'string') return make();
   const key = kind + ':' + timeZone;
@@ -152,11 +158,10 @@ export function isLocalWeekend(instant, timeZone = DEFAULT_CITY_TIME_ZONE) {
 export function localHourFromInstant(instant, timeZone = DEFAULT_CITY_TIME_ZONE) {
   const date = instant instanceof Date ? instant : new Date(instant);
   if (!Number.isFinite(date.getTime())) return Number.NaN;
-  const hourPart = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
-    hour: 'numeric',
-    hour12: false,
-  })
+  // Cached per timezone: the reader validates one row per event with this call
+  // (`timeBucket` and the filter-start hour), and a fresh Intl.DateTimeFormat per
+  // row cost ~1.2 s of ICU work and ~230 MB of resident memory per generation.
+  const hourPart = getCalendarFormatter('hour', timeZone)
     .formatToParts(date)
     .find((part) => part.type === 'hour');
   return Number(hourPart?.value);

@@ -9,6 +9,7 @@ export const PUBLIC_JSON_CACHE_CONTROL = 'public, max-age=60, s-maxage=300, stal
 export interface JsonResponseOptions {
   statusCode?: number;
   cacheControl?: string;
+  headers?: Record<string, string>;
 }
 
 export function routeKey(method: HttpMethod | undefined, pathname: string): string {
@@ -23,6 +24,7 @@ export function sendJson(response: ServerResponse, payload: unknown, options: Js
     'access-control-allow-headers': 'content-type, authorization',
     'content-type': 'application/json; charset=utf-8',
     'cache-control': options.cacheControl || 'no-store',
+    ...(options.headers || {}),
   });
   response.end(body);
 }
