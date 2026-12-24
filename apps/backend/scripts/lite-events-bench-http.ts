@@ -615,7 +615,7 @@ async function runArm(
     let final = await metrics(server.port);
     if (arm === 'lite') {
       const switched = readLiteEventsPointer(options.genDir);
-      if (switched?.current.sequence !== repeat + 1 || switched.watermark !== repeat + 1 || switched.previous?.sequence !== 1) throw new Error('monotonic publication pointer check failed');
+      if (switched?.current?.sequence !== repeat + 1 || switched.watermark !== repeat + 1 || switched.previous?.sequence !== 1) throw new Error('monotonic publication pointer check failed');
       const subsetWitness = await witness();
       let observedResponses = 0;
       let unexpectedResponses = 0;
@@ -634,7 +634,7 @@ async function runArm(
       const afterRollbackWitness = await witness();
       for (const target of switchUrls) if ((await witness(target)).digest !== fullByUrl.get(target)) throw new Error('full rollback payload mismatch');
       const afterRollback = await metrics(server.port);
-      if (restored?.current.sequence !== 1 || restored.watermark !== repeat + 1 || afterRollbackWitness.digest !== fullWitness?.digest || afterRollback.legacyCalls !== 0 || afterRollback.lite.store.generationSwitches <= afterSwitch.lite.store.generationSwitches || afterRollback.lite.servedLite <= afterSwitch.lite.servedLite) throw new Error('rollback adoption witness failed');
+      if (restored?.current?.sequence !== 1 || restored.watermark !== repeat + 1 || afterRollbackWitness.digest !== fullWitness?.digest || afterRollback.legacyCalls !== 0 || afterRollback.lite.store.generationSwitches <= afterSwitch.lite.store.generationSwitches || afterRollback.lite.servedLite <= afterSwitch.lite.servedLite) throw new Error('rollback adoption witness failed');
       console.log(JSON.stringify({ phase: 'generation-transition', repeat, pid: server.pid, published: switched.current.sequence, previous: switched.previous?.sequence, watermark: switched.watermark, rollback: restored.current.sequence, rollbackWatermark: restored.watermark, fullWitness, subsetWitness, afterRollbackWitness, previousSwitches: beforeSwitch!.lite.store.generationSwitches, switchedCount: afterSwitch.lite.store.generationSwitches, rollbackCount: afterRollback.lite.store.generationSwitches, servedLite: afterRollback.lite.servedLite, legacyCalls: afterRollback.legacyCalls, observedResponses, unexpectedResponses, switchErrors, rollbackResult: rolled }));
       final = afterRollback;
     }
