@@ -1,117 +1,250 @@
 {
- "generated_at": "2026-12-24T19:14:16.685Z",
- "elapsed_ms": 282085,
- "places": 50,
- "queries_total": 242,
- "raw_candidates": 1234,
- "stored_candidates": 289,
- "duplicates_removed": 964,
- "license": {
-  "ALLOW": 800,
-  "REVIEW": 420,
-  "HOLD": 7
+ "generated_at": "2026-12-24T19:51:49.762Z",
+ "qa_fix": "2026-12-24",
+ "note": "QA-FIX recalc: READY_FOR_QA is automatic, ACCEPTED requires external QA; funnel has one denominator per stage",
+ "base_funnel": {
+  "provider_emissions": 1234,
+  "unique_after_dedupe": 1227,
+  "dedupe_removed": 7,
+  "kept_after_identity_threshold": 270,
+  "filtered_out_by_identity_or_threshold": 957
  },
- "identity": {
-  "MATCH": 242,
-  "PROBABLE": 26,
-  "UNKNOWN": 959
+ "full_cascade_funnel": {
+  "provider_emissions": 716,
+  "unique_after_dedupe": 704,
+  "dedupe_removed": 12,
+  "kept_after_identity_threshold": 2,
+  "filtered_out_by_identity_or_threshold": 702
  },
- "publication": {
-  "ACCEPTED": 197,
-  "REJECTED": 48,
-  "REVIEW": 44
- },
- "wikidata_resolved": 17,
- "by_provider": {
-  "wikidata": {
-   "requests": 65,
-   "cache_hits": 11,
-   "candidates": 248,
-   "no_results": 33,
-   "errors": 0,
-   "errors_sample": [],
-   "license": {},
-   "identity": {},
-   "publication": {}
+ "coverage": {
+  "places_total": 50,
+  "places_ready_for_qa": 15,
+  "places_review_only": 12,
+  "places_without_usable_candidates": 23,
+  "ready_for_qa_candidates": 15,
+  "review_candidates": 208,
+  "eligible_candidates_allow_pass": 215,
+  "eligible_ready_for_qa_match": 15,
+  "eligible_probable_review": 198,
+  "modern": {
+   "places": 23,
+   "candidates": 262
   },
-  "commons": {
-   "requests": 82,
-   "cache_hits": 21,
-   "candidates": 566,
-   "no_results": 8,
-   "errors": 0,
-   "errors_sample": [],
-   "license": {
-    "ALLOW": 800,
-    "HOLD": 7
+  "historical": {
+   "places": 6,
+   "candidates": 8
+  },
+  "by_city": {
+   "Санкт-Петербург": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 1,
+    "none": 0
    },
-   "identity": {
-    "MATCH": 242,
-    "UNKNOWN": 547,
-    "PROBABLE": 18
+   "Москва": {
+    "places": 2,
+    "ready": 2,
+    "review_only": 0,
+    "none": 0
    },
-   "publication": {
-    "ACCEPTED": 197,
-    "REJECTED": 64,
-    "HOLD": 7,
-    "REVIEW": 539
+   "Красноярск": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 0,
+    "none": 2
+   },
+   "Омск": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 0,
+    "none": 2
+   },
+   "Воронеж": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 1,
+    "none": 0
+   },
+   "Казань": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 0,
+    "none": 1
+   },
+   "Рязань": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 1,
+    "none": 1
+   },
+   "Челябинск": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 1,
+    "none": 1
+   },
+   "Тверь": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 0,
+    "none": 2
+   },
+   "Нижний Новгород": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 0,
+    "none": 1
+   },
+   "Уфа": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 1,
+    "none": 0
+   },
+   "Владивосток": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 0,
+    "none": 1
+   },
+   "Калининград": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 2,
+    "none": 0
+   },
+   "Ростов-на-Дону": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 1,
+    "none": 0
+   },
+   "Сочи": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 0,
+    "none": 2
+   },
+   "Тула": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 0,
+    "none": 1
+   },
+   "Новосибирск": {
+    "places": 2,
+    "ready": 2,
+    "review_only": 0,
+    "none": 0
+   },
+   "Ярославль": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 1,
+    "none": 0
+   },
+   "Саратов": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 1,
+    "none": 1
+   },
+   "Екатеринбург": {
+    "places": 2,
+    "ready": 1,
+    "review_only": 1,
+    "none": 0
+   },
+   "Пенза": {
+    "places": 1,
+    "ready": 0,
+    "review_only": 0,
+    "none": 1
+   },
+   "Самара": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 0,
+    "none": 2
+   },
+   "Волгоград": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 1,
+    "none": 1
+   },
+   "Тюмень": {
+    "places": 2,
+    "ready": 0,
+    "review_only": 0,
+    "none": 2
+   },
+   "Пермь": {
+    "places": 1,
+    "ready": 0,
+    "review_only": 0,
+    "none": 1
+   },
+   "Московская область": {
+    "places": 1,
+    "ready": 0,
+    "review_only": 0,
+    "none": 1
+   },
+   "Омская область": {
+    "places": 1,
+    "ready": 1,
+    "review_only": 0,
+    "none": 0
    }
   },
-  "pastvu": {
-   "requests": 28,
-   "cache_hits": 7,
-   "candidates": 420,
-   "no_results": 0,
-   "errors": 0,
-   "errors_sample": [],
-   "license": {
-    "REVIEW": 420
+  "by_type": {
+   "MUSEUM": {
+    "places": 10,
+    "ready": 3,
+    "review_only": 1,
+    "none": 6
    },
-   "identity": {
-    "PROBABLE": 8,
-    "UNKNOWN": 412
+   "MONUMENT": {
+    "places": 8,
+    "ready": 2,
+    "review_only": 4,
+    "none": 2
    },
-   "publication": {
-    "REVIEW": 420
+   "ARCHITECTURE": {
+    "places": 8,
+    "ready": 0,
+    "review_only": 3,
+    "none": 5
+   },
+   "NATURE": {
+    "places": 8,
+    "ready": 2,
+    "review_only": 2,
+    "none": 4
+   },
+   "URBAN": {
+    "places": 8,
+    "ready": 5,
+    "review_only": 1,
+    "none": 2
+   },
+   "RELIGION": {
+    "places": 5,
+    "ready": 3,
+    "review_only": 1,
+    "none": 1
+   },
+   "TRANSPORT": {
+    "places": 3,
+    "ready": 0,
+    "review_only": 0,
+    "none": 3
    }
   },
-  "archive": {
-   "requests": 29,
-   "cache_hits": 6,
-   "candidates": 0,
-   "no_results": 35,
-   "errors": 0,
-   "errors_sample": [],
-   "license": {},
-   "identity": {},
-   "publication": {}
-  }
- },
- "cache": {
-  "hits": 45,
-  "misses": 204,
-  "writes": 204
- },
- "breaker": {
-  "pastvu": {
-   "failures": 0,
-   "openUntil": 0,
-   "totalFailures": 0
-  },
-  "archive": {
-   "failures": 0,
-   "openUntil": 0,
-   "totalFailures": 0
-  },
-  "wikidata": {
-   "failures": 0,
-   "openUntil": 0,
-   "totalFailures": 0
-  },
-  "commons": {
-   "failures": 0,
-   "openUntil": 0,
-   "totalFailures": 0
+  "provider_unique_places": {
+   "commons": 23,
+   "pastvu": 6
   }
  }
 }

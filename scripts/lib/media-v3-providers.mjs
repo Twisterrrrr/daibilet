@@ -12,6 +12,7 @@
  *   - Smithsonian, DigitaltMuseum, NYPL require keys
  */
 import { parseCommonsResponse, stripHtml } from './open-photo-search.mjs';
+import { verifyWikidataBinding } from './media-v3-core.mjs';
 
 const WD_API = 'https://www.wikidata.org/w/api.php';
 const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
@@ -77,14 +78,11 @@ export async function resolveWikidata(ctx, place, { maxDistanceKm = 25 } = {}) {
   for (const hit of hits.slice(0, 3)) {
     const entityJson = await ctx.fetchJson(wikidataEntityUrl(hit.id));
     const parsed = parseWikidataEntity(entityJson?.entities?.[hit.id]);
-    if (place.lat !== undefined && place.lon !== undefined && parsed.coords) {
-      const dist = ctx.distance(
-        { lat: place.lat, lon: place.lon },
-        { lat: parsed.coords.latitude, lon: parsed.coords.longitude },
-      );
-      if (dist !== null && dist > maxDistanceKm) continue;
-    }
     if (!parsed.imageFile && !parsed.commonsCategory) continue;
+    // QID <-> Place binding: coordinates (25 km) + name match + instance-of type.
+    const binding = verifyWikidataBinding(place, parsed, { maxDistanceKm });
+    if (!binding.ok) continue;
+    parsed.binding = binding;
     return parsed;
   }
   return null;

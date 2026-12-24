@@ -1,5 +1,11 @@
 # MEDIA.OPEN-SEARCH.V3: batch report
 
+> QA-FIX 2026-12-24: этот файл — первый проход пилота (старая семантика `ACCEPTED`).
+> После QA-FIX статусы пересчитаны: `ACCEPTED` заменён на `READY_FOR_QA` (автоматическая
+> рекомендация), `ACCEPTED` присваивается только по внешнему решению приёмки,
+> Commons category больше не даёт `MATCH`. Актуальные метрики, воронка и покрытие:
+> `qa-recalc-2026-12-24.md` и `report.summary.json`.
+
 Generated: 2026-12-24T19:14:16.685Z
 Profile: gallery | threshold: 40 | enough: 3
 

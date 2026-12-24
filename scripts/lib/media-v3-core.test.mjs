@@ -13,6 +13,7 @@ import {
   publicationStatus,
   qualityStatus,
   transliterate,
+  verifyWikidataBinding,
 } from './media-v3-core.mjs';
 
 test('transliterate converts cyrillic names and keeps latin text', () => {
@@ -51,17 +52,19 @@ test('buildPlaceQueries uses englishName only when provided', () => {
   assert.equal(english?.script, 'latin');
 });
 
-test('identifyCandidate: stock is MISMATCH, structured hints are MATCH', () => {
+test('identifyCandidate: stock is MISMATCH, P18 is MATCH, commons category is PROBABLE', () => {
   const place = { name: 'Золотой мост', city: 'Владивосток' };
   assert.equal(identifyCandidate({ source: 'unsplash', title: 'Золотой мост' }, place).status, 'MISMATCH');
   assert.equal(
     identifyCandidate({ source: 'commons', identity_hint: 'wikidata_p18', title: 'Любое имя' }, place).status,
     'MATCH',
   );
-  assert.equal(
-    identifyCandidate({ source: 'commons', identity_hint: 'commons_category', title: 'Любое имя' }, place).status,
-    'MATCH',
+  const category = identifyCandidate(
+    { source: 'commons', identity_hint: 'commons_category', title: 'Любое имя' },
+    place,
   );
+  assert.equal(category.status, 'PROBABLE', 'commons category alone is not MATCH');
+  assert.ok(category.score < 100);
 });
 
 test('identifyCandidate never returns MATCH from text or geo alone', () => {
@@ -116,10 +119,48 @@ test('quality profiles: hero gates, historical handling, orientation per profile
   assert.throws(() => getProfile('nope'), /Unknown profile/);
 });
 
-test('publicationStatus: ACCEPTED requires ALLOW + MATCH + PASS', () => {
+test('publicationStatus: READY_FOR_QA is automatic, ACCEPTED needs an external QA decision', () => {
   assert.equal(
     publicationStatus({ license_decision: 'ALLOW', identity_status: 'MATCH', quality_status: 'PASS' }),
+    'READY_FOR_QA',
+  );
+  assert.equal(
+    publicationStatus({
+      license_decision: 'ALLOW',
+      identity_status: 'MATCH',
+      quality_status: 'PASS',
+      qa_decision: 'ACCEPTED',
+    }),
     'ACCEPTED',
+  );
+  assert.equal(
+    publicationStatus({
+      license_decision: 'ALLOW',
+      identity_status: 'PROBABLE',
+      quality_status: 'PASS',
+      qa_decision: 'ACCEPTED',
+    }),
+    'ACCEPTED',
+    'a human may accept PROBABLE after visual review',
+  );
+  assert.equal(
+    publicationStatus({
+      license_decision: 'REVIEW',
+      identity_status: 'MATCH',
+      quality_status: 'PASS',
+      qa_decision: 'ACCEPTED',
+    }),
+    'REVIEW',
+    'cannot accept a non-ALLOW license',
+  );
+  assert.equal(
+    publicationStatus({
+      license_decision: 'ALLOW',
+      identity_status: 'MATCH',
+      quality_status: 'PASS',
+      qa_decision: 'REJECTED',
+    }),
+    'REJECTED',
   );
   assert.equal(
     publicationStatus({ license_decision: 'ALLOW', identity_status: 'PROBABLE', quality_status: 'PASS' }),
@@ -149,6 +190,27 @@ test('publicationStatus: ACCEPTED requires ALLOW + MATCH + PASS', () => {
     publicationStatus({ license_decision: 'ALLOW', identity_status: 'MATCH', quality_status: 'FAIL' }),
     'REJECTED',
   );
+});
+
+test('verifyWikidataBinding checks QID against the place (coords, name, instance-of)', () => {
+  const place = { name: 'Золотой мост', city: 'Владивосток', lat: 43.11, lon: 131.89 };
+  const good = {
+    qid: 'Q1',
+    labelRu: 'Золотой мост',
+    labelEn: 'Zolotoy Bridge',
+    coords: { latitude: 43.112, longitude: 131.891 },
+    instanceOf: ['Q12280'],
+  };
+  assert.equal(verifyWikidataBinding(place, good).ok, true);
+  const farAway = { ...good, coords: { latitude: 55.75, longitude: 37.62 } };
+  assert.equal(verifyWikidataBinding(place, farAway).ok, false);
+  const human = { ...good, instanceOf: ['Q5'] };
+  assert.equal(verifyWikidataBinding(place, human).ok, false);
+  const wrongName = { qid: 'Q2', labelRu: 'Большой театр', labelEn: 'Bolshoi Theatre' };
+  assert.equal(verifyWikidataBinding(place, wrongName).ok, false);
+  const nameOnly = { qid: 'Q3', labelRu: 'Золотой мост', labelEn: 'Zolotoy Bridge' };
+  assert.equal(verifyWikidataBinding(place, nameOnly).ok, true, 'name match without coords is enough');
+  assert.equal(verifyWikidataBinding(place, null).ok, false);
 });
 
 test('dedupeKeys and mergeCandidates keep all discovery sources and ignore titles alone', () => {

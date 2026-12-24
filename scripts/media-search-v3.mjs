@@ -67,6 +67,7 @@ import {
   buildAttribution,
   buildPlaceQueries,
   distanceKm,
+  evaluateAll,
   formatSourcesFromMetadata,
   getProfile,
   identifyCandidate,
@@ -93,6 +94,7 @@ import {
   reviewRowNumbers,
   saveState,
 } from './lib/media-v3-batch.mjs';
+import { computeCoverage, computeFunnel } from './lib/media-v3-qa.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -114,8 +116,8 @@ Input (one of):
 Search:
   --profile <name>         hero | gallery | article | historical | card (default card)
   --threshold <n>          Minimum identity relevance score (default 40)
-  --enough <n>             Cascade stops after n ACCEPTED candidates (default 3)
-  --include-stock          Query stock banks (never ACCEPTED for a concrete place)
+  --enough <n>             Cascade stops after n READY_FOR_QA candidates (default 3)
+  --include-stock          Query stock banks (never READY_FOR_QA for a concrete place)
   --max-queries <n>        Text queries per provider (default 1)
   --providers <list>       Fixed provider list instead of the cascade
 
@@ -272,7 +274,16 @@ function createContext(flags) {
 
   const statsFor = (provider) => {
     if (!stats.has(provider)) {
-      stats.set(provider, { requests: 0, cacheHits: 0, errors: 0, noResults: 0, candidates: 0, errorsList: [] });
+      stats.set(provider, {
+        calls: 0,
+        requests: 0,
+        cacheHits: 0,
+        errors: 0,
+        zeroCalls: 0,
+        candidatesEmitted: 0,
+        placesWithResult: new Set(),
+        errorsList: [],
+      });
     }
     return stats.get(provider);
   };
@@ -517,56 +528,9 @@ const CASCADE = [
 /* Evaluation                                                          */
 /* ------------------------------------------------------------------ */
 
-function isHistoricalCandidate(candidate) {
-  if (typeof candidate.historical === 'boolean') return candidate.historical;
-  return candidate.source === 'pastvu' || candidate.source === 'loc';
-}
+// evaluateCandidate / evaluateAll now live in media-v3-core.mjs so the QA
+// recalculation script uses exactly the same gates as the CLI.
 
-/** Full V3 evaluation of one candidate: license / identity / quality / publication. */
-export function evaluateCandidate(candidate, place, profileName = 'card') {
-  const license = licenseDecision(candidate.license?.label || candidate.license?.code || '');
-  const enriched = { ...candidate, historical: isHistoricalCandidate(candidate) };
-  const identity = identifyCandidate(enriched, place);
-  const quality = qualityStatus(enriched, profileName);
-  const publication = publicationStatus({
-    license_decision: license.decision,
-    identity_status: identity.status,
-    quality_status: quality.status,
-  });
-  const attribution = buildAttribution(enriched, {
-    checkedAt: new Date().toISOString().slice(0, 10),
-    linkBasis:
-      identity.status === 'MATCH'
-        ? identity.reasons[0]
-        : identity.status === 'PROBABLE'
-          ? identity.reasons.join('; ')
-          : '',
-  });
-  return {
-    ...enriched,
-    license_decision: license.decision,
-    license_reason: license.reason,
-    identity_status: identity.status,
-    identity_score: identity.score,
-    identity_reasons: identity.reasons,
-    quality_status: quality.status,
-    quality_reasons: quality.reasons,
-    publication_status: publication,
-    relevance_score: identity.score,
-    attribution,
-  };
-}
-
-/** Evaluate all candidates; drop MISMATCH and below-threshold UNKNOWN. */
-export function evaluateAll(candidates, place, profileName = 'card', threshold = 40) {
-  const evaluated = (candidates || []).map((candidate) => evaluateCandidate(candidate, place, profileName));
-  const kept = evaluated.filter(
-    (c) =>
-      c.identity_status !== 'MISMATCH' &&
-      (c.identity_status === 'MATCH' || c.relevance_score >= threshold),
-  );
-  return { evaluated, kept };
-}
 
 /* ------------------------------------------------------------------ */
 /* Place processing (cascade)                                          */
@@ -604,7 +568,7 @@ async function processPlace(place, ctx, flags, state) {
 
   const acceptedCount = () =>
     evaluateAll(candidates, place, profileName, threshold).kept.filter(
-      (c) => c.publication_status === 'ACCEPTED',
+      (c) => c.publication_status === 'READY_FOR_QA' || c.publication_status === 'ACCEPTED',
     ).length;
 
   for (const step of CASCADE) {
@@ -625,13 +589,15 @@ async function processPlace(place, ctx, flags, state) {
       const provider = V3_PROVIDERS[name];
       if (!provider) continue;
       const stats = ctx.statsFor(name);
+      stats.calls += 1;
       try {
         const result = await provider.run(ctx, place, queries, opts);
         if (result.wikidata) wikidata = result.wikidata;
         const incoming = result.candidates || [];
         rawTotal += incoming.length;
-        stats.candidates += incoming.length;
-        if (incoming.length === 0) stats.noResults += 1;
+        stats.candidatesEmitted += incoming.length;
+        if (incoming.length === 0) stats.zeroCalls += 1;
+        else stats.placesWithResult.add(place.id);
         candidates = mergeCandidates(candidates, incoming);
       } catch (error) {
         const message = String(error?.message || error);
@@ -704,31 +670,35 @@ export function buildSummary(results, ctx, startedAt) {
   const byProvider = {};
   for (const [name, stats] of ctx.stats.entries()) {
     const own = results.flatMap((r) => r.evaluated.filter((c) => c.source === name));
+    const keptOwn = results.flatMap((r) => (r.kept || []).filter((c) => c.source === name));
     byProvider[name] = {
-      requests: stats.requests,
+      calls: stats.calls,
+      http_requests: stats.requests,
       cache_hits: stats.cacheHits,
-      candidates: stats.candidates,
-      no_results: stats.noResults,
+      candidates_emitted: stats.candidatesEmitted,
+      places_with_result: stats.placesWithResult.size,
+      zero_calls: stats.zeroCalls,
       errors: stats.errors,
       errors_sample: stats.errorsList.slice(0, 3),
+      candidates_by_source: own.length,
+      kept_by_source: keptOwn.length,
       license: countBy(own, 'license_decision'),
       identity: countBy(own, 'identity_status'),
-      publication: countBy(own, 'publication_status'),
+      publication: countBy(keptOwn, 'publication_status'),
     };
   }
   const allEvaluated = results.flatMap((r) => r.evaluated);
-  const allStored = results.flatMap((r) => r.stored);
+  const allKept = results.flatMap((r) => r.kept || []);
   return {
     generated_at: new Date().toISOString(),
     elapsed_ms: Date.now() - startedAt,
     places: results.length,
     queries_total: results.reduce((n, r) => n + r.queries.length, 0),
-    raw_candidates: results.reduce((n, r) => n + r.rawTotal, 0),
-    stored_candidates: allStored.length,
-    duplicates_removed: results.reduce((n, r) => n + Math.max(0, r.rawTotal - r.kept.length), 0),
+    funnel: computeFunnel(results),
     license: countBy(allEvaluated, 'license_decision'),
     identity: countBy(allEvaluated, 'identity_status'),
-    publication: countBy(allStored, 'publication_status'),
+    publication: countBy(allKept, 'publication_status'),
+    coverage: computeCoverage(results),
     wikidata_resolved: results.filter((r) => r.wikidata).length,
     by_provider: byProvider,
     cache: ctx.cache.flushStats(),
@@ -738,54 +708,94 @@ export function buildSummary(results, ctx, startedAt) {
 
 export function renderReportMarkdown(summary, results, flags = {}) {
   const lines = [];
+  const funnel = summary.funnel || {};
+  const coverage = summary.coverage || {};
   lines.push(`# MEDIA.OPEN-SEARCH.V3: batch report`);
   lines.push('');
   lines.push(`Generated: ${summary.generated_at}`);
-  lines.push(`Profile: ${flags.profile || 'card'} | threshold: ${flags.threshold ?? 40} | enough: ${flags.enough ?? 3}`);
+  lines.push(
+    `Profile: ${flags.profile || 'card'} | threshold: ${flags.threshold ?? 40} | enough: ${flags.enough ?? 3}`,
+  );
   lines.push('');
   lines.push('## Totals');
   lines.push('');
   lines.push(`- places: ${summary.places}`);
   lines.push(`- queries generated: ${summary.queries_total}`);
-  lines.push(`- raw candidates: ${summary.raw_candidates}`);
-  lines.push(`- stored candidates (deduped, above threshold): ${summary.stored_candidates}`);
-  lines.push(`- duplicates removed: ${summary.duplicates_removed}`);
   lines.push(`- wikidata items resolved: ${summary.wikidata_resolved}`);
   lines.push(`- elapsed: ${(summary.elapsed_ms / 1000).toFixed(1)} s`);
-  lines.push(`- license: ${JSON.stringify(summary.license)}`);
-  lines.push(`- identity: ${JSON.stringify(summary.identity)}`);
-  lines.push(`- publication: ${JSON.stringify(summary.publication)}`);
+  lines.push(`- license (by unique evaluated): ${JSON.stringify(summary.license)}`);
+  lines.push(`- identity (by unique evaluated): ${JSON.stringify(summary.identity)}`);
+  lines.push(`- publication (by kept candidates): ${JSON.stringify(summary.publication)}`);
   lines.push(`- cache: ${JSON.stringify(summary.cache)}`);
+  lines.push('');
+  lines.push('## Pipeline funnel (one denominator per stage)');
+  lines.push('');
+  lines.push('| stage | count |');
+  lines.push('|---|---|');
+  lines.push(`| provider emissions (all PDP, before dedupe) | ${funnel.provider_emissions ?? 0} |`);
+  lines.push(
+    `| unique after dedupe (= evaluated; license/identity denominator) | ${funnel.unique_after_dedupe ?? 0} |`,
+  );
+  lines.push(`| dedupe removed (emissions - unique) | ${funnel.dedupe_removed ?? 0} |`);
+  lines.push(
+    `| kept after identity/threshold (publication denominator) | ${funnel.kept_after_identity_threshold ?? 0} |`,
+  );
+  lines.push(
+    `| filtered out by identity/threshold | ${funnel.filtered_out_by_identity_or_threshold ?? 0} |`,
+  );
+  lines.push('');
+  lines.push('## PDP coverage');
+  lines.push('');
+  lines.push(`- PDP with at least one READY_FOR_QA: ${coverage.places_ready_for_qa ?? 0}`);
+  lines.push(`- PDP with REVIEW only: ${coverage.places_review_only ?? 0}`);
+  lines.push(`- PDP without usable candidates: ${coverage.places_without_usable_candidates ?? 0}`);
+  lines.push(
+    `- READY_FOR_QA candidates: ${coverage.ready_for_qa_candidates ?? 0}, REVIEW candidates: ${coverage.review_candidates ?? 0}`,
+  );
+  lines.push(
+    `- modern: ${coverage.modern?.places ?? 0} PDP / ${coverage.modern?.candidates ?? 0} candidates; historical: ${coverage.historical?.places ?? 0} PDP / ${coverage.historical?.candidates ?? 0} candidates`,
+  );
+  lines.push(`- unique PDP per provider: ${JSON.stringify(coverage.provider_unique_places || {})}`);
   lines.push('');
   lines.push('## Per provider');
   lines.push('');
-  lines.push('| provider | requests | cache hits | candidates | ALLOW | REVIEW | BLOCK | HOLD | ACCEPTED | no results | errors |');
-  lines.push('|---|---|---|---|---|---|---|---|---|---|---|');
+  lines.push(
+    'calls = provider invocations; http = network requests (cache misses); emitted = candidates returned by the provider step; by source = candidates with this source in the evaluated set.',
+  );
+  lines.push('');
+  lines.push(
+    '| provider | calls | http | cache hits | emitted | places with result | zero calls | errors | candidates by source | kept by source | READY_FOR_QA | REVIEW |',
+  );
+  lines.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const [name, stats] of Object.entries(summary.by_provider)) {
     lines.push(
-      `| ${name} | ${stats.requests} | ${stats.cache_hits} | ${stats.candidates} | ${stats.license.ALLOW || 0} | ${stats.license.REVIEW || 0} | ${stats.license.BLOCK || 0} | ${stats.license.HOLD || 0} | ${stats.publication.ACCEPTED || 0} | ${stats.no_results} | ${stats.errors} |`,
+      `| ${name} | ${stats.calls} | ${stats.http_requests} | ${stats.cache_hits} | ${stats.candidates_emitted} | ${stats.places_with_result} | ${stats.zero_calls} | ${stats.errors} | ${stats.candidates_by_source} | ${stats.kept_by_source} | ${stats.publication.READY_FOR_QA || 0} | ${stats.publication.REVIEW || 0} |`,
     );
     if (stats.errors_sample?.length) {
-      lines.push(`|  |  |  |  |  |  |  |  |  |  | ${stats.errors_sample.join('; ').replace(/\|/g, '/')} |`);
+      lines.push(
+        `|  |  |  |  |  |  |  |  |  |  |  | ${stats.errors_sample.join('; ').replace(/\|/g, '/')} |`,
+      );
     }
   }
   lines.push('');
   lines.push('## Per place');
   lines.push('');
-  lines.push('| place | city | wikidata | kept | ACCEPTED | REVIEW | HOLD | REJECTED | steps | ms |');
+  lines.push('| place | city | wikidata | kept | READY_FOR_QA | REVIEW | HOLD | REJECTED | steps | ms |');
   lines.push('|---|---|---|---|---|---|---|---|---|---|');
   for (const result of results) {
-    const pub = countBy(result.stored, 'publication_status');
+    const pub = countBy(result.kept || [], 'publication_status');
     lines.push(
-      `| ${result.place.name} | ${result.place.city} | ${result.wikidata?.qid || '-'} | ${result.stored.length} | ${pub.ACCEPTED || 0} | ${pub.REVIEW || 0} | ${pub.HOLD || 0} | ${pub.REJECTED || 0} | ${result.stepsUsed.join(',')} | ${result.elapsedMs} |`,
+      `| ${result.place.name} | ${result.place.city} | ${result.wikidata?.qid || '-'} | ${(result.kept || []).length} | ${pub.READY_FOR_QA || 0} | ${pub.REVIEW || 0} | ${pub.HOLD || 0} | ${pub.REJECTED || 0} | ${result.stepsUsed.join(',')} | ${result.elapsedMs} |`,
     );
   }
   lines.push('');
   lines.push('## Notes');
   lines.push('');
-  lines.push('- ALLOW is only legal pre-suitability; ACCEPTED requires ALLOW + identity MATCH (Wikidata P18 / Commons category) + quality PASS.');
-  lines.push('- Stock banks are excluded from place identity by default (--include-stock to query them, they stay MISMATCH).');
-  lines.push('- Nothing here publishes a photo; visual acceptance stays with DOT/GPT.');
+  lines.push(
+    '- READY_FOR_QA = ALLOW + identity MATCH (Wikidata P18 with a verified QID<->Place binding) + quality PASS. It is an automatic recommendation for visual acceptance, not publication approval.',
+  );
+  lines.push('- ACCEPTED is assigned only from an external QA decision; nothing here publishes a photo.');
+  lines.push('- Commons category is a strong signal (PROBABLE), not MATCH.');
   return lines.join('\n');
 }
 
@@ -811,7 +821,7 @@ export function writeContactSheets(dir, results, summary) {
       '.card img{display:block;width:100%;height:160px;object-fit:cover;background:#e2e8f0}' +
       '.card figcaption{padding:8px;font-size:12px;line-height:1.35}' +
       '.badge{display:inline-block;padding:2px 6px;border-radius:4px;font-weight:600;margin-bottom:4px}' +
-      '.accepted .badge{background:#dcfce7;color:#166534}.review .badge{background:#fef9c3;color:#854d0e}' +
+      '.ready_for_qa .badge{background:#dbeafe;color:#1e40af}.accepted .badge{background:#dcfce7;color:#166534}.review .badge{background:#fef9c3;color:#854d0e}' +
       '.hold .badge{background:#e0e7ff;color:#3730a3}.rejected .badge{background:#fee2e2;color:#991b1b}' +
       '.title{font-weight:600}.meta{color:#64748b}</style></head><body>',
   );
@@ -821,7 +831,7 @@ export function writeContactSheets(dir, results, summary) {
   );
   for (const result of results) {
     const shown = (result.stored || [])
-      .filter((c) => ['ACCEPTED', 'REVIEW'].includes(c.publication_status))
+      .filter((c) => ['READY_FOR_QA', 'ACCEPTED', 'REVIEW'].includes(c.publication_status))
       .slice(0, 12);
     if (!shown.length) continue;
     parts.push(
@@ -927,6 +937,8 @@ async function main() {
             wikidata: r.wikidata,
             stepsUsed: r.stepsUsed,
             skipped: r.skipped,
+            rawTotal: r.rawTotal,
+            kept: r.kept,
             stored: r.stored,
             evaluated: r.evaluated,
           })),
@@ -959,7 +971,7 @@ async function main() {
     const blocks = [];
     for (const result of results) {
       const records = result.stored
-        .filter((c) => ['ACCEPTED', 'REVIEW'].includes(c.publication_status) && c.attribution)
+        .filter((c) => ['READY_FOR_QA', 'ACCEPTED', 'REVIEW'].includes(c.publication_status) && c.attribution)
         .map((c) => c.attribution);
       if (!records.length) continue;
       const slug = String(result.place.id).replace(/^pdp:/, '').slice(0, 24);

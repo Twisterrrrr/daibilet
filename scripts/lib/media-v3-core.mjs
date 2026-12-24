@@ -4,10 +4,11 @@
  * attribution records.
  *
  * Legal suitability (license_decision = ALLOW) is NOT publication permission.
- * A candidate reaches publication_status ACCEPTED only when license is ALLOW,
- * identity is MATCH (structured evidence, not just text/geo similarity) and
- * quality is PASS for the requested profile.
+ * The automatic pipeline stops at publication_status READY_FOR_QA (ALLOW +
+ * identity MATCH + quality PASS). ACCEPTED is assigned only from an external
+ * QA decision (qa_decision), never automatically.
  */
+import { licenseDecision as defaultLicenseDecision } from './media-source-registry.mjs';
 
 /* ------------------------------------------------------------------ */
 /* Status vocabularies                                                 */
@@ -16,7 +17,7 @@
 export const LICENSE_DECISIONS = ['ALLOW', 'REVIEW', 'BLOCK', 'HOLD'];
 export const IDENTITY_STATUSES = ['MATCH', 'PROBABLE', 'UNKNOWN', 'MISMATCH'];
 export const QUALITY_STATUSES = ['PASS', 'REVIEW', 'FAIL'];
-export const PUBLICATION_STATUSES = ['ACCEPTED', 'REVIEW', 'HOLD', 'REJECTED'];
+export const PUBLICATION_STATUSES = ['READY_FOR_QA', 'REVIEW', 'HOLD', 'REJECTED', 'ACCEPTED'];
 
 /** Sources that illustrate a topic but are never a photo of a concrete place. */
 export const STOCK_SOURCES = new Set(['unsplash', 'pexels', 'pixabay']);
@@ -171,10 +172,14 @@ export function identifyCandidate(candidate, place = {}, options = {}) {
     };
   }
   if (hint === 'commons_category') {
+    // A Commons category bound to the item is a strong signal, but the category
+    // can hold sub-objects and nearby sights: never MATCH without visual review.
     return {
-      status: 'MATCH',
-      score: 95,
-      reasons: ['structured match: Commons category bound to the Wikidata item'],
+      status: 'PROBABLE',
+      score: 70,
+      reasons: [
+        'strong signal: Commons category bound to the Wikidata item (needs visual check)',
+      ],
     };
   }
 
@@ -330,19 +335,171 @@ export function qualityStatus(candidate, profileName = 'card') {
 /* Publication status                                                  */
 /* ------------------------------------------------------------------ */
 
-/** ACCEPTED = ALLOW + identity MATCH + quality PASS. Never auto-published. */
+/**
+ * Automatic recommendation. READY_FOR_QA = ALLOW + identity MATCH + quality
+ * PASS; it means "ready for independent visual acceptance", not "accepted".
+ * ACCEPTED is assigned only when an external QA decision is supplied
+ * (`qa_decision: 'ACCEPTED'`), never by the automatic pipeline.
+ */
 export function publicationStatus({
   license_decision: license,
   identity_status: identity,
   quality_status: quality,
+  qa_decision: qaDecision,
 }) {
+  if (qaDecision === 'ACCEPTED') {
+    if (license === 'ALLOW' && identity !== 'MISMATCH' && quality !== 'FAIL') return 'ACCEPTED';
+    return 'REVIEW';
+  }
+  if (qaDecision === 'REJECTED') return 'REJECTED';
   if (license === 'BLOCK') return 'REJECTED';
   if (license === 'HOLD') return 'HOLD';
   if (quality === 'FAIL') return 'REJECTED';
   if (identity === 'MISMATCH') return 'REJECTED';
-  if (license === 'ALLOW' && identity === 'MATCH' && quality === 'PASS') return 'ACCEPTED';
+  if (license === 'ALLOW' && identity === 'MATCH' && quality === 'PASS') return 'READY_FOR_QA';
   return 'REVIEW';
 }
+
+/* ------------------------------------------------------------------ */
+/* Wikidata QID <-> Place binding check                                */
+/* ------------------------------------------------------------------ */
+
+/** Instance-of types that are never a physical place photo. */
+export const BAD_INSTANCE_OF = new Set([
+  'Q5', // human
+  'Q43229', // organization
+  'Q4830453', // business
+  'Q163740', // nonprofit organization
+  'Q783794', // company
+  'Q3305213', // painting
+  'Q1259759', //? generic work
+]);
+
+/**
+ * Verify that a resolved Wikidata item really describes this place:
+ * coordinates (when both sides have them) must be within maxDistanceKm, and the
+ * name must match the label (ru/en) or be present in the place name; items that
+ * are humans/organizations/works are rejected outright.
+ *
+ * Returns { ok, score, reasons }.
+ */
+export function verifyWikidataBinding(place = {}, wikidata = {}, options = {}) {
+  const maxDistanceKm = options.maxDistanceKm || 25;
+  const reasons = [];
+  if (!wikidata || !wikidata.qid) return { ok: false, score: 0, reasons: ['no Wikidata item'] };
+  for (const type of wikidata.instanceOf || []) {
+    if (BAD_INSTANCE_OF.has(type)) {
+      return { ok: false, score: 0, reasons: [`Wikidata item instance of ${type} is not a place`] };
+    }
+  }
+  const placeName = normalizeName(place.name || '');
+  const variantNames = [
+    normalizeName(wikidata.labelRu || ''),
+    normalizeName(wikidata.labelEn || ''),
+    normalizeName(transliterate(place.name || '')),
+    normalizeName(place.englishName || ''),
+    ...(place.aliases || []).map(normalizeName),
+  ].filter(Boolean);
+  const nameMatches = variantNames.some(
+    (variant) => variant && placeName && (variant === placeName || placeName.includes(variant) || variant.includes(placeName)),
+  );
+  let score = 0;
+  if (nameMatches) {
+    score += 50;
+    reasons.push('Wikidata label matches the place name');
+  }
+  let distance = null;
+  if (
+    Number.isFinite(Number(place.lat)) &&
+    Number.isFinite(Number(place.lon)) &&
+    wikidata.coords &&
+    Number.isFinite(Number(wikidata.coords.latitude)) &&
+    Number.isFinite(Number(wikidata.coords.longitude))
+  ) {
+    distance = distanceKm(
+      { lat: place.lat, lon: place.lon },
+      { lat: wikidata.coords.latitude, lon: wikidata.coords.longitude },
+    );
+    if (distance !== null) {
+      if (distance <= maxDistanceKm) {
+        score += 50;
+        reasons.push(`coordinates match (${distance.toFixed(1)} km)`);
+      } else {
+        return {
+          ok: false,
+          score: 0,
+          reasons: [`coordinates ${distance.toFixed(1)} km away from the place`],
+        };
+      }
+    }
+  } else if (!nameMatches) {
+    return { ok: false, score: 0, reasons: [...reasons, 'neither coordinates nor name confirm the item'] };
+  }
+  return { ok: score >= 50, score, reasons, distance_km: distance };
+}
+
+/* ------------------------------------------------------------------ */
+/* Candidate evaluation (license + identity + quality + publication)   */
+/* ------------------------------------------------------------------ */
+
+function isHistoricalCandidate(candidate) {
+  if (typeof candidate.historical === 'boolean') return candidate.historical;
+  return candidate.source === 'pastvu' || candidate.source === 'loc';
+}
+
+/** Full V3 evaluation of one candidate: license / identity / quality / publication. */
+export function evaluateCandidate(candidate, place, profileName = 'card', licenseDecisionFn) {
+  const decide = licenseDecisionFn || defaultLicenseDecision;
+  const license = decide(candidate.license?.label || candidate.license?.code || '');
+  const enriched = { ...candidate, historical: isHistoricalCandidate(candidate) };
+  const identity = identifyCandidate(enriched, place);
+  const quality = qualityStatus(enriched, profileName);
+  const publication = publicationStatus({
+    license_decision: license.decision,
+    identity_status: identity.status,
+    quality_status: quality.status,
+    qa_decision: enriched.qa_decision,
+  });
+  const attribution = buildAttribution(enriched, {
+    checkedAt: new Date().toISOString().slice(0, 10),
+    linkBasis:
+      identity.status === 'MATCH'
+        ? identity.reasons[0]
+        : identity.status === 'PROBABLE'
+          ? identity.reasons.join('; ')
+          : '',
+  });
+  return {
+    ...enriched,
+    license_decision: license.decision,
+    license_reason: license.reason,
+    identity_status: identity.status,
+    identity_score: identity.score,
+    identity_reasons: identity.reasons,
+    quality_status: quality.status,
+    quality_reasons: quality.reasons,
+    publication_status: publication,
+    relevance_score: identity.score,
+    attribution,
+  };
+}
+
+/** Evaluate all candidates; drop MISMATCH and below-threshold UNKNOWN. */
+export function evaluateAll(candidates, place, profileName = 'card', threshold = 40) {
+  const evaluated = (candidates || []).map((candidate) =>
+    evaluateCandidate(candidate, place, profileName),
+  );
+  const kept = evaluated.filter(
+    (c) =>
+      c.identity_status !== 'MISMATCH' &&
+      (c.identity_status === 'MATCH' ||
+        c.identity_status === 'PROBABLE' ||
+        c.relevance_score >= threshold),
+  );
+  return { evaluated, kept };
+}
+
+
 
 /* ------------------------------------------------------------------ */
 /* Dedupe keys                                                         */

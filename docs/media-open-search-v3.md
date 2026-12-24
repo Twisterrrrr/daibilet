@@ -13,7 +13,7 @@ Every candidate carries four independent verdicts:
 | `license_decision` | ALLOW / REVIEW / BLOCK / HOLD | Legal pre-suitability only (matrix in `data/media/license-policy.json`) |
 | `identity_status` | MATCH / PROBABLE / UNKNOWN / MISMATCH | MATCH only from structured evidence (Wikidata P18 image or Commons category bound to the item); text/geo similarity is PROBABLE at best |
 | `quality_status` | PASS / REVIEW / FAIL | Profile gate (size, orientation, aspect, historical marking, unknown dimensions) |
-| `publication_status` | ACCEPTED / REVIEW / HOLD / REJECTED | ACCEPTED = ALLOW + MATCH + PASS; still a human decision, never auto-published |
+| `publication_status` | READY_FOR_QA / ACCEPTED / REVIEW / HOLD / REJECTED | READY_FOR_QA = ALLOW + MATCH + PASS (automatic recommendation for visual acceptance). ACCEPTED is assigned only from an external QA decision (`qa_decision`), never automatically |
 
 Stock banks (Unsplash, Pexels, Pixabay) are never a photo of a concrete place:
 they get `identity_status = MISMATCH` and `publication_status = REJECTED` for PDP
@@ -55,7 +55,7 @@ historical_archives (PastVu, LoC, Internet Archive, Panoramax) -> museums
 (AIC, Cleveland, Wellcome - only for `placeType = MUSEUM`) -> keyed_geographic
 (Flickr, Europeana) -> stock (off by default).
 
-The cascade stops when `--enough` ACCEPTED candidates are collected (default 3), not
+The cascade stops when `--enough` READY_FOR_QA candidates are collected (default 3), not
 when a count of legally usable photos is reached. A profile no longer gates
 orientation for every slot.
 
@@ -182,5 +182,26 @@ Notes on this pass:
   Wikidata P18 / Commons category + quality PASS); nothing was published.
 - The full `results.json` (3.9 MB) is generated locally by the same command and is
   not committed; the summary, report and contact sheets are in the folder above.
+
+### QA-FIX 2026-12-24 (READY_FOR_QA semantics)
+
+- `publication_status` values: `READY_FOR_QA` (automatic: ALLOW + MATCH + PASS),
+  `ACCEPTED` (only from an external `qa_decision`), `REVIEW`, `HOLD`, `REJECTED`.
+- Commons category is a strong signal (`PROBABLE`, 70) and never `MATCH`.
+- Wikidata QID binding is verified (`verifyWikidataBinding`): coordinates <= 25 km,
+  name match (label ru/en/alias), human/organization/work instance types rejected.
+- Funnel with one denominator per stage and separate provider counters
+  (`calls`, `http_requests`, `cache_hits`, `candidates_emitted`,
+  `places_with_result`, `zero_calls`, `errors`): see `report.md` / QA report.
+- Recalculated pilot (50 PDP): 15 PDP with READY_FOR_QA, 12 REVIEW only, 23 without
+  usable candidates; 215 ALLOW+PASS candidates (15 MATCH + 198 PROBABLE + 2 UNKNOWN);
+  modern 23 PDP / 262 candidates, historical 6 / 8; 27 cities, 7 types.
+- Full cascade was run only for the 23 PDP without usable candidates (owner decision):
+  716 emissions -> 704 unique -> 2 kept, still 0 READY_FOR_QA/REVIEW.
+- QA pack for independent acceptance lives outside the repository:
+  `D:\coding\daibilet-media-v3-qa\pilot-1-final\` (results, recalc, funnel, coverage,
+  decisions.csv/json, contact-sheets.html grouped by PDP with address/coords/id/
+  source/license/basis, previews, manifest.sha256).
+
 
 
