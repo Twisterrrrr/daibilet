@@ -1,6 +1,8 @@
 # CityFirst Foundation — implementation plan (2026-12-22)
 
 Статус: план, без изменений кода, флагов, таймеров и production.
+
+> Уточнение 24.12: факты §1 — исторический срез 22.12. #195/#196/#186/#197 собраны в integration branch (#225 @851b6d63, CI 51603949731 — 3/3 SUCCESS, не merged в main); принятый контракт #196 отменяет прежний per-city manifest. Ни runtime wiring, ни активация, ни перенос сервера не выполнены.
 Опирается на: аудит полного чтения (#185), CityFirst-архитектуру (#188), guard-ledger (#186), EventPage gate (#190/#191).
 
 ## 1. Исходные факты
@@ -17,8 +19,8 @@
 
 `cityProjection = { generation, cityKey, collection, version, builtAt, leaseUntil, items, facets }`
 - `collection`: `events` | `places` | `landings`;
-- `generation`: `{ epoch, sha256, builtAt, leaseUntil }` из атомарного manifest; страница/ответ привязан к поколению;
-- read path: `readCityProjection(generation, cityKey, collection)` — только из подготовленной проекции, **без fallback** на полный DTO;
+- `generation`: логическая идентичность исходного R2 и принятого поколения, не новый wire DTO. #196 CityFirstGenerationRef: `sequence, sha256, builtAt, validFrom, validUntil, file`; pointer v1: `version, watermark, current, previous`. Фактическое связывание с R2 epoch/digest требует отдельного review; не считать sequence равным R2 epoch.
+- целевой read path `readCityProjection(generation, cityKey, collection)` — только из подготовленной проекции, **без fallback** на полный DTO; пока это не экспорт из #196.
 - cold/expired/corrupt/manifest mismatch → `503 no-store` (fail-closed), а не 0/200 и не full DTO;
 - single-flight на загрузку проекции; никаких «частично full DTO» в узких маршрутах.
 
@@ -31,17 +33,17 @@
 - Acceptance: parity-report, ledger-тест зелёный, флаги не включены.
 
 **F1. Публикация и lease проекций**
-- Продюсер (таймер/хук после rebuild DTO, ≤5 мин): пишет `var/cache/city/{cityKey}/{collection}.json` + `manifest.json` `{epoch, sha256, builtAt, leaseUntil}`; атомарный rename; предыдущее поколение сохраняется до истечения lease.
+- #196 уже предоставляет изолированный `publishCityFirstGeneration` (payload с индексами, lease, sequence, SHA), `pointer.json` + `generations/`, current/previous/watermark. Это единственный CityFirst format; прежние `var/cache/city/{cityKey}/{collection}.json` + per-city manifest не вводятся. Материализация внутри принятого payload и интеграция с фактическим MSK publisher — будущая фаза; SPB готовит артефакт, не получает publish-прав. Текущий R2/Lite/prepared sitemap сохраняют собственные существующие контракты; новая параллельная инфраструктура не создаётся.
 - Никаких тяжёлых вычислений в request-path.
 - Acceptance: 24 ч без протухшего lease на staging; crash-safety (kill -9 продюсера → старое поколение цело); явный алерт при `leaseUntil - now < 2 мин`.
 
 **F2. Безопасный startup**
 - `adoptCatalogCache` строит `byId`/индексы независимо от флага (чтобы flip не давал 503).
-- `DAIBILET_PUBLIC_PREWARM_BEFORE_LISTEN=1` (гейт готовности до listen) для CityFirst-источников.
+- #195 уже готовит byId/scopeProjection независимо от read flag и удерживает scope до hard-stale. Prewarm/gate readiness до listen — будущее согласованное wiring; не включать env-флаг на интеграции.
 - Acceptance: холодный рестарт API → первый запрос city-проекции 200 (после готовности), без 503-шторма.
 
 **F3. Read path**
-- Модуль `city-projection-read` (manifest → verify sha/size/version → проекция; single-flight; fail-closed 503).
+- Переиспользовать существующие изолированные `readCityFirstGeneration`, `checkCityFirstReadiness`, `validateCityFirstPayload` из `city-first-generation.ts`, затем отдельной согласованной фазой добавить доменное чтение принятой проекции. Не создавать второй reader/storage protocol; single-flight и HTTP fail-closed являются требованиями будущего wiring.
 - Убрать legacy-ветку `getPublicCatalogSessionsSoft` из city-маршрута при флаге on.
 - Acceptance: guard-ledger для city-маршрутов = 0 полных чтений; тесты на expired/corrupt/manifest-mismatch → 503.
 

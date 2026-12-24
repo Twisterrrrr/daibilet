@@ -2,6 +2,8 @@
 
 Статус: план; код не меняется. Связано с CityFirst Foundation plan и full-read ledger (#186).
 
+> Уточнение 24.12: D01 (изолированный эксперимент perf/dto-d01-stage2-20261223 @76ecdffd) HOLD на интеграцию до доказанного контрольного snapshot/source identity. Main #208 Lite уже предоставляет compact Events listing read-path и compose/filter/facet helpers, флаг OFF. Переиспользовать их контракты; не создавать вторую listing projection, параллельный city pointer или publisher. Listing/detail/schedule/aggregates — границы исследуемых DTO, не активированный runtime. CityFirst #225 @851b6d63 имеет обычный CI 3/3, но не merged в main и не активирован. MSK остаётся единственным издателем и serving; SPB — будущий producer после отдельных разрешений. Admission — самостоятельный домен посещения Place, не подтип Event; публичные URL/checkout/finance неизменны.
+
 ## 1. Факты
 
 - `apps/backend/src/dto.js` — **8450 строк, 74 экспорта**; единый «монолит» публичных и admin DTO.
