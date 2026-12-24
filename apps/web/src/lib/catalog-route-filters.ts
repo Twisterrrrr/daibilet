@@ -50,8 +50,10 @@ export function applyCatalogRouteFilters(
     date: values.date ?? route.date,
     from: values.from ?? route.from,
     to: values.to ?? route.to,
-    minPrice: values.minPrice ?? route.minPrice,
-    maxPrice: values.maxPrice ?? route.maxPrice,
+    // QA 2026-12-24 (owner decision): a paid filter must not override the free
+    // intent — route price bounds are a ceiling, the URL may only narrow them.
+    minPrice: route.minPrice ?? values.minPrice,
+    maxPrice: route.maxPrice ?? values.maxPrice,
     ageMax: values.ageMax ?? route.ageMax,
     sort: options.urlSortExplicit
       ? values.sort

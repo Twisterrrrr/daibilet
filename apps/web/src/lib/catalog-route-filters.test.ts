@@ -230,3 +230,22 @@ test('QA sort round-trip: without the route default the old serializer drops sor
   });
   assert.equal(resolved.pageQuery.sort, 'popular', 'the click silently falls back to the route sort');
 });
+
+test('QA free intent: a paid price filter in the URL cannot override the free intent', () => {
+  const routeFilters = routeFiltersFor('besplatno');
+  const server = resolveIntentCatalogQuery({
+    searchParams: { minPrice: '500', maxPrice: '5000' },
+    routeFilters,
+    city: 'moskva',
+  });
+  assert.equal(server.pageQuery.minPrice, 0, 'free intent keeps minPrice = 0');
+  assert.equal(server.pageQuery.maxPrice, 0, 'free intent keeps maxPrice = 0');
+
+  // The cheap intent only caps the ceiling: a URL may narrow it, not widen it.
+  const cheap = resolveIntentCatalogQuery({
+    searchParams: { minPrice: '500', maxPrice: '9000' },
+    routeFilters: routeFiltersFor('do-2000'),
+  });
+  assert.equal(cheap.pageQuery.minPrice, 500, 'narrowing inside the bound is allowed');
+  assert.equal(cheap.pageQuery.maxPrice, 2000, 'the route ceiling is not widened by the URL');
+});
