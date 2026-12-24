@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { memoizeSuccessfulPublicRead } from '@/server/public-read-request-memo';
 
 import '@/lib/env';
 import type {
@@ -51,11 +52,11 @@ function emptyHomePageData(): HomePageData {
   };
 }
 
-export const getHomeDestinations = unstable_cache(
+export const getHomeDestinations = memoizeSuccessfulPublicRead(unstable_cache(
   () => fetchPublicApiJson<HomePageData['destinationsPayload']>('/api/public/destinations', { timeoutMs: 3_000 }),
   ['home-destinations-v4-http'],
   homeCacheOptions,
-);
+));
 
 function homeCatalogSearchParams(citySlug?: string | null) {
   const city = String(citySlug || '').trim();

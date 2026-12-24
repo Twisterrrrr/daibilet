@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { memoizeSuccessfulPublicRead } from '@/server/public-read-request-memo';
 
 import '@/lib/env';
 import { prisma } from '@/lib/db';
@@ -112,7 +113,7 @@ export async function getCachedLandingsCatalog(city = 'all') {
  * On-demand bust: tag `destinations` via `POST /api/internal/revalidate`
  * `{ "tags": ["destinations", "public-surfaces"] }` (admin city update / catalog warm).
  */
-export async function getCachedDestinations() {
+export const getCachedDestinations = memoizeSuccessfulPublicRead(async function getCachedDestinations() {
   const apiBase = resolvePublicApiBaseForPath('/api/public/destinations');
   return unstable_cache(
     async () => requireUsableDestinations(
@@ -125,7 +126,7 @@ export async function getCachedDestinations() {
       tags: [PUBLIC_SURFACES_CACHE_TAG, DESTINATIONS_CACHE_TAG],
     },
   )();
-}
+});
 
 export async function getCachedVenuesCatalog(
   family: 'institution' | 'location' | 'all',
