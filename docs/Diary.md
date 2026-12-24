@@ -1,3 +1,20 @@
+## 2026-12-24 - MEDIA.STUDIO.V1: локальный веб-интерфейс приёмки пилота V3
+
+### Что сделано
+- `scripts/media-studio/server.mjs`: HTTP-сервер на `node:http` (127.0.0.1:4177), импорт QA-пакета пилота в `var/media-studio/pilot`, API решений/прогресса/экспорта/источников/статистики, задания V3 через `spawn` (`shell:false`, фиксированный скрипт), статика, превью по `basename`.
+- `scripts/lib/media-studio-store.mjs`: идемпотентный импорт QA-пакета, модель пилота (PDP + адрес/координаты/описание + кандидаты с основанием), `state.json` (решения, hero/gallery, настройки), прогресс, `decisions.json/csv` в формате QA-пакета, SOURCES.md из принятых, архив принятых.
+- `scripts/media-studio/public/`: SPA без сборки - Приёмка (главный экран), Поиск, Пакет, Медиатека, Источники, Статистика, Настройки; горячие клавиши A/R/H/E/G/Enter/←/→, плотность сетки, «скрыть решённые», зум, копирование атрибуции, hash-роутинг.
+- `package.json`: `media:studio`; `start-media-studio.bat` (запуск сервера + открытие браузера); данные в `var/media-studio` (gitignored).
+- Переиспользование V3: поиск и пакет - существующий `scripts/media-search-v3.mjs`; лицензионная матрица, кеш, batch и формат решений - из `media-v3-*`; движок не дублировался.
+- Исправлен дефект: `#view-acceptance{display:grid}` перекрывал `.view.hidden` (вкладки не скрывали экран приёмки).
+
+### Проверки
+- `node --test scripts/lib/media-studio-store.test.mjs`: 4/4 (импорт, loadPilot, решения/прогресс, строки решений/CSV/SOURCES.md/архив).
+- Живой прогон: пилот импортирован (50 PDP / 270 кандидатов / 215 ALLOW+PASS), демо-решения ACCEPTED/REJECTED/HOLD сохранились после перезапуска сервера; экспорт SOURCES.md, decisions.csv (197 КБ), QA-пакет ZIP (57 КБ); поиск через V3 (20 evaluated, публикаций нет); 8 скриншотов в `docs/reports/2026/media-studio-v1-2026-12-24/screenshots`.
+- Ограничение: подготовка производных изображений (hero/card/thumb) - следующая итерация (существующий конвейер).
+
+---
+
 ## 2026-12-24 - MEDIA.OPEN-SEARCH.V3 QA-FIX: READY_FOR_QA, воронка, покрытие, QA-пакет
 
 ### Что сделано

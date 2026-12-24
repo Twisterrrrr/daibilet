@@ -71,6 +71,7 @@
     "images:find-open": "node scripts/find-open-photos.mjs",
     "media:sources": "node scripts/find-open-photos.mjs --list-sources",
     "media:search-v3": "node scripts/media-search-v3.mjs",
+    "media:studio": "node scripts/media-studio/server.mjs",
     "hub:build-visual-regen-worklists": "node scripts/build-city-visual-regen-worklists.mjs",
     "hub:build-full-visual-regen-queue": "node scripts/build-full-visual-regen-queue.mjs",
     "check:post-deploy": "bash scripts/post-deploy-check.sh",
