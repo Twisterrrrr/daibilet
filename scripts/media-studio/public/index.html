@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAIBILET Media Studio</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">DAIBILET <span>Media Studio</span></div>
+  <nav class="tabs" id="tabs">
+    <button data-view="acceptance" class="active">Приёмка</button>
+    <button data-view="search">Поиск</button>
+    <button data-view="batch">Пакет</button>
+    <button data-view="library">Медиатека</button>
+    <button data-view="sources">Источники</button>
+    <button data-view="stats">Статистика</button>
+    <button data-view="settings">Настройки</button>
+  </nav>
+  <div class="progress-chip" id="topProgress">—</div>
+</header>
+
+<main>
+  <section id="view-acceptance" class="view">
+    <aside class="sidebar">
+      <div class="side-head">
+        <input id="placeFilter" placeholder="Фильтр по названию/городу">
+        <div class="seg" id="bucketFilter">
+          <button data-b="all" class="active">Все</button>
+          <button data-b="ready">READY</button>
+          <button data-b="review_only">REVIEW</button>
+          <button data-b="none">Без фото</button>
+        </div>
+      </div>
+      <div id="placeList" class="place-list"></div>
+    </aside>
+    <div class="workarea">
+      <div class="progress-bar"><div id="acceptBar"></div></div>
+      <div id="placeCard" class="place-card"><div class="muted">Выберите объект слева</div></div>
+      <div class="toolbar">
+        <label>Плотность:
+          <select id="density">
+            <option value="s">Плотно</option>
+            <option value="m" selected>Средне</option>
+            <option value="l">Крупно</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="hideDecided"> скрыть решённые</label>
+        <span class="hotkeys">A принять · R отклонить · H отложить · E hero · G галерея · → следующий · ← предыдущий · Enter увеличить</span>
+      </div>
+      <div id="candidateGrid" class="grid density-m"></div>
+      <div id="pdpNav" class="pdp-nav"></div>
+    </div>
+  </section>
+
+  <section id="view-search" class="view hidden">
+    <h2>Поиск по открытым источникам (движок V3)</h2>
+    <div class="form-grid">
+      <label>Свободный текст / название объекта <input id="s_text"></label>
+      <label>Название объекта <input id="s_name"></label>
+      <label>Город <input id="s_city"></label>
+      <label>Адрес <input id="s_address"></label>
+      <label>Широта <input id="s_lat" type="number" step="0.0001"></label>
+      <label>Долгота <input id="s_lon" type="number" step="0.0001"></label>
+      <label>Радиус, м <input id="s_radius" type="number" value="1500" title="Геопоиск V3 использует фиксированные радиусы провайдеров"></label>
+      <label>Альтернативные названия (через запятую) <input id="s_aliases"></label>
+      <label class="wide">Текст статьи / городского хаба <textarea id="s_article" rows="2"></textarea></label>
+      <label>Профиль
+        <select id="s_profile">
+          <option value="gallery" selected>gallery</option>
+          <option value="hero">hero</option>
+          <option value="article">article</option>
+          <option value="card">card</option>
+          <option value="historical">historical</option>
+        </select>
+      </label>
+      <label>Мин. разрешение, px <input id="s_minwidth" type="number" value="0"></label>
+      <label>Лицензии
+        <select id="s_license">
+          <option value="all_usable">ALLOW + REVIEW</option>
+          <option value="allow">только ALLOW</option>
+          <option value="any">любые</option>
+        </select>
+      </label>
+      <label>Результатов <input id="s_limit" type="number" value="24"></label>
+      <div class="wide">
+        <div class="muted">Источники (пусто = каскад V3 по умолчанию):</div>
+        <div id="s_providers" class="chips"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="s_run" class="primary">Искать</button>
+      <button id="s_stop" disabled>Остановить</button>
+      <span id="s_status" class="muted"></span>
+    </div>
+    <pre id="s_log" class="log"></pre>
+    <div id="s_results" class="grid density-m"></div>
+  </section>
+
+  <section id="view-batch" class="view hidden">
+    <h2>Пакетная обработка</h2>
+    <div class="form-grid">
+      <label>Что обрабатывать
+        <select id="b_source">
+          <option value="none">PDP без пригодных фото (23 из пилота)</option>
+          <option value="city">Город</option>
+          <option value="pdp">Один PDP (из пилота)</option>
+          <option value="review">Очередь REVIEW (data/places/pdp-review-queue.json)</option>
+          <option value="all">Все PDP (data/places/pdp.json)</option>
+          <option value="upload">Загруженный файл</option>
+        </select>
+      </label>
+      <label>Город <input id="b_city" placeholder="например, Казань"></label>
+      <label>PDP <select id="b_pdp"></select></label>
+      <label>Лимит <input id="b_limit" type="number" value="10"></label>
+      <label>Профиль
+        <select id="b_profile">
+          <option value="gallery" selected>gallery</option>
+          <option value="hero">hero</option>
+          <option value="article">article</option>
+          <option value="card">card</option>
+          <option value="historical">historical</option>
+        </select>
+      </label>
+      <label class="wide">Загрузить JSON / JSONL / CSV <input type="file" id="b_file" accept=".json,.jsonl,.csv"></label>
+      <div class="wide">
+        <div class="muted">Источники (пусто = каскад по умолчанию):</div>
+        <div id="b_providers" class="chips"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="b_run" class="primary">Запустить</button>
+      <button id="b_resume">Продолжить (resume)</button>
+      <button id="b_stop" disabled>Остановить</button>
+      <span id="b_status" class="muted"></span>
+    </div>
+    <pre id="b_log" class="log"></pre>
+  </section>
+
+  <section id="view-library" class="view hidden">
+    <h2>Медиатека (принятые фотографии)</h2>
+    <div class="filters">
+      <input id="lib_city" placeholder="город">
+      <input id="lib_license" placeholder="лицензия">
+      <input id="lib_source" placeholder="источник">
+      <select id="lib_purpose"><option value="">назначение: любое</option><option value="hero">hero</option><option value="gallery">gallery</option></select>
+      <button id="lib_refresh">Обновить</button>
+      <span class="muted">Производные (hero/card/thumb) готовятся существующим конвейером после импорта в DAIBILET; здесь — отбор и экспорт.</span>
+    </div>
+    <div id="lib_list" class="lib-list"></div>
+  </section>
+
+  <section id="view-sources" class="view hidden">
+    <h2>Источники (реестр 61)</h2>
+    <div class="filters"><input id="src_filter" placeholder="фильтр"><span id="src_summary" class="muted"></span></div>
+    <table class="table" id="src_table"></table>
+  </section>
+
+  <section id="view-stats" class="view hidden">
+    <h2>Статистика приёмки</h2>
+    <div id="stats_body"></div>
+  </section>
+
+  <section id="view-settings" class="view hidden">
+    <h2>Настройки</h2>
+    <div id="settings_body"></div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden"><div class="modal-body"><button id="modal_close">×</button><div id="modal_content"></div></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>
