@@ -1,3 +1,48 @@
+## 2026-12-24 - MEDIA.OPEN-SEARCH.V3 QA-FIX: READY_FOR_QA, воронка, покрытие, QA-пакет
+
+### Что сделано
+- Семантика статусов: `READY_FOR_QA` (ALLOW + identity MATCH + quality PASS) — автоматическая рекомендация к визуальной приёмке; `ACCEPTED` присваивается только по внешнему `qa_decision`. Commons category больше не даёт `MATCH` (PROBABLE, score 70); `MATCH` остаётся только за Wikidata P18.
+- Привязка QID к Place: `verifyWikidataBinding` (координаты <= 25 км, совпадение имени label ru/en/алиас, запрет типов Q5/Q43229/Q4830453/Q163740/Q783794/Q3305213); слабые привязки отбрасываются в `resolveWikidata`.
+- `evaluateCandidate`/`evaluateAll` вынесены в `media-v3-core.mjs` — CLI и QA-скрипт используют одни гейты.
+- Метрики: воронка с явными знаменателями (`provider_emissions` → `unique_after_dedupe` → `kept_after_identity_threshold`), раздельные `calls`/`http_requests`/`cache_hits`/`candidates_emitted`/`places_with_result`/`zero_calls`/`errors`. Убрана ошибочная `duplicates_removed` (смешивала дубли и отсев по порогу).
+- Покрытие PDP: ready / review-only / none, по городам и типам, modern/historical, уникальные PDP по провайдерам, `eligible_candidates_allow_pass`.
+- `scripts/lib/media-v3-qa.mjs` + `scripts/media-qa-pack.mjs`: пересчёт сохранённых результатов без сети, `decisions.csv/json`, `contact-sheets.html` по PDP (название, город, адрес, координаты, ID, источник, лицензия, основание совпадения), локальные превью Wikimedia 1280px, `manifest.sha256`.
+- Аудит-факт: Wikimedia отдаёт только готовые ширины (1280/1920 — 200; 480/640/800 — HTTP 400).
+- По решению владельца полный каскад прогнан только для 23 PDP без пригодных кандидатов (без Openverse — суточный лимит): 716 emissions → 704 unique → 2 kept → 0 READY_FOR_QA/REVIEW; 23 PDP остались без пригодных.
+- QA-архив вне репозитория: `D:\coding\daibilet-media-v3-qa\` (`pilot-1-final`, `pilot-1`, `pilot-1/full-cascade`, `pilot-1-merged`, `_runs/full`).
+
+### Пересчёт пилота (merged, 50 PDP)
+- Воронка base: 1234 → 1227 (dedupe 7) → 270 (filtered 957). Full: 716 → 704 (dedupe 12) → 2.
+- Прежние 197 ACCEPTED = 15 READY_FOR_QA (Wikidata P18) + 182 REVIEW (Commons category, PROBABLE).
+- Покрытие: 15 PDP READY_FOR_QA, 12 только REVIEW, 23 без пригодных; 215 кандидатов ALLOW+PASS (15 MATCH + 198 PROBABLE + 2 UNKNOWN); modern 23 PDP / 262, historical 6 / 8; commons 23 PDP, pastvu 6.
+
+### Проверки
+- `node --test scripts/lib/media-v3-core.test.mjs scripts/lib/media-v3-qa.test.mjs scripts/lib/media-v3-net.test.mjs scripts/lib/media-v3-batch.test.mjs scripts/lib/media-source-registry.test.mjs scripts/lib/open-photo-providers.test.mjs scripts/lib/open-photo-search.test.mjs`: 73/73.
+- QA-пакет собран без повторных сетевых запросов (кроме разрешённого добора по 23 PDP и 60 превью Wikimedia).
+
+---
+
+## 2026-12-24 - MEDIA.OPEN-SEARCH.V3: статусы, профили, batch, кеш, пилот 50 PDP
+
+### Что сделано
+- `scripts/lib/media-v3-core.mjs`: четыре независимых статуса (license_decision, identity_status, quality_status, publication_status). MATCH только из структурированного источника (Wikidata P18 / Commons category), текст и гео - максимум PROBABLE. Профили hero/gallery/article/historical/card; дедуп-ключи (original_id, canonical URL, normalized file URL, sha256/phash при наличии) и mergeCandidates с found_by; атрибуция и SOURCES.md из метаданных; транслитерация и генерация запросов (name, name_city, translit, alias, historical, english, name_type).
+- `scripts/lib/media-v3-net.mjs`: файловый кеш var/media-cache/http (TTL 7 дней, gitignored), per-provider лимиты (concurrency + minInterval), fetch с retry/backoff/Retry-After, circuit breaker.
+- `scripts/lib/media-v3-providers.mjs`: Wikidata-резолвер (P18/P373/P625, отсев по 25 км), Commons P18/категория, Art Institute of Chicago, Cleveland, Wellcome; Met переведён в disabled (search API 410 Gone), Geograph/Smithsonian/DigitaltMuseum/NYPL - api_key или manual.
+- `scripts/lib/media-v3-batch.mjs`: JSON/JSONL/CSV, нормализация PDP, state + resume, фильтры review/hold/city/limit, сохранение operator_decision при повторном запуске.
+- `scripts/media-search-v3.mjs`: CLI - PDP/город/очередь/файл; каскад wikidata -> commons+openverse -> исторические (PastVu, LoC, Internet Archive, Panoramax) -> музеи (только MUSEUM) -> keyed -> stock off; стоп по ACCEPTED (`--enough`), `--threshold`, `--profile`, `--dry-run`, `--report`, `--out`, `--contact-sheets`, `--sources-md`.
+- Аудит реестра: добавлены verification_evidence, hotlink_policy, attribution_notes, alias_of/collection_of; Unsplash/Pexels/Flickr - attribution_required yes_api; Met - manual (410), DigitaltMuseum - manual (DNS), Geograph/NYPL - api_key; отчёт `docs/reports/2026/media-open-search-v3-audit-2026-12-24.md`.
+- Документация: `docs/media-open-search-v3.md`.
+
+### Проверки
+- `node --test scripts/lib/media-v3-core.test.mjs scripts/lib/media-v3-net.test.mjs scripts/lib/media-v3-batch.test.mjs scripts/lib/media-source-registry.test.mjs scripts/lib/open-photo-providers.test.mjs scripts/lib/open-photo-search.test.mjs`: 65/65.
+- Живые API (2026-12-24): Wikidata, Commons, Openverse, PastVu, LoC, Panoramax, Internet Archive, AIC, Cleveland, Wellcome - 200; Europeana/Flickr - нужен ключ; Met search - 410; NYPL - 401; DigitaltMuseum - DNS.
+
+### Ограничения
+- Пилот 50 PDP: артефакты в `docs/reports/2026/media-open-search-v3-pilot-2026-12-24/`; массовый прогон не запускался до визуальной приёмки DOT/GPT.
+- Ключевые и ручные источники (Smithsonian, Rijksmuseum, Getty, DPLA, NYPL, DigitaltMuseum, Met, Geograph, Mapillary, 13 российских) остаются manual по решению аудита.
+
+---
+
 ## 2026-12-24 - Media source registry: 61 источник, матрица лицензий, каскадный поиск
 
 ### Что сделано

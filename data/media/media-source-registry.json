@@ -136,7 +136,9 @@
       "default_license_decision": "ALLOW",
       "verification_status": "verified",
       "last_verified_at": "2026-12-24",
-      "notes": "MediaWiki API: text search + geosearch by lat/lon; 1600px thumbs; NC/ND filtered by the gate"
+      "notes": "MediaWiki API: text search + geosearch by lat/lon; 1600px thumbs; NC/ND filtered by the gate",
+      "verification_evidence": "API https://commons.wikimedia.org/w/api.php (text + geosearch, 200, no key) checked 2026-12-24; licensing https://commons.wikimedia.org/wiki/Commons:Licensing",
+      "hotlink_policy": "thumburl / upload.wikimedia.org allowed with User-Agent; attribution required for CC BY / BY-SA"
     },
     {
       "source_id": "openverse",
@@ -164,7 +166,10 @@
       "default_license_decision": "ALLOW",
       "verification_status": "verified",
       "last_verified_at": "2026-12-24",
-      "notes": "Aggregates Commons, Flickr and museums; anonymous limit 10 searches/day, OPENVERSE_TOKEN raises it"
+      "notes": "Aggregates Commons, Flickr and museums; anonymous limit 10 searches/day, OPENVERSE_TOKEN raises it",
+      "verification_evidence": "API https://api.openverse.org/v1/images/ (200, anonymous x-ratelimit anon_search 10/day) checked 2026-12-24; ToS https://docs.openverse.org/terms_of_service.html; aggregator - verify license on the original source page",
+      "hotlink_policy": "returns direct provider URLs; verify the license on the source page",
+      "attribution_notes": "Aggregator: the license must be confirmed at the original source"
     },
     {
       "source_id": "flickr",
@@ -183,7 +188,7 @@
       ],
       "commercial_use": "review",
       "derivatives_allowed": "allowed",
-      "attribution_required": "depends",
+      "attribution_required": "yes_api",
       "api_available": true,
       "api_url": "https://api.flickr.com/services/rest/",
       "geo_search_available": true,
@@ -194,7 +199,9 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "License filter: CC BY/CC BY-SA/CC0/PDM only; NC blocks, ND review; needs FLICKR_API_KEY"
+      "notes": "License filter: CC BY/CC BY-SA/CC0/PDM only; NC blocks, ND review; needs FLICKR_API_KEY",
+      "verification_evidence": "API https://api.flickr.com/services/rest/ answers 100 Invalid API Key without FLICKR_API_KEY (checked 2026-12-24); license filter 4,5,9,10; API terms https://www.flickr.com/help/terms/api",
+      "attribution_notes": "Flickr API terms require attribution; request only license ids 4,5,9,10"
     },
     {
       "source_id": "wikivoyage",
@@ -242,11 +249,12 @@
       "bulk_access_allowed": "limited",
       "priority": "P1",
       "cascade_step": 1,
-      "automation": "manual",
+      "automation": "api_key",
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "UK-only coverage; API feed exists but the endpoint was not verified in this pass"
+      "notes": "syndicator API requires a key; not verified without one",
+      "verification_evidence": "syndicator API requires a key; endpoint not verified without one (checked 2026-12-24)"
     },
     {
       "source_id": "openstreetmap_wiki",
@@ -298,7 +306,8 @@
       "default_license_decision": "REVIEW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Street-level imagery; service terms apply alongside CC BY-SA; needs MAPILLARY_TOKEN"
+      "notes": "Street-level imagery; service terms apply alongside CC BY-SA; needs MAPILLARY_TOKEN",
+      "verification_evidence": "Graph API requires MAPILLARY_TOKEN; service terms apply alongside CC BY-SA (documented 2026-12-24)"
     },
     {
       "source_id": "panoramax",
@@ -325,7 +334,9 @@
       "default_license_decision": "REVIEW",
       "verification_status": "verified",
       "last_verified_at": "2026-12-24",
-      "notes": "Federated street-level imagery; license depends on instance and photo (etalab-2.0 on FR) - REVIEW"
+      "notes": "Federated street-level imagery; license depends on instance and photo (etalab-2.0 on FR) - REVIEW",
+      "verification_evidence": "API https://api.panoramax.xyz/api/search?bbox=... (200, no key) checked 2026-12-24; license from properties.license (etalab-2.0 on FR instance)",
+      "attribution_notes": "license comes from properties.license; etalab-2.0 on the FR instance -> REVIEW"
     },
     {
       "source_id": "pastvu",
@@ -350,7 +361,9 @@
       "default_license_decision": "REVIEW",
       "verification_status": "verified",
       "last_verified_at": "2026-12-24",
-      "notes": "Historical photos; API2 photo.giveNearestPhotos works without key; photos are CANDIDATES - rights belong to uploaders"
+      "notes": "Historical photos; API2 photo.giveNearestPhotos works without key; photos are CANDIDATES - rights belong to uploaders",
+      "verification_evidence": "API2 photo.giveNearestPhotos https://pastvu.com/api2 (200, no key) checked 2026-12-24; rights belong to uploaders - candidates only",
+      "hotlink_policy": "thumbnails at pastvu.com/_p/d/<file>; REVIEW only"
     },
     {
       "source_id": "flickr_commons",
@@ -404,7 +417,9 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Filter by reusability (open/restricted); needs EUROPEANA_API_KEY; 401 without key confirmed"
+      "notes": "Filter by reusability (open/restricted); needs EUROPEANA_API_KEY; 401 without key confirmed",
+      "verification_evidence": "https://api.europeana.eu/record/v2/search.json answers 401 without wskey (checked 2026-12-24); reusability=open filter",
+      "attribution_notes": "Aggregator: rights come from the providing institution; use reusability=open"
     },
     {
       "source_id": "library_of_congress",
@@ -430,7 +445,9 @@
       "default_license_decision": "REVIEW",
       "verification_status": "verified",
       "last_verified_at": "2026-12-24",
-      "notes": "JSON API works without key; rights vary per item - check rights/restrictions fields"
+      "notes": "JSON API works without key; rights vary per item - check rights/restrictions fields",
+      "verification_evidence": "JSON API https://www.loc.gov/photos/?fo=json (200, no key) checked 2026-12-24; rights vary per item",
+      "hotlink_policy": "tile.loc.gov image URLs; rights per item"
     },
     {
       "source_id": "nypl",
@@ -456,7 +473,8 @@
       "default_license_decision": "REVIEW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Public domain items exist; API needs a token"
+      "notes": "api.repo.nypl.org answers 401 without a token (2026-12-24)",
+      "verification_evidence": "https://api.repo.nypl.org/api/v2/items/search answers 401 without a token (checked 2026-12-24)"
     },
     {
       "source_id": "internet_archive",
@@ -484,7 +502,8 @@
       "default_license_decision": "REVIEW",
       "verification_status": "verified",
       "last_verified_at": "2026-12-24",
-      "notes": "advancedsearch JSON works without key; licenseurl is often missing - HOLD/REVIEW per item"
+      "notes": "advancedsearch JSON works without key; licenseurl is often missing - HOLD/REVIEW per item",
+      "verification_evidence": "API https://archive.org/advancedsearch.php?output=json (200, no key) checked 2026-12-24; licenseurl often missing"
     },
     {
       "source_id": "dpla",
@@ -589,7 +608,8 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Early colour photos of the Russian Empire; route through the commons category"
+      "notes": "Curated historical collection hosted on Commons (Prokudin-Gorsky) - route via commons category",
+      "collection_of": "wikimedia_commons"
     },
     {
       "source_id": "kremlin",
@@ -941,7 +961,8 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "CC0 open access items; needs SMITHSONIAN_API_KEY (data.gov)"
+      "notes": "CC0 open access items; needs SMITHSONIAN_API_KEY (data.gov)",
+      "verification_evidence": "api.si.edu requires SMITHSONIAN_API_KEY (documented 2026-12-24)"
     },
     {
       "source_id": "met",
@@ -962,11 +983,12 @@
       "bulk_access_allowed": "limited",
       "priority": "P2",
       "cascade_step": 4,
-      "automation": "auto",
+      "automation": "manual",
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Open Access CC0; API without key but subject coverage is mostly art objects"
+      "notes": "Met Collection API search answers HTTP 410 Gone (2026-12-24); object endpoint alive but unusable without search - manual only",
+      "verification_evidence": "search endpoint https://collectionapi.metmuseum.org/public/collection/v1/search answers HTTP 410 Gone (checked 2026-12-24); objects/1 still 200 - search unusable"
     },
     {
       "source_id": "rijksmuseum",
@@ -992,7 +1014,8 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Public domain and CC0 images; API needs RIJKS_API_KEY"
+      "notes": "Public domain and CC0 images; API needs RIJKS_API_KEY",
+      "verification_evidence": "API requires RIJKS_API_KEY (documented 2026-12-24)"
     },
     {
       "source_id": "getty",
@@ -1040,9 +1063,11 @@
       "cascade_step": 4,
       "automation": "auto",
       "default_license_decision": "ALLOW",
-      "verification_status": "documented",
-      "last_verified_at": null,
-      "notes": "Open Access CC0; API works without key"
+      "verification_status": "verified",
+      "last_verified_at": "2026-12-24",
+      "notes": "Open Access CC0; API works without key",
+      "verification_evidence": "API https://openaccess-api.clevelandart.org/api/artworks/ (200, no key) checked 2026-12-24; share_license_status CC0",
+      "attribution_notes": "CC0 only when share_license_status=CC0"
     },
     {
       "source_id": "aic",
@@ -1065,9 +1090,11 @@
       "cascade_step": 4,
       "automation": "auto",
       "default_license_decision": "ALLOW",
-      "verification_status": "documented",
-      "last_verified_at": null,
-      "notes": "Open Access CC0; API works without key"
+      "verification_status": "verified",
+      "last_verified_at": "2026-12-24",
+      "notes": "Open Access CC0; API works without key",
+      "verification_evidence": "API https://api.artic.edu/api/v1/artworks/search (200, no key) checked 2026-12-24; Open Access CC0 flag is_public_domain",
+      "attribution_notes": "IIIF image URLs; CC0 only when is_public_domain=true"
     },
     {
       "source_id": "paris_musees",
@@ -1111,16 +1138,18 @@
       "derivatives_allowed": "review",
       "attribution_required": "depends",
       "api_available": true,
-      "api_url": "https://api.wellcomecollection.org/catalogue/v2/works",
+      "api_url": "https://api.wellcomecollection.org/catalogue/v2/images",
       "geo_search_available": false,
       "bulk_access_allowed": "limited",
       "priority": "P2",
       "cascade_step": 4,
       "automation": "auto",
       "default_license_decision": "ALLOW",
-      "verification_status": "documented",
-      "last_verified_at": null,
-      "notes": "Mixed CC BY / CC0 / PD; API works without key for catalogue, images need per-item rights"
+      "verification_status": "verified",
+      "last_verified_at": "2026-12-24",
+      "notes": "Mixed CC BY / CC0 / PD; API works without key for catalogue, images need per-item rights",
+      "verification_evidence": "API https://api.wellcomecollection.org/catalogue/v2/works and /images (200, no key) checked 2026-12-24; license per image location",
+      "attribution_notes": "license per image location (cc-by / pdm / etc.)"
     },
     {
       "source_id": "digitaltmuseum",
@@ -1137,17 +1166,18 @@
       "commercial_use": "review",
       "derivatives_allowed": "review",
       "attribution_required": "depends",
-      "api_available": true,
+      "api_available": false,
       "api_url": "https://api.digitaltmuseum.org/",
       "geo_search_available": false,
       "bulk_access_allowed": "limited",
       "priority": "P3",
       "cascade_step": 4,
-      "automation": "api_key",
+      "automation": "manual",
       "default_license_decision": "REVIEW",
-      "verification_status": "documented",
+      "verification_status": "unverified",
       "last_verified_at": null,
-      "notes": "Norwegian/Swedish museum aggregator; rights vary per record"
+      "notes": "api.digitaltmuseum.org does not resolve (2026-12-24); manual only",
+      "verification_evidence": "api.digitaltmuseum.org does not resolve in DNS (checked 2026-12-24); manual only"
     },
     {
       "source_id": "gallica",
@@ -1187,7 +1217,7 @@
       ],
       "commercial_use": "allowed",
       "derivatives_allowed": "allowed",
-      "attribution_required": "no",
+      "attribution_required": "yes_api",
       "api_available": true,
       "api_url": "https://api.unsplash.com/search/photos",
       "geo_search_available": true,
@@ -1198,7 +1228,8 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Unsplash License: free commercial use, no selling unmodified copies; needs UNSPLASH_ACCESS_KEY"
+      "notes": "Unsplash License: free commercial use, no selling unmodified copies; needs UNSPLASH_ACCESS_KEY",
+      "attribution_notes": "Unsplash API Guidelines require attribution and hotlinking of returned image URLs"
     },
     {
       "source_id": "pexels",
@@ -1212,7 +1243,7 @@
       ],
       "commercial_use": "allowed",
       "derivatives_allowed": "allowed",
-      "attribution_required": "no",
+      "attribution_required": "yes_api",
       "api_available": true,
       "api_url": "https://api.pexels.com/v1/search",
       "geo_search_available": true,
@@ -1223,7 +1254,8 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Pexels License: free commercial use; needs PEXELS_API_KEY"
+      "notes": "Pexels License: free commercial use; needs PEXELS_API_KEY",
+      "attribution_notes": "Pexels API Guidelines require a link back to Pexels and photographer credit"
     },
     {
       "source_id": "pixabay",
@@ -1237,7 +1269,7 @@
       ],
       "commercial_use": "allowed",
       "derivatives_allowed": "allowed",
-      "attribution_required": "no",
+      "attribution_required": "depends",
       "api_available": true,
       "api_url": "https://pixabay.com/api/",
       "geo_search_available": true,
@@ -1248,7 +1280,8 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Pixabay Content License: free commercial use, no selling unmodified copies; needs PIXABAY_API_KEY"
+      "notes": "Pixabay Content License: free commercial use, no selling unmodified copies; needs PIXABAY_API_KEY",
+      "attribution_notes": "Check Pixabay API terms for attribution / link-back requirements"
     },
     {
       "source_id": "pxhere",
@@ -1325,7 +1358,8 @@
       "default_license_decision": "ALLOW",
       "verification_status": "documented",
       "last_verified_at": null,
-      "notes": "Campaign uploads land on Commons; route through the commons provider"
+      "notes": "Not a separate photo bank: Crowdsource campaigns upload to Commons - alias of wikimedia_commons",
+      "alias_of": "wikimedia_commons"
     },
     {
       "source_id": "stocksnap",
@@ -1680,5 +1714,19 @@
       "last_verified_at": null,
       "notes": "CC0 stock; no public API confirmed"
     }
-  ]
+  ],
+  "audit": {
+    "checked_at": "2026-12-24",
+    "scope": "MEDIA.OPEN-SEARCH.V3 independent audit: registry record integrity, adapters, license matrix, API reachability, attribution/hotlink conditions",
+    "findings": [
+      "Met Collection API search returns HTTP 410 Gone (2026-12-24); moved to manual.",
+      "Geograph syndicator requires a key; not verified without one.",
+      "DigitaltMuseum API host does not resolve; NYPL returns 401 without token.",
+      "Unsplash/Pexels/Flickr API terms require attribution (and hotlinking for Unsplash) - registry attribution_required updated to yes_api.",
+      "Openverse is an aggregator: license must be confirmed on the original source page.",
+      "PastVu photos remain candidates (uploader rights) - REVIEW.",
+      "No source claims VERIFIED without verification_evidence URL and date.",
+      "Duplicate check: no duplicate source_id or source_name; wikimedia_crowdsource is an alias of wikimedia_commons, prokudin_gorsky is a curated Commons collection."
+    ]
+  }
 }
