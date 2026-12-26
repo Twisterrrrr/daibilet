@@ -7,6 +7,54 @@
 > одного решения оставлять до сверки ссылок и истории, не считать их разными
 > контрактами.
 
+## 2026-12-23 — CityFirst generation contract is pointer.json + generations
+
+**Decision:** CityFirst reads a prepared city index through one publication
+contract: `<dir>/pointer.json` (`{ version: 1, watermark, current, previous }`)
+plus sha256-addressed immutable payloads in `<dir>/generations/`, published by
+`apps/backend/src/city-first-generation.ts`. The same module owns the lease
+window `[validFrom, validUntil)`, the publisher lock, retention and read
+memoization:
+
+- lock `publisher.lock/lock.json = { pid, host, acquiredAt, nonce }`: an owner
+  that answers on this host is never reclaimed, whatever its age; only an
+  unowned lock older than `CITY_FIRST_LOCK_STALE_MS` is reclaimed once; release
+  requires the matching `nonce`, and the pointer swap re-checks the nonce and
+  the on-disk watermark;
+- retention keeps `current`/`previous` and any generation retired by a swap for
+  `CITY_FIRST_RETENTION_GRACE_MS` (15 minutes) after its retirement, so a reader
+  that pinned an older pointer still finds its payload;
+- read memo key is file identity `dev:ino:size:mtimeMs:ctimeMs` (memo bypassed
+  when the filesystem exposes no inode), so a replaced payload re-verifies by
+  sha256;
+- the watermark is monotonic: `sequence` must exceed the readable pointer, the
+  highest `gen-<seq>-*` payload on disk and the watermark salvaged from an
+  unreadable pointer; `recover: true` replaces a corrupt pointer but cannot
+  lower the watermark;
+- `payload.builtAt` must match `pointer.builtAt` and must not be in the future.
+
+This is the contract shape of the prepared Events sitemap
+(`apps/web/src/lib/prepared-events-sitemap.ts`); no second pointer, publisher
+or per-city `manifest.json` is introduced. The `var/cache/city/{cityKey}/{collection}.json`
++ `manifest.json {epoch, sha256, builtAt, leaseUntil}` variant from the CityFirst
+foundation plan (#193, F1) is superseded - city projections are materialized
+inside this generation payload, not as parallel files. The unified architecture
+report (#188) already matches this contract.
+
+**Status:** The module is merged with no feature flag, no server wiring and no
+production switch (integration branch `integrate/cityfirst-20261223`:
+#195 → #196 → #186 → #197). Producer, startup readiness gate, reader wiring,
+metrics, HTTP parity and load tests stay separate follow-up PRs; the canonical
+ledger is `apps/backend/src/catalog-full-read-guard.test.ts` (28 full-read call
+sites, shrink-only). `apps/backend/src/dto/shared/` extraction starts only after
+the taxonomy map (#197) and the foundation are approved. #193 needs its F1/F2
+wording updated before it can be merged. Independent QA issued HOLD on
+`66af993d6` for retention, memo, lock and watermark defects; the fixes and the
+re-run of the same counterexamples are recorded in
+[`cityfirst-qa-hold-fixes-2026-12-23.md`](./reports/2026/cityfirst-qa-hold-fixes-2026-12-23.md),
+the integration record is
+[`cityfirst-integration-and-generation-hardening-2026-12-23.md`](./reports/2026/cityfirst-integration-and-generation-hardening-2026-12-23.md).
+
 ## 2026-12-05 — Remove the frozen Vite public prototype
 
 **Decision:** Keep `apps/web` as the only public frontend and remove the

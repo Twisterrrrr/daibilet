@@ -248,8 +248,10 @@ function adoptCatalogCache(next: {
     };
   });
   const prepared = onTimings ? performance.now() : 0;
-  // Prepare the inverse lookup at adoption, not on the first city HTTP request.
-  const byId = process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && next.indexes?.destinationIndex
+  // Prepare the inverse lookup at adoption whenever the snapshot carries the city
+  // index, regardless of the feature flag: tilting DAIBILET_CITY_SCOPE_FIRST on a
+  // warm process used to leave byId undefined until the next adopt (CityFirst 503s).
+  const byId = next.indexes?.destinationIndex
     ? new Map(sessions.map((session) => [String(session.id), session] as const))
     : undefined;
   catalogCache = {
