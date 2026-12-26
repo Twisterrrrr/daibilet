@@ -4,9 +4,9 @@ import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
 import { getNewYearPreviewPage, sortNewYearPreviewEvents } from '@/lib/new-year-preview-order';
 import { isRelevantToNewYearLanding } from '@/lib/new-year-preview-relevance';
-import { isRegionGroupedPreviewCity, normalizeThematicPreviewCity } from './preview-geo';
+import { normalizeThematicPreviewCity } from './preview-geo';
 import cityRouting from '../../../../data/geo/city-routing.ru.json';
-import regionHubs from '../../../../data/geo/region-hubs.ru.json';
+import { isLandingRegionalCenter, resolveLandingCityRegion } from '@/lib/landing-city-geo';
 import { resolvePreviewFormat, resolveThematicFormats, visibleNewYearFormatNames, visibleThematicFormatNames, type PreviewTheme } from './preview-format';
 import type { CompactPreviewEvent, NewYearPreviewIndex } from './preview-index';
 
@@ -79,45 +79,6 @@ type EventsResponse = { generatedAt?: string; total?: number; limit?: number; ha
 const PAGE_SIZE = 30;
 const FIRST_SEASON_DATE = '2026-12-01';
 const LAST_SEASON_DATE = '2027-01-14';
-const CITY_TO_REGION = cityRouting.cityToRegion as Record<string, string>;
-const REGION_CENTER_NAMES = new Set(regionHubs.regionCenters.map((item) => item.centerCity));
-const NEW_YEAR_REGIONAL_CENTER_NAMES = new Set([
-  ...REGION_CENTER_NAMES,
-  // Region capitals that are present in the geographic routing registry but
-  // are not yet represented in the curated region-hub list.
-  'Архангельск',
-  'Астрахань',
-  'Белгород',
-  'Брянск',
-  'Иваново',
-  'Йошкар-Ола',
-  'Кострома',
-  'Курган',
-  'Липецк',
-  'Пенза',
-  'Саранск',
-  'Саратов',
-  'Севастополь',
-  'Симферополь',
-  'Ставрополь',
-  'Тамбов',
-  'Томск',
-  'Улан-Удэ',
-  'Чебоксары',
-  'Чита',
-  'Южно-Сахалинск',
-  'Великий Новгород',
-  'Владикавказ',
-  'Волгоград',
-  'Курск',
-  'Новосибирск',
-  'Петропавловск-Камчатский',
-  'Рязань',
-  'Смоленск',
-]);
-const REGION_BY_CENTER = new Map(regionHubs.regionCenters
-  .filter((item) => !['Москва', 'Санкт-Петербург', 'Севастополь'].includes(item.centerCity))
-  .map((item) => [item.centerCity, item.regionName]));
 const STANDALONE_CITY_NAMES = new Set([
   ...cityRouting.standaloneCities.map((name) => name.replace(/\s*\([^)]*\)\s*$/u, '').trim()),
   'Петропавловск-Камчатский',
@@ -125,100 +86,12 @@ const STANDALONE_CITY_NAMES = new Set([
 const DAY_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 const SLOT_DAY_KEYS = new WeakMap<PreviewSlot, Map<string, string | null>>();
 type PreviewCatalogSnapshot = { events: PreviewEvent[]; total: number; generatedAt: string | null };
-const NEW_YEAR_CITY_REGION_OVERRIDES: Record<string, string> = {
-  Азов: 'Ростовская область',
-  Арзамас: 'Нижегородская область',
-  Армавир: 'Краснодарский край',
-  Архангельск: 'Архангельская область',
-  Астрахань: 'Астраханская область',
-  Белгород: 'Белгородская область',
-  Белово: 'Кемеровская область',
-  Богданович: 'Свердловская область',
-  Борзя: 'Забайкальский край',
-  Брянск: 'Брянская область',
-  Волжск: 'Республика Марий Эл',
-  Гагарин: 'Смоленская область',
-  Гатчина: 'Ленинградская область',
-  Глазов: 'Удмуртская Республика',
-  'Гусиноозёрск': 'Республика Бурятия',
-  Дубровицы: 'Московская область',
-  Елабуга: 'Республика Татарстан',
-  Иваново: 'Ивановская область',
-  Жуковский: 'Московская область',
-  Забайкальск: 'Забайкальский край',
-  Зарайск: 'Московская область',
-  Керчь: 'Республика Крым',
-  'Кирово-Чепецк': 'Кировская область',
-  Ковров: 'Владимирская область',
-  Кольчугино: 'Владимирская область',
-  Красногорск: 'Московская область',
-  Краснотурьинск: 'Свердловская область',
-  Кострома: 'Костромская область',
-  Курган: 'Курганская область',
-  Липецк: 'Липецкая область',
-  Лениногорск: 'Республика Татарстан',
-  Луганск: 'Луганская область',
-  Майкоп: 'Республика Адыгея',
-  Махачкала: 'Республика Дагестан',
-  'Матвеев Курган': 'Ростовская область',
-  Миллерово: 'Ростовская область',
-  Могойтуй: 'Забайкальский край',
-  Муром: 'Владимирская область',
-  Нижневартовск: 'Ханты-Мансийский автономный округ',
-  Новокуйбышевск: 'Самарская область',
-  'Новый Уренгой': 'Ямало-Ненецкий автономный округ',
-  Орск: 'Оренбургская область',
-  Пенза: 'Пензенская область',
-  Полевской: 'Свердловская область',
-  Ржев: 'Тверская область',
-  Рославль: 'Смоленская область',
-  Салават: 'Республика Башкортостан',
-  Саранск: 'Республика Мордовия',
-  Саратов: 'Саратовская область',
-  Симферополь: 'Республика Крым',
-  Ставрополь: 'Ставропольский край',
-  Солнечногорск: 'Московская область',
-  Тамбов: 'Тамбовская область',
-  Таганрог: 'Ростовская область',
-  Тимашёвск: 'Краснодарский край',
-  Томск: 'Томская область',
-  'Улан-Удэ': 'Республика Бурятия',
-  Чебоксары: 'Чувашская Республика',
-  Чита: 'Забайкальский край',
-  'Южно-Сахалинск': 'Сахалинская область',
-  'Великий Новгород': 'Новгородская область',
-  Владикавказ: 'Республика Северная Осетия - Алания',
-  Волгоград: 'Волгоградская область',
-  Волхов: 'Ленинградская область',
-  Истра: 'Московская область',
-  Курск: 'Курская область',
-  'Лосино-Петровский': 'Московская область',
-  Новосибирск: 'Новосибирская область',
-  Одинцово: 'Московская область',
-  'Петропавловск-Камчатский': 'Камчатский край',
-  Рязань: 'Рязанская область',
-  Смоленск: 'Смоленская область',
-  Сочи: 'Краснодарский край',
-};
 
 const EMPTY_CATALOG_SNAPSHOT: PreviewCatalogSnapshot = {
   events: [],
   total: 0,
   generatedAt: null,
 };
-
-function cityRegion(city?: string | null): string | null {
-  if (!city) return null;
-  const clean = city.replace(/\s*\([^)]*\)\s*$/u, '').trim();
-  const explicitRegion = city.match(/\(([^)]*(?:область|край|республика|округ)[^)]*)\)\s*$/iu)?.[1];
-  const region = CITY_TO_REGION[city] || CITY_TO_REGION[clean] || NEW_YEAR_CITY_REGION_OVERRIDES[clean] || explicitRegion || REGION_BY_CENTER.get(clean) || null;
-  return region === 'Москва' ? null : region;
-}
-
-function isRegionalCenter(city?: string | null): boolean {
-  if (!city) return false;
-  return NEW_YEAR_REGIONAL_CENTER_NAMES.has(city.replace(/\s*\([^)]*\)\s*$/u, '').trim()) && !isRegionGroupedPreviewCity(city);
-}
 
 function dayKey(value?: string | null, timeZone = 'Europe/Moscow'): string | null {
   if (!value) return null;
@@ -557,7 +430,7 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
   };
   const indexed = grouped.map((event): IndexedEvent => {
     const city = event.city || '';
-    const region = cityRegion(city);
+    const region = resolveLandingCityRegion(city);
     const formats = resolveThematicFormats(event, landingSlug);
     const format = formats[0] || (landingSlug === 'family-kids' ? 'Другие мероприятия' : 'Другие жанры');
     const upcomingSlots = filters.dateFrom || filters.dateTo
@@ -576,7 +449,7 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
       upcomingSlots,
       matches: {
         geo: (!filters.city || filters.city === 'Вся Россия' || normalizeThematicPreviewCity(event.city) === normalizeThematicPreviewCity(filters.city)) &&
-          (!filters.region || (region === filters.region && !isRegionalCenter(city))),
+          (!filters.region || (region === filters.region && !isLandingRegionalCenter(city))),
         date: upcomingSlots.length > 0,
         price: matchesPrice(event, priceFilter) && matchesPriceRange(event, filters.priceFrom, filters.priceTo),
         format: !formatFilter || formatFilter === 'Все форматы' || formats.includes(formatFilter),
@@ -621,7 +494,7 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
         const cityGroup = normalizeThematicPreviewCity(item.city);
         cityCounts.set(cityGroup, (cityCounts.get(cityGroup) || 0) + 1);
       }
-      if (item.region && item.region !== 'Санкт-Петербург' && !isRegionalCenter(item.city)) regionCounts.set(item.region, (regionCounts.get(item.region) || 0) + 1);
+      if (item.region && item.region !== 'Санкт-Петербург' && !isLandingRegionalCenter(item.city)) regionCounts.set(item.region, (regionCounts.get(item.region) || 0) + 1);
     }
     if (matchesExcept(item, 'date')) {
       for (const value of dateValues) {
@@ -654,11 +527,11 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
       return {
         name,
         count: eventCount,
-        region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : cityRegion(sample.city) || undefined,
-        // Keep regional centers as separate destinations. Other settlements
-        // with a known region are represented by that region facet, regardless
-        // of their event count; cities without a mapped region stay standalone.
-        filterable: !cityRegion(sample.city) || (NEW_YEAR_REGIONAL_CENTER_NAMES.has(normalizedName) && !isRegionGroupedPreviewCity(name)),
+        region: ['Москва', 'Санкт-Петербург'].includes(name) ? undefined : resolveLandingCityRegion(sample.city) || undefined,
+        // City chips are regional centers only. Every other settlement folds
+        // into its region facet (generated gazetteer, not manual sync lists);
+        // a settlement with no resolved region fails closed as a city chip.
+        filterable: isLandingRegionalCenter(normalizedName),
       };
     })],
     regions: regions.map((name) => ({ name, count: regionCounts.get(name) || 0 })).filter((region) => region.count > 0).sort((a, b) => b.count - a.count || (a.name || '').localeCompare(b.name || '', 'ru')),
@@ -698,7 +571,7 @@ export async function buildThematicPreviewIndex(landingSlug: PreviewTheme): Prom
   const snapshot = await fetchCatalogSnapshot(landingSlug);
   const relevantEvents = landingSlug === 'new-year' ? snapshot.events.filter(isRelevantToNewYearLanding) : snapshot.events;
   const events: CompactPreviewEvent[] = groupEvents(relevantEvents, { restrictToSeason: landingSlug === 'new-year', splitByDate: landingSlug === 'new-year' }).map((event) => {
-    const region = cityRegion(event.city);
+    const region = resolveLandingCityRegion(event.city);
     const cleanCity = (event.city || '').replace(/\s*\([^)]*\)\s*$/u, '').trim();
     const catalogCategory = typeof event.catalogCategory === 'string'
       ? event.catalogCategory
@@ -752,7 +625,7 @@ export async function buildThematicPreviewIndex(landingSlug: PreviewTheme): Prom
         vacant: slot.vacant,
       })),
       region,
-      regionCenter: isRegionalCenter(event.city),
+      regionCenter: isLandingRegionalCenter(event.city),
       standaloneCity: STANDALONE_CITY_NAMES.has(cleanCity),
       format: resolveThematicFormats(event, landingSlug)[0] || (landingSlug === 'family-kids' ? 'Другие мероприятия' : 'Другие жанры'),
       formats: resolveThematicFormats(event, landingSlug),

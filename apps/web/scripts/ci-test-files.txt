@@ -85,6 +85,7 @@ src/lib/venue-catalog-feed.test.ts
 src/lib/places-seo.test.ts
 src/lib/event-page-client-props.test.ts
 src/lib/prepared-events-sitemap.test.ts
+src/lib/landing-city-geo.test.ts
 src/server/eventpage-prepared-reader.test.ts
 src/server/eventpage-ssr-http-status.test.ts
 src/server/event-dto-request-cache.test.ts
