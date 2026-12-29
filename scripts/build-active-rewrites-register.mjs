@@ -74,7 +74,7 @@ SELECT
   p.status                AS "status",
   p."isIndexable"         AS "isIndexable",
   p."publishedAt"         AS "publishedAt",
-  p.content               AS "content",
+  p.content -> 'activeEditorialText' AS "editorialMarker",
   link."eventId"          AS "eventId",
   e.title                 AS "eventTitle",
   e.slug                  AS "eventSlug",
@@ -112,7 +112,7 @@ function toRegisterEntry(row) {
     status: row.status,
     isIndexable: row.isIndexable,
     publishedAt: toIso(row.publishedAt),
-    editorialMarker: row.content?.activeEditorialText ?? null,
+    editorialMarker: row.editorialMarker ?? null,
     eventId: row.eventId,
     eventTitle: row.eventTitle,
     eventSlug: row.eventSlug,
@@ -169,16 +169,30 @@ async function main() {
   );
   const outPath = path.resolve(args.out && args.out !== true ? args.out : defaultOut);
 
-  const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+  const pool = new Pool({ connectionString: databaseUrl, max: 1 });
+  let client;
+  let transactionOpen = false;
   try {
-    const identity = await pool.query('SELECT current_database() AS database, now() AS checked_at');
+    client = await pool.connect();
+    await client.query('BEGIN READ ONLY');
+    transactionOpen = true;
+    await client.query("SET LOCAL statement_timeout = '15s'");
+    const identity = await client.query('SELECT current_database() AS database, now() AS checked_at');
     const { database, checked_at: checkedAt } = identity.rows[0];
     if (database !== 'daibilet') {
       console.warn(`[warn] connected database is "${database}" (expected "daibilet")`);
     }
 
-    const result = await pool.query(REGISTER_SQL);
-    const entries = result.rows.map(toRegisterEntry);
+    await client.query(`DECLARE rewrite_register_cursor NO SCROLL CURSOR FOR ${REGISTER_SQL}`);
+    const entries = [];
+    for (;;) {
+      const result = await client.query('FETCH FORWARD 30 FROM rewrite_register_cursor');
+      if (result.rows.length === 0) break;
+      entries.push(...result.rows.map(toRegisterEntry));
+    }
+    await client.query('CLOSE rewrite_register_cursor');
+    await client.query('COMMIT');
+    transactionOpen = false;
     const { eventIdsByPage } = validateRegister(entries);
 
     const payload = {
@@ -200,7 +214,12 @@ async function main() {
       `${JSON.stringify({ out: outPath, generatedAt: payload.generatedAt, ...payload.counts }, null, 2)}\n`,
     );
   } finally {
-    await pool.end();
+    try {
+      if (transactionOpen) await client.query('ROLLBACK');
+    } finally {
+      if (client) client.release();
+      await pool.end();
+    }
   }
 }
 
