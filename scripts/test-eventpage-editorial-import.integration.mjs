@@ -99,6 +99,34 @@ try {
   if (!/^daibilet_editorial_test/u.test(identity.rows[0].database)) throw new Error('Refusing to run integration tests against a non-test database');
   await setup();
   assert.equal(await registryRouteEligibility('page-1'), true, 'registry contract accepts a grouped DRAFT/noindex page with its owned CANDIDATE route');
+  // CI regression at the normal operational chunk size, using the same native importer.
+  const thirtyItems = Array.from({ length: 30 }, (_, index) => item(index + 1, index + 1));
+  const thirtyBatch = { packageId: 'integration-thirty', importable: thirtyItems };
+  const thirtyDry = await importAdminEventPageEditorialBatch(db, thirtyBatch, 'test', { dryRun: true });
+  assert.equal(thirtyDry.checked, 30);
+  assert.equal(thirtyDry.written, 0);
+  assert.equal(Number((await pool.query('SELECT count(*) FROM "EventPageRevision"')).rows[0].count), 0);
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db,
+    { packageId: 'integration-duplicate', importable: [thirtyItems[0], thirtyItems[0]] }, 'test'), /duplicate EventPage or Event IDs/u);
+  const duplicateEvent = { ...thirtyItems[1], sourceEventIds: ['event-1'] };
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db,
+    { packageId: 'integration-duplicate-event', importable: [thirtyItems[0], duplicateEvent] }, 'test'), /duplicate EventPage or Event IDs/u);
+  const staleThirty = { ...thirtyBatch, importable: [...thirtyItems.slice(0,29), item(30,30,'Stale synthetic source')] };
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db, staleThirty, 'test'), /Effective source changed/u);
+  assert.equal(Number((await pool.query('SELECT count(*) FROM "EventPageRevision"')).rows[0].count), 0);
+  const thirtyApplied = await importAdminEventPageEditorialBatch(db, thirtyBatch, 'test');
+  assert.equal(thirtyApplied.written, 30);
+  const state30 = async () => (await pool.query(`SELECT
+    (SELECT count(*) FROM "EventPageRevision")::int AS revisions,
+    (SELECT count(*) FROM "EventPage" WHERE content->'activeEditorialText'->>'status'='ACTIVE_EDITORIAL_REWRITE')::int AS rewritten,
+    (SELECT count(*) FROM "EventPage" WHERE status <> 'DRAFT' OR "isIndexable" OR "publishedAt" IS NOT NULL)::int AS published,
+    (SELECT count(*) FROM "EventPageRoute" WHERE kind <> 'CANDIDATE')::int AS routes_promoted`)).rows[0];
+  assert.deepEqual(await state30(), { revisions: 60, rewritten: 30, published: 0, routes_promoted: 0 });
+  await assert.rejects(() => importAdminEventPageEditorialBatch(db, thirtyBatch, 'test'), /Active editorial rewrite changed since review/u);
+  assert.deepEqual(await state30(), { revisions: 60, rewritten: 30, published: 0, routes_promoted: 0 });
+  await setup();
+
+
   const hundredItems = Array.from({ length: 100 }, (_, index) => item(index + 1, index + 1));
   db.queryCount = 0;
   const dryRun = await importAdminEventPageEditorialBatch(db, { packageId: 'integration-test', importable: hundredItems }, 'test', { dryRun: true });
@@ -200,7 +228,7 @@ try {
   const rollbackCheck = await pool.query(`SELECT (SELECT count(*) FROM "EventPageRevision")::int AS revisions,
     (SELECT count(*) FROM "EventPage" WHERE content->'activeEditorialText'->>'status'='ACTIVE_EDITORIAL_REWRITE')::int AS rewritten`);
   assert.deepEqual(rollbackCheck.rows[0], { revisions: 0, rewritten: 0 }, 'all pages and revisions must roll back together');
-  console.log(JSON.stringify({ ok: true, database: identity.rows[0].database, batchSize: 100,
+  console.log(JSON.stringify({ ok: true, database: identity.rows[0].database, batchSize: 100, batch30Verified: true, duplicatesRejected: true, staleThirtyAtomic: true, replayRejectedNoExtraRevision: true, noPublicationOrRoutePromotion: true,
     dryRun: true, dryRunTransactionReadOnly: true, contentOnlyImport: true, revisionAudit: true, groupedDraftCandidateRoute: true,
     candidateRoutePreserved: true, routeOwnerConflictRejected: true, missingCandidateRejected: true,
     noncanonicalCandidateRejected: true, legacyHashBatchAccepted: true, canonicalHashStoredAfterLegacyBatch: true,
