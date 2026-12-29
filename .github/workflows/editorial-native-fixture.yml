@@ -1,0 +1,60 @@
+name: Native editorial importer fixture CI
+on:
+  pull_request:
+    paths:
+      - 'scripts/test-eventpage-editorial-import.integration.mjs'
+      - 'apps/backend/src/event-pages.js'
+      - 'apps/backend/src/editorial-text.js'
+      - 'apps/backend/src/event-page-editorial-route-contract.js'
+      - 'packages/db/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/editorial-native-fixture.yml'
+permissions:
+  contents: read
+jobs:
+  native-editorial-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.10-alpine
+        env:
+          POSTGRES_DB: daibilet_editorial_test_ci
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - 5438:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture -d daibilet_editorial_test_ci"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @daibilet/db...
+      - name: Native editorial unit tests
+        run: node --test apps/backend/src/event-pages.test.js apps/backend/src/editorial-text.test.js
+      - name: Native importer on disposable fixture
+        shell: bash
+        env:
+          EVENTPAGE_EDITORIAL_TEST_DATABASE_URL: postgresql://fixture:fixture-only@127.0.0.1:5438/daibilet_editorial_test_ci
+        run: |
+          set -euo pipefail
+          node scripts/test-eventpage-editorial-import.integration.mjs | tee native-editorial-fixture-receipt.json
+      - name: Preserve synthetic test receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-editorial-fixture-receipt
+          path: native-editorial-fixture-receipt.json
+          if-no-files-found: error
+          retention-days: 14
