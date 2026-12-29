@@ -90,7 +90,7 @@ import {
   warmAdminGroupedEventsCache,
   invalidateAdminGroupedEventsCache,
 } from './dto.js';
-import { buildPublicEventFreshnessMap, publicEventFreshnessPayload } from './public-event-freshness.ts';
+import { sendPublicEventFreshness } from './public-event-freshness.ts';
 import {
   buildSocialPreviewForPath,
   isSocialPreviewAgent,
@@ -306,11 +306,13 @@ export async function handleRequest(request, response) {
     }
 
     if (route === 'GET /api/health') {
-      try {
-        const { logCatalogDiskStalenessIfNeeded } = await import('./public-catalog-disk-cache.js');
-        logCatalogDiskStalenessIfNeeded();
-      } catch {
-        /* ignore health side-checks */
+      if (process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG !== '1') {
+        try {
+          const { logCatalogDiskStalenessIfNeeded } = await import('./public-catalog-disk-cache.js');
+          logCatalogDiskStalenessIfNeeded();
+        } catch {
+          /* ignore health side-checks */
+        }
       }
       sendJson(response, {
         ok: true,
@@ -382,7 +384,7 @@ export async function handleRequest(request, response) {
     }
 
     if (route === 'GET /api/public/events/freshness') {
-      sendPublicJson(response, publicEventFreshnessPayload(await buildPublicEventFreshnessMap()));
+      await sendPublicEventFreshness(request, response);
       return;
     }
 

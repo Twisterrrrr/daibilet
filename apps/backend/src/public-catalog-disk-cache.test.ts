@@ -50,6 +50,26 @@ test('resolveCatalogRebuildMode defaults to child for Next/web heuristics', () =
   }
 });
 
+test('an invalid atomic candidate is rejected once for its mtime', async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'daibilet-catalog-invalid-'));
+  const file = path.join(directory, 'catalog.json');
+  const previous = process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE;
+  try {
+    process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE = file;
+    fs.writeFileSync(file, '{"version":3,');
+    const observed = await loadPublicCatalogDiskCacheWithStat();
+    assert.equal(observed.status, 'invalid');
+    if (observed.status !== 'invalid') return;
+    assert.deepEqual(await loadPublicCatalogDiskCacheWithStat(observed.mtimeMs), {
+      status: 'unchanged', mtimeMs: observed.mtimeMs,
+    });
+    assert.equal(loadPublicCatalogDiskCache(), null);
+  } finally {
+    restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', previous);
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('typed legacy-index serializer preserves lookup keys and hydrates the canonical row references', () => {
   const session = {
     id: 'event_1', slug: 'moskva-museum', sourceSlug: 'музей-источник', groupEventIds: ['event_twin'],

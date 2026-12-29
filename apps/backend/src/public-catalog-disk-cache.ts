@@ -77,6 +77,7 @@ export async function loadPublicCatalogDiskCacheAsync(): Promise<PublicCatalogDi
 export type PublicCatalogDiskStatLoad =
   | { status: 'missing' }
   | { status: 'unchanged'; mtimeMs: number }
+  | { status: 'invalid'; mtimeMs: number }
   | { status: 'loaded'; mtimeMs: number; snapshot: PublicCatalogDiskSnapshot; timings?: CatalogSnapshotLoadTimings };
 
 type CatalogSnapshotLoadTimings = {
@@ -109,8 +110,14 @@ export async function loadPublicCatalogDiskCacheWithStat(
     const start = measure ? { startedAtUtc: new Date().toISOString(), before: process.memoryUsage(), tick: performance.now() } : null;
     const raw = await fsp.readFile(filePath, 'utf8');
     const readEnd = start ? performance.now() : 0;
-    const snapshot = parsePublicCatalogDiskSnapshot(raw);
-    if (!snapshot) return { status: 'missing' };
+    let snapshot: PublicCatalogDiskSnapshot | null;
+    try {
+      snapshot = parsePublicCatalogDiskSnapshot(raw);
+    } catch (error) {
+      console.warn(`Public catalog disk snapshot rejected: ${error instanceof Error ? error.name : 'parse error'}`);
+      return { status: 'invalid', mtimeMs };
+    }
+    if (!snapshot) return { status: 'invalid', mtimeMs };
     if (!start) return { status: 'loaded', mtimeMs, snapshot };
     return {
       status: 'loaded', mtimeMs, snapshot,

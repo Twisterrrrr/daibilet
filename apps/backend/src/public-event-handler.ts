@@ -10,6 +10,7 @@ import {
 } from './public-event-build-errors.js';
 
 export interface PublicEventHandlerDependencies {
+  snapshotResponsesNoStore?: boolean;
   buildPublicEventSchedule?: (
     slugOrId: string,
     pagination: PublicEventPagination,
@@ -93,7 +94,8 @@ export function createPublicEventRouteHandler(
         sendPublicJson(context.response, { error: 'not_found' }, { statusCode: 404, cacheControl: 'no-store' });
         return true;
       }
-      sendPublicJson(context.response, payload, scheduleBuilder ? { cacheControl: 'no-store' } : undefined);
+      sendPublicJson(context.response, payload, scheduleBuilder || deps.snapshotResponsesNoStore
+        ? { cacheControl: 'no-store' } : undefined);
       return true;
     } catch (error) {
       if (isPublicEventRequestAbortedError(error) || abortInfo.signal?.aborted) return true;

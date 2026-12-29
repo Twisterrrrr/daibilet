@@ -16,7 +16,8 @@ import { buildAdminOrdersListDto } from './admin-orders.dto.js';
 import { createAdminAuthConfig } from './auth.js';
 import { readBackendEnv } from './env.js';
 import { updateAdminEventOverride, updateAdminLandingMatch, upsertAdminOrderTicket } from './dto.js';
-import { buildPublicCatalogCountDto, buildPublicCatalogDto, clearPublicCatalogDtoCache } from './public-catalog.dto.js';
+import { buildPublicCatalogCountDto, buildPublicCatalogDto, clearPublicCatalogDtoCache, isTransactionalCatalogEnabled,
+  readCommittedPlaces, startStageIdleCatalogProbe } from './public-catalog.dto.js';
 import { createLiteEventsCatalogService } from './lite-events-service.js';
 import { buildPublicArticlePageDto, buildPublicArticlesListDto, clearPublicArticlesDtoCache } from './public-articles.dto.js';
 import { createPublicArticlesRouteHandler } from './public-articles-handler.js';
@@ -96,7 +97,8 @@ const server = startServer({
     adminAuth,
     routeHandlers: [
       createPublicCatalogRouteHandler({
-        buildPublicCatalog: liteEventsCatalog.buildCatalog,
+        buildPublicCatalog: isTransactionalCatalogEnabled() ? buildPublicCatalogDto : liteEventsCatalog.buildCatalog,
+        ...(isTransactionalCatalogEnabled() ? { cacheControl: 'no-store' as const } : {}),
         invalidatePublicCatalog: () => invalidatePublicCaches('public catalog refresh'),
         buildPublicCatalogCount: buildPublicCatalogCountDto,
       }),
@@ -105,6 +107,7 @@ const server = startServer({
         buildCity: buildPublicCityDto,
       }),
       createPublicEventRouteHandler({
+        snapshotResponsesNoStore: isTransactionalCatalogEnabled(),
         buildPublicEvent: buildPublicEventDto,
         buildPublicEventSchedule: buildPublicEventSchedulePage,
       }),
@@ -124,6 +127,7 @@ const server = startServer({
         buildArticlePage: buildPublicArticlePageDto,
       }),
       createPublicVenueRouteHandler({
+        ...(isTransactionalCatalogEnabled() ? { readCommittedPlaces } : {}),
         buildVenues: buildPublicVenuesDto,
         buildVenue: buildPublicVenueDto,
         buildVenueEventCounts: buildPublicVenueEventCountsDto,
@@ -169,6 +173,7 @@ const server = startServer({
     ],
   }),
 }) as Server;
+server.once('close', startStageIdleCatalogProbe());
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

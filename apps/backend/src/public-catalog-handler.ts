@@ -35,6 +35,7 @@ const sitemapCatalogCountQuerySchema = publicCatalogQuerySchema.pick({
 export interface PublicCatalogHandlerDependencies {
   buildPublicCatalog: (query: PublicCatalogQuery) => Promise<PublicCatalogDto>;
   invalidatePublicCatalog?: () => void;
+  cacheControl?: 'no-store';
   buildPublicCatalogCount: (query: PublicCatalogQuery, options?: { narrowDateCandidates?: boolean }) => Promise<{ total: number }>;
 }
 
@@ -70,7 +71,7 @@ export function createPublicCatalogRouteHandler(
     const query = parseSearchParams(publicCatalogQuerySchema, context.searchParams);
     const payload = await deps.buildPublicCatalog(query);
     if (refresh) sendJson(context.response, payload);
-    else sendPublicJson(context.response, payload);
+    else sendPublicJson(context.response, payload, deps.cacheControl ? { cacheControl: deps.cacheControl } : undefined);
     return true;
   };
 }

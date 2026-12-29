@@ -2379,7 +2379,7 @@ function sortVenueCatalogItems(items, sortMode) {
   });
 }
 
-function paginateVenueCatalogItems(items, { cursor, limit, page: pageIndex }) {
+export function paginateVenueCatalogItems(items, { cursor, limit, page: pageIndex }) {
   const decoded = decodeVenueCatalogCursor(cursor);
   let start = 0;
   // Cursor wins when both are present (legacy infinite-scroll clients).

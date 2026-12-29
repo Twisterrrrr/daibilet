@@ -5,6 +5,8 @@ import {
 } from './public-event-dto-cache.js';
 import type { Prisma } from '@daibilet/db';
 import { publicEventPrisma as prisma } from './public-event-db.js';
+import { pinCommittedEventPlaces } from './public-catalog.dto.js';
+import { projectEventPlaceSameCut, projectSchedulePlaces } from './event-place-same-cut.js';
 import { join } from '@daibilet/db/sql';
 import {
   hasUpcomingOrOpenSchedule,
@@ -345,12 +347,15 @@ export function getPublicEventDtoCacheStats(): PublicEventDtoCacheStats {
   return eventDtoCache.stats();
 }
 
+const eventSessionPlaceIds = new WeakMap<PublicEventPageDto, ReadonlyMap<string, string | null>>();
+
 export async function buildPublicEventDto(
   eventSlugOrId: string,
   forceRefresh = false,
   paginationInput?: PublicEventPagination,
   options?: { signal?: AbortSignal },
 ): Promise<PublicEventPageDto | null> {
+  const pin = pinCommittedEventPlaces();
   const pagination = normalizePublicEventPagination(paginationInput);
   const key = `${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
   const result = await eventDtoCache.read(
@@ -359,7 +364,8 @@ export async function buildPublicEventDto(
     forceRefresh,
     options?.signal ? { signal: options.signal } : {},
   );
-  return result && !isPublicEventSchedulePage(result) ? result : null;
+  if (!result || isPublicEventSchedulePage(result)) return null;
+  return projectEventPlaceSameCut(result, pin, eventSessionPlaceIds.get(result));
 }
 
 export async function buildPublicEventSchedulePage(
@@ -367,6 +373,7 @@ export async function buildPublicEventSchedulePage(
   paginationInput?: PublicEventPagination,
   options?: { signal?: AbortSignal },
 ): Promise<PublicEventSchedulePage | null> {
+  const pin = pinCommittedEventPlaces();
   const pagination = normalizePublicEventPagination(paginationInput);
   const key = `schedule:${publicSlug(eventSlugOrId) || eventSlugOrId}:${pagination.sessionsOffset}:${pagination.sessionsLimit}`;
   const result = await eventDtoCache.read(
@@ -379,15 +386,15 @@ export async function buildPublicEventSchedulePage(
     },
   );
   if (!result) return null;
-  if (isPublicEventSchedulePage(result)) return result;
-  return {
+  if (isPublicEventSchedulePage(result)) return projectSchedulePlaces(result, pin);
+  return projectSchedulePlaces({
     scheduleVersion: 'v1',
     sessions: result.sessions,
     sessionsOffset: result.sessionsOffset ?? pagination.sessionsOffset,
     sessionsNextOffset: result.sessionsNextOffset ?? pagination.sessionsOffset + result.sessions.length,
     sessionsHasMore: result.sessionsHasMore === true,
     sessionsTotal: result.stats.sessions,
-  };
+  }, pin);
 }
 
 async function loadPublicEventDto(
@@ -900,7 +907,7 @@ async function loadPublicEventDto(
     }),
   }, { publishedOnly: true })).get(requestedEvent.id) : undefined;
 
-  return {
+  const payload: PublicEventPageDto = {
     generatedAt: new Date().toISOString(),
     event,
     ...(seoImportPending ? { seoImportPending: true as const } : {}),
@@ -955,6 +962,10 @@ async function loadPublicEventDto(
       vacant: vacantValues.length ? vacantValues.reduce((sum, value) => sum + value, 0) : null,
     },
   };
+  if (pinCommittedEventPlaces()) {
+    eventSessionPlaceIds.set(payload, new Map([...eventsById].map(([id, row]) => [id, row.venueId || null])));
+  }
+  return payload;
 }
 
 // The SQL certificate avoids reimplementing provider purchase or duplicate winner rules.

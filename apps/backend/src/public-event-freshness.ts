@@ -1,3 +1,7 @@
+import { gzip } from 'node:zlib';
+import { promisify } from 'node:util';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { PUBLIC_JSON_CACHE_CONTROL } from './http.js';
 import { createDb } from './db.js';
 import { resolveProjectRoot } from './project-root.js';
 
@@ -16,6 +20,12 @@ const CYRILLIC_MAP: Record<string, string> = {
 
 let legacyDb: ReturnType<typeof createDb> | null = null;
 let cache: { expiresAt: number; map: PublicEventFreshnessMap } | null = null;
+
+let inFlight: Promise<PublicEventFreshnessMap> | null = null;
+let generation = 0;
+const gzipAsync = promisify(gzip);
+const identityBodies = new WeakMap<PublicEventFreshnessMap, Buffer>();
+const gzipBodies = new WeakMap<PublicEventFreshnessMap, Promise<Buffer>>();
 
 /** Mirrors the public event slug emitted by backend catalog DTOs. */
 export function publicFreshnessSlug(value: string): string {
@@ -38,6 +48,8 @@ export function freshnessMapFromRows(rows: PublicEventFreshnessRow[]): PublicEve
 
 export function clearPublicEventFreshnessCache(): void {
   cache = null;
+  generation += 1;
+  inFlight = null;
 }
 
 export function publicEventFreshnessPayload(map: PublicEventFreshnessMap): PublicEventFreshnessPayload {
@@ -49,6 +61,15 @@ export function publicEventFreshnessPayload(map: PublicEventFreshnessMap): Publi
 /** Supplies sitemap lastmod dates without changing which URLs the sitemap lists. */
 export async function buildPublicEventFreshnessMap(forceRefresh = false): Promise<PublicEventFreshnessMap> {
   if (!forceRefresh && cache && cache.expiresAt > Date.now()) return cache.map;
+  if (inFlight) return inFlight;
+  const ownGeneration = generation;
+  const pending = loadFreshnessMap(ownGeneration);
+  inFlight = pending;
+  try { return await pending; }
+  finally { if (inFlight === pending) inFlight = null; }
+}
+
+async function loadFreshnessMap(ownGeneration: number): Promise<PublicEventFreshnessMap> {
   try {
     legacyDb ??= createDb(projectRoot);
     const { rows } = await legacyDb.query<PublicEventFreshnessRow>(
@@ -63,11 +84,68 @@ export async function buildPublicEventFreshnessMap(forceRefresh = false): Promis
        where e.slug is not null and btrim(e.slug) <> ''`,
     );
     const map = freshnessMapFromRows(rows || []);
-    cache = { expiresAt: Date.now() + FRESHNESS_CACHE_MS, map };
+    if (ownGeneration === generation) cache = { expiresAt: Date.now() + FRESHNESS_CACHE_MS, map };
     return map;
   } catch (error) {
     // The sitemap can still build if the database is temporarily unavailable.
     console.error('[sitemap] event freshness query failed:', error);
     return new Map();
   }
+}
+
+
+/** An immutable response body scoped to the same cached map/version. */
+function publicEventFreshnessIdentityBody(map: PublicEventFreshnessMap): Buffer {
+  let body = identityBodies.get(map);
+  if (!body) {
+    body = Buffer.from(JSON.stringify(publicEventFreshnessPayload(map)));
+    identityBodies.set(map, body);
+  }
+  return body;
+}
+
+/** Contract-preserving compression for clients that explicitly accept gzip. */
+export async function sendPublicEventFreshness(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  const map = await buildPublicEventFreshnessMap();
+  response.appendHeader('vary', 'Accept-Encoding');
+  const gzipAllowed = String(request.headers['accept-encoding'] || '').split(',').some((entry) => {
+    const [name, ...params] = entry.trim().toLowerCase().split(';');
+    const weight = params.find((param) => param.trim().startsWith('q='));
+    const q = weight ? Number(weight.trim().slice(2)) : 1;
+    return name?.trim() === 'gzip' && q > 0 && q <= 1;
+  });
+  if (gzipAllowed) {
+    try {
+      let pending = gzipBodies.get(map);
+      if (!pending) {
+        pending = gzipAsync(publicEventFreshnessIdentityBody(map), { level: 1 });
+        gzipBodies.set(map, pending);
+      }
+      const body = await pending;
+      response.writeHead(200, {
+        'access-control-allow-origin': '*',
+        'access-control-allow-methods': 'GET, PATCH, POST, OPTIONS',
+        'access-control-allow-headers': 'content-type, authorization',
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': PUBLIC_JSON_CACHE_CONTROL,
+        'content-encoding': 'gzip',
+        'content-length': body.length,
+      });
+      response.end(body);
+      return;
+    } catch {
+      gzipBodies.delete(map);
+      // If compression fails the identity representation is still available.
+    }
+  }
+  const body = publicEventFreshnessIdentityBody(map);
+  response.writeHead(200, {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, PATCH, POST, OPTIONS',
+    'access-control-allow-headers': 'content-type, authorization',
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': PUBLIC_JSON_CACHE_CONTROL,
+    'content-length': body.length,
+  });
+  response.end(body);
 }

@@ -3,6 +3,8 @@ import { matchPath, type RouteContext } from './routing.js';
 import type { PublicVenuePageDto, PublicVenuesDto } from './types/public.js';
 import type { TypedRouteHandler } from './validated-handler.js';
 import type { VenueMapTip } from './public-venue-map-tip.js';
+import type { readCommittedPlaces } from './public-catalog.dto.js';
+import { paginateVenueCatalogItems } from './public-venue-read.js';
 
 export interface PreparedMapPinsPage {
   pins: NonNullable<PublicVenuesDto['pins']>;
@@ -21,6 +23,7 @@ export interface PublicVenueHandlerDependencies {
   /** Immutable prepared scope reader, wired by the process lifecycle. Never fetches from a request. */
   readPreparedPins?: (searchParams: URLSearchParams) => PreparedMapPinsPage | null;
   invalidatePublicVenues?: () => void;
+  readCommittedPlaces?: typeof readCommittedPlaces;
 }
 
 export function createPublicVenueRouteHandler(
@@ -30,6 +33,18 @@ export function createPublicVenueRouteHandler(
     if (context.method !== 'GET') return false;
     const forceRefresh = context.searchParams.get('refresh') === '1';
     if (context.pathname === '/api/public/venues') {
+      const city = context.searchParams.get('city');
+      if (context.searchParams.has('placesEpoch') && deps.readCommittedPlaces) {
+        const result = city && context.searchParams.size === 2 && context.searchParams.get('placesEpoch') === '1'
+          ? deps.readCommittedPlaces(city) : null;
+        if (result?.status === 'ready') {
+          sendPublicJson(context.response, { epoch: result.epoch }, { cacheControl: 'no-store' });
+        } else {
+          sendPublicJson(context.response, { error: 'places_epoch_unavailable' },
+            { statusCode: result?.status === 'unavailable' ? 503 : 404, cacheControl: 'no-store' });
+        }
+        return true;
+      }
       if (context.searchParams.get('mode') === 'pins' &&
           context.searchParams.get('pinSource') === 'prepared') {
         const city = String(context.searchParams.get('city') || '').trim().toLowerCase();
@@ -54,6 +69,31 @@ export function createPublicVenueRouteHandler(
         }
         sendPublicJson(context.response, pins, { cacheControl: 'no-store' });
         return true;
+      }
+      const page = context.searchParams.get('page') ?? '1';
+      const placeList = city && context.searchParams.get('limit') === '24' && context.searchParams.get('counts') === '0'
+        && /^[1-9][0-9]{0,3}$/.test(page) && Number(page) <= 1000
+        && [...context.searchParams.keys()].every(key => ['city', 'limit', 'counts', 'page'].includes(key)
+          && context.searchParams.getAll(key).length === 1);
+      if (placeList && city && deps.readCommittedPlaces) {
+        const result = deps.readCommittedPlaces(city);
+        if (result.status === 'unavailable') {
+          sendPublicJson(context.response, { error: 'places_snapshot_unavailable' },
+            { statusCode: 503, cacheControl: 'no-store' });
+          return true;
+        }
+        if (result.status === 'ready') {
+          const { slice } = result;
+          const pagination = paginateVenueCatalogItems(slice.cards.map(card => card.row),
+            { cursor: '', limit: 24, page: Number(page) });
+          context.response.setHeader('X-Catalog-Epoch', result.epoch);
+          sendPublicJson(context.response, {
+            generatedAt: slice.generatedAt, total: slice.total, venues: pagination.page,
+            nextCursor: pagination.nextCursor, hasMore: pagination.hasMore, limit: 24, page: pagination.pageIndex,
+            countsPending: slice.countsPending, stats: slice.stats,
+          }, { cacheControl: 'no-store' });
+          return true;
+        }
       }
       if (forceRefresh) deps.invalidatePublicVenues?.();
       sendPublicJson(context.response, await deps.buildVenues(context.searchParams, forceRefresh));

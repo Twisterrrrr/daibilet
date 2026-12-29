@@ -148,9 +148,9 @@ def check_state(state):
             and stat.S_IMODE(info.st_mode) == 0o700, 'PRIVATE_STATE_REQUIRED')
 
 
-def state_lock(state):
+def state_lock(state, name='lock'):
     check_state(state)
-    fd = os.open(state / 'lock', os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    fd = os.open(state / name, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
     lock = os.fdopen(fd, 'wb')
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -265,6 +265,41 @@ def admit_staging(state, approval_path, app):
     return 'PUBLISHER_ACK', manifest, checksum
 
 
+def observe(state):
+    with state_lock(state, 'health.lock'):
+        try:
+            manifest, checksum = read_state(state / LATEST)
+            freshness(manifest)
+            code = 'FRESH_INBOX'
+        except DeliveryError as exc:
+            code = str(exc)
+        except FileNotFoundError:
+            code = 'REQUIRED_INPUT_MISSING'
+        except (OSError, tarfile.TarError, ValueError):
+            code = 'IO_OR_ARCHIVE_FAILURE'
+        health = state / 'health.json'
+        try:
+            with read_regular(health, 4096) as source:
+                previous = json.load(source).get('code')
+        except (FileNotFoundError, ValueError, AttributeError, DeliveryError):
+            previous = None
+        if previous != code:
+            event = 'RECOVERY' if code == 'FRESH_INBOX' else 'ALERT'
+            details = {'event': 'catalog_delivery_health', 'kind': event, 'code': code}
+            if event == 'RECOVERY':
+                details.update(manifestSha256=checksum, expiresAt=manifest['expiresAt'])
+            print(json.dumps(details), flush=True)
+            partial = state / '.health.tmp'
+            partial.unlink(missing_ok=True)
+            with partial.open('x', encoding='utf-8') as target:
+                json.dump({'code': code}, target)
+                target.flush()
+                os.fsync(target.fileno())
+            os.replace(partial, health)
+            sync_directory(state)
+        return 0 if code == 'FRESH_INBOX' else 1
+
+
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
@@ -273,6 +308,7 @@ def main():
     commands.add_parser('produce').add_argument('cut', type=Path)
     commands.add_parser('serve')
     commands.add_parser('status')
+    commands.add_parser('observe')
     client = commands.add_parser('pull')
     client.add_argument('--approval', type=Path, required=True)
     client.add_argument('--ssh-config', type=Path, required=True)
@@ -281,6 +317,8 @@ def main():
     admission.add_argument('--app', type=Path, required=True)
     args = parser.parse_args()
     try:
+        if args.action == 'observe':
+            return observe(args.state)
         if args.action == 'produce':
             status, manifest, checksum = produce(args.state, args.cut)
         elif args.action == 'pull':
