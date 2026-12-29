@@ -1,0 +1,38 @@
+name: Editorial CI fixture-only proof
+on:
+  pull_request:
+    paths:
+      - 'editorial-ci-proof/**'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Unit and isolated PostgreSQL contract proof
+        working-directory: editorial-ci-proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          export FIXTURE_CONTAINER="editorial-ci-fixture-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          trap 'docker rm -f "$FIXTURE_CONTAINER" >/dev/null 2>&1 || true' EXIT
+          docker run -d --network none --label daibilet.fixture=editorial-ci-only --name "$FIXTURE_CONTAINER" -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=editorial_ci_fixture postgres:17.10-alpine
+          for i in {1..60}; do
+            if docker exec "$FIXTURE_CONTAINER" pg_isready -U postgres -d editorial_ci_fixture >/dev/null && docker exec "$FIXTURE_CONTAINER" psql -U postgres -d editorial_ci_fixture -Atc 'SELECT 1' >/dev/null; then break; fi
+            sleep 1
+          done
+          node --test fixture-ci.test.mjs | tee fixture-test-receipt.txt
+      - name: Preserve synthetic receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fixture-receipts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            editorial-ci-proof/fixture-test-receipt.txt
+            editorial-ci-proof/fixture-receipts.json
+          if-no-files-found: error
+          retention-days: 14
