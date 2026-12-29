@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the public catalog inbox independently of the transport job
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

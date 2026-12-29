@@ -1,0 +1,18 @@
+# Доставка DTO каталога со SPB на MSK
+
+`catalog-delivery.py` передаёт нативный V3, Places, медиа и манифест одного среза. SPB готовит пакет, MSK получает его через OpenSSH и проверяет по независимо утверждённому манифесту. Приёмник хранит последнюю проверенную поставку. Активный срез, его предыдущая версия и epoch принадлежат штатному `catalog_pointer`.
+
+## Подготовка и получение
+
+1. На SPB передать `produce` абсолютный путь к завершённому неизменяемому каталожному срезу с файлами `native.json`, `places.json`, `manifest.json` и `media/<sha256>`. `daibilet-catalog-delivery-produce.service.example` вызывает эту команду для `/var/lib/daibilet-public-cut/current`. Запускайте модуль после того, как построитель атомарно указал `current` на завершённый срез. Каталог `--state` принадлежит выделенному пользователю и имеет режим `0700`.
+2. Привязать отдельный SSH-ключ MSK к выделенному пользователю SPB. В `authorized_keys` для этого ключа использовать `restrict,command="/usr/bin/python3 /opt/daibilet/deploy/scripts/catalog-delivery.py --state /var/lib/daibilet-catalog-delivery serve"`. На MSK имя `daibilet-dto-spb` в выделенном SSH-конфиге должно ссылаться на этот ключ и на файл `UserKnownHostsFile` с проверенным ключом хоста. Для этого профиля задать `IdentitiesOnly yes`, `GlobalKnownHostsFile /dev/null` и `UpdateHostKeys no`. Конфиг и независимое утверждение выдаёт владелец окружения. [OpenSSH](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT)
+3. Утвердить исходный `manifest.json` независимо от канала доставки. На MSK поместить точные байты утверждённого манифеста в `/etc/daibilet/catalog-delivery/approved-manifest.json` атомарной заменой. Файл и его каталог должны быть доступны для записи только владельцу окружения. Не копировать манифест из входящего SSH-пакета в файл утверждения.
+4. `pull --approval /path/to/approved-manifest.json --ssh-config /path/to/ssh_config` сверяет байты манифеста и SHA-256 всех файлов. Пакет становится `READY` после `fsync` и атомарного переименования; `DUPLICATE` означает повтор той же поставки. Одновременно хранятся текущий пакет и максимум одна незавершённая запись, каждая до 256 МиБ. При повреждении локального пакета остановить приём и передать на разбор текущее состояние. Ручное удаление `latest.tar` сбросит границу возраста поставок.
+
+Пара `daibilet-catalog-delivery.{service,timer}.example` запускает только приём. На согласованном стенде установите её под именами без `.example`. Таймер наблюдения `daibilet-catalog-delivery-health` проверяет локальную целостность и срок действия даже при недоступности SPB. [systemd.timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)
+
+## Наблюдение и откат
+
+- Для мониторинга приёма использовать результат `daibilet-catalog-delivery.service` и событие журнала `catalog_delivery` с кодом ошибки. Для контроля свежести отдельно использовать результат `daibilet-catalog-delivery-health.service`. `FRESH_INBOX` подтверждает входной файл. Публикацию подтверждают epoch и SHA штатного указателя, API и ACK ревалидации Web.
+- `admit-staging --approval … --app …` предназначен для проверенной синтетической БД `dot_spb_msk_lab` с отдельным локальным publisher DSN. Команда вызывает существующий `publish-local-catalog-pointer.mjs --city-first-review`. Для production требуется штатный admission совместимого runtime и независимая приёмка среза.
+- При откате остановить автоматическую подачу новых срезов и использовать согласованный вызов `catalog_pointer.rollback_local` с ожидаемым текущим epoch. Подтвердить новый epoch, прежний SHA и обновление API, HTML и Flight. Проверить связи Ticketscloud и Teplohod на тех же событиях и слотах. Перезапуск API и повторная доставка старого файла для отката не требуются.

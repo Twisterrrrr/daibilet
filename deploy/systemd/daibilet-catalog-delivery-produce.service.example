@@ -1,0 +1,17 @@
+[Unit]
+Description=Package a completed public catalog cut on SPB
+
+[Service]
+Type=oneshot
+User=daibilet-dto
+Group=daibilet-dto
+StateDirectory=daibilet-catalog-delivery
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/daibilet/deploy/scripts/catalog-delivery.py --state /var/lib/daibilet-catalog-delivery produce /var/lib/daibilet-public-cut/current
+TimeoutStartSec=90s
+MemoryMax=192M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

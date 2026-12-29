@@ -1,0 +1,19 @@
+[Unit]
+Description=Receive an independently approved public catalog cut on MSK
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=daibilet-dto
+Group=daibilet-dto
+StateDirectory=daibilet-catalog-delivery
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/daibilet/deploy/scripts/catalog-delivery.py --state /var/lib/daibilet-catalog-delivery pull --approval /etc/daibilet/catalog-delivery/approved-manifest.json --ssh-config /etc/daibilet/catalog-delivery/ssh_config
+TimeoutStartSec=125s
+MemoryMax=192M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
