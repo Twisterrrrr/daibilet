@@ -49,3 +49,20 @@ test('a city repeated throughout the catalog is resolved once per import', async
   assert.equal(await resolveTicketscloudCityId(client, args, cache), 'city_463343');
   assert.equal(queries, 1);
 });
+
+
+test('unnamed exact provider identity is reused without insert', async () => {
+  const {lookupUnnamedTicketscloudCity} = require('./tc-city-resolve');
+  const calls = [];
+  const c = {async query(sql, params){calls.push({sql,params});return {rows:[{id:'city_existing'}]}}};
+  const cache = new Map([['city_existing','city_slug_alias']]);
+  assert.deepEqual(await lookupUnnamedTicketscloudCity(c,'city_existing',' ',cache),{skip:false,cityId:'city_existing'});
+  assert.deepEqual(await lookupUnnamedTicketscloudCity(c,'city_existing','',cache),{skip:false,cityId:'city_existing'});
+  assert.equal(calls.length,1); assert.match(calls[0].sql,/for key share/);
+});
+test('unknown unnamed city does not create or trust alias', async () => {
+  const {lookupUnnamedTicketscloudCity} = require('./tc-city-resolve');
+  const c = {async query(){return {rows:[]}}}; const cache = new Map([['city_unknown','city_alias']]);
+  assert.deepEqual(await lookupUnnamedTicketscloudCity(c,'city_unknown','',cache),{skip:true,cityId:null});
+  assert.deepEqual(await lookupUnnamedTicketscloudCity(c,'city_unknown','Name',cache),{skip:false,cityId:null});
+});

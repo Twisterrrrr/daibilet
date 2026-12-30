@@ -34,11 +34,17 @@ model AdminUser {
   roles           AdminRole[]    @default([])
   permissionEpoch Int            @default(0)
   emailVerifiedAt DateTime?
+  mfaSecretCiphertext String?
+  mfaEnabledAt DateTime?
+  mfaLastTotpStep BigInt?
   lastLoginAt     DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
   sessions           AdminSession[]
+  passwordReset      AdminPasswordReset?
+  ownerMfaEnrollment AdminOwnerMfaEnrollment?
+  ownerLoginChallenge AdminOwnerLoginChallenge?
   invitationsSent    AdminInvitation[] @relation("AdminInvitationInviter")
   invitation         AdminInvitation?  @relation("AdminInvitationRecipient")
   auditEntries       AdminAuditLog[]
@@ -69,12 +75,47 @@ model AdminSession {
   expiresAt   DateTime
   revokedAt   DateTime?
   lastSeenAt  DateTime?
+  mfaVerifiedAt DateTime?
   createdAt   DateTime  @default(now())
 
   user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
+}
+
+model AdminPasswordReset {
+  userId          String   @id
+  tokenHash       String   @unique
+  email           String
+  permissionEpoch Int
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AdminOwnerMfaEnrollment {
+  userId           String   @id
+  tokenHash        String   @unique
+  email            String
+  permissionEpoch  Int
+  expiresAt        DateTime
+  secretCiphertext String?
+  failedAttempts   Int      @default(0)
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AdminOwnerLoginChallenge {
+  userId          String   @id
+  tokenHash       String   @unique
+  email           String
+  permissionEpoch Int
+  expiresAt       DateTime
+  failedAttempts  Int      @default(0)
+
+  user AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model AdminAuditLog {
@@ -114,6 +155,21 @@ enum PublishStatus {
   READY
   PUBLISHED
   HIDDEN
+}
+
+enum DescriptionOrigin {
+  AUTO
+  EDITORIAL
+  AI
+}
+
+enum DescriptionRevisionStatus {
+  QUEUED
+  GENERATED
+  CHECKED
+  APPROVED
+  PUBLISHED
+  STALE
 }
 
 enum VenueKind {
@@ -718,6 +774,7 @@ model Event {
   externalReviews ExternalReview[]
   reviewRequests  ReviewRequest[]
   override        EventOverride?
+  descriptionRevisions EventDescriptionRevision[]
   routeItems      EventVenueRouteItem[]
   pdpDocument     PdpDocument? @relation("EventPdpDocument")
   eventPageLink   EventPageEvent?
@@ -757,6 +814,8 @@ model EventOverride {
   eventId          String         @unique
   title            String?
   description      String?
+  descriptionOrigin DescriptionOrigin?
+  descriptionSourceHash String?
   shortDescription String?
   imageUrl         String?
   seoH1            String?
@@ -773,6 +832,31 @@ model EventOverride {
   event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@index([mergeGroupKey])
+}
+
+model EventDescriptionRevision {
+  id            String                    @id @default(cuid())
+  eventId       String
+  status        DescriptionRevisionStatus @default(QUEUED)
+  priority      String?
+  sourceHash    String
+  promptVersion String?
+  model         String?
+  sourceText    String
+  draftText     String?
+  finalText     String?
+  qaFlags       Json?
+  createdBy     String?
+  approvedBy    String?
+  approvedAt    DateTime?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, sourceHash])
+  @@index([eventId])
+  @@index([status])
 }
 
 model EventSourceLink {

@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { resolveEventContextLandingLink } from '@/lib/seo-internal-links';
 
 import { EventCard } from '@/components/EventCard';
 import { ExpiredEventSessionNotice } from '@/components/ExpiredEventSessionNotice.client';
@@ -173,6 +175,7 @@ export default async function EventDetailPage({ params }: PageProps) {
 
   const payload = loaded.payload;
   const { event, related } = payload;
+  const contextLanding=resolveEventContextLandingLink({landingSlugs:event.landingSlugs,citySlug:event.citySlug,sourceCitySlug:event.sourceCitySlug,landings:payload.landings||[]});
   // Alias slugs stay on this ISR page. NEXT_REDIRECT during static gen becomes HTTP 500.
   // Cyrillic URLs 308 in middleware; metadata canonical covers SEO.
   const clientPayload = toEventPageClientPayload(payload);
@@ -215,6 +218,7 @@ export default async function EventDetailPage({ params }: PageProps) {
                 ? <VenuePdpContent document={toEventPageExtrasDocument(payload.eventPage.content)} showSummary={false} showSections={false} />
                 : <VenuePdpContent document={payload.pdp} />}
               <EventTags event={event} />
+              {contextLanding?<div className="text-sm"><Link href={contextLanding.href} className="font-medium text-primary-700 underline underline-offset-4">Смотрите также: {contextLanding.label}</Link></div>:null}
               <EventTrustStrip />
             </div>
 

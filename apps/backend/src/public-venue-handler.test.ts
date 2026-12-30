@@ -16,6 +16,7 @@ function makeContext(method: string, pathname: string, query = ''): { context: R
       route,
       searchParams: new URLSearchParams(query),
       response: {
+        setHeader: () => {},
         writeHead: (_status: number, value: Record<string, string>) => headers.push(value),
         end: (value: string) => body.push(value),
       },
@@ -100,4 +101,64 @@ test('venue event-counts and map-tip are owned by typed handlers', async () => {
   assert.equal(await handler(counts.context), true);
   assert.deepEqual(JSON.parse(counts.body[0]!), { generatedAt: 'now', counts: { a: 1, b: 1 } });
   assert.equal(await handler(makeContext('GET', '/api/public/venues/map-tip', 'id=missing').context), true);
+});
+
+test('Places namespace is exact compatibility alias, including 404 and scoped query', async () => {
+  const calls:string[]=[];
+  const handler=createPublicVenueRouteHandler({
+    buildVenues: async q=>{ calls.push(q.toString()); return {items:[]} as unknown as PublicVenuesDto; },
+    buildVenue: async id=>{calls.push(id);return null;},
+    buildVenueMapTip:async()=>null,
+  });
+  for (const suffix of ['', '/missing']) {
+    const query=suffix?'':'city=moskva&limit=24&counts=0';
+    const a=makeContext('GET','/api/public/venues'+suffix,query);
+    const b=makeContext('GET','/api/public/places'+suffix,query);
+    assert.equal(await handler(a.context),true);
+    assert.equal(await handler(b.context),true);
+    assert.deepEqual(b.body,a.body);
+    assert.deepEqual(b.headers,a.headers);
+  }
+  assert.deepEqual(calls,['city=moskva&limit=24&counts=0','city=moskva&limit=24&counts=0','missing','missing']);
+  assert.equal(await handler(makeContext('GET','/api/public/places-extra').context),false);
+});
+
+test('CityFirst typed Places reads the exact admitted facet and preserves native pagination', async () => {
+  const calls: string[] = [];
+  const row = { id: 'p1', name: 'Fixture museum', slug: 'fixture-museum' };
+  const handler = createPublicVenueRouteHandler({
+    buildVenues: async () => { calls.push('legacy'); return { venues: [] } as unknown as PublicVenuesDto; },
+    buildVenue: async () => null,
+    buildVenueMapTip: async () => null,
+    readCommittedPlaces: (city, type) => {
+      calls.push(city + ':' + type);
+      return { status: 'ready', epoch: '12', slice: { generatedAt: 'now', total: 1, countsPending: false,
+        stats: { venues: 1, cities: {}, types: {} }, cards: [{row}] } } as unknown as ReturnType<NonNullable<Parameters<typeof createPublicVenueRouteHandler>[0]['readCommittedPlaces']>>;
+    },
+  });
+  const exact = makeContext('GET', '/api/public/places', 'city=moscow&limit=24&counts=0&type=museum%2Cart_space%2Cmuseum_art_space&subtype=museum%2Cgallery');
+  assert.equal(await handler(exact.context), true);
+  assert.deepEqual(calls, ['moscow:museums']);
+  assert.equal(JSON.parse(exact.body[0]!).total, 1);
+  assert.equal(JSON.parse(exact.body[0]!).venues[0].id, 'p1');
+  const other = makeContext('GET', '/api/public/places', 'city=moscow&limit=24&counts=0&type=unregistered');
+  assert.equal(await handler(other.context), true);
+  assert.deepEqual(calls, ['moscow:museums','legacy']);
+});
+
+test('My Day gets both exact city families from one committed generation without legacy reads',async()=>{
+  const rows=[{id:'i1',slug:'i1',name:'I1',city:'Moscow',type:'museum',events:2,template:'institution',latitude:55,longitude:37},
+    {id:'l1',slug:'l1',name:'L1',city:'Moscow',type:'pier',events:1,template:'location',latitude:55,longitude:37}];
+  const calls:string[]=[];
+  const handler=createPublicVenueRouteHandler({
+    buildVenues:async()=>{calls.push('legacy');throw Error('must not read legacy')},
+    buildVenue:async()=>null,buildVenueMapTip:async()=>null,
+    readCommittedPlaces:(city)=>{calls.push(city);return {status:'ready',epoch:'7',slice:{cards:rows.map(row=>({row})),total:2}} as unknown as ReturnType<NonNullable<Parameters<typeof createPublicVenueRouteHandler>[0]['readCommittedPlaces']>>}
+  });
+  const req=makeContext('GET','/api/public/places','city=moskva&mode=my-day&limit=500');
+  assert.equal(await handler(req.context),true);
+  const body=JSON.parse(req.body[0]!);
+  assert.deepEqual(calls,['moskva']);assert.deepEqual(body.places.map((v:any)=>v.id),['i1','l1']);
+  assert.equal(body.total,2);assert.equal(body.places[0].latitude,55);
+  assert.equal(body.places[0].template,undefined);assert.equal(body.places[0].legacyTemplate,'institution');assert.equal(req.headers[0]?.['cache-control'],'no-store');
 });

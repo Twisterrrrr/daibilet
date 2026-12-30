@@ -1,0 +1,16 @@
+[Unit]
+Description=Check age and integrity of the last public catalog cut received by MSK
+
+[Service]
+Type=oneshot
+User=daibilet-dto
+Group=daibilet-dto
+StateDirectory=daibilet-catalog-delivery
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /opt/daibilet/deploy/scripts/catalog-delivery.py --state /var/lib/daibilet-catalog-delivery observe
+TimeoutStartSec=30s
+MemoryMax=192M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

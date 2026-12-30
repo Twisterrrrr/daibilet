@@ -8,6 +8,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import type { PublicSessionDto } from './types/public.js';
+import type { SerializedTypedCityProjection } from './cityfirst-typed-projection.js';
 import { resolveProjectRoot } from './project-root.js';
 
 /** Serializable legacy indexes (session id pointers; hydrate to Maps in dto.js). */
@@ -16,6 +17,9 @@ export type PublicCatalogDiskIndexes = {
   venueIndex: Record<string, string[]>;
   slugIndex: Record<string, string>;
   catalogFacets: unknown;
+  typedCityV1?: SerializedTypedCityProjection;
+  /** Experimental local physical sidecar descriptor; digest belongs to the native snapshot. */
+  physicalCityV1?: { schemaVersion: 1; manifestSha256: string; sourceSessionsSha256: string; sourcePlacesSha256?: string };
 };
 
 export interface PublicCatalogDiskSnapshot {
@@ -77,6 +81,7 @@ export async function loadPublicCatalogDiskCacheAsync(): Promise<PublicCatalogDi
 export type PublicCatalogDiskStatLoad =
   | { status: 'missing' }
   | { status: 'unchanged'; mtimeMs: number }
+  | { status: 'invalid'; mtimeMs: number }
   | { status: 'loaded'; mtimeMs: number; snapshot: PublicCatalogDiskSnapshot; timings?: CatalogSnapshotLoadTimings };
 
 type CatalogSnapshotLoadTimings = {
@@ -109,8 +114,14 @@ export async function loadPublicCatalogDiskCacheWithStat(
     const start = measure ? { startedAtUtc: new Date().toISOString(), before: process.memoryUsage(), tick: performance.now() } : null;
     const raw = await fsp.readFile(filePath, 'utf8');
     const readEnd = start ? performance.now() : 0;
-    const snapshot = parsePublicCatalogDiskSnapshot(raw);
-    if (!snapshot) return { status: 'missing' };
+    let snapshot: PublicCatalogDiskSnapshot | null;
+    try {
+      snapshot = parsePublicCatalogDiskSnapshot(raw);
+    } catch (error) {
+      console.warn(`Public catalog disk snapshot rejected: ${error instanceof Error ? error.name : 'parse error'}`);
+      return { status: 'invalid', mtimeMs };
+    }
+    if (!snapshot) return { status: 'invalid', mtimeMs };
     if (!start) return { status: 'loaded', mtimeMs, snapshot };
     return {
       status: 'loaded', mtimeMs, snapshot,

@@ -1276,7 +1276,7 @@ function DayRoutePanelInner() {
     setVenuesCatalog([]);
     setEventsCatalog([]);
     setEventsSearchExtra([]);
-    setCatalogLoadingParts({ locations: true, venues: true, events: true });
+    setCatalogLoadingParts({ locations: true, venues: true, events: process.env.NEXT_PUBLIC_DAIBILET_MY_DAY_EVENTS === '1' });
     setVenueMatchCatalogReady(false);
     setCatalogError(null);
 
@@ -1338,6 +1338,7 @@ function DayRoutePanelInner() {
       }
     }
 
+    const loadLegacyPlaces = () => {
     void loadFamily('locations', async () => {
       const response = await fetch(venuesQs('location'), { signal: controller.signal });
       if (!response.ok) {
@@ -1362,7 +1363,25 @@ function DayRoutePanelInner() {
       return true;
     });
 
-    void loadFamily('events', async () => {
+    };
+    if (process.env.NEXT_PUBLIC_DAIBILET_MY_DAY_CITY_DTO_REVIEW === '1') {
+      // One exact city Places generation, split by the same legacy family contract.
+      // Unsupported scope falls back to the existing family loaders.
+      void (async()=>{
+        try{
+          const response=await fetch(`/api/public/places?city=${venuesCityQ}&mode=my-day&limit=500`,{signal:controller.signal});
+          if(!response.ok)throw Error('city Places unavailable');
+          const payload=await response.json() as {places:Array<VenueCatalogCard & {legacyTemplate?:string}>};
+          if(!Array.isArray(payload.places))throw Error('invalid city Places DTO');
+          if(controller.signal.aborted)return;
+          setLocationsCatalog(payload.places.filter(p=>p.legacyTemplate==='location').map(toVenueCatalogCard));
+          setVenuesCatalog(payload.places.filter(p=>p.legacyTemplate==='institution').map(toVenueCatalogCard));
+          markDone('locations',true);markDone('venues',true);
+        }catch{if(!controller.signal.aborted)loadLegacyPlaces()}
+      })();
+    } else loadLegacyPlaces();
+
+    if (process.env.NEXT_PUBLIC_DAIBILET_MY_DAY_EVENTS === '1') void loadFamily('events', async () => {
       const response = await fetch(
         `/api/public/events?city=${eventsCityQ}&limit=48&sort=popular`,
         { signal: controller.signal },
@@ -1386,7 +1405,7 @@ function DayRoutePanelInner() {
   /** Remote event hits for typed query - base popular list alone misses long-tail titles. */
   useEffect(() => {
     const needle = unifiedSearchQuery.trim();
-    if (!catalogCityName || needle.length < 2) {
+    if (process.env.NEXT_PUBLIC_DAIBILET_MY_DAY_EVENTS !== '1' || !catalogCityName || needle.length < 2) {
       setEventsSearchExtra([]);
       return;
     }

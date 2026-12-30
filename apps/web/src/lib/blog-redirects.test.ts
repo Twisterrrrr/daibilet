@@ -6,23 +6,15 @@ import test from 'node:test';
 const WEB_ROOT = path.resolve(__dirname, '../..');
 const PAGE = path.join(WEB_ROOT, 'app/blog/[slug]/page.tsx');
 
-/**
- * Three articles exist(ed) on the same subject - Bylinny Bereg + Fentezi Fest
- * on the Volkhov. `bylinnyy-bereg-fentezi-fest` was already redirected, but the
- * `-volhov` variant was missed and stayed a fully indexable page: 200,
- * self-canonical, isIndexable=true, listed in blog.xml. Two indexable pages on
- * one query split its signals.
- *
- * A soft canonical was not an option: resolveBlogArticleCanonicalPath only
- * accepts a canonicalPath equal to the article's own slug, so a cross-article
- * canonical is rejected by design. A 301 is the correct treatment.
+/** The original duplicate redirect was superseded by fe2e1e01d:
+ * the expired seasonal article and both duplicates all redirect directly to
+ * the city hub. Keep that approved route policy without a redirect chain.
  */
-test('the missed Fentezi Fest duplicate redirects to the live canonical', () => {
+test('expired Fentezi Fest family redirects directly to the existing city hub', () => {
   const source = fs.readFileSync(PAGE, 'utf8');
-  assert.match(
-    source,
-    /'bylinnyy-bereg-fentezi-fest-volhov':\s*'\/blog\/fentezi-fest-bylinnyy-bereg'/,
-  );
+  for (const slug of ['bylinnyy-bereg-fentezi-fest', 'bylinnyy-bereg-fentezi-fest-volhov', 'fentezi-fest-bylinnyy-bereg']) {
+    assert.ok(source.includes("'" + slug + "': '/cities/velikiy-novgorod'"), slug);
+  }
 });
 
 test('every blog redirect target is a path shape the page can serve', () => {

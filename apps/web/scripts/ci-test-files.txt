@@ -89,3 +89,6 @@ src/server/eventpage-prepared-reader.test.ts
 src/server/eventpage-ssr-http-status.test.ts
 src/server/event-dto-request-cache.test.ts
 src/server/web-runtime-diagnostics.test.ts
+src/lib/narrow-routes-no-full-catalog.test.ts
+
+src/lib/admin-auth-runtime-pages.test.ts

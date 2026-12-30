@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 
 import '@/lib/env';
 import type {
@@ -51,11 +52,11 @@ function emptyHomePageData(): HomePageData {
   };
 }
 
-export const getHomeDestinations = unstable_cache(
+export const getHomeDestinations = cache(unstable_cache(
   () => fetchPublicApiJson<HomePageData['destinationsPayload']>('/api/public/destinations', { timeoutMs: 3_000 }),
   ['home-destinations-v4-http'],
   homeCacheOptions,
-);
+));
 
 function homeCatalogSearchParams(citySlug?: string | null) {
   const city = String(citySlug || '').trim();
@@ -66,7 +67,7 @@ function homeCatalogSearchParams(citySlug?: string | null) {
     : { limit: 40, sort: 'popular' as const };
 }
 
-export const getHomeCatalog = unstable_cache(
+export const getHomeCatalog = cache(unstable_cache(
   () =>
     fetchPublicApiJson<PublicCatalogDto>('/api/public/events', {
       searchParams: homeCatalogSearchParams(),
@@ -74,7 +75,7 @@ export const getHomeCatalog = unstable_cache(
     }),
   ['home-catalog-v10-http'],
   homeCacheOptions,
-);
+));
 
 export async function getHomeCatalogForCity(citySlug?: string | null): Promise<PublicCatalogDto> {
   const city = String(citySlug || '').trim();
@@ -154,16 +155,18 @@ export const getHomeArticles = unstable_cache(
 /** Partial failure must not wipe the whole home — use allSettled + empty fallbacks. */
 export async function getHomePageData(cityHint?: string | null): Promise<HomePageData> {
   const empty = emptyHomePageData();
-  const destinationsResult = await Promise.allSettled([getHomeDestinations()]);
-  const destinationsPayload =
-    destinationsResult[0]?.status === 'fulfilled' ? destinationsResult[0].value : empty.destinationsPayload;
-  const matched = matchDestination(destinationsPayload.destinations, cityHint);
-  const citySlug = matched?.slug || matched?.sourceSlug || null;
-
-  const [catalogResult, landingsResult] = await Promise.allSettled([
-    getHomeCatalogForCity(citySlug),
-    getHomeLandings(),
+  // The unfiltered national homepage does not need to wait for destination lookup.
+  const destinationsPromise=getHomeDestinations();
+  const catalogPromise=String(cityHint||'').trim()&&cityHint!=='all'
+    ? destinationsPromise.catch(()=>empty.destinationsPayload).then(destinations=>{
+      const matched=matchDestination(destinations.destinations,cityHint);
+      return getHomeCatalogForCity(matched?.slug||matched?.sourceSlug||null);
+    })
+    : getHomeCatalog();
+  const [destinationsResult,catalogResult,landingsResult]=await Promise.allSettled([
+    destinationsPromise,catalogPromise,getHomeLandings(),
   ]);
+  const destinationsPayload=destinationsResult.status==='fulfilled'?destinationsResult.value:empty.destinationsPayload;
 
   return {
     destinationsPayload,

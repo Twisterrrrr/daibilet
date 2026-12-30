@@ -114,6 +114,13 @@ export function cityEventsHref(city: CityRouteSource): string {
     : `${cityHref(city)}#affiche`;
 }
 
+/** Public Place identity must be explicitly admitted, not derived from an Event or provider ID. */
+export function publicEventPlaceHref(event:{venuePageIndexable?:boolean;venueSlug?:string|null;venueId?:string|null;venue?:string|null;venueKind?:string|null}):string|null{
+ const slug=event.venueSlug;
+ if(event.venuePageIndexable!==true||!event.venue||!slug||!(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).test(slug)||isOpaqueId(slug))return null;
+ return venueHref({id:event.venueId||slug,slug,name:event.venue,type:event.venueKind});
+}
+
 export function venueHref(venue: VenueRouteSource): string {
   const base = venuePageTemplate(venue.type) === 'location' ? '/locations' : '/venues';
   return `${base}/${venueSlug(venue)}`;

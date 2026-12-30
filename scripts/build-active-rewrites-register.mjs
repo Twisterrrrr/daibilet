@@ -24,7 +24,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -517,7 +517,65 @@ function getProductQueries() {
   };
 }
 
-async function readProductionSnapshot(extraRead = null) {
+function flattenRegistryPageRows(rows) {
+  return rows.flatMap(page => {
+    const events = Array.isArray(page.eventRows) && page.eventRows.length ? page.eventRows : [null];
+    return events.map((event,index) => ({...page,...(event||{}),
+      pageContent:index===0?page.pageContent:null,
+      pageSourceDescriptions:index===0?page.pageSourceDescriptions:null}));
+  });
+}
+
+/** Default register export retains compact entries, not every page's full text.
+ * A cursor row owns the entire EventPage group; a fetch boundary cannot split it.
+ * Caller supplies the verified REPEATABLE READ READ ONLY transaction.
+ */
+async function scanRegistryPages(client, query, syncRows, activeClaims, batchSize=32) {
+  if(!Number.isSafeInteger(batchSize)||batchSize<1||batchSize>200)throw Error('invalid registry page batch');
+  const entries=[], hashContractDiff=[], hashContractStatusCounts={old:{},new:{}};
+  let rounds=0, pages=0, linkedEvents=0;
+  await client.query('DECLARE editorial_registry_scan NO SCROLL CURSOR FOR '+query,[CLOSED_SESSION_STATES]);
+  try {
+    for (;;) {
+      const result=await client.query('FETCH FORWARD '+batchSize+' FROM editorial_registry_scan');
+      rounds++;
+      if(!result.rows.length)break;
+      pages+=result.rows.length;linkedEvents+=result.rows.reduce((sum,p)=>sum+(p.eventRows?.length||0),0);
+      const mapped=mapRowsToProducts(flattenRegistryPageRows(result.rows),syncMap(syncRows),activeClaims);
+      entries.push(...mapped.entries);hashContractDiff.push(...mapped.hashContractDiff);
+      for(const side of ['old','new'])for(const [status,n] of Object.entries(mapped.hashContractStatusCounts[side]))
+        hashContractStatusCounts[side][status]=(hashContractStatusCounts[side][status]||0)+n;
+      if(result.rows.length<batchSize)break;
+    }
+  } finally { await client.query('CLOSE editorial_registry_scan'); }
+  entries.sort((a,b)=>a.slug.localeCompare(b.slug)||a.eventPageId.localeCompare(b.eventPageId));
+  return {entries,batchSources:new Map(),hashContractDiff,hashContractStatusCounts,pages,linkedEvents,rounds};
+}
+
+/** Compact actionable diff from exact native statuses only.
+ * Never marks a card published or infers a source hash for a missing rewrite.
+ */
+function buildNativeRewriteDiff(entries) {
+  const counts={MISSING:0,STALE:0,HOLD:0,CURRENT:0,INACTIVE:0};const rows=[];
+  for(const e of entries) {
+    let state;
+    if(!e.isActive)state='INACTIVE';
+    else if(e.rewriteStatus==='PENDING'&&e.eligibleForRewrite)state='MISSING';
+    else if(e.rewriteStatus==='NEEDS_REVIEW'&&e.eligibleForRewrite)state='STALE';
+    else if(e.rewriteStatus==='APPROVED'&&e.sourceHashStatus==='MATCH')state='CURRENT';
+    else state='HOLD';
+    counts[state]++;
+    if(state==='CURRENT'||state==='INACTIVE')continue;
+    rows.push({eventPageId:e.eventPageId,sourceEventIds:e.sourceEventIds,slug:e.slug,
+      state,sourceHash:e.sourceHash,sourceHashVersion:e.sourceHashVersion,
+      sourceHashStatus:e.sourceHashStatus,priority:e.priority,newlyAddedSinceLatestSync:e.newlyAddedSinceLatestSync,
+      eligibilityBlockers:e.eligibilityBlockers,
+      needsNativeSourcePreflight:state==='MISSING'||state==='STALE'});
+  }
+  return {counts,rows,queue:rows.filter(row=>row.state==='MISSING'||row.state==='STALE')};
+}
+
+async function readProductionSnapshot(extraRead = null, compactClaims = null) {
   loadRootEnv();
   const databaseUrl = process.env.EVENT_MAP_DATABASE_URL || process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('EVENT_MAP_DATABASE_URL or DATABASE_URL must be set');
@@ -533,18 +591,18 @@ async function readProductionSnapshot(extraRead = null) {
     const queries = getProductQueries();
     const timings = [];
     let started = performance.now();
-    const pageRows = await client.query(queries.pages, [CLOSED_SESSION_STATES]);
-    timings.push({ name: 'pages', roundTrips: 1, rows: pageRows.rowCount, linkedEvents: pageRows.rows.reduce((sum, page) => sum + (page.eventRows?.length || 0), 0), clientElapsedMs: Math.round((performance.now() - started) * 100) / 100 });
-    const flattenedPageRows = pageRows.rows.flatMap((page) => {
-      const events = Array.isArray(page.eventRows) && page.eventRows.length ? page.eventRows : [null];
-      return events.map((event, index) => ({ ...page, ...(event || {}),
-        pageContent: index === 0 ? page.pageContent : null,
-        pageSourceDescriptions: index === 0 ? page.pageSourceDescriptions : null,
-      }));
-    });
-    started = performance.now();
     const syncRows = await client.query(queries.syncs);
     timings.push({ name: 'syncs', roundTrips: 1, rows: syncRows.rowCount, clientElapsedMs: Math.round((performance.now() - started) * 100) / 100 });
+    started=performance.now();
+    let flattenedPageRows=[], mapped=null;
+    if(compactClaims!==null && !extraRead) {
+      mapped=await scanRegistryPages(client,queries.pages,syncRows.rows,compactClaims);
+      timings.push({name:'pages',mode:'bounded_cursor',roundTrips:mapped.rounds+2,rows:mapped.pages,linkedEvents:mapped.linkedEvents,clientElapsedMs:Math.round((performance.now()-started)*100)/100});
+    } else {
+      const pageRows=await client.query(queries.pages,[CLOSED_SESSION_STATES]);
+      timings.push({name:'pages',roundTrips:1,rows:pageRows.rowCount,linkedEvents:pageRows.rows.reduce((sum,page)=>sum+(page.eventRows?.length||0),0),clientElapsedMs:Math.round((performance.now()-started)*100)/100});
+      flattenedPageRows=flattenRegistryPageRows(pageRows.rows);
+    }
     started = performance.now();
     const unlinkedResult = await client.query(queries.unlinked, [CLOSED_SESSION_STATES]);
     timings.push({ name: 'unlinked', roundTrips: 1, rows: unlinkedResult.rowCount, clientElapsedMs: Math.round((performance.now() - started) * 100) / 100 });
@@ -553,6 +611,7 @@ async function readProductionSnapshot(extraRead = null) {
     return {
       identity: { database: identity.database, checkedAt: iso(identity.checked_at), serverVersion: identity.server_version, readOnly: identity.read_only },
       pageRows: flattenedPageRows,
+      mapped,
       syncRows: syncRows.rows,
       timings,
       additional,
@@ -823,8 +882,8 @@ async function main() {
       const preflightEntries = mapRowsToProducts(pageRows, syncMap(syncRows), claimedPageIds).entries;
       const selected = selectBatchCandidates(preflightEntries, batchLimit);
       return { candidateEventPageIds: selected.map((entry) => entry.eventPageId), candidateSources: await readBatchSources(client, selected, timings) };
-    } : null);
-    const { entries, batchSources, hashContractDiff, hashContractStatusCounts } = mapRowsToProducts(snapshot.pageRows, syncMap(snapshot.syncRows), claimedPageIds);
+    } : null, args.batch ? null : claimedPageIds);
+    const { entries, batchSources, hashContractDiff, hashContractStatusCounts } = snapshot.mapped ?? mapRowsToProducts(snapshot.pageRows, syncMap(snapshot.syncRows), claimedPageIds);
 
     if (args['dry-run']) {
       console.log(JSON.stringify({
@@ -969,8 +1028,15 @@ async function writeRegistry(entries, snapshot, claims, extra = {}) {
   };
   const registryPath = path.join(editorialDir, 'rewrite-register.json');
   const queuePath = path.join(editorialDir, 'rewrite-queue.csv');
-  atomicWrite(registryPath, `${JSON.stringify(registry)}\n`);
+  const registryText=JSON.stringify(registry)+'\n';
+  atomicWrite(registryPath, registryText);
   atomicWrite(queuePath, toQueueCsv(entries));
+  const nativeDiff=buildNativeRewriteDiff(entries);
+  atomicWrite(path.join(editorialDir,'rewrite-diff.json'), JSON.stringify({
+    schemaVersion:1,generatedAt:registry.generatedAt,databaseCheckedAt:registry.databaseCheckedAt,
+    registrySha256:createHash('sha256').update(registryText).digest('hex'),
+    sourceSyncs:registry.sourceSyncs,...nativeDiff
+  })+'\n');
   const snapshotsDir = path.join(editorialDir, 'snapshots');
   mkdirSync(snapshotsDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/gu, '-');
@@ -978,7 +1044,7 @@ async function writeRegistry(entries, snapshot, claims, extra = {}) {
   atomicWrite(path.join(snapshotsDir, `claims-${stamp}.json.gz`), gzipSync(Buffer.from(JSON.stringify({ claims, ...extra })), { level: 9 }));
 }
 
-export { CLOSED_SESSION_STATES, getProductQueries, mapRowsToProducts, selectBatchCandidates, statusFor, toQueueCsv };
+export { CLOSED_SESSION_STATES, getProductQueries, mapRowsToProducts, flattenRegistryPageRows, scanRegistryPages, buildNativeRewriteDiff, selectBatchCandidates, statusFor, toQueueCsv };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {

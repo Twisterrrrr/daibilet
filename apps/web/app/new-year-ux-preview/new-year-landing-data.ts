@@ -2,19 +2,27 @@ import { LANDING_CITY_SLUGS } from '@/lib/landing-city';
 import { citySlug as cityToSlug } from '@/lib/routes';
 import { normalizeKnownCitySlug } from '@/lib/landing-routes';
 import { resolveLandingRegionName } from '@/lib/landing-region';
-import { buildNewYearPreviewData } from './preview-data';
+import { cache } from 'react';
+import { buildNewYearPreviewData, buildPreparedThematicPreviewData, prepareThematicPreviewSource } from './preview-data';
+import { readPreparedNewYearReview } from './new-year-prepared-review';
 
 type PreviewData = Awaited<ReturnType<typeof buildNewYearPreviewData>>;
 
 export type NewYearLandingGeo = { city: string | null; region: string | null };
 
-export async function loadNewYearLandingData(geoSlug?: string | null): Promise<{
-  allData: PreviewData;
+export const loadNewYearLandingData = cache(async (geoSlug?: string | null): Promise<{
   data: PreviewData;
-  geo: NewYearLandingGeo;
-} | null> {
-  const allData = await buildNewYearPreviewData();
-  if (!geoSlug) return { allData, data: allData, geo: { city: null, region: null } };
+  geo: NewYearLandingGeo; prepared?: true;
+} | null> => {
+  const prepared=readPreparedNewYearReview(geoSlug);
+  if(prepared)return prepared;
+  const source = await prepareThematicPreviewSource('new-year');
+  return resolveNewYearLandingFromSource(source,geoSlug);
+});
+
+export function resolveNewYearLandingFromSource(source:Awaited<ReturnType<typeof prepareThematicPreviewSource>>,geoSlug?:string|null){
+  const allData = buildPreparedThematicPreviewData(source);
+  if (!geoSlug) return { data: allData, geo: { city: null, region: null } };
 
   const normalizedGeoSlug = normalizeKnownCitySlug(geoSlug);
   if (!normalizedGeoSlug) return null;
@@ -27,8 +35,7 @@ export async function loadNewYearLandingData(geoSlug?: string | null): Promise<{
   )?.[1] || null;
   if (knownCityName) {
     return {
-      allData,
-      data: await buildNewYearPreviewData({ city: knownCityName }),
+      data: buildPreparedThematicPreviewData(source, { city: knownCityName }),
       geo: { city: knownCityName, region: null },
     };
   }
@@ -39,8 +46,7 @@ export async function loadNewYearLandingData(geoSlug?: string | null): Promise<{
   const knownRegionName = regionFacet?.name || resolveLandingRegionName(normalizedGeoSlug);
   if (knownRegionName) {
     return {
-      allData,
-      data: await buildNewYearPreviewData({ region: knownRegionName }),
+      data: buildPreparedThematicPreviewData(source, { region: knownRegionName }),
       geo: { city: null, region: knownRegionName },
     };
   }

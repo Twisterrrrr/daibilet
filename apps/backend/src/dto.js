@@ -2162,7 +2162,52 @@ export function invalidateAdminLandingsBaseCache() {
   adminLandingsBaseCache = { catalogBuiltAt: -1, fingerprint: '', allRows: null, matchedEventIdsSize: 0 };
 }
 
-let adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, sourceCount: 0, builtAt: 0 };
+/** Administrative landing projection: keep rule/card/filter fields, not rich catalog rows.
+ * This does not grant public visibility or replace live editor permissions.
+ */
+export function compactAdminLandingEvent(event) {
+  const { id, groupEventIds, slug, title, city, destination, venue, category, sourceCategory,
+    proposedCategory, sourceCode, source, tags, subcategories, startsAt, priceFrom, readiness, upcomingSlots } = event;
+  return { id, groupEventIds, slug, title, city, destination, venue, category, sourceCategory,
+    proposedCategory, sourceCode, source, tags, subcategories, startsAt, priceFrom, readiness,
+    upcomingSlots: upcomingSlots?.map(slot => ({ startsAt: slot.startsAt })) };
+}
+/** Private producer read model. No buyers, orders, credentials or raw provider
+ * blobs are included. Do not expose this artifact through the public catalog. */
+export async function buildAdminLandingPreparedSnapshot(db){
+  const sourceEvents=await eventRows(db,null,{lean:true});
+  const grouped=groupAdminEventRows(sourceEvents),items=grouped.map(compactAdminLandingEvent);
+  const byRule=Object.fromEntries(LANDING_RULES.map(rule=>[rule.slug,
+    items.filter(event=>matchesLandingRule(event,rule)).map(event=>event.id)]));
+  const now=Date.now();
+  return {schema:1,builtAt:now,expiresAt:now+5*60_000,items,byRule,launch:buildLaunchMetrics(grouped),sourceCount:sourceEvents.length};
+}
+let adminPreparedReviewDisabled=false;
+let adminPreparedReviewUsed=false;
+async function readAdminLandingPreparedReview(db){
+  if(adminPreparedReviewDisabled||process.env.NODE_ENV!=='test'||process.env.DAIBILET_ADMIN_LANDING_PREPARED_REVIEW!=='1')return null;
+  const file=process.env.DAIBILET_ADMIN_LANDING_PREPARED_FILE||'',pin=process.env.DAIBILET_ADMIN_LANDING_PREPARED_SHA||'';
+  const dsn=URL.parse(process.env.DATABASE_URL||'');
+  if(!path.isAbsolute(file)||!/^[a-f0-9]{64}$/.test(pin)||dsn?.hostname!=='127.0.0.1'||dsn.pathname!=='/dot_spb_msk_lab')throw Error('isolated private admin review required');
+  const [{db:database,role}]=(await db.query('select current_database() db,current_user role')).rows;
+  if(database!=='dot_spb_msk_lab'||role!=='fixture')throw Error('private review database rejected');
+  const raw=readFileSync(file);
+  if(raw.length>32*1024*1024||createHash('sha256').update(raw).digest('hex')!==pin)throw Error('private review snapshot hash rejected');
+  const x=JSON.parse(raw.toString('utf8'));
+  if(x.schema!==1||!Number.isSafeInteger(x.builtAt)||!Number.isSafeInteger(x.expiresAt)||Date.now()>=x.expiresAt||x.builtAt>Date.now()||
+     !Array.isArray(x.items)||!Number.isSafeInteger(x.sourceCount)||x.sourceCount<x.items.length||!x.byRule||!x.launch)throw Error('private review snapshot shape rejected');
+  const byId=new Map(x.items.map(item=>[item.id,item]));
+  if(byId.size!==x.items.length||x.items.some(item=>typeof item.id!=='string'||!item.id))throw Error('private review identity rejected');
+  const byRule=new Map();
+  for(const rule of LANDING_RULES){
+    const refs=x.byRule[rule.slug];
+    if(!Array.isArray(refs)||new Set(refs).size!==refs.length||refs.some(id=>!byId.has(id)))throw Error('private review rule membership rejected');
+    byRule.set(rule.slug,refs.map(id=>byId.get(id)));
+  }
+  adminPreparedReviewUsed=true;
+  return {expiresAt:x.expiresAt,staleUntil:x.expiresAt,items:x.items,launch:x.launch,byRule,sourceCount:x.sourceCount,builtAt:x.builtAt};
+}
+let adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, byRule: null, sourceCount: 0, builtAt: 0 };
 let adminGroupedEventsBuildPromise = null;
 const ADMIN_GROUPED_EVENTS_TTL_MS = Number(process.env.ADMIN_GROUPED_EVENTS_TTL_MS || 5 * 60_000);
 const ADMIN_GROUPED_EVENTS_STALE_MS = Number(process.env.ADMIN_GROUPED_EVENTS_STALE_MS || 30 * 60_000);
@@ -2174,13 +2219,17 @@ function scheduleAdminGroupedEventsRebuild(db, reason = 'refresh') {
     const startedAt = Date.now();
     try {
       const sourceEvents = await eventRows(db, null, { lean: true });
-      const items = groupAdminEventRows(sourceEvents);
+      const grouped = groupAdminEventRows(sourceEvents);
+      const launch = buildLaunchMetrics(grouped);
+      const items = grouped.map(compactAdminLandingEvent);
+      const byRule = new Map(LANDING_RULES.map(rule => [rule.slug, items.filter(event => matchesLandingRule(event, rule))]));
       const now = Date.now();
       adminGroupedEventsCache = {
         expiresAt: now + Math.max(30_000, ADMIN_GROUPED_EVENTS_TTL_MS),
         staleUntil: now + Math.max(60_000, ADMIN_GROUPED_EVENTS_STALE_MS),
         items,
-        launch: buildLaunchMetrics(items),
+        launch,
+        byRule,
         sourceCount: sourceEvents.length,
         builtAt: now,
       };
@@ -2217,6 +2266,8 @@ async function getCachedAdminGroupedEvents(db) {
     return cached;
   }
 
+  const prepared=await readAdminLandingPreparedReview(db);
+  if(prepared){adminGroupedEventsCache=prepared;return prepared}
   return scheduleAdminGroupedEventsRebuild(db, cached.items ? 'hard-expire' : 'cold');
 }
 
@@ -2235,19 +2286,27 @@ export function getDtoCacheSizes() {
   };
 }
 
-/** Soft-invalidate: keep last payload for instant SWR responses while rebuild runs. */
+/** Full grouped warm is legacy and explicitly opt-in; normal admin/public writes must not trigger it. */
+export function isAdminGroupedEventsWarmEnabled(env = process.env) {
+  return ['1', 'true', 'yes', 'on'].includes(String(env.DAIBILET_ADMIN_STARTUP_WARM || '').toLowerCase());
+}
+
+/** Invalidate the grouped and SQL read models; do not eagerly rebuild by default.
+ * @param {import('pg').Pool | { query: Function } | null} db
+ */
 export function invalidateAdminGroupedEventsCache(db = null, reason = 'invalidate') {
+  if(adminPreparedReviewUsed){adminPreparedReviewDisabled=true;adminGroupedEventsCache={expiresAt:0,staleUntil:0,items:null,launch:null,byRule:null,sourceCount:0,builtAt:0};}
   if (adminGroupedEventsCache.items) {
     adminGroupedEventsCache = {
       ...adminGroupedEventsCache,
       expiresAt: 0,
     };
   } else {
-    adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, sourceCount: 0, builtAt: 0 };
+    adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, byRule: null, sourceCount: 0, builtAt: 0 };
   }
   invalidateAdminEventsSqlReadModelCache();
-  if (db) {
-    void scheduleAdminGroupedEventsRebuild(db, reason);
+  if (db && isAdminGroupedEventsWarmEnabled()) {
+    void scheduleAdminGroupedEventsRebuild(db, reason).catch(() => {});
   }
   invalidateAdminLandingsBaseCache();
   invalidateAdminSourcesCache();
@@ -2378,7 +2437,7 @@ export async function buildAdminLandingsList(db, searchParams = new URLSearchPar
     const matchedEventIds = new Set();
     allRows = LANDING_RULES.map((rule) => {
       const saved = savedBySlug.get(rule.slug);
-      const matched = events.filter((event) => matchesLandingRule(event, rule));
+      const matched = cached.byRule?.get(rule.slug) ?? events.filter((event) => matchesLandingRule(event, rule));
       matched.forEach((event) => matchedEventIds.add(event.id));
       const prices = matched.map((event) => event.priceFrom).filter((price) => Number.isFinite(price) && price >= MIN_DISPLAY_PRICE_RUB);
       const readyEvents = matched.filter((event) => event.readiness === 'ready').length;
@@ -2513,7 +2572,7 @@ export async function buildAdminLandingDetail(db, landingSlug, searchParams = ne
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
   const groupedEvents = cached.items;
   const groupIdsFor = (event) => (event.groupEventIds?.length ? event.groupEventIds : [event.id]);
-  const autoMatchedGroups = groupedEvents.filter((event) => matchesLandingRule(event, rule));
+  const autoMatchedGroups = cached.byRule?.get(rule.slug) ?? groupedEvents.filter((event) => matchesLandingRule(event, rule));
   const autoIds = new Set(autoMatchedGroups.flatMap((event) => groupIdsFor(event)));
   const pinnedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'PINNED').map((row) => row.eventId));
   const excludedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'EXCLUDED').map((row) => row.eventId));
@@ -2621,8 +2680,7 @@ export async function buildAdminLandingEventCandidates(db, landingSlug, searchPa
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
   const groupedEvents = cached.items;
   const autoIds = new Set(
-    groupedEvents
-      .filter((event) => matchesLandingRule(event, rule))
+    (cached.byRule?.get(rule.slug) ?? groupedEvents.filter((event) => matchesLandingRule(event, rule)))
       .flatMap((event) => (event.groupEventIds?.length ? event.groupEventIds : [event.id])),
   );
   const filtered = groupedEvents.filter((event) => {
@@ -5465,6 +5523,7 @@ export async function buildPublicEventPage(
     sessionsNextOffset: pageOffset + pageLimit,
     sessionsHasMore: pageOffset + pageSessions.length < totalSessionCount,
     eventPageRoute: eventPageRoute ? {
+      id: eventPageRoute.id,
       slug: eventPageRoute.slug,
       status: eventPageRoute.status,
       published: eventPageRoute.published,

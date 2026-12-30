@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editorialSourceHash } from '../apps/backend/src/editorial-text.js';
-import { mapRowsToProducts, selectBatchCandidates, toQueueCsv } from './build-active-rewrites-register.mjs';
+import { mapRowsToProducts, buildNativeRewriteDiff, selectBatchCandidates, toQueueCsv } from './build-active-rewrites-register.mjs';
 
 function registryRow({ title = 'Актуальный заголовок', description = 'Исходный текст', ageLimit = '12+', marker } = {}) {
   return {
@@ -45,4 +45,17 @@ test('versioned v2 approved rewrite compares against the canonical current hash'
   const { entries } = mapRowsToProducts([registryRow({ ...source, marker })], new Map(), new Set());
   assert.equal(entries[0].rewriteStatus, 'APPROVED');
   assert.equal(entries[0].sourceHashStatus, 'MATCH');
+});
+
+test('native compact diff exposes missing/stale only when eligible and never infers publication', () => {
+  const make=(id,status,eligible,active=true,sourceHashStatus='NOT_REWRITTEN')=>({eventPageId:id,sourceEventIds:[id+'-event'],slug:id,isActive:active,rewriteStatus:status,eligibleForRewrite:eligible,sourceHashStatus,sourceHash:null,sourceHashVersion:2,eligibilityBlockers:eligible?[]:['HOLD']});
+  const result=buildNativeRewriteDiff([
+    make('missing','PENDING',true),make('blocked','PENDING',false),make('stale','NEEDS_REVIEW',true),
+    make('approved','APPROVED',false,true,'MATCH'),make('legacy','APPROVED',false,true,'LEGACY_UNVERIFIED'),
+    make('inactive','PENDING',true,false)
+  ]);
+  assert.deepEqual(result.counts,{MISSING:1,STALE:1,HOLD:2,CURRENT:1,INACTIVE:1});
+  assert.deepEqual(result.queue.map(r=>r.eventPageId),['missing','stale']);
+  assert.equal(result.queue[0].sourceHash,null);
+  assert.equal(result.queue.every(r=>r.needsNativeSourcePreflight),true);
 });

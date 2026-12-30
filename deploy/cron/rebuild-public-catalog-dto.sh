@@ -21,6 +21,16 @@ if [[ -f ".env" ]]; then
   set +a
 fi
 
+DELIVERY_ROLE="${DAIBILET_CATALOG_DELIVERY_ROLE:-}"
+if [[ "$DELIVERY_ROLE" == consumer || "${DAIBILET_PG_TRANSACTIONAL_CATALOG:-0}" == 1 ]]; then
+  echo 'Local DTO rebuild is disabled on a catalog pointer reader' >&2
+  exit 1
+fi
+if [[ "$DELIVERY_ROLE" == producer && "${DAIBILET_PG_CATALOG_PUBLISH:-0}" == 1 ]]; then
+  echo 'Catalog delivery producer must hand off the completed cut' >&2
+  exit 1
+fi
+
 SNAPSHOT_PATH="${DAIBILET_PUBLIC_CATALOG_DISK_CACHE:-${APP_DIR}/var/cache/public-catalog-dto.json}"
 LOCK_FILE="${DAIBILET_CATALOG_REBUILD_LOCK:-${SNAPSHOT_PATH}.lock}"
 mkdir -p "$(dirname "$SNAPSHOT_PATH")" "$(dirname "$LOCK_FILE")"
@@ -78,5 +88,8 @@ RUN_ELAPSED_MS="$(( RUN_FINISHED_MS - RUN_STARTED_MS ))"
 if (( RUN_STATUS != 0 )); then
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) failed catalog-dto-rebuild run_id=${RUN_ID} reason=${REASON} status=${RUN_STATUS} elapsed_ms=${RUN_ELAPSED_MS} previous_snapshot_age_ms=${LAST_SUCCESS_AGE_MS} git=$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
   exit "$RUN_STATUS"
+fi
+if [[ "${DAIBILET_PG_CATALOG_PUBLISH:-0}" == 1 ]]; then
+  timeout --kill-after=2s 20s "$TSX_BIN" scripts/publish-local-catalog-pointer.mjs "$SNAPSHOT_PATH" "$RUN_ID"
 fi
 echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) done catalog-dto-rebuild run_id=${RUN_ID} elapsed_ms=${RUN_ELAPSED_MS} reason=${REASON} git=$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"

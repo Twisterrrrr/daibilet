@@ -118,3 +118,26 @@ test('partial sync run status is always FAILED', () => {
   assert.equal(catalogSyncRunStatus(true), 'FAILED');
   assert.equal(catalogSyncRunStatus(false), 'SUCCESS');
 });
+
+
+test('one missing city is quarantined as partial, two abort the snapshot', async () => {
+  const rowStats = {eventId:'event-good',sessions:0,offers:0,tags:0,venue:false,city:false,hasWidgetUrl:false};
+  const opts = {persistEvent: async item => {
+    if (item.externalId.startsWith('unknown')) throw new CatalogRowError('Unnamed provider city not found', {reason:'UNNAMED_CITY_MISSING'});
+    return rowStats;
+  }, persistMetadata: async()=>{}};
+  const r = await processCatalogEventRows(fakeClient(), [event('unknown1'),event('good')],opts);
+  assert.equal(r.quarantinedMissingCity,1); assert.equal(r.rejectedEvents.length,1);
+  const {shouldReconcileMissingCatalogRows}=require('./tc-import-catalog.js');
+  assert.equal(shouldReconcileMissingCatalogRows({partial:r.rejectedEvents.length>0,skipMissingFromCatalog:false}), false);
+  await assert.rejects(()=>processCatalogEventRows(fakeClient(),[event('unknown1'),event('unknown2')],opts),/more than one event with unresolved city/);
+  await assert.rejects(()=>processCatalogEventRows(fakeClient(),[event('unknown1')],opts),/quarantine leaves no importable events/);
+});
+
+test('native importCatalogEvent checks unknown unnamed city before any mutation',async()=>{
+  const {importCatalogEvent}=require('./tc-import-catalog.js');
+  const calls=[];
+  const c={async query(sql){calls.push(sql);return {rows:[]}}};
+  await assert.rejects(()=>importCatalogEvent(c,event('unknown',{venue:{city:{id:'unknown',name:' '}}}),null,new Map()),e=>e instanceof CatalogRowError && e.details.reason==='UNNAMED_CITY_MISSING');
+  assert.equal(calls.length,1); assert.match(calls[0],/^select id from "City"/);
+});

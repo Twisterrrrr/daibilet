@@ -1,15 +1,11 @@
 import { headers } from 'next/headers';
+import { fetchStaffEditorial, getStaffEditorialWebOrigin, resolveAdminApiBase } from './staff-editorial-api';
 
 /**
  * Server-side admin API client (F4).
  * Calls legacy backend on the same VPS; forwards browser Basic Auth.
  */
-export function resolveAdminApiBase(env: NodeJS.ProcessEnv = process.env): string {
-  const fromEnv =
-    env.DAIBILET_ADMIN_API_URL || env.DAIBILET_API_INTERNAL_URL || env.DAIBILET_API_URL || '';
-  if (fromEnv.trim()) return fromEnv.trim().replace(/\/$/, '');
-  return 'http://127.0.0.1:4000';
-}
+export { resolveAdminApiBase };
 
 export async function adminApiFetch(apiPath: string, init?: RequestInit): Promise<Response> {
   const path = apiPath.startsWith('/') ? apiPath : `/${apiPath}`;
@@ -19,6 +15,8 @@ export async function adminApiFetch(apiPath: string, init?: RequestInit): Promis
 
   const base = resolveAdminApiBase();
   const incoming = await headers();
+  const staffOrigin = getStaffEditorialWebOrigin(incoming.get('host'));
+  if (staffOrigin) return fetchStaffEditorial(path, init, incoming, staffOrigin);
   const authorization = incoming.get('authorization');
   const reqHeaders = new Headers(init?.headers);
   if (authorization && !reqHeaders.has('authorization')) {

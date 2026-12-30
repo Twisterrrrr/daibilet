@@ -1,6 +1,9 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { Pool } from 'pg';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
 import { prisma } from '@daibilet/db';
@@ -26,7 +29,9 @@ import {
   sessionHasCoverImage,
 } from './public-catalog-grouping.js';
 import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.js';
-import { withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
+import { PhysicalProjectionReader } from './cityfirst-physical-projection.js';
+import { prepareTypedCityProjection, serializeProjectionReferences, hydrateVerifiedTypedCityProjection, selectTypedProjection, supportsTypedProjection, type TypedCityProjection } from './cityfirst-typed-projection.js';
+import { PublicCatalogRebuildLockBusyError, withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import {
   mapGroupedPublicSession,
@@ -52,13 +57,18 @@ import { resolveEventPageSlugsForEventIds } from './public-event-page-links.ts';
 import { resolveProjectRoot } from './project-root.js';
 import { resolveEditorialEventGroupImage } from './event-cover-images.js';
 import { serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.js';
+import { parseDeliveryPlacesScope, validatePlacesListExtension, valueHash } from './places-list-admission.mjs';
+import { canonicalCitySlug } from './public-destination.js';
+import { prepareEventPlaceSameCut, type EventPlacesPin } from './event-place-same-cut.js';
 import type { PublicCatalogMappingRow } from './public-catalog.mapper.js';
-import type { PublicCatalogDto, PublicCatalogListItemDto, PublicSessionDto } from './types/public.js';
+import type { PublicCatalogDto, PublicCatalogListItemDto, PublicSessionDto, PublicVenueDto, PublicVenuesDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
 import type { PurchaseProvider } from './types/common.js';
 
 const MIN_DISPLAY_PRICE_RUB = 100;
 const PUBLIC_CATALOG_CACHE_MS = 5 * 60 * 1000;
+/** Read-only API checks for a worker publish independently of the snapshot TTL. */
+const PUBLIC_CATALOG_DISK_PROBE_MS = 2_000;
 /** Soft TTL for background refresh; past this we still serve memory/disk and refresh async (INC.504.4). */
 const PUBLIC_CATALOG_STALE_MS = Number(process.env.PUBLIC_CATALOG_STALE_MS || 30 * 60 * 1000);
 /** Max wait for cold/force rebuild before returning whatever cache exists. */
@@ -192,6 +202,16 @@ const CATALOG_GROUP_TITLE_SQL = `regexp_replace(
 
 type PublicCatalogRow = PublicCatalogMappingRow;
 
+type CommittedPlaces = {
+  cities: Record<string, {
+    cards: Array<{ row: PublicVenueDto }>;
+    generatedAt: string;
+    total: number;
+    countsPending: NonNullable<PublicVenuesDto['countsPending']>;
+    stats: NonNullable<PublicVenuesDto['stats']>;
+  }>;
+};
+
 interface CatalogCache {
   expiresAt: number;
   staleUntil: number;
@@ -202,6 +222,10 @@ interface CatalogCache {
   indexes?: PublicCatalogDiskIndexes;
   /** Lazy session.id → row map for index hydration. */
   byId?: Map<string, PublicSessionDto>;
+  committed?: { epoch: bigint; checksum: string; places?: CommittedPlaces };
+  typedCityProjection?: TypedCityProjection;
+  physicalCityProjection?: PhysicalProjectionReader;
+  physicalLight?: true;
 }
 
 export interface PublicCatalogLegacyIndexState {
@@ -226,17 +250,19 @@ function catalogSessionsById(cache: CatalogCache): Map<string, PublicSessionDto>
   return cache.byId;
 }
 
-function adoptCatalogCache(next: {
+type CatalogCacheInput = {
   sessions: PublicSessionDto[];
   expiresAt: number;
   staleUntil: number;
   builtAt: number;
   snapshotVersion?: 1 | 2 | 3;
   indexes?: PublicCatalogDiskIndexes;
-}, onTimings?: (prepareMs: number, publishMs: number) => void): PublicSessionDto[] {
-  const start = onTimings ? performance.now() : 0;
+  committed?: CatalogCache['committed'];
+};
+function prepareCatalogCache(next: CatalogCacheInput): CatalogCache {
+
   const sessions = next.sessions.map((session) => {
-    const editorialGroupImage = resolveEditorialEventGroupImage(session.groupKey);
+    const editorialGroupImage = next.committed?.places ? null : resolveEditorialEventGroupImage(session.groupKey);
     const publicPageSlug = session.eventPagePublishedSlug || session.eventPageIndexableSlug;
     // Older snapshots stored unverified associations in eventPageSlug.
     const needsPublicSlug = Boolean(session.eventPageSlug && session.eventPageSlug !== publicPageSlug);
@@ -247,22 +273,53 @@ function adoptCatalogCache(next: {
       ...(needsPublicSlug ? { eventPageSlug: publicPageSlug ?? null } : {}),
     };
   });
-  const prepared = onTimings ? performance.now() : 0;
-  // Prepare the inverse lookup at adoption, not on the first city HTTP request.
-  const byId = process.env.DAIBILET_CITY_SCOPE_FIRST === '1' && next.indexes?.destinationIndex
+  // Prepare the inverse lookup at adoption whenever the snapshot carries the city
+  // index, regardless of the feature flag: tilting DAIBILET_CITY_SCOPE_FIRST on a
+  // warm process used to leave byId undefined until the next adopt (CityFirst 503s).
+  const byId = next.indexes?.destinationIndex
     ? new Map(sessions.map((session) => [String(session.id), session] as const))
     : undefined;
-  catalogCache = {
+  if (next.committed?.places) prepareEventPlaceSameCut(next.committed.places, sessions);
+  const typedCityProjection = next.indexes?.typedCityV1 && process.env.DAIBILET_CITYFIRST_TYPED === '1'
+    ? hydrateVerifiedTypedCityProjection(sessions, next.indexes.typedCityV1, matchesCatalogQuery)
+    : undefined;
+  let physicalCityProjection: PhysicalProjectionReader | undefined;
+  // Local experiment only. The native approved-delivery producer does not yet supply
+  // this descriptor. Do not enable the reader in production until that path is accepted.
+  if (physicalSidecarEnabled() && next.committed) {
+    const descriptor = next.indexes?.physicalCityV1;
+    const root = physicalSidecarRoot();
+    const sourceDigest = createHash('sha256').update(JSON.stringify(sessions)).digest('hex');
+    if (!root || !path.isAbsolute(root) || descriptor?.schemaVersion !== 1 ||
+        !/^[a-f0-9]{64}$/.test(descriptor.manifestSha256) || descriptor.sourceSessionsSha256 !== sourceDigest)
+      throw new PointerReaderPolicyError('Physical catalog descriptor mismatch');
+    physicalCityProjection = new PhysicalProjectionReader(path.join(root,descriptor.manifestSha256),descriptor.manifestSha256,matchesCatalogQuery);
+    if (physicalCityProjection.m.sourceSha !== sourceDigest || physicalCityProjection.m.sourceBuiltAt !== next.builtAt ||
+        physicalCityProjection.m.fullRecords !== sessions.length)
+      throw new PointerReaderPolicyError('Physical catalog generation mismatch');
+    if (physicalCityProjection.m.places && (!next.committed.places || descriptor.sourcePlacesSha256 !== valueHash(next.committed.places) || physicalCityProjection.m.places.sourcePlacesSha256 !== descriptor.sourcePlacesSha256))
+      throw new PointerReaderPolicyError('Physical Places source mismatch');
+  }
+  return {
     ...(byId ? { byId } : {}),
+    ...(physicalCityProjection ? { physicalCityProjection } : {}),
+    ...(typedCityProjection ? { typedCityProjection } : {}),
     expiresAt: next.expiresAt,
     staleUntil: next.staleUntil,
     sessions,
     builtAt: next.builtAt,
     ...(next.snapshotVersion ? { snapshotVersion: next.snapshotVersion } : {}),
     ...(next.indexes ? { indexes: next.indexes } : {}),
+    ...(next.committed ? { committed: next.committed } : {}),
   };
-  if (onTimings) onTimings(prepared - start, performance.now() - prepared);
-  return sessions;
+}
+function adoptCatalogCache(next: CatalogCacheInput, onTimings?: (prepareMs: number, publishMs: number) => void): PublicSessionDto[] {
+  const start = onTimings ? performance.now() : 0;
+  const prepared = prepareCatalogCache(next);
+  const ready = onTimings ? performance.now() : 0;
+  catalogCache = prepared;
+  if (onTimings) onTimings(ready - start, performance.now() - ready);
+  return prepared.sessions;
 }
 
 type RebuildStageProbe = (outcome?: 'ok' | 'error', details?: Record<string, unknown>) => void;
@@ -445,6 +502,7 @@ export function resolveCatalogSessionsByVenueKeys(keys: string[]): PublicSession
  * Index-scoped destination/city lookup (disk v2 destinationIndex).
  */
 export function resolveCatalogSessionsByDestinationKeys(keys: string[]): PublicSessionDto[] {
+  if (stagePgCatalog() && !readCurrentCommittedCache()) return [];
   return resolveSessionsFromIdIndex(catalogCache?.indexes?.destinationIndex, keys);
 }
 
@@ -452,7 +510,8 @@ export function readPreparedCityCatalogIndex() {
   const cache = catalogCache;
   const index = cache?.indexes?.destinationIndex;
   const byId = cache?.byId;
-  if (!cache || !index || !byId || Date.now() >= cache.staleUntil) return null;
+  if (!cache || !index || !byId || Date.now() >= cache.staleUntil ||
+      (stagePgCatalog() && !readCurrentCommittedCache())) return null;
   return { identity: cache, resolve: (keys: string[]) => resolveSessionsFromIdIndex(index, keys, byId) };
 }
 
@@ -518,12 +577,15 @@ export async function filterPublicCatalogSessionsByDateRange(
 async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCandidates = false) {
   // Base catalog cache omits heavy slot hydration; hydrate only when ranking needs it.
   const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
+  const generation = stagePgCatalog() ? readCurrentCommittedCache() : null;
+  if (stagePgCatalog() && generation?.sessions !== sessions) throw new PublicCatalogUnavailableError();
   const byIds = Boolean(query.ids?.length);
   const visibleSessions = sessions.filter(
     (session) => !isPublicCatalogExcludedMuseumAdmission(session) && (byIds || !isTemporaryHpComboListingExcluded(session)),
   );
-  // Favorites / ids lookup: allow sessions without cover; normal catalog stays cover-gated.
-  let sourceSessions = byIds ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
+  // The isolated review carries display-only rows without independently approved media.
+  const allowWithoutCover = byIds || Boolean(generation?.committed?.places && committedPlacesScope.size);
+  let sourceSessions = allowWithoutCover ? visibleSessions : visibleSessions.filter(sessionHasCoverImage);
   let dateFilteredByDb = false;
   if (query.from || query.to) {
     // The count label has no sibling facets. Under a v3 snapshot, prune only
@@ -541,25 +603,52 @@ async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCand
   const filtered = sourceSessions.filter((session) =>
     matchesCatalogQuery(session, query, { date: dateFilteredByDb }),
   );
-  return { byIds, sourceSessions, filtered };
+  return { byIds, sourceSessions, filtered, generation };
 }
 
 function hydrateCatalogBeforeRanking(query: PublicCatalogQuery, filteredCount: number): boolean {
   return Boolean(query.city) || filteredCount <= 600;
 }
 
+/** Addressed read of one already admitted generation. No request-path national catalog enumeration. */
+async function resolveTypedCitySelection(query: PublicCatalogQuery) {
+  if(process.env.DAIBILET_CITYFIRST_TYPED !== '1' || !stagePgCatalog() || !supportsTypedProjection(query))return null;
+  if (physicalLightLabEnabled()) {
+    let generation=readCurrentPhysicalLightCache();
+    if(!generation){await refreshPhysicalLightCatalog();generation=readCurrentPhysicalLightCache();}
+    else void refreshPhysicalLightCatalog(); // same non-blocking SWR probe as the full reader
+    if(!generation?.physicalCityProjection)throw new PublicCatalogUnavailableError();
+    const addressed=generation.physicalCityProjection.select(query);
+    return {generation,byIds:false,sourceSessions:addressed.cityRows,filtered:addressed.ranked,citiesFacet:buildCatalogCitiesFacet(addressed.nationalRows,query)};
+  }
+  if(!readCurrentCommittedCache())await promoteDiskCacheIfNewerAsync();
+  else maybeProbeExternalCatalog();
+  const generation=readCurrentCommittedCache();
+  if(!generation?.typedCityProjection)throw new PublicCatalogUnavailableError();
+  if (generation.physicalCityProjection) {
+    const addressed = generation.physicalCityProjection.select(query);
+    return {generation,byIds:false,sourceSessions:addressed.cityRows,filtered:addressed.ranked,citiesFacet:buildCatalogCitiesFacet(addressed.nationalRows,query)};
+  }
+  const addressed=selectTypedProjection(generation.typedCityProjection,query,matchesCatalogQuery);
+  const allowWithoutCover=Boolean(generation.committed?.places&&committedPlacesScope.size);
+  const visible=(row:PublicSessionDto)=>!isPublicCatalogExcludedMuseumAdmission(row)&&!isTemporaryHpComboListingExcluded(row)&&(allowWithoutCover||sessionHasCoverImage(row));
+  return {generation,byIds:false,sourceSessions:addressed.cityRows.filter(visible),filtered:addressed.ranked.filter(visible),citiesFacet:buildCatalogCitiesFacet(addressed.nationalRows.filter(visible),query)};
+}
 export async function buildPublicCatalogCountDto(
   query: PublicCatalogQuery,
   options?: { narrowDateCandidates?: boolean },
 ): Promise<{ total: number }> {
-  const { filtered } = await resolveCatalogSelection(query, options?.narrowDateCandidates === true);
+  const selected = await resolveTypedCitySelection(query);
+  const { filtered, generation } = selected ?? await resolveCatalogSelection(query, options?.narrowDateCandidates === true);
   const sortKey = query.sort || 'time';
+  assertCurrentCatalogGeneration(generation);
   // Most sorts only order/spread cards. Popular/random can change cardinality
   // (and hydration can affect the dedup winner), so keep their exact ranking path.
   if (!catalogSortDedupes(sortKey, query)) return { total: filtered.length };
   const ranked = hydrateCatalogBeforeRanking(query, filtered.length)
     ? await hydrateCatalogUpcomingSlots(filtered, LIST_SLOT_PREVIEW_LIMIT)
     : filtered;
+  assertCurrentCatalogGeneration(generation);
   return { total: sortCatalogSessions(ranked, sortKey, query).length };
 }
 
@@ -645,12 +734,55 @@ async function composeCatalogDtoFromSelection(
   return composeCatalogDtoFromPage(input, hydratedPage, total, limit, offset);
 }
 
+/** Exactly the national homepage's first popular 40: no date/filter/refresh
+ * query is silently rewritten to this projection. Ranking is computed during
+ * generation preparation, current slot hydration still applies to the page. */
+export type PreparedHomeCatalogRead = {
+  pageRows:PublicSessionDto[];total:number;facets:PublicCatalogDto['facets'];
+};
+export function isPreparedHomeCatalogQuery(query:PublicCatalogQuery){
+  return query.limit===40&&query.sort==='popular'&&Object.entries(query).every(([k,v])=>
+    v===undefined||(k==='limit'&&v===40)||(k==='sort'&&v==='popular')||
+    (k==='offset'&&v===0)||(k==='page'&&v===1)||(k==='refresh'&&v===0));
+}
+export function prepareHomeCatalogRead(visible:PublicSessionDto[]):PreparedHomeCatalogRead|null{
+  const query:PublicCatalogQuery={sort:'popular',limit:40};
+  const ranked=visible.filter(row=>matchesCatalogQuery(row,query,{date:false}));
+  // Small lists hydrate all candidates before ranking; do not change that contract.
+  if(hydrateCatalogBeforeRanking(query,ranked.length))return null;
+  const sorted=sortCatalogSessions(ranked,'popular',query);
+  return {pageRows:sorted.slice(0,40),total:sorted.length,facets:buildConditionalCatalogFacets(visible,query)};
+}
+async function resolvePreparedHomeCatalog(query:PublicCatalogQuery):Promise<PublicCatalogDto|null>{
+  if(!physicalSidecarEnabled()||!isPreparedHomeCatalogQuery(query))return null;
+  let generation:CatalogCache|null;
+  if(physicalLightLabEnabled()){
+    generation=readCurrentPhysicalLightCache();
+    if(!generation){await refreshPhysicalLightCatalog();generation=readCurrentPhysicalLightCache()}
+    else void refreshPhysicalLightCatalog();
+  }else{
+    if(!readCurrentCommittedCache())await promoteDiskCacheIfNewerAsync();
+    else maybeProbeExternalCatalog();
+    generation=readCurrentCommittedCache();
+  }
+  if(!generation?.physicalCityProjection)throw new PublicCatalogUnavailableError();
+  const home=generation?.physicalCityProjection?.home();
+  if(!generation||!home)return null;
+  const page=orderHydratedCatalogPage(await hydrateCatalogUpcomingSlots(home.pageRows,LIST_SLOT_PREVIEW_LIMIT),'popular');
+  const items=page.map(toPublicCatalogListItem);
+  assertCurrentCatalogGeneration(generation);
+  return {generatedAt:new Date().toISOString(),total:home.total,offset:0,limit:40,hasMore:items.length<home.total,items,facets:home.facets};
+}
 export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
-  const { byIds, sourceSessions, filtered } = await resolveCatalogSelection(query);
+  const home = await resolvePreparedHomeCatalog(query);if(home)return home;
+  const addressed = await resolveTypedCitySelection(query);
+  const { byIds, sourceSessions, filtered, generation } = addressed ?? await resolveCatalogSelection(query);
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
   const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
-  return composeCatalogDtoFromSelection({ byIds, sourceSessions, ranked: filtered, query }, hydrateAllForSort);
+  const result = await composeCatalogDtoFromSelection({ byIds, sourceSessions, ranked: filtered, query, ...(addressed ? { citiesFacet: addressed.citiesFacet } : {}) }, hydrateAllForSort);
+  assertCurrentCatalogGeneration(generation);
+  return result;
 }
 
 export interface BuildPublicCatalogFromSessionsOptions {
@@ -715,6 +847,13 @@ export async function getPublicCatalogSessions(
   const hydrateSlots = options.hydrateSlots !== false;
   const now = Date.now();
 
+  if (stagePgCatalog()) {
+    if (!readCurrentCommittedCache()) await promoteDiskCacheIfNewerAsync();
+    else maybeProbeExternalCatalog();
+    const cache = readCurrentCommittedCache();
+    if (!cache) throw new PublicCatalogUnavailableError();
+    return hydrateSlots ? hydrateCatalogUpcomingSlots(cache.sessions) : cache.sessions;
+  }
   if (forceRefresh) {
     if (catalogCache?.sessions) {
       catalogCache = { ...catalogCache, expiresAt: 0, staleUntil: 0 };
@@ -723,10 +862,11 @@ export async function getPublicCatalogSessions(
     return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
   }
 
-  // Warm path: fresh memory hit returns before any disk promote (Codex / INC.504.5c stat-gate).
+  // Warm requests keep serving memory while the external writer is checked in the background.
   if (catalogCache?.sessions?.length) {
     const cached = catalogCache;
     if (now < cached.expiresAt) {
+      maybeProbeExternalCatalog();
       return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
     }
     // Soft-SWR: serve stale immediately; cheap mtime-gated promote may refresh memory if worker wrote newer file.
@@ -765,6 +905,326 @@ export function getPublicCatalogLegacyIndexState(
   };
 }
 
+
+let nextExternalCatalogProbeAt = 0;
+
+let acceptedEpoch = BigInt(0);
+let pointerBlocked = false;
+const stagePgCatalog = () => process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1';
+if (process.env.DAIBILET_CATALOG_DELIVERY_ROLE === 'consumer' && !stagePgCatalog()) {
+  throw new Error('Catalog delivery consumer requires the transactional catalog pointer');
+}
+export const isTransactionalCatalogEnabled = stagePgCatalog;
+const reviewPlacesScope = new Set((process.env.DAIBILET_PG_REVIEW_PLACES_SCOPE || '').split(',').filter(Boolean));
+if (reviewPlacesScope.size && (!stagePgCatalog() || process.env.NODE_ENV === 'production')) {
+  throw new Error('Committed Places review requires an isolated transactional catalog');
+}
+const deliveryPlacesScope = process.env.DAIBILET_PG_DELIVERY_PLACES_SCOPE;
+if (process.env.NODE_ENV === 'production' && process.env.DAIBILET_CATALOG_DELIVERY_ROLE === 'consumer'
+    && deliveryPlacesScope === undefined) {
+  throw new Error('Catalog delivery consumer requires an approved Places scope');
+}
+if (deliveryPlacesScope !== undefined && (
+  !stagePgCatalog() || process.env.DAIBILET_CATALOG_DELIVERY_ROLE !== 'consumer' || reviewPlacesScope.size
+)) {
+  throw new Error('Committed Places delivery requires a transactional consumer without review scope');
+}
+const committedPlacesScope = deliveryPlacesScope === undefined
+  ? reviewPlacesScope
+  : parseDeliveryPlacesScope(deliveryPlacesScope);
+
+function readCurrentCommittedCache() {
+  return !pointerBlocked && catalogCache?.committed && Date.now() < catalogCache.staleUntil
+    ? catalogCache : null;
+}
+
+function assertCurrentCatalogGeneration(generation: CatalogCache | null) {
+  if(generation?.physicalLight){if(generation!==readCurrentPhysicalLightCache())throw new PublicCatalogUnavailableError();return;}
+  if (generation && generation.committed !== readCurrentCommittedCache()?.committed) {
+    throw new PublicCatalogUnavailableError();
+  }
+}
+
+export function readCommittedPlaces(city: string, routeType: string = 'all') {
+  if (!committedPlacesScope.has(city)) return { status: 'unsupported' } as const;
+  const cache = readCurrentCommittedCache();
+  const current = cache?.committed;
+  if (routeType !== 'all') {
+    if (!physicalSidecarEnabled()) return { status: 'unsupported' } as const;
+    if (!current || !cache?.physicalCityProjection?.m.places) return { status: 'unavailable' } as const;
+    try {
+      const slice = cache.physicalCityProjection.places(city, routeType);
+      return slice ? { status: 'ready', epoch: current.epoch.toString(), slice } as const : { status: 'unavailable' } as const;
+    } catch { return { status: 'unavailable' } as const; }
+  }
+  const slice = current?.places?.cities[city];
+  if (!current || !slice) return { status: 'unavailable' } as const;
+  return { status: 'ready', epoch: current.epoch.toString(), slice } as const;
+}
+
+export function pinCommittedEventPlaces(): EventPlacesPin | null {
+  if (!committedPlacesScope.size) return null;
+  const current = readCurrentCommittedCache();
+  return {
+    projection: current?.committed?.places ?? null,
+    sessions: current?.sessions ?? [],
+    coversCity: (city) => committedPlacesScope.has(canonicalCitySlug(city)),
+    isCurrent: () => Boolean(current?.committed && current.committed === readCurrentCommittedCache()?.committed),
+  };
+}
+
+type CommittedStageRow = { epoch: bigint; dto: string; checksum: string };
+const stageHash = (value: string) => createHash('sha256').update(value).digest('hex');
+function decodeCommittedCatalog(row: CommittedStageRow) {
+  if (row.epoch <= BigInt(0) || row.checksum !== stageHash(row.dto)) throw new PointerReaderPolicyError('Invalid committed catalog hash');
+  const dto = JSON.parse(row.dto);
+  if (dto?.version !== 3 || !Array.isArray(dto.sessions) || !dto.sessions.length
+    || ![dto.builtAt, dto.expiresAt, dto.staleUntil].every(Number.isSafeInteger)
+    || !(0 < dto.builtAt && dto.builtAt <= Date.now() && dto.builtAt < dto.expiresAt && dto.expiresAt <= dto.staleUntil)
+    || new Set(dto.sessions.map((session: PublicSessionDto) => session?.id)).size !== dto.sessions.length
+    || dto.sessions.some((session: PublicSessionDto) => typeof session?.id !== 'string' || !session.id)) {
+    throw new PointerReaderPolicyError('Invalid committed catalog snapshot');
+  }
+  if (committedPlacesScope.size && (!validatePlacesListExtension(dto.placesV1, dto.builtAt)
+      || [...committedPlacesScope].some(city => !Object.hasOwn(dto.placesV1.cities, city)))) {
+    throw new PointerReaderPolicyError('Committed Places projection does not cover the review scope');
+  }
+  return dto as {
+    builtAt: number; expiresAt: number; staleUntil: number; version: 3;
+    sessions: PublicSessionDto[]; indexes?: PublicCatalogDiskIndexes; placesV1?: CommittedPlaces;
+  };
+}
+async function saveCommittedStageRow(target: string, row: CommittedStageRow): Promise<void> {
+  const tmp = target + '.' + randomUUID() + '.tmp';
+  try {
+    const fd = await fs.promises.open(tmp, 'wx', 0o600);
+    try {
+      await fd.writeFile('{"epoch":' + JSON.stringify(row.epoch.toString()) + ',"dto":"', 'utf8');
+      const chunkSize = 128 * 1024;
+      for (let offset = 0; offset < row.dto.length;) {
+        let end = Math.min(offset + chunkSize, row.dto.length);
+        // Never split a valid UTF-16 pair across separately escaped chunks.
+        const high = row.dto.charCodeAt(end - 1);
+        const low = row.dto.charCodeAt(end);
+        if (end < row.dto.length && high >= 0xd800 && high <= 0xdbff
+            && low >= 0xdc00 && low <= 0xdfff) end--;
+        const escaped = JSON.stringify(row.dto.slice(offset, end));
+        await fd.writeFile(escaped.slice(1, -1), 'utf8');
+        offset = end;
+      }
+      await fd.writeFile('","checksum":' + JSON.stringify(row.checksum) + '}', 'utf8');
+      await fd.sync();
+    } finally { await fd.close(); }
+    await fs.promises.rename(tmp, target);
+    if (process.platform !== 'win32') {
+      const dir = await fs.promises.open(path.dirname(target), 'r');
+      try { await dir.sync(); } finally { await dir.close(); }
+    }
+  } finally { await fs.promises.rm(tmp, { force:true }); }
+}
+class PointerReaderPolicyError extends Error {}
+let pointerReaderPool: Pool | undefined;
+function getPointerReader(): { pool: Pool; expectedRole: string; expectedDb: string } {
+  const parse = (key: string) => {
+    try {
+      const u = new URL(process.env[key] || '');
+      if (!['postgresql:', 'postgres:'].includes(u.protocol) || !u.hostname || !u.username || !u.pathname)
+        throw new Error();
+      return u;
+    } catch { throw new PointerReaderPolicyError('Invalid pointer reader datasource configuration'); }
+  };
+  const main = parse('DATABASE_URL'), reader = parse('DAIBILET_PG_CATALOG_READER_URL');
+  const role = (u: URL) => decodeURIComponent(u.username);
+  const db = (u: URL) => decodeURIComponent(u.pathname.slice(1));
+  const expectedRole = role(reader), expectedDb = db(reader);
+  if (expectedRole === role(main) || expectedDb !== db(main) ||
+      reader.hostname !== main.hostname || (reader.port || '5432') !== (main.port || '5432'))
+    throw new PointerReaderPolicyError('Pointer reader must use a distinct login on the same verified database');
+  if (!pointerReaderPool) {
+    pointerReaderPool = new Pool({
+      connectionString: reader.toString(), max: 1, connectionTimeoutMillis: 500,
+      idleTimeoutMillis: 10_000, statement_timeout: 1800, query_timeout: 2200,
+      allowExitOnIdle: true, application_name: 'daibilet-catalog-pointer-reader',
+    });
+    pointerReaderPool.on('error', () => console.warn('[catalog-pointer-reader] idle connection failure'));
+  }
+  return {pool:pointerReaderPool,expectedRole,expectedDb};
+}
+async function assertCatalogPointerReader(client: import('pg').PoolClient, expectedRole:string, expectedDb:string) {
+  const [check] = (await client.query(`SELECT current_database() AS db, session_user AS login, current_user AS role,
+    EXISTS (SELECT 1 FROM pg_roles r WHERE (r.rolname=current_user OR pg_has_role(r.oid,'MEMBER')) AND
+      (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls OR
+       has_schema_privilege(r.oid,'catalog_pointer','CREATE') OR
+       has_table_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
+       has_any_column_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE') OR
+       has_table_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
+       has_any_column_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE') OR
+       has_table_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
+       has_any_column_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE') OR
+       has_function_privilege(r.oid,'catalog_pointer.publish_local(text,text,bigint,text,text)','EXECUTE') OR
+       has_function_privilege(r.oid,'catalog_pointer.rollback_local(bigint,text)','EXECUTE'))) AS unsafe,
+    has_table_privilege(current_user,'catalog_pointer.active_snapshot','SELECT') AS readable
+  `)).rows;
+  if (!check || check.db !== expectedDb || check.login !== expectedRole ||
+      check.role !== expectedRole || check.unsafe !== false || check.readable !== true)
+    throw new PointerReaderPolicyError('Pointer reader login or least-privilege permissions rejected');
+}
+async function readCommittedPointer(): Promise<CommittedStageRow | undefined> {
+  const {pool,expectedRole,expectedDb} = getPointerReader();
+  const client = await pool.connect();
+  let destroy = false;
+  try {
+    await client.query("BEGIN READ ONLY");
+    await assertCatalogPointerReader(client,expectedRole,expectedDb);
+    const [row] = (await client.query(
+      'SELECT epoch, CASE WHEN epoch > $1::bigint THEN dto END AS dto, checksum FROM catalog_pointer.active_snapshot',
+      [acceptedEpoch.toString()],
+    )).rows;
+    await client.query('COMMIT');
+    if (!row) throw new PointerReaderPolicyError('No committed catalog pointer');
+    const epoch = BigInt(String(row.epoch));
+    const checksum = String(row.checksum);
+    if (epoch < acceptedEpoch || (epoch === acceptedEpoch && catalogCache?.committed?.checksum !== checksum)) {
+      throw new PointerReaderPolicyError('Committed catalog epoch or checksum regressed');
+    }
+    return epoch > acceptedEpoch ? { epoch, dto: String(row.dto), checksum } : undefined;
+  } catch (error) {
+    destroy = true;
+    if (['42501', '3F000', '42P01', '42883', '28P01', '28000', '3D000'].includes((error as {code?: string})?.code || ''))
+      throw new PointerReaderPolicyError('Pointer reader permission or catalog schema mismatch');
+    throw error;
+  } finally { client.release(destroy); }
+}
+/** Lab-only metadata read: native SQL row remains the sole authority.
+ * PostgreSQL checks the exact immutable payload digest; API receives no full JSON.
+ * Legacy routes continue the existing full reader until their addressed models are accepted.
+ */
+function physicalSidecarEnabled(){return process.env.NODE_ENV==='test'&&process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB==='1'||process.env.NODE_ENV==='production'&&process.env.DAIBILET_CATALOG_DELIVERY_ROLE==='consumer'&&process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG==='1'&&process.env.DAIBILET_CITYFIRST_PHYSICAL_APPROVED==='1'}
+function physicalSidecarRoot(){return process.env.NODE_ENV==='test'?process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT:process.env.DAIBILET_CITYFIRST_PHYSICAL_ROOT}
+const physicalLightLabEnabled=()=>process.env.NODE_ENV==='test' && process.env.DAIBILET_CITYFIRST_PHYSICAL_LIGHT_LAB==='1';
+let physicalLightCache:CatalogCache|null=null;
+let physicalLightBlocked=false;
+let physicalLightEpoch=BigInt(0);
+let physicalLightNextProbe=0;
+let physicalLightProbe:Promise<void>|null=null;
+function readCurrentPhysicalLightCache(){
+  return !physicalLightBlocked&&physicalLightCache&&Date.now()<physicalLightCache.staleUntil&&physicalLightEpoch>=acceptedEpoch
+    ? physicalLightCache:null;
+}
+async function refreshPhysicalLightCatalog():Promise<void>{
+  if(!physicalLightLabEnabled())return;
+  if(physicalLightProbe)return physicalLightProbe;
+  if(readCurrentPhysicalLightCache()&&performance.now()<physicalLightNextProbe)return;
+  physicalLightNextProbe=performance.now()+250;
+  physicalLightProbe=(async()=>{
+    const {pool,expectedRole,expectedDb}=getPointerReader(); const client=await pool.connect(); let destroy=false;
+    try{
+      await client.query('BEGIN READ ONLY');
+      await assertCatalogPointerReader(client,expectedRole,expectedDb);
+      const [r]=(await client.query(
+        `WITH active AS MATERIALIZED (
+          SELECT epoch,checksum,CASE WHEN epoch>$1::bigint THEN dto END AS dto FROM catalog_pointer.active_snapshot
+        ), candidate AS MATERIALIZED (
+          SELECT epoch,checksum,dto,CASE WHEN dto IS NOT NULL THEN dto::jsonb END AS j FROM active
+        )
+        SELECT epoch,checksum,
+          CASE WHEN dto IS NOT NULL THEN encode(sha256(convert_to(dto,'UTF8')),'hex') END AS digest,
+          CASE WHEN j IS NOT NULL THEN jsonb_build_object(
+            'version',j->'version','builtAt',j->'builtAt','expiresAt',j->'expiresAt','staleUntil',j->'staleUntil',
+            'fullRecords',jsonb_array_length(j->'sessions'),'descriptor',j#>'{indexes,physicalCityV1}') END AS metadata
+        FROM candidate`,
+        [physicalLightEpoch.toString()]
+      )).rows;
+      await client.query('COMMIT');
+      if(!r)throw new PointerReaderPolicyError('No committed catalog pointer');
+      const epoch=BigInt(String(r.epoch)),checksum=String(r.checksum);
+      if(epoch<physicalLightEpoch||epoch<acceptedEpoch||(epoch===physicalLightEpoch&&physicalLightCache?.committed?.checksum!==checksum))
+        throw new PointerReaderPolicyError('Physical metadata epoch/hash regressed');
+      if(epoch===physicalLightEpoch){physicalLightBlocked=false;return;}
+      const m=r.metadata,desc=m?.descriptor,root=process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT;
+      if(!m||m.version!==3||r.digest!==checksum||!root||!path.isAbsolute(root)||
+        ![m.builtAt,m.expiresAt,m.staleUntil,m.fullRecords].every(Number.isSafeInteger)||
+        !(m.builtAt>0&&m.builtAt<=Date.now()&&m.builtAt<m.expiresAt&&m.expiresAt<=m.staleUntil&&Date.now()<m.staleUntil)||
+        m.fullRecords<1||desc?.schemaVersion!==1||!/^[a-f0-9]{64}$/.test(desc.manifestSha256)||!/^[a-f0-9]{64}$/.test(desc.sourceSessionsSha256))
+        throw new PointerReaderPolicyError('Physical native metadata rejected');
+      const reader=new PhysicalProjectionReader(path.join(root,desc.manifestSha256),desc.manifestSha256,matchesCatalogQuery);
+      if(reader.m.sourceSha!==desc.sourceSessionsSha256||reader.m.sourceBuiltAt!==m.builtAt||reader.m.fullRecords!==m.fullRecords||(reader.m.places&&reader.m.places.sourcePlacesSha256!==desc.sourcePlacesSha256))
+        throw new PointerReaderPolicyError('Physical metadata generation mismatch');
+      physicalLightEpoch=epoch;
+      physicalLightCache={expiresAt:m.expiresAt,staleUntil:m.staleUntil,builtAt:m.builtAt,snapshotVersion:3,
+        sessions:[],committed:{epoch,checksum},physicalCityProjection:reader,physicalLight:true};
+      physicalLightBlocked=false;
+      console.info(JSON.stringify({event:'catalog_physical_light_adopted',epoch:epoch.toString(),metadataBytes:Buffer.byteLength(JSON.stringify(m)),fullDtoRows:0,pid:process.pid}));
+    }catch(error){destroy=true;physicalLightBlocked=true;await client.query('ROLLBACK').catch(()=>{});throw error}
+    finally{client.release(destroy)}
+  })().catch(error=>{physicalLightBlocked=true;console.warn(JSON.stringify({event:'catalog_physical_light_rejected',error:error instanceof Error?error.name:'unknown'}));}).finally(()=>{physicalLightProbe=null;});
+  return physicalLightProbe;
+}
+async function adoptCommittedCatalog(): Promise<void> {
+  const lkg = process.env.DAIBILET_PG_COMMITTED_LKG;
+  if (!lkg || !path.isAbsolute(lkg) || lkg === process.env.DAIBILET_PUBLIC_CATALOG_DISK_CACHE
+    || path.basename(lkg) !== 'pg-committed-lkg.json') throw new Error('Dedicated committed cache path required');
+  let row: CommittedStageRow | undefined;
+  let committed = false;
+  let validatedDto: ReturnType<typeof decodeCommittedCatalog> | undefined;
+  try {
+    row = await readCommittedPointer();
+    committed = true;
+    if (row) validatedDto = decodeCommittedCatalog(row);
+  } catch (error) {
+    if (error instanceof PointerReaderPolicyError || error instanceof SyntaxError) {
+      pointerBlocked = true;
+      throw error;
+    }
+    if (catalogCache?.sessions?.length || acceptedEpoch > BigInt(0)) throw error;
+    const stat = await fs.promises.lstat(lkg);
+    if (!stat.isFile() || stat.size > 128 * 1024 * 1024) throw new Error('Invalid committed catalog cache file');
+    const raw = JSON.parse(await fs.promises.readFile(lkg,'utf8'));
+    row = {dto:raw.dto, checksum:raw.checksum, epoch:BigInt(raw.epoch)};
+    committed = false;
+  }
+  if (!row) {
+    pointerBlocked = false;
+    return;
+  }
+  const dto = validatedDto ?? decodeCommittedCatalog(row);
+  if (Date.now() >= dto.staleUntil) throw new PointerReaderPolicyError('Committed catalog lease has expired');
+  let candidate: CatalogCache;
+  try {
+    candidate = prepareCatalogCache({
+    expiresAt: dto.expiresAt, staleUntil: dto.staleUntil, sessions: dto.sessions,
+    builtAt: dto.builtAt, snapshotVersion: dto.version,
+    ...(dto.indexes ? { indexes: dto.indexes } : {}),
+    committed: { epoch: row.epoch, checksum: row.checksum, ...(dto.placesV1 ? { places: dto.placesV1 } : {}) },
+  });
+  } catch (error) {
+    pointerBlocked = true;
+    throw error;
+  }
+  // Do not persist an invalid typed/physical generation as last-known-good.
+  if (committed) await saveCommittedStageRow(lkg, row);
+  catalogCache = candidate;
+  acceptedEpoch = row.epoch;
+  pointerBlocked = false;
+  console.info(JSON.stringify({ event: 'catalog_pointer_adopted', epoch: row.epoch.toString(),
+    checksum: row.checksum, source: committed ? 'postgres' : 'committed-lkg', pid: process.pid }));
+}
+
+export function startStageIdleCatalogProbe(): () => void {
+  if (!stagePgCatalog() || process.env.DAIBILET_PG_IDLE_POLL !== '1') return () => {};
+  const timer = setInterval(physicalLightLabEnabled()?()=>{void refreshPhysicalLightCatalog()}:maybeProbeExternalCatalog, 250);
+  timer.unref();
+  return () => { clearInterval(timer); void pointerReaderPool?.end().catch(() => {}); };
+}
+
+function maybeProbeExternalCatalog(): void {
+  if ((!stagePgCatalog() && resolveCatalogRebuildMode() !== 'off') || catalogDiskPromotePromise) return;
+  const now = performance.now();
+  if (now < nextExternalCatalogProbeAt) return;
+  nextExternalCatalogProbeAt = now + PUBLIC_CATALOG_DISK_PROBE_MS;
+  void promoteDiskCacheIfNewerAsync();
+}
+
 /**
  * Async disk -> memory Soft-SWR promote with atomic pointer swap.
  * Stat-gated: unchanged mtime skips readFile + JSON.parse of v1/v2/v3 snapshot.
@@ -774,10 +1234,14 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
 
   catalogDiskPromotePromise = (async () => {
     try {
+      if (stagePgCatalog()) {
+        await adoptCommittedCatalog();
+        return;
+      }
       const loaded = await loadPublicCatalogDiskCacheWithStat(catalogDiskKnownMtimeMs, isApiProcessDiagnosticsActive());
       if (loaded.status === 'missing') return;
       catalogDiskKnownMtimeMs = loaded.mtimeMs;
-      if (loaded.status === 'unchanged') return;
+      if (loaded.status !== 'loaded') return;
       const disk = loaded.snapshot;
       if (!disk?.sessions?.length) return;
       const memBuiltAt = catalogCache?.builtAt || 0;
@@ -802,6 +1266,11 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
         }));
       } : undefined);
     } catch (error) {
+      if (stagePgCatalog()) {
+        console.warn(JSON.stringify({ event: 'catalog_pointer_probe_failed',
+          policyRejected: pointerBlocked, hasUsableSnapshot: Boolean(readCurrentCommittedCache()) }));
+        return;
+      }
       console.error(
         `Failed to promote catalog from disk: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -814,6 +1283,7 @@ async function promoteDiskCacheIfNewerAsync(): Promise<void> {
 }
 
 function triggerBackgroundCatalogRebuild(reason: string): void {
+  if (stagePgCatalog()) return;
   const mode = resolveCatalogRebuildMode();
   if (mode === 'off') return;
   if (catalogBuildPromise) return;
@@ -823,10 +1293,18 @@ function triggerBackgroundCatalogRebuild(reason: string): void {
     return;
   }
 
-  void scheduleInlineCatalogRebuild(reason);
+  startBackgroundInlineCatalogRebuild(reason);
+}
+
+function startBackgroundInlineCatalogRebuild(reason: string): void {
+  void scheduleInlineCatalogRebuild(reason).catch((error) => {
+    if (error instanceof PublicCatalogRebuildLockBusyError) return;
+    console.warn(`Public catalog background rebuild failed (${reason}): ${error instanceof Error ? error.message : String(error)}`);
+  });
 }
 
 async function awaitCatalogRebuild(reason: string): Promise<PublicSessionDto[]> {
+  if (stagePgCatalog()) throw new PublicCatalogUnavailableError();
   const mode = resolveCatalogRebuildMode();
 
   if (mode === 'off') {
@@ -934,7 +1412,7 @@ function spawnCatalogRebuildChild(reason: string): void {
         error instanceof Error ? error.message : String(error)
       }`,
     );
-    void scheduleInlineCatalogRebuild(reason);
+    startBackgroundInlineCatalogRebuild(reason);
   }
 }
 
@@ -1017,7 +1495,13 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       try {
         indexes = await measureRebuildStage(
           'serialize_indexes',
-          async () => serializePublicCatalogLegacyIndexes(sessionsWithEventPages),
+          async () => {
+            const legacy = serializePublicCatalogLegacyIndexes(sessionsWithEventPages);
+            if(process.env.DAIBILET_CITYFIRST_TYPED_BUILD === '1'){
+              legacy.typedCityV1=serializeProjectionReferences(prepareTypedCityProjection(sessionsWithEventPages,matchesCatalogQuery));
+            }
+            return legacy;
+          },
           (value) => ({ hasIndexes: Boolean(value) }),
         );
       } catch (error) {

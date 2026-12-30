@@ -40,6 +40,10 @@ export async function runCatalogDtoRebuild({
   stat = statSync,
   log = (record) => console.log(JSON.stringify(record)),
 } = {}) {
+  if (process.env.DAIBILET_CATALOG_DELIVERY_ROLE === 'consumer' ||
+      process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1') {
+    throw new Error('Local DTO rebuild is disabled on a catalog pointer reader');
+  }
   if (!process.env.DAIBILET_CATALOG_REBUILD_RUN_ID) {
     process.env.DAIBILET_CATALOG_REBUILD_RUN_ID = runId;
   }

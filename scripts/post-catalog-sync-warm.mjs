@@ -1,5 +1,7 @@
 /**
- * Post catalog-sync cache step:
+ * Post catalog-sync cache step for the standalone catalog. Delivery roles
+ * leave the completed cut and consumer refresh to the admission pipeline.
+ *
  * 1) Next ISR revalidate (home/catalog tags)
  * 2) API in-process invalidate + light|full warm via /api/internal/public-cache
  * 3) INC.504.4: rebuild public catalog DTO disk snapshot (outside daibilet-web)
@@ -25,6 +27,19 @@ const warm =
     : 'light';
 
 async function main() {
+  const role = process.env.DAIBILET_CATALOG_DELIVERY_ROLE || '';
+  if (role && role !== 'producer' && role !== 'consumer') {
+    throw new Error('Invalid DAIBILET_CATALOG_DELIVERY_ROLE');
+  }
+  const transactional = process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1';
+  if (role || transactional) {
+    // A provider sync is not proof that Events, Places and media share a cut.
+    // The cut builder hands off to delivery; refresh belongs after admission.
+    const reason = role === 'producer' ? 'awaiting_completed_cut' : 'awaiting_catalog_admission';
+    console.log(JSON.stringify({ event: 'catalog_post_sync', ok: true, skipped: true, role: role || null, reason }));
+    return;
+  }
+
   const nextResult = await revalidateSyncedEventPages(reason);
   const homeResult = await revalidateNextHome(reason);
   const apiResult = await warmApiCaches(warm, reason);

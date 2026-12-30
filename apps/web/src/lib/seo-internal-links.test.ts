@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   getFooterPopularDirections,
   resolveEventLandingForBreadcrumb,
+  resolveEventContextLandingLink,
   resolveRelatedListingLinks,
 } from './seo-internal-links';
 import {
@@ -52,7 +53,7 @@ describe('seo-internal-links', () => {
 });
 
 describe('structured-data landing/event', () => {
-  it('event breadcrumbs go Home → City → Landing → Title', () => {
+  it('event breadcrumbs go Home → City → Catalogue taxonomy → Title', () => {
     const crumbs = buildEventBreadcrumbs({
       id: '1',
       slug: 'standup-show',
@@ -68,11 +69,25 @@ describe('structured-data landing/event', () => {
     } as any);
     assert.deepEqual(
       crumbs.map((c) => c.name),
-      ['Главная', 'Санкт-Петербург', 'Стендап и юмор', 'Стендап шоу'],
+      ['Главная', 'Санкт-Петербург', 'Афиша', 'Стендап шоу'],
     );
     assert.equal(crumbs[0].path, '/');
     assert.equal(crumbs[1].path, '/cities/sankt-peterburg');
-    assert.equal(crumbs[2].path, '/stendap-i-yumor/saint-petersburg');
+    assert.equal(crumbs[2].path, '/events?city=sankt-peterburg');
+  });
+
+  it('event breadcrumbs use Russian catalogue taxonomy and only a proven Place slug', () => {
+    const event = {id:'e1',slug:'fixture-concert',title:'Concert fixture',city:'Moscow',citySlug:'moskva',category:'events',catalogSubcategory:{slug:'concerts',title:'Concerts'},venue:'Hall',venueId:'0123456789abcdef01234567',venueKind:'institution',venueSlug:null,venuePageIndexable:false,landingSlugs:['standup'],tags:[]} as any;
+    const a=buildEventBreadcrumbs(event);
+    assert.equal(a[2].name,'Концерты');assert.equal(a[2].path,'/events?city=moskva&category=concerts');assert.equal(a.some(x=>x.path.includes(event.venueId)),false);
+    const b=buildEventBreadcrumbs({...event,venueSlug:'hall-fixture',venuePageIndexable:true});
+    assert.equal(b[3].path,'/venues/hall-fixture');assert.equal(b[3].name,'Hall');
+  });
+
+  it('contextual landing anchor requires an explicit rule and a legal city, not title inference',()=>{
+    assert.equal(resolveEventContextLandingLink({landingSlugs:['standup'],citySlug:'sankt-peterburg',landings:[{slug:'standup'}]})?.href,'/stendap-i-yumor/saint-petersburg');
+    assert.equal(resolveEventContextLandingLink({landingSlugs:['standup'],citySlug:'sankt-peterburg',landings:[]}),null);
+    assert.equal(resolveEventContextLandingLink({landingSlugs:['unknown'],citySlug:'sankt-peterburg',landings:[{slug:'unknown'}]}),null);
   });
 
   it('landing JSON-LD omits ItemList when empty', () => {
@@ -322,6 +337,7 @@ describe('structured-data landing/event', () => {
         venue: 'Клуб',
         venueId: 'v9',
         venueSlug: 'klub-standupa',
+        venuePageIndexable: true,
         venueAddress: 'ул. Тверская, 1',
         venueKind: 'institution',
         eventType: 'EVENT',

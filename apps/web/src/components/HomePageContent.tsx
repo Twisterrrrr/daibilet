@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { ArrowRight, Dices } from 'lucide-react';
 
@@ -50,7 +50,7 @@ const HOME_ARTICLES_TIMEOUT_MS = 1_200;
 type BlogApiArticles = NonNullable<Parameters<typeof mergeBlogCards>[0]>;
 
 async function HomePageBody() {
-  const [{ destinationsPayload, catalogPayload, landingsCatalog }, fingerprintsRecord, articlesPayload] =
+  const [{ destinationsPayload, catalogPayload, landingsCatalog }, fingerprintsRecord, articlesPayload, heroBanners] =
     await Promise.all([
       getHomePageData(),
       withSoftTimeout(
@@ -65,6 +65,7 @@ async function HomePageBody() {
         null,
         'home-articles',
       ),
+      withSoftTimeout(getActiveHeroBanners(),HOME_HERO_BANNERS_TIMEOUT_MS,[],'home-hero-banners'),
     ]);
 
   const destinations = destinationsPayload?.destinations ?? [];
@@ -159,12 +160,6 @@ async function HomePageBody() {
         citySlugs: featuredBlog.citySlugs,
       })
     : null;
-  const heroBanners = await withSoftTimeout(
-    getActiveHeroBanners(),
-    HOME_HERO_BANNERS_TIMEOUT_MS,
-    [],
-    'home-hero-banners',
-  );
   const allHeroFrames = heroFramesFromBanners(heroBanners);
   // WEB.LIGHT.A2: one LCP frame in RSC; static-pool rotator expands client-side after idle.
   // CMS banners keep all frames (usually few) so marketing rotation still works.
