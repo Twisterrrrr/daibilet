@@ -29,3 +29,6 @@ export default async function ForgotOwnerPasswordPage({ searchParams }: {
     </main>
   );
 }
+
+// Auth decisions are runtime tenant/configuration and request dependent; never prerender a 404.
+export const dynamic = 'force-dynamic';
