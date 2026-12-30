@@ -225,6 +225,7 @@ interface CatalogCache {
   committed?: { epoch: bigint; checksum: string; places?: CommittedPlaces };
   typedCityProjection?: TypedCityProjection;
   physicalCityProjection?: PhysicalProjectionReader;
+  physicalLight?: true;
 }
 
 export interface PublicCatalogLegacyIndexState {
@@ -610,6 +611,14 @@ function hydrateCatalogBeforeRanking(query: PublicCatalogQuery, filteredCount: n
 /** Addressed read of one already admitted generation. No request-path national catalog enumeration. */
 async function resolveTypedCitySelection(query: PublicCatalogQuery) {
   if(process.env.DAIBILET_CITYFIRST_TYPED !== '1' || !stagePgCatalog() || !supportsTypedProjection(query))return null;
+  if (physicalLightLabEnabled()) {
+    let generation=readCurrentPhysicalLightCache();
+    if(!generation){await refreshPhysicalLightCatalog();generation=readCurrentPhysicalLightCache();}
+    else void refreshPhysicalLightCatalog(); // same non-blocking SWR probe as the full reader
+    if(!generation?.physicalCityProjection)throw new PublicCatalogUnavailableError();
+    const addressed=generation.physicalCityProjection.select(query);
+    return {generation,byIds:false,sourceSessions:addressed.cityRows,filtered:addressed.ranked,citiesFacet:buildCatalogCitiesFacet(addressed.nationalRows,query)};
+  }
   if(!readCurrentCommittedCache())await promoteDiskCacheIfNewerAsync();
   else maybeProbeExternalCatalog();
   const generation=readCurrentCommittedCache();
@@ -888,6 +897,7 @@ function readCurrentCommittedCache() {
 }
 
 function assertCurrentCatalogGeneration(generation: CatalogCache | null) {
+  if(generation?.physicalLight){if(generation!==readCurrentPhysicalLightCache())throw new PublicCatalogUnavailableError();return;}
   if (generation && generation.committed !== readCurrentCommittedCache()?.committed) {
     throw new PublicCatalogUnavailableError();
   }
@@ -989,31 +999,32 @@ function getPointerReader(): { pool: Pool; expectedRole: string; expectedDb: str
   }
   return {pool:pointerReaderPool,expectedRole,expectedDb};
 }
+async function assertCatalogPointerReader(client: import('pg').PoolClient, expectedRole:string, expectedDb:string) {
+  const [check] = (await client.query(`SELECT current_database() AS db, session_user AS login, current_user AS role,
+    EXISTS (SELECT 1 FROM pg_roles r WHERE (r.rolname=current_user OR pg_has_role(r.oid,'MEMBER')) AND
+      (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls OR
+       has_schema_privilege(r.oid,'catalog_pointer','CREATE') OR
+       has_table_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
+       has_any_column_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE') OR
+       has_table_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
+       has_any_column_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE') OR
+       has_table_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
+       has_any_column_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE') OR
+       has_function_privilege(r.oid,'catalog_pointer.publish_local(text,text,bigint,text,text)','EXECUTE') OR
+       has_function_privilege(r.oid,'catalog_pointer.rollback_local(bigint,text)','EXECUTE'))) AS unsafe,
+    has_table_privilege(current_user,'catalog_pointer.active_snapshot','SELECT') AS readable
+  `)).rows;
+  if (!check || check.db !== expectedDb || check.login !== expectedRole ||
+      check.role !== expectedRole || check.unsafe !== false || check.readable !== true)
+    throw new PointerReaderPolicyError('Pointer reader login or least-privilege permissions rejected');
+}
 async function readCommittedPointer(): Promise<CommittedStageRow | undefined> {
   const {pool,expectedRole,expectedDb} = getPointerReader();
   const client = await pool.connect();
   let destroy = false;
   try {
     await client.query("BEGIN READ ONLY");
-    {
-      const [check] = (await client.query(`SELECT current_database() AS db, session_user AS login, current_user AS role,
-        EXISTS (SELECT 1 FROM pg_roles r WHERE (r.rolname=current_user OR pg_has_role(r.oid,'MEMBER')) AND
-          (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls OR
-           has_schema_privilege(r.oid,'catalog_pointer','CREATE') OR
-           has_table_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
-           has_any_column_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE') OR
-           has_table_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
-           has_any_column_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE') OR
-           has_table_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER') OR
-           has_any_column_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE') OR
-           has_function_privilege(r.oid,'catalog_pointer.publish_local(text,text,bigint,text,text)','EXECUTE') OR
-           has_function_privilege(r.oid,'catalog_pointer.rollback_local(bigint,text)','EXECUTE'))) AS unsafe,
-        has_table_privilege(current_user,'catalog_pointer.active_snapshot','SELECT') AS readable
-      `)).rows;
-      if (!check || check.db !== expectedDb || check.login !== expectedRole ||
-          check.role !== expectedRole || check.unsafe !== false || check.readable !== true)
-        throw new PointerReaderPolicyError('Pointer reader login or least-privilege permissions rejected');
-    }
+    await assertCatalogPointerReader(client,expectedRole,expectedDb);
     const [row] = (await client.query(
       'SELECT epoch, CASE WHEN epoch > $1::bigint THEN dto END AS dto, checksum FROM catalog_pointer.active_snapshot',
       [acceptedEpoch.toString()],
@@ -1032,6 +1043,69 @@ async function readCommittedPointer(): Promise<CommittedStageRow | undefined> {
       throw new PointerReaderPolicyError('Pointer reader permission or catalog schema mismatch');
     throw error;
   } finally { client.release(destroy); }
+}
+/** Lab-only metadata read: native SQL row remains the sole authority.
+ * PostgreSQL checks the exact immutable payload digest; API receives no full JSON.
+ * Legacy routes continue the existing full reader until their addressed models are accepted.
+ */
+const physicalLightLabEnabled=()=>process.env.NODE_ENV==='test' && process.env.DAIBILET_CITYFIRST_PHYSICAL_LIGHT_LAB==='1';
+let physicalLightCache:CatalogCache|null=null;
+let physicalLightBlocked=false;
+let physicalLightEpoch=BigInt(0);
+let physicalLightNextProbe=0;
+let physicalLightProbe:Promise<void>|null=null;
+function readCurrentPhysicalLightCache(){
+  return !physicalLightBlocked&&physicalLightCache&&Date.now()<physicalLightCache.staleUntil&&physicalLightEpoch>=acceptedEpoch
+    ? physicalLightCache:null;
+}
+async function refreshPhysicalLightCatalog():Promise<void>{
+  if(!physicalLightLabEnabled())return;
+  if(physicalLightProbe)return physicalLightProbe;
+  if(readCurrentPhysicalLightCache()&&performance.now()<physicalLightNextProbe)return;
+  physicalLightNextProbe=performance.now()+250;
+  physicalLightProbe=(async()=>{
+    const {pool,expectedRole,expectedDb}=getPointerReader(); const client=await pool.connect(); let destroy=false;
+    try{
+      await client.query('BEGIN READ ONLY');
+      await assertCatalogPointerReader(client,expectedRole,expectedDb);
+      const [r]=(await client.query(
+        `WITH active AS MATERIALIZED (
+          SELECT epoch,checksum,CASE WHEN epoch>$1::bigint THEN dto END AS dto FROM catalog_pointer.active_snapshot
+        ), candidate AS MATERIALIZED (
+          SELECT epoch,checksum,dto,CASE WHEN dto IS NOT NULL THEN dto::jsonb END AS j FROM active
+        )
+        SELECT epoch,checksum,
+          CASE WHEN dto IS NOT NULL THEN encode(sha256(convert_to(dto,'UTF8')),'hex') END AS digest,
+          CASE WHEN j IS NOT NULL THEN jsonb_build_object(
+            'version',j->'version','builtAt',j->'builtAt','expiresAt',j->'expiresAt','staleUntil',j->'staleUntil',
+            'fullRecords',jsonb_array_length(j->'sessions'),'descriptor',j#>'{indexes,physicalCityV1}') END AS metadata
+        FROM candidate`,
+        [physicalLightEpoch.toString()]
+      )).rows;
+      await client.query('COMMIT');
+      if(!r)throw new PointerReaderPolicyError('No committed catalog pointer');
+      const epoch=BigInt(String(r.epoch)),checksum=String(r.checksum);
+      if(epoch<physicalLightEpoch||epoch<acceptedEpoch||(epoch===physicalLightEpoch&&physicalLightCache?.committed?.checksum!==checksum))
+        throw new PointerReaderPolicyError('Physical metadata epoch/hash regressed');
+      if(epoch===physicalLightEpoch){physicalLightBlocked=false;return;}
+      const m=r.metadata,desc=m?.descriptor,root=process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT;
+      if(!m||m.version!==3||r.digest!==checksum||!root||!path.isAbsolute(root)||
+        ![m.builtAt,m.expiresAt,m.staleUntil,m.fullRecords].every(Number.isSafeInteger)||
+        !(m.builtAt>0&&m.builtAt<=Date.now()&&m.builtAt<m.expiresAt&&m.expiresAt<=m.staleUntil&&Date.now()<m.staleUntil)||
+        m.fullRecords<1||desc?.schemaVersion!==1||!/^[a-f0-9]{64}$/.test(desc.manifestSha256)||!/^[a-f0-9]{64}$/.test(desc.sourceSessionsSha256))
+        throw new PointerReaderPolicyError('Physical native metadata rejected');
+      const reader=new PhysicalProjectionReader(path.join(root,desc.manifestSha256),desc.manifestSha256,matchesCatalogQuery);
+      if(reader.m.sourceSha!==desc.sourceSessionsSha256||reader.m.sourceBuiltAt!==m.builtAt||reader.m.fullRecords!==m.fullRecords)
+        throw new PointerReaderPolicyError('Physical metadata generation mismatch');
+      physicalLightEpoch=epoch;
+      physicalLightCache={expiresAt:m.expiresAt,staleUntil:m.staleUntil,builtAt:m.builtAt,snapshotVersion:3,
+        sessions:[],committed:{epoch,checksum},physicalCityProjection:reader,physicalLight:true};
+      physicalLightBlocked=false;
+      console.info(JSON.stringify({event:'catalog_physical_light_adopted',epoch:epoch.toString(),metadataBytes:Buffer.byteLength(JSON.stringify(m)),fullDtoRows:0,pid:process.pid}));
+    }catch(error){destroy=true;physicalLightBlocked=true;await client.query('ROLLBACK').catch(()=>{});throw error}
+    finally{client.release(destroy)}
+  })().catch(error=>{physicalLightBlocked=true;console.warn(JSON.stringify({event:'catalog_physical_light_rejected',error:error instanceof Error?error.name:'unknown'}));}).finally(()=>{physicalLightProbe=null;});
+  return physicalLightProbe;
 }
 async function adoptCommittedCatalog(): Promise<void> {
   const lkg = process.env.DAIBILET_PG_COMMITTED_LKG;
@@ -1085,7 +1159,7 @@ async function adoptCommittedCatalog(): Promise<void> {
 
 export function startStageIdleCatalogProbe(): () => void {
   if (!stagePgCatalog() || process.env.DAIBILET_PG_IDLE_POLL !== '1') return () => {};
-  const timer = setInterval(maybeProbeExternalCatalog, 250);
+  const timer = setInterval(physicalLightLabEnabled()?()=>{void refreshPhysicalLightCatalog()}:maybeProbeExternalCatalog, 250);
   timer.unref();
   return () => { clearInterval(timer); void pointerReaderPool?.end().catch(() => {}); };
 }

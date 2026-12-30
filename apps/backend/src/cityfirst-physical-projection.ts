@@ -45,7 +45,32 @@ export class PhysicalProjectionReader{
  read<T>(rel:string):T{assert(/^(records|cities)\/[a-f0-9]{24}\.json$|^facet-basis\.json$/.test(rel));const e=own(this.m.files,rel);assert(e);const b=fs.readFileSync(path.join(this.root,rel));this.bytesRead+=b.length;this.reads++;assert.equal(b.length,e.size);assert.equal(sha(b),e.sha);return JSON.parse(b.toString('utf8')) as T}
  facet(){if(!this.basis){const b=this.read<{rows:PublicSessionDto[];categories:RefObject;landings:RefObject}>(this.m.facets);this.basis={rows:new Map(b.rows.map(x=>[x.id,x])),categories:b.categories,landings:b.landings}}return this.basis}
  city(key:string){const file=own(this.m.cityFiles,key)??own(this.m.cityFiles,key.trim().toLowerCase());if(!file)return {ids:[],categories:{},landings:{}};let c=this.cityCache.get(file);if(!c){c=this.read<CityIndex>(file);if(this.cityCache.size>=8)this.cityCache.delete(this.cityCache.keys().next().value!);this.cityCache.set(file,c)}return c}
- records(ids:readonly string[]){const used=new Map<string,Map<string,PublicSessionDto>>();const result:PublicSessionDto[]=[];for(const id of ids){const shard=own(this.m.rowLocations,id);assert(shard);let rows=used.get(shard);if(!rows){rows=this.recordsCache.get(shard);if(!rows){rows=new Map(this.read<PublicSessionDto[]>(shard).map(x=>[x.id,x]));if(this.recordsCache.size>=2)this.recordsCache.delete(this.recordsCache.keys().next().value!);this.recordsCache.set(shard,rows)}used.set(shard,rows)}const r=rows.get(id);assert(r);result.push(r)}return result}
+ records(ids:readonly string[]){
+   const used=new Map<string,Map<string,PublicSessionDto>>();
+   const result:PublicSessionDto[]=[];
+   const budget=14*1024*1024,maxFiles=4;
+   for(const id of ids){
+     const shard=own(this.m.rowLocations,id);assert(shard);
+     let rows=used.get(shard);
+     if(!rows){
+       rows=this.recordsCache.get(shard);
+       if(rows){this.recordsCache.delete(shard);this.recordsCache.set(shard,rows);}
+       else {
+         rows=new Map(this.read<PublicSessionDto[]>(shard).map(x=>[x.id,x]));
+         const size=own(this.m.files,shard)?.size??0;
+         if(size>0&&size<=budget){
+           const currentBytes=()=>[...this.recordsCache.keys()].reduce((sum,k)=>sum+(own(this.m.files,k)?.size??0),0);
+           while(this.recordsCache.size&&(this.recordsCache.size>=maxFiles||currentBytes()+size>budget))
+             this.recordsCache.delete(this.recordsCache.keys().next().value!);
+           this.recordsCache.set(shard,rows);
+         }
+       }
+       used.set(shard,rows);
+     }
+     const r=rows.get(id);assert(r);result.push(r);
+   }
+   return result;
+ }
  select(q:PublicCatalogQuery){const c=this.city(q.city!);const f=this.facet();let ids=c.ids,national:readonly string[]=[...f.rows.keys()];const intersect=(a:readonly string[],b:readonly string[])=>{const s=new Set(b);return a.filter(x=>s.has(x))};
   if(q.category&&q.category!=='all'){ids=own(c.categories,q.category)??[];national=own(f.categories,q.category)??[]}
   if(q.landing&&q.landing!=='all'){ids=q.category&&q.category!=='all'?intersect(ids,own(c.landings,q.landing)??[]):own(c.landings,q.landing)??[];national=q.category&&q.category!=='all'?intersect(national,own(f.landings,q.landing)??[]):own(f.landings,q.landing)??[]}
