@@ -21,6 +21,16 @@ if [[ -f ".env" ]]; then
   set +a
 fi
 
+DELIVERY_ROLE="${DAIBILET_CATALOG_DELIVERY_ROLE:-}"
+if [[ "$DELIVERY_ROLE" == consumer || "${DAIBILET_PG_TRANSACTIONAL_CATALOG:-0}" == 1 ]]; then
+  echo 'Local DTO rebuild is disabled on a catalog pointer reader' >&2
+  exit 1
+fi
+if [[ "$DELIVERY_ROLE" == producer && "${DAIBILET_PG_CATALOG_PUBLISH:-0}" == 1 ]]; then
+  echo 'Catalog delivery producer must hand off the completed cut' >&2
+  exit 1
+fi
+
 SNAPSHOT_PATH="${DAIBILET_PUBLIC_CATALOG_DISK_CACHE:-${APP_DIR}/var/cache/public-catalog-dto.json}"
 LOCK_FILE="${DAIBILET_CATALOG_REBUILD_LOCK:-${SNAPSHOT_PATH}.lock}"
 mkdir -p "$(dirname "$SNAPSHOT_PATH")" "$(dirname "$LOCK_FILE")"
@@ -29,10 +39,6 @@ mkdir -p "$(dirname "$SNAPSHOT_PATH")" "$(dirname "$LOCK_FILE")"
 export DAIBILET_CATALOG_REBUILD_LOCK="$LOCK_FILE"
 
 # Worker always builds inline in this process (never spawn another child).
-if [[ "${DAIBILET_PG_CATALOG_PUBLISH:-0}" == 1 && "${DAIBILET_CATALOG_DELIVERY_ROLE:-}" == consumer ]]; then
-  echo 'Local catalog publication is disabled on a delivery consumer' >&2
-  exit 1
-fi
 export DAIBILET_CATALOG_REBUILD_MODE=inline
 unset DAIBILET_WEB_PORT || true
 unset NEXT_RUNTIME || true

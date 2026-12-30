@@ -11,6 +11,22 @@
 
 Пара `daibilet-catalog-delivery.{service,timer}.example` запускает только приём. На согласованном стенде установите её под именами без `.example`. Таймер наблюдения `daibilet-catalog-delivery-health` проверяет локальную целостность и срок действия даже при недоступности SPB. [systemd.timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)
 
+## После синхронизации провайдера
+
+На выделенном producer задаётся `DAIBILET_CATALOG_DELIVERY_ROLE=producer`. Успех
+провайдерского импорта означает, что можно готовить новый срез. Post-sync
+возвращает `awaiting_completed_cut`. После завершения общего среза построитель
+передаёт его штатной команде `produce`, описанной выше.
+
+На consumer задаются `DAIBILET_CATALOG_DELIVERY_ROLE=consumer` и
+`DAIBILET_PG_TRANSACTIONAL_CATALOG=1`. Post-sync возвращает
+`awaiting_catalog_admission`, а локальный rebuild на этой роли отклоняется
+даже при отключённом флаге публикации. API с ролью consumer требует режима
+PG-указателя. Обновление Web выполняется по подтверждённому admission после
+принятия API нужных epoch и SHA. Событие `catalog_post_sync` со
+`skipped: true` означает отложенную обработку. Для состояния поставки
+используются журнал приёмника, epoch и ACK.
+
 ## Наблюдение и откат
 
 - Для мониторинга приёма использовать результат `daibilet-catalog-delivery.service` и событие журнала `catalog_delivery` с кодом ошибки. `daibilet-catalog-delivery-health.service` пишет `catalog_delivery_health` с `ALERT` или `RECOVERY` при изменении состояния входного файла. Подключите сборщик журнала к согласованному каналу дежурных и отдельно подтвердите доставку обоих событий. Публикацию подтверждают epoch и SHA штатного указателя, API и ACK ревалидации Web.

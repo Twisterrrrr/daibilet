@@ -809,6 +809,9 @@ let nextExternalCatalogProbeAt = 0;
 let acceptedEpoch = BigInt(0);
 let pointerBlocked = false;
 const stagePgCatalog = () => process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG === '1';
+if (process.env.DAIBILET_CATALOG_DELIVERY_ROLE === 'consumer' && !stagePgCatalog()) {
+  throw new Error('Catalog delivery consumer requires the transactional catalog pointer');
+}
 export const isTransactionalCatalogEnabled = stagePgCatalog;
 const committedPlacesScope = new Set((process.env.DAIBILET_PG_REVIEW_PLACES_SCOPE || '').split(',').filter(Boolean));
 if (committedPlacesScope.size && (!stagePgCatalog() || process.env.NODE_ENV === 'production')) {
