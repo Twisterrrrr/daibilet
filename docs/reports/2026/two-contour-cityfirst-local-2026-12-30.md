@@ -38,7 +38,7 @@
 
 ## AUTH
 
-Принятый локальный AUTH-14 tar c5ec7d589e4c82eb53e014414bfde040f2915cdd9693c13c1cb0336b864435a9, отдельный lab PASS. Инкрементальный AUTH-14 patch не применим напрямую к clean base: отсутствуют предыдущие AUTH модули; конфликты proxy и schema. Нужен целевой merge полного AUTH-delta, не копировать весь старый архив с runtime. Использовать синтетические credentials, disposable DB, browser QA. Production mailbox/MFA enrolment остаётся персональной операцией владельца.
+Принятый локальный AUTH-14 tar c5ec7d589e4c82eb53e014414bfde040f2915cdd9693c13c1cb0336b864435a9, отдельный lab PASS. Полный целевой AUTH delta сведен: 39 чистых путей, 2 трёхсторонних слияния (схема и event-pages), 5 общих конфликтов разрешены сохранением текущих runtime/test/export контрактов и адресной интеграцией gateway; добавлены две недостающие UI-компоненты из того же архива. Backend/WEB typecheck PASS, 38+13 targeted tests PASS, 4/4 миграций на изолированной БД PASS; после AUTH повторно 144/144 native HTTP. Браузерная приёмка именно объединённого кандидата ещё нужна. Использовать синтетические credentials, disposable DB, browser QA. Production mailbox/MFA enrolment остаётся персональной операцией владельца.
 
 ## SEO и релизные ворота
 

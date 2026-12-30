@@ -67,3 +67,45 @@ export function resolveAdminPermissions(roles: readonly AdminRole[]): ReadonlySe
 export function adminRoleAllows(roles: readonly AdminRole[], permission: AdminPermission): boolean {
   return resolveAdminPermissions(roles).has(permission);
 }
+
+/** First staff rollout: explicit editorial surface, not a grant for the legacy
+ * shared-admin namespace. The caller must separately verify an ACTIVE session.
+ * Unknown method/path is denied; financial and other admin routes are not admitted.
+ */
+export function staffEditorialRoutePermission(method: string, pathname: string): AdminPermission | null {
+  if (method === 'GET' && pathname === '/api/admin/rewrite-queue') return 'content.read';
+  if (method === 'POST' && pathname === '/api/admin/rewrite-queue/generate') return 'content.edit';
+  if (method !== 'POST') return null;
+  const action = /^\/api\/admin\/rewrite-queue\/[A-Za-z0-9_-]+\/(approve|publish|reject)$/.exec(pathname)?.[1];
+  if (action === 'approve' || action === 'reject') return 'content.edit';
+  if (action === 'publish') return 'content.publish';
+  return null;
+}
+
+export function staffEditorialRouteAllowed(roles: readonly string[], method: string, pathname: string): boolean {
+  const permission = staffEditorialRoutePermission(method, pathname);
+  if (!permission || !isEditorialStaff(roles)) return false;
+  const recognized = roles.filter((role): role is AdminRole => (ADMIN_ROLES as readonly string[]).includes(role));
+  return adminRoleAllows(recognized, permission);
+}
+
+export function isEditorialStaff(roles: readonly string[]): boolean {
+  // Access to the rewrite queue is narrower than general content permissions.
+  // Reject unrelated or mixed privileged profiles in the restricted staff surface.
+  // The personal pilot excludes privileged owner roles until MFA parity is verified.
+  const editorialRoles: readonly string[] = ['COPYWRITER', 'CATALOG_EDITOR'];
+  return roles.length > 0 && roles.every(role => editorialRoles.includes(role));
+}
+
+export const STAFF_EDITORIAL_GATEWAY_USER = 'staff-editorial-gateway';
+export const STAFF_EDITORIAL_GATEWAY_HEADER = 'x-daibilet-staff-editorial';
+
+export function parseStaffEditorialOrigin(value: string | undefined): URL | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.origin === value ? url : null;
+  } catch {
+    return null;
+  }
+}

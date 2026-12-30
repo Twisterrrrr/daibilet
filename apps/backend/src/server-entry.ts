@@ -51,6 +51,7 @@ import {
 } from './server.js';
 import { createAdminReviewsRouteHandler, createPublicReviewsRouteHandler } from './reviews-handler.js';
 import { createValidatedHandler } from './validated-handler.js';
+import { withStaffEditorialGateway } from './staff-editorial-gateway.js';
 
 const env = readBackendEnv();
 const host = '127.0.0.1';
@@ -93,7 +94,7 @@ const server = startServer({
   host,
   port: env.PORT,
   prewarmBeforeListen: env.DAIBILET_PUBLIC_PREWARM_BEFORE_LISTEN === '1',
-  handler: createValidatedHandler(handleRequest, {
+  handler: withStaffEditorialGateway(createValidatedHandler(handleRequest, {
     adminAuth,
     routeHandlers: [
       createPublicCatalogRouteHandler({
@@ -171,7 +172,7 @@ const server = startServer({
       createPublicReviewsRouteHandler(),
       createAdminReviewsRouteHandler(),
     ],
-  }),
+  }), adminAuth, { db, invalidatePublicCaches }),
 }) as Server;
 server.once('close', startStageIdleCatalogProbe());
 

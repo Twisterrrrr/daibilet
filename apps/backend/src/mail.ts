@@ -70,6 +70,7 @@ async function tryNodemailerSend(options: {
   subject: string;
   html: string;
   env: NodeJS.ProcessEnv;
+  sensitive?: boolean;
 }): Promise<MailSendResult> {
   try {
     const nodemailer = (await import('nodemailer')) as {
@@ -85,6 +86,7 @@ async function tryNodemailerSend(options: {
         options.env.SMTP_USER && options.env.SMTP_PASS
           ? { user: options.env.SMTP_USER, pass: options.env.SMTP_PASS }
           : undefined,
+      ...(options.sensitive ? { connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 8000 } : {}),
     });
     await transport.sendMail({
       from: options.from,
@@ -94,6 +96,7 @@ async function tryNodemailerSend(options: {
     });
     return { sent: true };
   } catch (error) {
+    if (options.sensitive) return { sent: false, reason: 'smtp_error' };
     const message = error instanceof Error ? error.message : String(error);
     if (/Cannot find module|ERR_MODULE_NOT_FOUND/i.test(message)) {
       console.warn('[mail] nodemailer not installed — skip send. pnpm add nodemailer in apps/backend');
@@ -102,6 +105,26 @@ async function tryNodemailerSend(options: {
     console.error(`[mail] send failed → ${options.to}:`, message);
     return { sent: false, reason: 'smtp_error' };
   }
+}
+
+export async function sendAdminPasswordResetEmail(
+  to: string,
+  resetUrl: URL,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<MailSendResult> {
+  if (!smtpConfigured(env) || !['1', 'true'].includes(env.SMTP_SECURE ?? '')) {
+    return { sent: false, reason: 'smtp_not_configured' };
+  }
+  return tryNodemailerSend({
+    from: String(env.SMTP_FROM),
+    to,
+    subject: 'Восстановление пароля владельца Дайбилет',
+    html: `<p><a href="${escapeAttr(resetUrl.href)}">Задать новый пароль</a></p>
+      <p>Ссылка действует 20 минут. Для входа понадобится код из приложения-аутентификатора.</p>
+      <p>Если вы не запрашивали смену пароля, пропустите это письмо.</p>`,
+    env,
+    sensitive: true,
+  });
 }
 
 export async function sendReviewRequestEmail(

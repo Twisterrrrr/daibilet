@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { parseStaffEditorialOrigin } from '@daibilet/contracts/admin-access';
 
 import {
   isAdminUiPath,
@@ -57,6 +58,30 @@ export async function proxy(request: NextRequest) {
   }
 
   const host = request.headers.get('host')?.toLowerCase() || '';
+  const staff = parseStaffEditorialOrigin(process.env.DAIBILET_STAFF_EDITORIAL_ORIGIN);
+  if (staff?.host === host) {
+    const recoveryEnabled = Boolean(process.env.DAIBILET_OWNER_RECOVERY_USER_ID?.trim());
+    const loginMfaPage = recoveryEnabled && pathname === '/admin/login/mfa';
+    const recoveryPage = recoveryEnabled && (pathname === '/admin/forgot-password' || pathname === '/admin/reset-password');
+    const enrollmentPage = recoveryEnabled && process.env.DAIBILET_OWNER_MFA_ENROLLMENT_ENABLED === '1' &&
+      pathname === '/admin/security/mfa';
+    const allowed = pathname === '/admin/login' || pathname === '/admin/rewrite-queue' || pathname === '/admin/rewrite-publish' ||
+      loginMfaPage || recoveryPage || enrollmentPage || (recoveryEnabled && pathname === '/admin/owner-account');
+    if (!allowed || request.nextUrl.protocol !== 'https:') {
+      return new NextResponse('Access denied', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (pathname !== '/admin/login' && !loginMfaPage && !recoveryPage && !enrollmentPage && !request.cookies.has('daibilet_admin_session')) {
+      const target = new URL('/admin/login', staff);
+      target.searchParams.set('returnUrl', pathname);
+      const response = NextResponse.redirect(target, 303);
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
+    }
+    const response = NextResponse.next();
+    response.headers.set('Cache-Control', 'no-store');
+    if (recoveryPage || enrollmentPage) response.headers.set('Referrer-Policy', 'same-origin');
+    return response;
+  }
   if (host === 'www.daibilet.ru' || host.startsWith('www.daibilet.ru:')) {
     const url = request.nextUrl.clone();
     url.host = 'daibilet.ru';
@@ -244,6 +269,7 @@ export const config = {
     '/',
     '/admin',
     '/admin/:path*',
+    '/api/admin/:path*',
     '/events',
     '/events/:path*',
     '/landings',
