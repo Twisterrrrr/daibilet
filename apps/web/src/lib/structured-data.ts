@@ -8,7 +8,7 @@ import type {
 } from '@daibilet/contracts/public';
 
 import { buildCityFaqItems, visibleCityFaqItems, type CityFaqItem } from '@/lib/city-faq';
-import { cityPlacesCatalogHref } from '@/lib/catalog-url';
+import { cityPlacesCatalogHref,buildCatalogHref } from '@/lib/catalog-url';
 import { isCityHubSectionHidden, resolveCityHubConfig } from '@/lib/city-hub-config';
 import { resolveCityInfo } from '@/lib/cityInfo';
 import { getTicketPriceRange, isFlexibleScheduleSession } from '@/lib/event-page-utils';
@@ -18,13 +18,15 @@ import { stripSessionDateLines } from '@/lib/event-description-session-lines';
 import { evaluateCityIndexability, evaluateRegionIndexability } from '@/lib/hub-indexability';
 import { resolveLandingCityName } from '@/lib/landing-city';
 import { landingCategoryHref } from '@/lib/landing-routes';
-import { cityCanonicalPath, cityHref, eventHref, venueCanonicalPath, venueHref, venuePageTemplate } from '@/lib/routes';
+import { canonicalCitySlug,isCityFirstUrlMode,publicEventPlaceHref,cityCanonicalPath, cityHref, eventHref, venueCanonicalPath, venuePageTemplate } from '@/lib/routes';
 import { resolveVenueBreadcrumbRegion } from '@/lib/cityRegionHub';
 import {
   cityHubPathFromLandingCity,
   landingBreadcrumbLabel,
-  resolveEventLandingForBreadcrumb,
+
 } from '@/lib/seo-internal-links';
+import { eventTypeLabel } from '@/lib/typed-pdp-review';
+import { isCityFirstLegacyRouteSlug } from '@/lib/city-first-route-slugs';
 import { absoluteUrl } from '@/lib/seo-meta';
 import {
   resolvePublicVenueType,
@@ -65,29 +67,20 @@ export function buildEventBreadcrumbs(event: PublicEventDto): StructuredBreadcru
     });
   }
 
-  const landingCrumb = resolveEventLandingForBreadcrumb({
-    landingSlugs: event.landingSlugs,
-    citySlug: event.citySlug,
-    sourceCitySlug: event.sourceCitySlug,
-    category: event.category,
-    tags: event.tags,
-    title: event.title,
-  });
-  if (landingCrumb) {
-    crumbs.push({ name: landingCrumb.label, path: landingCrumb.href });
+  // Taxonomy is the catalogue, not a themed editorial landing.
+  const type=event.catalogSubcategory?.slug;
+  const typeLabel=eventTypeLabel(type);
+  const city=event.citySlug||event.sourceCitySlug||null;
+  const canonical=canonicalCitySlug(city);
+  const typed=process.env.NEXT_PUBLIC_DAIBILET_TYPED_PDP_REVIEW==='1'&&isCityFirstUrlMode()&&isCityFirstLegacyRouteSlug(canonical);
+  if(typeLabel&&type){
+    crumbs.push({name:typeLabel,path:typed?'/'+canonical+'/events/'+type:buildCatalogHref({city:city||undefined,category:type})});
+  }else{
+    crumbs.push({name:'Афиша',path:typed?'/'+canonical+'/events':buildCatalogHref({city:city||undefined})});
   }
-
-  if (event.venue && (event.venueId || event.venueSlug)) {
-    crumbs.push({
-      name: event.venue,
-      path: venueHref({
-        id: event.venueId || event.venueSlug || event.venue,
-        slug: event.venueSlug,
-        name: event.venue,
-        type: event.venueKind,
-      }),
-    });
-  }
+  // Never fabricate a slug from a provider/DB ID, or promise an unpublished Place.
+  const placeHref=publicEventPlaceHref(event);
+  if(placeHref&&event.venue)crumbs.push({name:event.venue,path:placeHref});
 
   crumbs.push({ name: event.seoH1 || event.title, path });
   return crumbs;
@@ -301,16 +294,8 @@ export function buildEventJsonLd(
       addressCountry: 'RU',
     },
   };
-  if (event.venueSlug || event.venueId) {
-    location.url = toAbsoluteUrl(
-      venueHref({
-        id: event.venueId || event.venueSlug || '',
-        slug: event.venueSlug,
-        name: event.venue || locationName,
-        type: event.venueKind,
-      }),
-    );
-  }
+  const placeHref=publicEventPlaceHref(event);
+  if(placeHref)location.url=toAbsoluteUrl(placeHref);
 
   const block: Record<string, unknown> = {
     '@context': 'https://schema.org',

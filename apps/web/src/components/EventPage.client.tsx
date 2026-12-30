@@ -43,7 +43,7 @@ import { buildEventBreadcrumbs } from '@/lib/structured-data';
 import { HeroImageWithBlur } from '@/components/HeroImageWithBlur.client';
 import { resolveEventHeroObjectPosition } from '@/lib/event-image-focus';
 import { eventSeoOverride } from '@/lib/event-seo-overrides';
-import { venueHref } from '@/lib/routes';
+import { publicEventPlaceHref } from '@/lib/routes';
 import { formatStreetAddress } from '@/lib/address';
 import { resolveCityTimeZone } from '@/lib/city-timezone';
 import { CheckoutModalButton } from '@/components/CheckoutModal.client';
@@ -715,18 +715,8 @@ export function EventHero({
     .filter(Boolean));
   const hasMultipleSessionVenues = distinctSessionVenues.size > 1;
   const hasMultipleDeparturePiers = hasMultipleSessionVenues && [...distinctSessionVenues].every((value) => /причал|набережн|теплоход|речного вокзала/u.test(value));
-  const canOpenVenueModal =
-    !hasMultipleSessionVenues &&
-    event.venuePageIndexable === true &&
-    Boolean(event.venue && (event.venueId || event.venueSlug));
-  const venuePageHref = canOpenVenueModal
-    ? venueHref({
-        id: event.venueId || event.venueSlug || event.venue,
-        slug: event.venueSlug,
-        name: event.venue,
-        type: event.venueKind,
-      })
-    : null;
+  const venuePageHref=!hasMultipleSessionVenues?publicEventPlaceHref(event):null;
+  const canOpenVenueModal=Boolean(venuePageHref);
   const breadcrumbs = buildEventBreadcrumbs(event);
   const normalizedVenueName = String(event.venue || '').trim().replace(/[«»"']/g, '').toLocaleLowerCase('ru');
   const venueAlreadyInBreadcrumbs = Boolean(normalizedVenueName) && breadcrumbs.some((crumb) =>

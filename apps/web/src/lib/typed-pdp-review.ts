@@ -34,3 +34,7 @@ export function resolveTypedEventReview(city:string,type:string,slug:string,payl
   if(!slugPattern.test(slug)||!eventTypes.has(type)||!route?.id||!route.published||route.historicalAlias||route.slug!==slug||payload.eventPage?.slug!==slug||payload.seoImportPending||!exactCity(city,event.citySlug||event.sourceCitySlug)||event.catalogSubcategory?.slug!==type)return null;
   return {id:route.id,slug,path:'/'+city+'/events/'+type+'/'+slug};
 }
+const eventTypeLabels:Record<string,string>={
+ concerts:'Концерты',performances:'Спектакли',shows:'Шоу',festivals:'Фестивали',exhibitions:'Выставки',museums:'Музеи',excursions:'Экскурсии',entertainment:'Развлечения','active-leisure':'Активный отдых'
+};
+export function eventTypeLabel(type?:string|null):string|null{return type&&Object.hasOwn(eventTypeLabels,type)?eventTypeLabels[type]!:null;}

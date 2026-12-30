@@ -351,6 +351,15 @@ export function resolveEventLandingForBreadcrumb(input: {
   };
 }
 
+/** One contextual anchor from explicitly associated landing rules, never a guessed breadcrumb. */
+export function resolveEventContextLandingLink(input:{landingSlugs?:string[]|null;citySlug?:string|null;sourceCitySlug?:string|null;landings:ReadonlyArray<{slug:string}>}){
+ const approved=new Set(input.landings.map(x=>canonicalLandingSlug(x.slug)));
+ const slugs=(input.landingSlugs||[]).map(canonicalLandingSlug).filter(s=>approved.has(s)&&Object.hasOwn(LANDING_BREADCRUMB_LABELS,s));
+ if(!slugs.length||!(input.citySlug||input.sourceCitySlug))return null;
+ const result=resolveEventLandingForBreadcrumb({landingSlugs:slugs,citySlug:input.citySlug,sourceCitySlug:input.sourceCitySlug});
+ return result&&slugs.includes(result.landingSlug)&&/\p{Script=Cyrillic}/u.test(result.label)?result:null;
+}
+
 function heuristicLandingFromText(input: {
   category?: string | null;
   tags?: string[] | null;
