@@ -34,4 +34,10 @@ function scheduleEditorialRegistryRefresh(rootDir, reason = 'catalog/editorial u
   return { ok: true, scheduled: true };
 }
 
-module.exports = { scheduleEditorialRegistryRefresh };
+/** The global queue belongs to a successful, complete catalogue synchronization.
+ * A targeted refresh or incomplete result cannot authorize a new full diff. */
+function refreshAfterCompleteCatalogImport({rootDir,stats,fullSnapshot,reason,refresh=scheduleEditorialRegistryRefresh}){
+  if(fullSnapshot!==true||stats?.partial!==false)return {ok:true,skipped:true,reason:'catalog_not_complete'};
+  return refresh(rootDir,reason);
+}
+module.exports = { scheduleEditorialRegistryRefresh, refreshAfterCompleteCatalogImport };

@@ -141,3 +141,12 @@ test('native importCatalogEvent checks unknown unnamed city before any mutation'
   await assert.rejects(()=>importCatalogEvent(c,event('unknown',{venue:{city:{id:'unknown',name:' '}}}),null,new Map()),e=>e instanceof CatalogRowError && e.details.reason==='UNNAMED_CITY_MISSING');
   assert.equal(calls.length,1); assert.match(calls[0],/^select id from "City"/);
 });
+test('editorial diff refresh requires a complete successful full snapshot',()=>{
+  const {refreshAfterCompleteCatalogImport}=require('./lib/editorial-registry-refresh');
+  const calls=[];const base={rootDir:'synthetic',reason:'test',refresh:(...args)=>{calls.push(args);return {ok:true,scheduled:true}}};
+  for(const stats of [undefined,{}, {partial:true}])assert.equal(refreshAfterCompleteCatalogImport({...base,stats,fullSnapshot:true}).skipped,true);
+  assert.equal(refreshAfterCompleteCatalogImport({...base,stats:{partial:false},fullSnapshot:false}).skipped,true);
+  assert.equal(calls.length,0);
+  assert.equal(refreshAfterCompleteCatalogImport({...base,stats:{partial:false},fullSnapshot:true}).scheduled,true);
+  assert.deepEqual(calls,[['synthetic','test']]);
+});

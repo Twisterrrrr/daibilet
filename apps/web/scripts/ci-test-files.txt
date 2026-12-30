@@ -92,3 +92,5 @@ src/server/web-runtime-diagnostics.test.ts
 src/lib/narrow-routes-no-full-catalog.test.ts
 
 src/lib/admin-auth-runtime-pages.test.ts
+src/server/public-read-request-memo.test.ts
+src/lib/typed-pdp-review.test.ts

@@ -33,6 +33,66 @@ export function prepareApprovedPhysicalSidecar(dto:PhysicalInput,root:string){
     throw Error('approved physical delivery root rejected');
   return preparePhysicalSidecar(dto,root,true,true);
 }
+/** A retry may find a generation written before pointer commit. It is reusable
+ * only after exact manifest, every shard, and directory shape are verified.
+ * Never replace or repair an existing content-addressed generation in place. */
+function verifyExistingPhysicalProjection(dir:string,manifestBody:Buffer,files:Record<string,{size:number;sha:string}>){
+  const stat=fs.lstatSync(dir);
+  if(!stat.isDirectory()||stat.isSymbolicLink())throw Error('existing physical generation is not a regular directory');
+  const expected=new Set(['manifest.json',...Object.keys(files)]);
+  const actual=new Set<string>();
+  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+    if(entry.isDirectory()&&['records','cities','places'].includes(entry.name)){
+      for(const shard of fs.readdirSync(path.join(dir,entry.name),{withFileTypes:true})){
+        if(!shard.isFile()||shard.isSymbolicLink())throw Error('unexpected physical shard type');
+        actual.add(entry.name+'/'+shard.name);
+      }
+    }else{
+      if(!entry.isFile()||entry.isSymbolicLink())throw Error('unexpected physical generation entry');
+      actual.add(entry.name);
+    }
+  }
+  if(actual.size!==expected.size||[...actual].some(x=>!expected.has(x)))throw Error('existing physical generation file set differs');
+  const manifestPath=path.join(dir,'manifest.json');
+  const manifestStat=fs.lstatSync(manifestPath);
+  if(!manifestStat.isFile()||manifestStat.isSymbolicLink()||manifestStat.size!==manifestBody.length||
+     !fs.readFileSync(manifestPath).equals(manifestBody))throw Error('existing physical generation manifest differs');
+  for(const [rel,expectedFile] of Object.entries(files)){
+    if(!/^(records|cities|places)\/[a-f0-9]{24}\.json$|^(facet-basis|home)\.json$/.test(rel))throw Error('invalid physical shard name');
+    const target=path.join(dir,rel),info=fs.lstatSync(target);
+    if(!info.isFile()||info.isSymbolicLink()||info.size!==expectedFile.size||
+       createHash('sha256').update(fs.readFileSync(target)).digest('hex')!==expectedFile.sha)
+      throw Error('existing physical generation shard differs');
+  }
+}
+/** Cleanup is restricted to our freshly created UUID stage directly inside root. */
+function discardPhysicalStage(root:string,target:string){
+  if(path.dirname(path.resolve(target))!==path.resolve(root)||
+     !/^review-[a-f0-9-]{36}$/.test(path.basename(target))||
+     !fs.lstatSync(target).isDirectory()||
+     fs.realpathSync(target)!==path.resolve(target))throw Error('physical stage cleanup path rejected');
+  fs.rmSync(target,{recursive:true,force:false});
+}
+function commitPhysicalStage(root:string,target:string,finalDir:string,manifestBody:Buffer,files:Record<string,{size:number;sha:string}>,durable:boolean){
+  try{
+    // On Unix rename can replace an empty destination; explicitly inspect any
+    // pre-existing target first, and check races if another writer won.
+    if(fs.existsSync(finalDir)){
+      verifyExistingPhysicalProjection(finalDir,manifestBody,files);
+      discardPhysicalStage(root,target);
+    }else{
+      try{fs.renameSync(target,finalDir)}catch(error){
+        if(!fs.existsSync(finalDir))throw error;
+        verifyExistingPhysicalProjection(finalDir,manifestBody,files);
+        discardPhysicalStage(root,target);
+      }
+    }
+    if(durable)syncPhysicalDirectory(root);
+  }catch(error){
+    if(fs.existsSync(target))discardPhysicalStage(root,target);
+    throw error;
+  }
+}
 function preparePhysicalSidecar(dto:PhysicalInput,root:string,allowWithoutCover:boolean,durable:boolean){
   const sessions = dto.sessions.map(row => {
     const publicPageSlug = row.eventPagePublishedSlug || row.eventPageIndexableSlug;
@@ -42,10 +102,9 @@ function preparePhysicalSidecar(dto:PhysicalInput,root:string,allowWithoutCover:
   const sourceSessionsSha256 = createHash('sha256').update(JSON.stringify(sessions)).digest('hex');
   const visible = sessions.filter(r=>!isPublicCatalogExcludedMuseumAdmission(r)&&!isTemporaryHpComboListingExcluded(r)&&(allowWithoutCover||sessionHasCoverImage(r)));
   const target = path.join(root,'review-'+randomUUID());
-  const {manifestBody} = writePhysicalProjection(target,{builtAt:dto.builtAt,sessions,placesV1:dto.placesV1,home:prepareHomeCatalogRead(visible)},sourceSessionsSha256,visible,matchesCatalogQuery,durable);
+  const {manifest,manifestBody} = writePhysicalProjection(target,{builtAt:dto.builtAt,sessions,placesV1:dto.placesV1,home:prepareHomeCatalogRead(visible)},sourceSessionsSha256,visible,matchesCatalogQuery,durable);
   const manifestSha256 = createHash('sha256').update(manifestBody).digest('hex');
-  fs.renameSync(target,path.join(root,manifestSha256));
-  if(durable)syncPhysicalDirectory(root);
+  commitPhysicalStage(root,target,path.join(root,manifestSha256),manifestBody,manifest.files,durable);
   return {
     ...dto,
     indexes: {

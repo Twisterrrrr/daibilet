@@ -14,7 +14,7 @@ const { applyVenueAddressCanon } = require("./lib/venue-address-overrides");
 const { deactivateMissingTicketscloudEvents } = require("./lib/tc-deactivate-missing");
 const { resolveTicketscloudCityId, lookupUnnamedTicketscloudCity } = require("./lib/tc-city-resolve");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
-const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
+const { refreshAfterCompleteCatalogImport } = require("./lib/editorial-registry-refresh");
 
 const requireFromDbPackage = createRequire(path.join(rootDir, "packages", "db", "package.json"));
 
@@ -90,7 +90,7 @@ async function main() {
     skipMissingFromCatalog: false,
     endPool: true,
   });
-  scheduleEditorialRegistryRefresh(rootDir, 'Ticketscloud full catalog import');
+  refreshAfterCompleteCatalogImport({rootDir,stats,fullSnapshot:true,reason:'Ticketscloud full catalog import'});
   console.log(JSON.stringify(stats, null, 2));
   if (stats.partial) process.exitCode = 1;
 }

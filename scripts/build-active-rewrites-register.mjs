@@ -497,7 +497,7 @@ function getProductQueries() {
     syncs: `
       SELECT DISTINCT ON (src.code::text) src.code::text AS code, run."startedAt", run."finishedAt", run.mode
       FROM "SourceSyncRun" run JOIN "Source" src ON src.id = run."sourceId"
-      WHERE run.status = 'SUCCESS' AND LOWER(run.mode) NOT LIKE '%order%'
+      WHERE run.status = 'SUCCESS' AND LOWER(run.mode) NOT LIKE '%order%' AND lower(run.mode) NOT LIKE 'ids upsert%' AND lower(run.mode) NOT LIKE '%stand_by%' AND coalesce(run.stats->>'partial','false')='false'
       ORDER BY src.code::text, COALESCE(run."finishedAt", run."startedAt") DESC
     `,
     unlinked: `
@@ -697,7 +697,7 @@ async function readDirectBatch(databaseUrl, limit, claimedPageIds, { explain = f
       ), latest_sync AS (
         SELECT DISTINCT ON (source.code::text) source.code::text AS code, run."startedAt"
         FROM "SourceSyncRun" run JOIN "Source" source ON source.id=run."sourceId"
-        WHERE run.status='SUCCESS' AND lower(run.mode) NOT LIKE '%order%'
+        WHERE run.status='SUCCESS' AND lower(run.mode) NOT LIKE '%order%' AND lower(run.mode) NOT LIKE 'ids upsert%' AND lower(run.mode) NOT LIKE '%stand_by%' AND coalesce(run.stats->>'partial','false')='false'
         ORDER BY source.code::text, COALESCE(run."finishedAt",run."startedAt") DESC
       ), active_offers AS (
         SELECT "eventId", count(*)::int AS count FROM "EventOffer" WHERE active IS TRUE GROUP BY "eventId"

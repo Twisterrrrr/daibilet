@@ -1,5 +1,6 @@
 import { buildPublicVenuePage, buildPublicVenuesCatalog, buildPublicVenueEventCounts } from './public-venue-read.js';
 import { createPublicVenueListCache } from './public-venue-list-cache.js';
+import { createPublicVenuePageCache } from './public-venue-page-cache.js';
 import { createDb } from './db.js';
 import { resolveProjectRoot } from './project-root.js';
 import { prisma } from '@daibilet/db';
@@ -12,7 +13,6 @@ import type {
 
 const projectRoot = resolveProjectRoot(import.meta.url);
 
-const PUBLIC_VENUE_CACHE_MS = 5 * 60 * 1000;
 const listCache = createPublicVenueListCache<PublicVenuesDto>(
   async (params, forceRefresh) =>
     (await buildPublicVenuesCatalog(getLegacyDb(), params, {
@@ -21,7 +21,10 @@ const listCache = createPublicVenueListCache<PublicVenuesDto>(
     })) as PublicVenuesDto,
   (payload) => (payload.venues?.length ?? 0) + (payload.pins?.length ?? 0),
 );
-const pageCache = new Map<string, { expiresAt: number; payload: PublicVenuePageDto | null }>();
+const pageCache = createPublicVenuePageCache<PublicVenuePageDto>(async (venueSlugOrId) => {
+  const payload = (await buildPublicVenuePage(getLegacyDb(), venueSlugOrId)) as PublicVenuePageDto | null;
+  return payload ? withTypedVenueSeoFallbacks(await attachReadyPdp(payload)) : null;
+});
 let legacyDb: ReturnType<typeof createDb> | null = null;
 
 function getLegacyDb() {
@@ -45,19 +48,7 @@ export async function buildPublicVenueDto(
   venueSlugOrId: string,
   forceRefresh = false,
 ): Promise<PublicVenuePageDto | null> {
-  const cacheKey = String(venueSlugOrId || '').trim().toLowerCase();
-  const cached = pageCache.get(cacheKey);
-  if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.payload;
-  if (forceRefresh) pageCache.delete(cacheKey);
-
-  const payload = (await buildPublicVenuePage(getLegacyDb(), venueSlugOrId)) as PublicVenuePageDto | null;
-  const normalized = payload ? withTypedVenueSeoFallbacks(await attachReadyPdp(payload)) : null;
-  const builtAt = Date.now();
-  pageCache.set(cacheKey, {
-    expiresAt: builtAt + PUBLIC_VENUE_CACHE_MS,
-    payload: normalized,
-  });
-  return normalized;
+  return pageCache.read(venueSlugOrId, forceRefresh);
 }
 
 async function attachReadyPdp(payload: PublicVenuePageDto): Promise<PublicVenuePageDto> {

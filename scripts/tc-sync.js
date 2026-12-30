@@ -19,7 +19,7 @@ const rootDir = path.resolve(__dirname, "..");
 loadRootEnv(rootDir);
 
 const { fetchNormalizedCatalog } = require("./lib/tc-catalog-fetch");
-const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
+const { refreshAfterCompleteCatalogImport } = require("./lib/editorial-registry-refresh");
 
 main().catch((error) => {
   console.error(error);
@@ -93,7 +93,7 @@ async function runIdsSync(options) {
     skipMissingFromCatalog: true,
   });
 
-  scheduleEditorialRegistryRefresh(rootDir, `Ticketscloud id sync (${requestedIds.length})`);
+  refreshAfterCompleteCatalogImport({rootDir,stats:importStats,fullSnapshot:false,reason:"Ticketscloud ID sync"});
   if (importStats.partial) {
     process.exitCode = 1;
     console.error(JSON.stringify({
