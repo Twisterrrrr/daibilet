@@ -17,7 +17,7 @@ import { parseJsonBody } from './validation.js';
 import { createOwnerMfaEnrollment } from './admin-owner-mfa-enrollment.js';
 import { createAdminOwnerRecovery } from './admin-owner-recovery.js';
 
-const emailSchema = z.string().trim().toLowerCase().email().max(254);
+const emailSchema = z.string().trim().toLowerCase().max(254, { abort: true }).email();
 const credentials = z.object({
   email: emailSchema,
   password: z.string().min(1).max(1024),

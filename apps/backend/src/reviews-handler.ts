@@ -20,7 +20,7 @@ const createBodySchema = z
     rating: z.coerce.number().int().min(1).max(5),
     text: z.string().min(10).max(5000),
     authorName: z.string().min(2).max(120),
-    authorEmail: z.string().email().max(200),
+    authorEmail: z.string().max(200, { abort: true }).email(),
     title: z.string().max(200).optional().nullable(),
     orderOrTicketRef: z.string().max(120).optional().nullable(),
     reviewRequestToken: z.string().max(128).optional().nullable(),

@@ -24,7 +24,8 @@ function paidOrder(overrides = {}) {
 test('buildOwnerOrderMail renders order, buyer and event details', () => {
   const { subject, html, orderCode } = buildOwnerOrderMail(paidOrder());
   assert.equal(orderCode, '127165552');
-  assert.match(subject, /№127165552/);
+  assert.match(subject, /Новая покупка · Пять разводных мостов/);
+  assert.match(html, /№127165552/);
   assert.match(html, /Иванов Иван/);
   assert.match(html, /buyer@example\.com/);
   assert.match(html, /\+7 999 000-00-00/);
@@ -37,12 +38,12 @@ test('buildOwnerOrderMail links the event page when slug is known', () => {
   const order = paidOrder({ eventSlug: 'pyat-razvodnyh-mostov' });
   const { html } = buildOwnerOrderMail(order);
   assert.match(html, /href="https:\/\/daibilet\.ru\/events\/pyat-razvodnyh-mostov"/);
-  assert.match(html, /Страница события/);
+  assert.match(html, /Открыть на Дайбилет/);
 });
 
 test('buildOwnerOrderMail omits event link when the event is not linked', () => {
   const { html } = buildOwnerOrderMail(paidOrder());
-  assert.ok(!html.includes('Страница события'));
+  assert.ok(!html.includes('Открыть на Дайбилет'));
   assert.ok(!html.includes('/events/'));
 });
 
@@ -80,4 +81,10 @@ test('sendOwnerOrderMail honors ORDER_NOTIFY_DISABLE', async () => {
   });
   assert.equal(result.sent, false);
   assert.equal(result.reason, 'disabled');
+});
+
+test('owner mail rejects malformed header values before SMTP', async () => {
+  const env = { SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_FROM: 'fixture@example.test', ORDER_NOTIFY_TO: 'owner@example.test' };
+  const order = paidOrder({ buyerSnapshot: { ...paidOrder().buyerSnapshot, sourceEventTitle: 'Invalid\nheader' } });
+  assert.deepEqual(await sendOwnerOrderMail(order, env), { sent: false, reason: 'invalid_mail_header' });
 });

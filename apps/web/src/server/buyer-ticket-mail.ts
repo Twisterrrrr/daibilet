@@ -86,7 +86,12 @@ async function tryNodemailerSend(options: {
         sendMail: (mail: Record<string, unknown>) => Promise<unknown>;
       };
     };
+    if ([options.from, options.to, options.subject].some((value) => /[\r\n]/u.test(value))) {
+      return { sent: false, reason: 'invalid_mail_header' };
+    }
     const transport = nodemailer.createTransport({
+      disableFileAccess: true,
+      disableUrlAccess: true,
       host: options.env.SMTP_HOST,
       port: Number(options.env.SMTP_PORT || 587),
       secure: options.env.SMTP_SECURE === '1' || options.env.SMTP_SECURE === 'true',

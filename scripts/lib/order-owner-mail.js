@@ -204,6 +204,9 @@ function sendOwnerOrderMail(order, env = process.env) {
   if (!isSmtpConfigured(env)) return Promise.resolve({ sent: false, reason: "smtp_not_configured" });
 
   const { subject, html, text, orderCode } = buildOwnerOrderMail(order);
+  if ([env.SMTP_FROM, to, subject].some((value) => /[\r\n]/u.test(String(value)))) {
+    return Promise.resolve({ sent: false, reason: "invalid_mail_header" });
+  }
   return (async () => {
     try {
       const nodemailer = loadNodemailer();

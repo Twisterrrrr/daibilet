@@ -50,6 +50,8 @@ function resolveSmtpTransportOptions(env = process.env) {
     port,
     secure: resolveSmtpSecure(env, port),
     auth: resolveSmtpAuth(env),
+    disableFileAccess: true,
+    disableUrlAccess: true,
   };
 }
 

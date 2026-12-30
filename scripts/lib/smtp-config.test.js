@@ -84,3 +84,9 @@ test('describeSmtpConfig reports ORDER_NOTIFY_DISABLE', () => {
   assert.equal(describeSmtpConfig({ ORDER_NOTIFY_DISABLE: '1' }).notifyDisabled, true);
   assert.equal(describeSmtpConfig({}).notifyDisabled, false);
 });
+
+test('SMTP transports disallow implicit file and URL access', () => {
+  const options = resolveSmtpTransportOptions({ SMTP_HOST: 'localhost' });
+  assert.equal(options.disableFileAccess, true);
+  assert.equal(options.disableUrlAccess, true);
+});

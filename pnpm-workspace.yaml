@@ -4,6 +4,9 @@ packages:
 
 engineStrict: true
 
+overrides:
+  cross-spawn@7.0.6: 7.1.1
+
 allowBuilds:
   '@prisma/engines': true
   esbuild: true
