@@ -2235,7 +2235,14 @@ export function getDtoCacheSizes() {
   };
 }
 
-/** Soft-invalidate: keep last payload for instant SWR responses while rebuild runs. */
+/** Full grouped warm is legacy and explicitly opt-in; normal admin/public writes must not trigger it. */
+export function isAdminGroupedEventsWarmEnabled(env = process.env) {
+  return ['1', 'true', 'yes', 'on'].includes(String(env.DAIBILET_ADMIN_STARTUP_WARM || '').toLowerCase());
+}
+
+/** Invalidate the grouped and SQL read models; do not eagerly rebuild by default.
+ * @param {import('pg').Pool | { query: Function } | null} db
+ */
 export function invalidateAdminGroupedEventsCache(db = null, reason = 'invalidate') {
   if (adminGroupedEventsCache.items) {
     adminGroupedEventsCache = {
@@ -2246,8 +2253,8 @@ export function invalidateAdminGroupedEventsCache(db = null, reason = 'invalidat
     adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, sourceCount: 0, builtAt: 0 };
   }
   invalidateAdminEventsSqlReadModelCache();
-  if (db) {
-    void scheduleAdminGroupedEventsRebuild(db, reason);
+  if (db && isAdminGroupedEventsWarmEnabled()) {
+    void scheduleAdminGroupedEventsRebuild(db, reason).catch(() => {});
   }
   invalidateAdminLandingsBaseCache();
   invalidateAdminSourcesCache();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { finalizeGroupedAdminReadiness } from './dto.js';
+import { finalizeGroupedAdminReadiness, invalidateAdminGroupedEventsCache, isAdminGroupedEventsWarmEnabled } from './dto.js';
 
 const noFutureIssue = {
   code: 'NO_FUTURE_SESSIONS',
@@ -93,4 +93,22 @@ test('future slot with only medium issues becomes review', () => {
   assert.equal(result.readiness, 'review');
   assert.equal(result.severity, 'medium');
   assert.deepEqual(result.readinessCodes, ['WEAK_DESCRIPTION']);
+});
+
+test('legacy grouped catalog warm is opt-in and invalidation is lightweight by default', async () => {
+  const before=process.env.DAIBILET_ADMIN_STARTUP_WARM;
+  let queries=0;
+  const db={query:async ()=>{queries++;throw Error('unexpected catalog read')}};
+  try {
+    delete process.env.DAIBILET_ADMIN_STARTUP_WARM;
+    assert.equal(isAdminGroupedEventsWarmEnabled(),false);
+    assert.equal(isAdminGroupedEventsWarmEnabled({DAIBILET_ADMIN_STARTUP_WARM:'1'}),true);
+    assert.equal(isAdminGroupedEventsWarmEnabled({DAIBILET_ADMIN_STARTUP_WARM:'0'}),false);
+    invalidateAdminGroupedEventsCache(db,'local-test');
+    await Promise.resolve();
+    assert.equal(queries,0);
+  } finally {
+    if (before===undefined) delete process.env.DAIBILET_ADMIN_STARTUP_WARM;
+    else process.env.DAIBILET_ADMIN_STARTUP_WARM=before;
+  }
 });

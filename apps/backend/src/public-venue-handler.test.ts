@@ -101,3 +101,23 @@ test('venue event-counts and map-tip are owned by typed handlers', async () => {
   assert.deepEqual(JSON.parse(counts.body[0]!), { generatedAt: 'now', counts: { a: 1, b: 1 } });
   assert.equal(await handler(makeContext('GET', '/api/public/venues/map-tip', 'id=missing').context), true);
 });
+
+test('Places namespace is exact compatibility alias, including 404 and scoped query', async () => {
+  const calls:string[]=[];
+  const handler=createPublicVenueRouteHandler({
+    buildVenues: async q=>{ calls.push(q.toString()); return {items:[]} as unknown as PublicVenuesDto; },
+    buildVenue: async id=>{calls.push(id);return null;},
+    buildVenueMapTip:async()=>null,
+  });
+  for (const suffix of ['', '/missing']) {
+    const query=suffix?'':'city=moskva&limit=24&counts=0';
+    const a=makeContext('GET','/api/public/venues'+suffix,query);
+    const b=makeContext('GET','/api/public/places'+suffix,query);
+    assert.equal(await handler(a.context),true);
+    assert.equal(await handler(b.context),true);
+    assert.deepEqual(b.body,a.body);
+    assert.deepEqual(b.headers,a.headers);
+  }
+  assert.deepEqual(calls,['city=moskva&limit=24&counts=0','city=moskva&limit=24&counts=0','missing','missing']);
+  assert.equal(await handler(makeContext('GET','/api/public/places-extra').context),false);
+});

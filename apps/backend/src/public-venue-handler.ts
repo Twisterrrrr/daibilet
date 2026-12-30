@@ -31,8 +31,11 @@ export function createPublicVenueRouteHandler(
 ): TypedRouteHandler {
   return async (context: RouteContext) => {
     if (context.method !== 'GET') return false;
+    // Canonical Places API namespace shares the exact old handler and IDs.
+    // Legacy /venues remains compatible; public page canonical URLs are unchanged.
+    const pathname = context.pathname.replace(/^\/api\/public\/places(?=\/|$)/, '/api/public/venues');
     const forceRefresh = context.searchParams.get('refresh') === '1';
-    if (context.pathname === '/api/public/venues') {
+    if (pathname === '/api/public/venues') {
       const city = context.searchParams.get('city');
       if (context.searchParams.has('placesEpoch') && deps.readCommittedPlaces) {
         const result = city && context.searchParams.size === 2 && context.searchParams.get('placesEpoch') === '1'
@@ -99,7 +102,7 @@ export function createPublicVenueRouteHandler(
       sendPublicJson(context.response, await deps.buildVenues(context.searchParams, forceRefresh));
       return true;
     }
-    if (context.pathname === '/api/public/venues/event-counts') {
+    if (pathname === '/api/public/venues/event-counts') {
       const raw = String(context.searchParams.get('ids') || '').trim();
       const ids = raw
         .split(',')
@@ -113,7 +116,7 @@ export function createPublicVenueRouteHandler(
       sendPublicJson(context.response, await deps.buildVenueEventCounts(ids));
       return true;
     }
-    if (context.pathname === '/api/public/venues/map-tip') {
+    if (pathname === '/api/public/venues/map-tip') {
       const tipId = String(context.searchParams.get('id') || context.searchParams.get('slug') || '').trim();
       const tip = await deps.buildVenueMapTip(tipId);
       if (!tip) {
@@ -123,7 +126,7 @@ export function createPublicVenueRouteHandler(
       sendPublicJson(context.response, { tip });
       return true;
     }
-    const match = matchPath(context.pathname, /^\/api\/public\/venues\/([^/]+)$/);
+    const match = matchPath(pathname, /^\/api\/public\/venues\/([^/]+)$/);
     if (!match?.[0]) return false;
     const venue = await deps.buildVenue(match[0], forceRefresh);
     if (!venue) {

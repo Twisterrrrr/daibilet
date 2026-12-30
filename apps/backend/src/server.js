@@ -88,6 +88,7 @@ import {
   updateAdminLandingMatch,
   updateAdminVenue,
   warmAdminGroupedEventsCache,
+  isAdminGroupedEventsWarmEnabled,
   invalidateAdminGroupedEventsCache,
 } from './dto.js';
 import { sendPublicEventFreshness } from './public-event-freshness.ts';
@@ -1247,7 +1248,7 @@ export function startServer(options = {}) {
     // Full grouped warm remains opt-in for Landings SWR: DAIBILET_ADMIN_STARTUP_WARM=1.
     const adminStartupWarm =
       options.warmAdminOnStartup ??
-      ['1', 'true', 'yes', 'on'].includes(String(process.env.DAIBILET_ADMIN_STARTUP_WARM || '').toLowerCase());
+      isAdminGroupedEventsWarmEnabled();
     if (adminStartupWarm) {
       void warmAdminGroupedEventsCache(db, 'startup')
         .then(async () => {
@@ -1435,9 +1436,11 @@ export async function warmPublicCaches(reason) {
       `Public cache warmed after ${reason}: ${stats?.stats?.events || 0} events in ${elapsed}ms${typedSummary ? `; ${typedSummary}` : ''}`,
     );
     // Keep admin Events/Dashboard/Landings cold-start off the critical switch path.
-    void warmAdminGroupedEventsCache(db, `after:${reason}`).catch((error) => {
-      console.warn(`Admin cache warm failed after ${reason}: ${error instanceof Error ? error.message : String(error)}`);
-    });
+    if (isAdminGroupedEventsWarmEnabled()) {
+      void warmAdminGroupedEventsCache(db, `after:${reason}`).catch((error) => {
+        console.warn(`Admin cache warm failed after ${reason}: ${error instanceof Error ? error.message : String(error)}`);
+      });
+    }
     return { elapsedMs: elapsed, typed, mode: 'full' };
   } catch (error) {
     console.warn(`Public cache warm failed after ${reason}: ${error instanceof Error ? error.message : String(error)}`);

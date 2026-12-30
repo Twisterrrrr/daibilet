@@ -9,12 +9,11 @@ export type EventPlacesPin = {
   sessions: ReadonlyArray<PublicSessionDto>;
   isCurrent: () => boolean;
 };
-type Index = { places: Map<string, PublicVenueDto>; events: Map<string, string | null>; kinds: Map<string, string | null> };
+type Index = { places: Map<string, PublicVenueDto>; events: Map<string, string | null>; kinds: Map<string, string | null>; eventsByPlace: Map<string, readonly string[]> };
 const indexes = new WeakMap<Projection, Index>();
 
-function indexFor(pin: EventPlacesPin): Index {
-  const projection = pin.projection;
-  if (!projection) throw new PublicCatalogUnavailableError();
+/** Build exact bidirectional relationships once for the admitted immutable generation. */
+export function prepareEventPlaceSameCut(projection: Projection, sessions: ReadonlyArray<PublicSessionDto>): Index {
   let index = indexes.get(projection);
   if (index) return index;
   const places = new Map<string, PublicVenueDto>();
@@ -26,16 +25,34 @@ function indexFor(pin: EventPlacesPin): Index {
       places.set(row.id, row);
     }
   }
-  for (const row of pin.sessions) {
+  for (const row of sessions) {
     if (!row.venueId || !places.has(row.venueId)) continue;
     const id = row.venueId;
     // Only exact event IDs. Do not guess identity by title or fuzzy slug.
     events.set(row.id, events.has(row.id) && events.get(row.id) !== id ? null : id);
     if (row.venueKind) kinds.set(id, kinds.has(id) && kinds.get(id) !== row.venueKind ? null : row.venueKind);
   }
-  index = { places, events, kinds };
+  const eventsByPlace = new Map<string, string[]>();
+  for (const [eventId, placeId] of events) {
+    if (!placeId) continue;
+    const ids = eventsByPlace.get(placeId) ?? [];
+    ids.push(eventId);
+    eventsByPlace.set(placeId, ids);
+  }
+  index = { places, events, kinds, eventsByPlace };
   indexes.set(projection, index);
   return index;
+}
+function indexFor(pin: EventPlacesPin): Index {
+  if (!pin.projection) throw new PublicCatalogUnavailableError();
+  return prepareEventPlaceSameCut(pin.projection, pin.sessions);
+}
+/** Reverse exact-ID lookup. This is membership, not the current purchasable event count. */
+export function readEventIdsForPlaceSameCut(pin: EventPlacesPin, placeId: string): readonly string[] {
+  if (!pin.isCurrent()) throw new PublicCatalogUnavailableError();
+  const ids = indexFor(pin).eventsByPlace.get(placeId) ?? [];
+  if (!pin.isCurrent()) throw new PublicCatalogUnavailableError();
+  return [...ids];
 }
 
 function tidy(value: string | null | undefined) {

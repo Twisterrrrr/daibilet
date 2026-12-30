@@ -8,6 +8,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import type { PublicSessionDto } from './types/public.js';
+import type { SerializedTypedCityProjection } from './cityfirst-typed-projection.js';
 import { resolveProjectRoot } from './project-root.js';
 
 /** Serializable legacy indexes (session id pointers; hydrate to Maps in dto.js). */
@@ -16,6 +17,9 @@ export type PublicCatalogDiskIndexes = {
   venueIndex: Record<string, string[]>;
   slugIndex: Record<string, string>;
   catalogFacets: unknown;
+  typedCityV1?: SerializedTypedCityProjection;
+  /** Experimental local physical sidecar descriptor; digest belongs to the native snapshot. */
+  physicalCityV1?: { schemaVersion: 1; manifestSha256: string; sourceSessionsSha256: string };
 };
 
 export interface PublicCatalogDiskSnapshot {

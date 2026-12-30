@@ -29,6 +29,8 @@ import {
   sessionHasCoverImage,
 } from './public-catalog-grouping.js';
 import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.js';
+import { PhysicalProjectionReader } from './cityfirst-physical-projection.js';
+import { prepareTypedCityProjection, serializeProjectionReferences, hydrateVerifiedTypedCityProjection, selectTypedProjection, supportsTypedProjection, type TypedCityProjection } from './cityfirst-typed-projection.js';
 import { PublicCatalogRebuildLockBusyError, withPublicCatalogRebuildLock } from './public-catalog-rebuild-lock.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import {
@@ -57,7 +59,7 @@ import { resolveEditorialEventGroupImage } from './event-cover-images.js';
 import { serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.js';
 import { parseDeliveryPlacesScope, validatePlacesListExtension } from './places-list-admission.mjs';
 import { canonicalCitySlug } from './public-destination.js';
-import type { EventPlacesPin } from './event-place-same-cut.js';
+import { prepareEventPlaceSameCut, type EventPlacesPin } from './event-place-same-cut.js';
 import type { PublicCatalogMappingRow } from './public-catalog.mapper.js';
 import type { PublicCatalogDto, PublicCatalogListItemDto, PublicSessionDto, PublicVenueDto, PublicVenuesDto } from './types/public.js';
 import type { PublicCatalogQuery } from './types/schemas.js';
@@ -221,6 +223,8 @@ interface CatalogCache {
   /** Lazy session.id → row map for index hydration. */
   byId?: Map<string, PublicSessionDto>;
   committed?: { epoch: bigint; checksum: string; places?: CommittedPlaces };
+  typedCityProjection?: TypedCityProjection;
+  physicalCityProjection?: PhysicalProjectionReader;
 }
 
 export interface PublicCatalogLegacyIndexState {
@@ -245,7 +249,7 @@ function catalogSessionsById(cache: CatalogCache): Map<string, PublicSessionDto>
   return cache.byId;
 }
 
-function adoptCatalogCache(next: {
+type CatalogCacheInput = {
   sessions: PublicSessionDto[];
   expiresAt: number;
   staleUntil: number;
@@ -253,8 +257,9 @@ function adoptCatalogCache(next: {
   snapshotVersion?: 1 | 2 | 3;
   indexes?: PublicCatalogDiskIndexes;
   committed?: CatalogCache['committed'];
-}, onTimings?: (prepareMs: number, publishMs: number) => void): PublicSessionDto[] {
-  const start = onTimings ? performance.now() : 0;
+};
+function prepareCatalogCache(next: CatalogCacheInput): CatalogCache {
+
   const sessions = next.sessions.map((session) => {
     const editorialGroupImage = next.committed?.places ? null : resolveEditorialEventGroupImage(session.groupKey);
     const publicPageSlug = session.eventPagePublishedSlug || session.eventPageIndexableSlug;
@@ -267,15 +272,35 @@ function adoptCatalogCache(next: {
       ...(needsPublicSlug ? { eventPageSlug: publicPageSlug ?? null } : {}),
     };
   });
-  const prepared = onTimings ? performance.now() : 0;
   // Prepare the inverse lookup at adoption whenever the snapshot carries the city
   // index, regardless of the feature flag: tilting DAIBILET_CITY_SCOPE_FIRST on a
   // warm process used to leave byId undefined until the next adopt (CityFirst 503s).
   const byId = next.indexes?.destinationIndex
     ? new Map(sessions.map((session) => [String(session.id), session] as const))
     : undefined;
-  catalogCache = {
+  if (next.committed?.places) prepareEventPlaceSameCut(next.committed.places, sessions);
+  const typedCityProjection = next.indexes?.typedCityV1 && process.env.DAIBILET_CITYFIRST_TYPED === '1'
+    ? hydrateVerifiedTypedCityProjection(sessions, next.indexes.typedCityV1, matchesCatalogQuery)
+    : undefined;
+  let physicalCityProjection: PhysicalProjectionReader | undefined;
+  // Local experiment only. The native approved-delivery producer does not yet supply
+  // this descriptor. Do not enable the reader in production until that path is accepted.
+  if (process.env.NODE_ENV === 'test' && process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB === '1' && next.committed) {
+    const descriptor = next.indexes?.physicalCityV1;
+    const root = process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT;
+    const sourceDigest = createHash('sha256').update(JSON.stringify(sessions)).digest('hex');
+    if (!root || !path.isAbsolute(root) || descriptor?.schemaVersion !== 1 ||
+        !/^[a-f0-9]{64}$/.test(descriptor.manifestSha256) || descriptor.sourceSessionsSha256 !== sourceDigest)
+      throw new PointerReaderPolicyError('Physical catalog descriptor mismatch');
+    physicalCityProjection = new PhysicalProjectionReader(path.join(root,descriptor.manifestSha256),descriptor.manifestSha256,matchesCatalogQuery);
+    if (physicalCityProjection.m.sourceSha !== sourceDigest || physicalCityProjection.m.sourceBuiltAt !== next.builtAt ||
+        physicalCityProjection.m.fullRecords !== sessions.length)
+      throw new PointerReaderPolicyError('Physical catalog generation mismatch');
+  }
+  return {
     ...(byId ? { byId } : {}),
+    ...(physicalCityProjection ? { physicalCityProjection } : {}),
+    ...(typedCityProjection ? { typedCityProjection } : {}),
     expiresAt: next.expiresAt,
     staleUntil: next.staleUntil,
     sessions,
@@ -284,8 +309,14 @@ function adoptCatalogCache(next: {
     ...(next.indexes ? { indexes: next.indexes } : {}),
     ...(next.committed ? { committed: next.committed } : {}),
   };
-  if (onTimings) onTimings(prepared - start, performance.now() - prepared);
-  return sessions;
+}
+function adoptCatalogCache(next: CatalogCacheInput, onTimings?: (prepareMs: number, publishMs: number) => void): PublicSessionDto[] {
+  const start = onTimings ? performance.now() : 0;
+  const prepared = prepareCatalogCache(next);
+  const ready = onTimings ? performance.now() : 0;
+  catalogCache = prepared;
+  if (onTimings) onTimings(ready - start, performance.now() - ready);
+  return prepared.sessions;
 }
 
 type RebuildStageProbe = (outcome?: 'ok' | 'error', details?: Record<string, unknown>) => void;
@@ -576,11 +607,28 @@ function hydrateCatalogBeforeRanking(query: PublicCatalogQuery, filteredCount: n
   return Boolean(query.city) || filteredCount <= 600;
 }
 
+/** Addressed read of one already admitted generation. No request-path national catalog enumeration. */
+async function resolveTypedCitySelection(query: PublicCatalogQuery) {
+  if(process.env.DAIBILET_CITYFIRST_TYPED !== '1' || !stagePgCatalog() || !supportsTypedProjection(query))return null;
+  if(!readCurrentCommittedCache())await promoteDiskCacheIfNewerAsync();
+  else maybeProbeExternalCatalog();
+  const generation=readCurrentCommittedCache();
+  if(!generation?.typedCityProjection)throw new PublicCatalogUnavailableError();
+  if (generation.physicalCityProjection) {
+    const addressed = generation.physicalCityProjection.select(query);
+    return {generation,byIds:false,sourceSessions:addressed.cityRows,filtered:addressed.ranked,citiesFacet:buildCatalogCitiesFacet(addressed.nationalRows,query)};
+  }
+  const addressed=selectTypedProjection(generation.typedCityProjection,query,matchesCatalogQuery);
+  const allowWithoutCover=Boolean(generation.committed?.places&&committedPlacesScope.size);
+  const visible=(row:PublicSessionDto)=>!isPublicCatalogExcludedMuseumAdmission(row)&&!isTemporaryHpComboListingExcluded(row)&&(allowWithoutCover||sessionHasCoverImage(row));
+  return {generation,byIds:false,sourceSessions:addressed.cityRows.filter(visible),filtered:addressed.ranked.filter(visible),citiesFacet:buildCatalogCitiesFacet(addressed.nationalRows.filter(visible),query)};
+}
 export async function buildPublicCatalogCountDto(
   query: PublicCatalogQuery,
   options?: { narrowDateCandidates?: boolean },
 ): Promise<{ total: number }> {
-  const { filtered, generation } = await resolveCatalogSelection(query, options?.narrowDateCandidates === true);
+  const selected = await resolveTypedCitySelection(query);
+  const { filtered, generation } = selected ?? await resolveCatalogSelection(query, options?.narrowDateCandidates === true);
   const sortKey = query.sort || 'time';
   assertCurrentCatalogGeneration(generation);
   // Most sorts only order/spread cards. Popular/random can change cardinality
@@ -676,11 +724,12 @@ async function composeCatalogDtoFromSelection(
 }
 
 export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
-  const { byIds, sourceSessions, filtered, generation } = await resolveCatalogSelection(query);
+  const addressed = await resolveTypedCitySelection(query);
+  const { byIds, sourceSessions, filtered, generation } = addressed ?? await resolveCatalogSelection(query);
   // City/scoped lists are small enough to hydrate next-session times before sort.
   // National dumps stay page-hydrated so we do not Prisma-scan thousands of rows.
   const hydrateAllForSort = hydrateCatalogBeforeRanking(query, filtered.length);
-  const result = await composeCatalogDtoFromSelection({ byIds, sourceSessions, ranked: filtered, query }, hydrateAllForSort);
+  const result = await composeCatalogDtoFromSelection({ byIds, sourceSessions, ranked: filtered, query, ...(addressed ? { citiesFacet: addressed.citiesFacet } : {}) }, hydrateAllForSort);
   assertCurrentCatalogGeneration(generation);
   return result;
 }
@@ -1013,13 +1062,21 @@ async function adoptCommittedCatalog(): Promise<void> {
   }
   const dto = validatedDto ?? decodeCommittedCatalog(row);
   if (Date.now() >= dto.staleUntil) throw new PointerReaderPolicyError('Committed catalog lease has expired');
-  if (committed) await saveCommittedStageRow(lkg, row);
-  adoptCatalogCache({
+  let candidate: CatalogCache;
+  try {
+    candidate = prepareCatalogCache({
     expiresAt: dto.expiresAt, staleUntil: dto.staleUntil, sessions: dto.sessions,
     builtAt: dto.builtAt, snapshotVersion: dto.version,
     ...(dto.indexes ? { indexes: dto.indexes } : {}),
     committed: { epoch: row.epoch, checksum: row.checksum, ...(dto.placesV1 ? { places: dto.placesV1 } : {}) },
   });
+  } catch (error) {
+    pointerBlocked = true;
+    throw error;
+  }
+  // Do not persist an invalid typed/physical generation as last-known-good.
+  if (committed) await saveCommittedStageRow(lkg, row);
+  catalogCache = candidate;
   acceptedEpoch = row.epoch;
   pointerBlocked = false;
   console.info(JSON.stringify({ event: 'catalog_pointer_adopted', epoch: row.epoch.toString(),
@@ -1311,7 +1368,13 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
       try {
         indexes = await measureRebuildStage(
           'serialize_indexes',
-          async () => serializePublicCatalogLegacyIndexes(sessionsWithEventPages),
+          async () => {
+            const legacy = serializePublicCatalogLegacyIndexes(sessionsWithEventPages);
+            if(process.env.DAIBILET_CITYFIRST_TYPED_BUILD === '1'){
+              legacy.typedCityV1=serializeProjectionReferences(prepareTypedCityProjection(sessionsWithEventPages,matchesCatalogQuery));
+            }
+            return legacy;
+          },
           (value) => ({ hasIndexes: Boolean(value) }),
         );
       } catch (error) {
