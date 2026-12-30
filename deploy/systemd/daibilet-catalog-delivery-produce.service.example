@@ -1,16 +1,20 @@
 [Unit]
-Description=Package a completed public catalog cut on SPB
+Description=Assemble and package an independently approved complete SPB public catalog cut
 
 [Service]
 Type=oneshot
 User=daibilet-dto
 Group=daibilet-dto
-StateDirectory=daibilet-catalog-delivery
+StateDirectory=daibilet-catalog-delivery daibilet-public-cut
 StateDirectoryMode=0700
 UMask=0077
-ExecStart=/usr/bin/python3 /opt/daibilet/deploy/scripts/catalog-delivery.py --state /var/lib/daibilet-catalog-delivery produce /var/lib/daibilet-public-cut/current
-TimeoutStartSec=90s
-MemoryMax=192M
+Environment=DAIBILET_CATALOG_DELIVERY_ROLE=producer
+EnvironmentFile=/etc/daibilet/catalog-cut-producer.env
+ReadOnlyPaths=/var/lib/daibilet-catalog-capture /etc/daibilet/completed-cut
+# Single producer lock covers validation, immutable artifact publication and packing.
+ExecStart=/usr/bin/flock -n /var/lib/daibilet-public-cut/.producer.lock /bin/sh -ec '/usr/bin/node --experimental-strip-types /opt/daibilet/scripts/build-spb-completed-cut.mts --input=/var/lib/daibilet-catalog-capture/current --output=/var/lib/daibilet-public-cut --approval=/etc/daibilet/completed-cut/manifest.json; exec /usr/bin/python3 /opt/daibilet/deploy/scripts/catalog-delivery.py --state /var/lib/daibilet-catalog-delivery produce /var/lib/daibilet-public-cut/current'
+TimeoutStartSec=240s
+MemoryMax=1024M
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

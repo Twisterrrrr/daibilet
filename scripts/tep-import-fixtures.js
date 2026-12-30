@@ -15,6 +15,7 @@ const { ENTERTAINMENT_DISCO_TAXONOMY, isDiscoOrPartyEvent } = require("./lib/eve
 const { applyVenueAddressCanon } = require("./lib/venue-address-overrides");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
 const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
+const { captureTeplohodWitness } = require("./lib/catalog-acquisition-proof");
 
 const fixturesDir = path.resolve(process.env.TEP_FIXTURES_DIR || path.join(rootDir, "data", "teplohod", "fixtures"));
 const eventsPath = path.join(fixturesDir, "events-compact.json");
@@ -42,8 +43,11 @@ const CATEGORY_MAP = new Map([
 
 async function main() {
   const startedAt = new Date();
-  const { events, cities } = await loadTeplohodSnapshot();
-  const manifest = fs.existsSync(manifestPath) ? readJson(manifestPath) : {};
+  const { events, cities, live } = await loadTeplohodSnapshot();
+  // Reject invalid/empty provider arrays before the import can delete old rows.
+  const acquisition = captureTeplohodWitness(events,cities,live);
+  if (process.env.DAIBILET_CATALOG_DELIVERY_ROLE === "producer" && !live) throw Error("TEP_LIVE_ACQUISITION_REQUIRED");
+  const manifest = !live && fs.existsSync(manifestPath) ? readJson(manifestPath) : {};
   const cityById = new Map(cities.map((city) => [Number(city.id), city.name]));
 
   const client = await pool.connect();
@@ -51,6 +55,7 @@ async function main() {
   const stats = {
     sourceEvents: events.length,
     sourceCities: cities.length,
+    acquisition,
     importedEvents: 0,
     sessions: 0,
     offers: 0,
@@ -84,7 +89,7 @@ async function main() {
         insert into "SourceSyncRun" (id, "sourceId", status, mode, "startedAt", stats)
         values ($1, $2, 'RUNNING', $3, $4, $5::jsonb)
       `,
-      [syncId, TEPL0HOD_SOURCE_ID, "fixture compact JSON import", startedAt.toISOString(), JSON.stringify({ manifest })],
+      [syncId, TEPL0HOD_SOURCE_ID, live ? "live catalog array import" : "fixture compact JSON import", startedAt.toISOString(), JSON.stringify({ acquisition, manifest })],
     );
 
     const existingTeplohodEvents = await client.query(
@@ -308,6 +313,7 @@ async function main() {
       `,
       [syncId, new Date().toISOString(), JSON.stringify(stats)],
     );
+    if (stats.importedEvents !== acquisition.sourceCount || importedExternalIds.size !== acquisition.sourceCount) throw Error("TEP_IMPORT_ROSTER_MISMATCH");
     await client.query("COMMIT");
     scheduleEditorialRegistryRefresh(rootDir, 'Teplohod catalog import');
     console.log(JSON.stringify(stats, null, 2));
@@ -723,6 +729,7 @@ async function loadTeplohodSnapshot() {
     return {
       events: readJson(eventsPath),
       cities: readJson(citiesPath),
+      live: false,
     };
   }
 
@@ -732,8 +739,9 @@ async function loadTeplohodSnapshot() {
   ]);
 
   return {
-    events: Array.isArray(events) ? events : [],
-    cities: Array.isArray(cities) ? cities : [],
+    events,
+    cities,
+    live: true,
   };
 }
 

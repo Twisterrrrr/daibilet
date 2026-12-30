@@ -90,3 +90,26 @@ reader, publisher и rollback. Одна и та же роль не должна 
 1. В отдельном разрешённом окне зафиксировать SHA и режим каждого действующего сервиса, `git status --porcelain=v2 -z --untracked-files=all`, хеши относящихся к выпуску файлов, индекс и рабочую копию отдельно. Сопоставить полный список с 52 позициями архива и получить результат по каждому отсутствующему пути. Секреты остаются в утверждённом хранилище. Проверить, что сохранённую рабочую копию можно восстановить отдельно, включая относительные ссылки, режимы запуска и точный предыдущий Web-артефакт.
 2. Интегрировать или перебазировать кандидат в новом рабочем дереве. Проверить 15 решений, вновь выявленную дельту и CLI импортёра на полученном SHA. Текущие шаги `swap-web-next-artifact.sh`, `msk-content-rewrite.yml` и fallback используют `git reset --hard`. Такой запуск на старом дереве может затереть отслеживаемые правки и неотслеживаемые файлы, мешающие записи. До конца сверки эти пути выпуска закрыты. [Семантика git reset](https://git-scm.com/docs/git-reset)
 3. При откате кода и указателя возвращать подтверждённые предыдущие артефакты и единый epoch. Остановить редакционные задания на время переключения. Возврат к `d42ceb398` не содержит штатного импортёра из RC2. Данные `EventPageRevision` и receipts отделены от Git и указателя каталога. Если независимо разрешённая партия уже записана, её восстановление требует отдельной сверки revision receipts и решения владельца. Откат кода или каталога редакционные изменения БД не отменяет.
+
+### SPB: сборка неизменяемого completed-cut (не runtime-публикатор)
+
+`build-spb-completed-cut.mts` принимает подготовленные `native.json` (Events V3), `places.json` (R4) и `media/<sha256>` в одном входном срезе. Требуется независимый, root-owned, не доступный на запись сервисному пользователю manifest (`/etc/daibilet/completed-cut/manifest.json`) с прежними same-cut/source bindings и дополнительным `sourceProofs` ровно для `ticketscloud` и `teplohod`. В каждой записи обязательны `source`, уникальный `runId`, `mode: FULL`, `status: SUCCESS`, `complete: true`, `rejected: 0`, `startedAt`, `finishedAt` (UTC epoch ms), `acquisitionSha256`, положительные совпадающие `sourceCount`/`importedCount`. Digest — привязка к отдельно проверенному acquisition receipt; сборщик не доказывает его происхождение. `DAIBILET_DELIVERY_PLACES_SCOPE` определяет весь утверждённый scope городов, `DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS` — явный срок свежести (не более 48 часов). Эти две настройки передаются в `/etc/daibilet/catalog-cut-producer.env`.
+
+Сервис `daibilet-catalog-delivery-produce.service.example` под одним `flock` вызывает проверенный assembler и лишь после его успеха упаковывает `current`. Неизменяемый каталог имеет имя `cut-<sha256 манфиеста>`; запись через временный каталог и атомарное переименование, затем атомарная смена producer-only symlink `current`. Повтор с теми же байтами допускается; старый cut и изменённые файлы отвергаются. Локальный `current` — только ссылка на пакет SPB, не ещё одно runtime-поколение. Публикатор MSK остаётся единственным.
+
+**HOLD реального capture/approval:** подтверждение независимым оператором полноты fetch обоих поставщиков и привязки к одному DB/capture cut обязательно. Текущая запись `SourceSyncRun.SUCCESS` этого не доказывает (Teplohod может импортировать fixtures). `rebuild-public-catalog-dto-cache.mjs` умеет выпускать native Events V3, но самостоятельный запуск не доказывает same-cut. В tracked tree нет штатного полного R4 capture, подтверждения всех городов и актуального authoritative Media approval. Эти входы не синтезируются; `post-catalog-sync-warm.mjs` остаётся на `awaiting_completed_cut` до внедрения их реального источника, не запускает передачу после одного provider sync. Нельзя называть unit fixtures реальным каталогом. Тесты assembler: `node --experimental-strip-types --test scripts/build-spb-completed-cut.test.mts`.
+`commercialOffers` обязательно покрывает все физические ID из native Events V3 по контракту P0.4. Вход без этой привязки остаётся HOLD; структура producer проверяется, а сравнение с реальными актуальными офферами остаётся на MSK. Недостающие идентификаторы и коммерческие атрибуты не генерируются.
+
+### Source acquisition witness
+
+TC full sync writes the summary last and binds both exact snapshot byte hashes,
+snapshot ID and completed PUBLIC/STAND_BY stream counts. The importer retains
+that witness in SourceSyncRun.stats; it refuses a missing or mismatched witness
+on the dedicated producer. Teplohod preserves whether the snapshot came from
+live arrays or fixtures, hashes the exact parsed roster and rejects empty,
+malformed or duplicate identities before beginning the destructive import.
+The transaction rejects a roster count mismatch. Producer mode refuses fixtures.
+Both witnesses are acquisition observations requiring independent completeness
+confirmation; neither can self-issue the protected completed-cut approval.
+A full consistent R4 capture and current Media/commercial authority remain
+separate admission dependencies; no production publication is enabled by this change.

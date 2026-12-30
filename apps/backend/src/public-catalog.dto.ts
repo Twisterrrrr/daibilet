@@ -53,6 +53,7 @@ import {
 } from './public-catalog-spread.js';
 import { LIST_SLOT_PREVIEW_LIMIT, toPublicCatalogListItem } from './public-catalog-list-item.js';
 import { providerForSource } from './provider-purchase.js';
+import { buildCatalogOfferIdentities, catalogOfferOrder, type CatalogOfferCaptureRow } from './catalog-offer-identity.js';
 import { resolveEventPageSlugsForEventIds } from './public-event-page-links.ts';
 import { resolveProjectRoot } from './project-root.js';
 import { resolveEditorialEventGroupImage } from './event-cover-images.js';
@@ -200,7 +201,7 @@ const CATALOG_GROUP_TITLE_SQL = `regexp_replace(
   '\\\\s+', ' ', 'g'
 )`;
 
-type PublicCatalogRow = PublicCatalogMappingRow;
+type PublicCatalogRow = PublicCatalogMappingRow & CatalogOfferCaptureRow;
 
 type CommittedPlaces = {
   cities: Record<string, {
@@ -1518,6 +1519,8 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
           }`,
         );
       }
+      // Selected offer identities stay in the private disk envelope, never public sessions/indexes.
+      const commercialOffers = buildCatalogOfferIdentities(rows, sessionsWithEventPages);
       measureRebuildStageSync('adopt_memory_cache', () => adoptCatalogCache({
           expiresAt,
           staleUntil,
@@ -1532,6 +1535,7 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
         expiresAt,
         staleUntil,
         sessions: sessionsWithEventPages,
+        commercialOffers,
         ...(indexes ? { indexes } : {}),
       }), (value) => ({ diskWriteOk: value }));
       console.log(
@@ -1699,15 +1703,17 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
     ),
     primary_offer as (
       select distinct on (offer."eventId")
+        offer.id,
         offer."eventId",
         offer."sourceCode",
         offer.title,
         offer."priceRub",
+        offer."oldPriceRub",
         offer."widgetUrl",
         offer."deeplinkUrl"
       from "EventOffer" offer
       where offer.active = true
-      order by offer."eventId", (offer."priceRub" >= ${MIN_DISPLAY_PRICE_RUB}) desc nulls last, offer."priceRub" asc nulls last
+      order by offer."eventId", ${raw(catalogOfferOrder(String(MIN_DISPLAY_PRICE_RUB), "offer."))}
     ),
     event_base as (
       select
@@ -1769,6 +1775,11 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
         override."shortDescription" as "overrideShortDescription",
         override."imageUrl" as "overrideImageUrl",
         primary_offer."sourceCode" as "offerSourceCode",
+        case when primary_offer.id is null then null else jsonb_build_object(
+          'id', primary_offer.id, 'eventId', event.id, 'sourceCode', primary_offer."sourceCode",
+          'title', primary_offer.title, 'priceRub', primary_offer."priceRub", 'oldPriceRub', primary_offer."oldPriceRub",
+          'widgetUrl', primary_offer."widgetUrl", 'deeplinkUrl', primary_offer."deeplinkUrl"
+        ) end as "catalogOffer",
         primary_offer.title as "offerTitle",
         primary_offer."priceRub" as "offerPriceRub",
         primary_offer."widgetUrl" as "offerWidgetUrl",
@@ -1867,6 +1878,8 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
         venue.kind,
         venue."placeType",
         venue."placeSubtype",
+        primary_offer.id,
+        primary_offer."oldPriceRub",
         primary_offer."sourceCode",
         primary_offer.title,
         primary_offer."priceRub",
@@ -1968,6 +1981,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
         min("priceFrom")::int as "priceFrom",
         max("priceTo")::int as "priceTo",
         nullif(sum(coalesce("ticketsVacant", 0)), 0)::int as vacant,
+        jsonb_agg(jsonb_build_object('eventId', id, 'offer', "catalogOffer") order by id) as "catalogOffers",
         jsonb_agg(
           jsonb_build_object(
             'eventId', id,
@@ -2031,6 +2045,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
       representative."offerSourceCode",
       representative."offerTitle",
       representative."offerPriceRub",
+      grouped."catalogOffers",
       representative."offerWidgetUrl",
       representative."offerDeeplinkUrl",
       representative."startsAt",

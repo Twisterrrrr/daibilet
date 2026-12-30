@@ -8,6 +8,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import type { PublicSessionDto } from './types/public.js';
+import type { CatalogOfferIdentity } from './catalog-offer-identity.js';
 import type { SerializedTypedCityProjection } from './cityfirst-typed-projection.js';
 import { resolveProjectRoot } from './project-root.js';
 
@@ -29,6 +30,8 @@ export interface PublicCatalogDiskSnapshot {
   expiresAt: number;
   staleUntil: number;
   sessions: PublicSessionDto[];
+  /** Private native snapshot metadata; do not include in public DTO rows or indexes. */
+  commercialOffers?: CatalogOfferIdentity[];
   indexes?: PublicCatalogDiskIndexes;
   /** Byte length of previous good write (anomaly guard). */
   sessionsBytes?: number;

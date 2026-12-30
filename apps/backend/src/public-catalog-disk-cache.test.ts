@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import type { PublicSessionDto } from './types/public.js';
+import { buildCatalogOfferIdentities, catalogOfferOrder, compareCatalogOfferIdentities, type CatalogOfferSelection } from './catalog-offer-identity.js';
 import {
   loadPublicCatalogDiskCache,
   loadPublicCatalogDiskCacheWithStat,
@@ -275,4 +276,45 @@ test('timed load measures read/parse and preserves revision; unchanged and defau
     restoreEnv('DAIBILET_PUBLIC_CATALOG_DISK_CACHE', old);
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+const selectedOfferFixture: CatalogOfferSelection = {
+  id: 'offer-a', eventId: 'event-a', sourceCode: 'TICKETSCLOUD', title: 'Synthetic ticket', priceRub: 500,
+  oldPriceRub: 600, widgetUrl: 'https://example.invalid/widget', deeplinkUrl: null,
+};
+
+test('native V3 offer identities bind all published physical events, exclude discarded groups, preserve explicit absence', () => {
+  const rows = [{ catalogOffers: [{ eventId: 'event-b', offer: null }, { eventId: 'event-a', offer: selectedOfferFixture }, { eventId: 'filtered', offer: null }] }];
+  const sessions = [{ id: 'event-a', groupEventIds: ['event-b','event-a'] }];
+  const records = buildCatalogOfferIdentities(rows, sessions);
+  assert.deepEqual(records.map(({eventId, offerId}) => ({eventId, offerId})), [{eventId:'event-a',offerId:'offer-a'},{eventId:'event-b',offerId:null}]);
+  assert.match(records[0]!.sha256!, /^[a-f0-9]{64}$/);
+  assert.equal(records[1]!.sha256,null);
+  assert.equal(compareCatalogOfferIdentities(records,new Map([['event-a',selectedOfferFixture]])).status,'PASS');
+  assert.equal(compareCatalogOfferIdentities(records,new Map([['event-a',{...selectedOfferFixture,priceRub:501}]])).status,'HOLD');
+  assert.equal(compareCatalogOfferIdentities(records,new Map([['event-a',{...selectedOfferFixture,widgetUrl:'https://example.invalid/other'}]])).status,'HOLD');
+});
+
+test('native offer capture rejects incomplete, duplicate and mismatched bindings; the tie break is deterministic', () => {
+  const sessions = [{id:'event-a',groupEventIds:['event-a','event-b']}];
+  const first = {eventId:'event-a',offer:selectedOfferFixture};
+  assert.throws(()=>buildCatalogOfferIdentities([{}],sessions),/CAPTURE_MISSING/);
+  assert.throws(()=>buildCatalogOfferIdentities([{catalogOffers:[first]}],sessions),/CAPTURE_INCOMPLETE/);
+  assert.throws(()=>buildCatalogOfferIdentities([{catalogOffers:[first,first,{eventId:'event-b',offer:null}]}],sessions),/CAPTURE_DUPLICATE/);
+  assert.throws(()=>buildCatalogOfferIdentities([{catalogOffers:[{...first,offer:{...selectedOfferFixture,eventId:'foreign'}},{eventId:'event-b',offer:null}]}],sessions),/CAPTURE_INVALID/);
+  assert.match(catalogOfferOrder('$2','offer.'),/offer\.id collate "C" asc$/);
+});
+
+test('native catalog SQL captures selected binding in the same statement and persists it only at the snapshot envelope', () => {
+  const source=fs.readFileSync(new URL('./public-catalog.dto.ts', import.meta.url),'utf8');
+  const load=source.slice(source.indexOf('async function loadPublicCatalogRows'), source.indexOf('async function attachUnambiguousEventPageSlugs'));
+  assert.match(load,/primary_offer as \([\s\S]*?offer\.id,[\s\S]*?offer\."oldPriceRub",[\s\S]*?catalogOfferOrder\(String\(MIN_DISPLAY_PRICE_RUB\), "offer\."\)/);
+  assert.match(load,/case when primary_offer\.id is null then null else jsonb_build_object/);
+  assert.match(load,/jsonb_agg\(jsonb_build_object\('eventId', id, 'offer', "catalogOffer"\) order by id\) as "catalogOffers"/);
+  assert.match(load,/grouped\."catalogOffers",/);
+  const rebuild=source.slice(source.indexOf('function scheduleInlineCatalogRebuild'),source.indexOf('async function loadPublicCatalogRows'));
+  assert.match(rebuild,/buildCatalogOfferIdentities\(rows, sessionsWithEventPages\)/);
+  const memory=rebuild.slice(rebuild.indexOf("'adopt_memory_cache'"),rebuild.indexOf("'write_disk_snapshot'"));
+  assert.doesNotMatch(memory,/commercialOffers/);
+  assert.match(rebuild.slice(rebuild.indexOf("'write_disk_snapshot'")),/sessions: sessionsWithEventPages,\s*commercialOffers,/);
 });

@@ -161,8 +161,10 @@ if (combinedCut) {
   const { verifyCatalogMedia } = await import('./lib/review-catalog-media.mts');
   await verifyCatalogMedia(dto, receipt.cutDigest, receipt.media,
     (digest, limit) => readLocalFile(join(dirname(receiptPath), 'media', digest), limit));
-  const { projectCityFirstWithoutUnverifiedActions } = await import('./lib/project-cityfirst-admission.mts');
-  dto = projectCityFirstWithoutUnverifiedActions(dto);
+  const { projectCityFirstWithoutUnverifiedActions, assertApprovedCityFirstParity } = await import('./lib/project-cityfirst-admission.mts');
+  const projected = projectCityFirstWithoutUnverifiedActions(dto);
+  if (approvedDelivery) assertApprovedCityFirstParity(dto, projected);
+  dto = projected;
   text = JSON.stringify(dto);
   sha = sha256(text);
 }

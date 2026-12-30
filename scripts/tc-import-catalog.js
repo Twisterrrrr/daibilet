@@ -15,6 +15,7 @@ const { deactivateMissingTicketscloudEvents } = require("./lib/tc-deactivate-mis
 const { resolveTicketscloudCityId, lookupUnnamedTicketscloudCity } = require("./lib/tc-city-resolve");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
 const { refreshAfterCompleteCatalogImport } = require("./lib/editorial-registry-refresh");
+const {readJsonWithSha,ticketscloudWitness} = require("./lib/catalog-acquisition-proof");
 
 const requireFromDbPackage = createRequire(path.join(rootDir, "packages", "db", "package.json"));
 
@@ -73,17 +74,22 @@ async function main() {
     throw new Error(`Missing catalog file: ${catalogPath}. Run npm run tc:full-sync first.`);
   }
 
-  const catalogSnapshot = JSON.parse(fs.readFileSync(catalogPath, "utf8"));
+  const catalogInput = readJsonWithSha(catalogPath);
+  const catalogSnapshot = catalogInput.value;
   const catalog = catalogSnapshot.events || [];
   if (!fs.existsSync(providerMetadataPath)) {
     throw new Error(`Missing private Ticketscloud metadata file: ${providerMetadataPath}. Run npm run tc:full-sync first.`);
   }
-  const providerMetadataSnapshot = JSON.parse(fs.readFileSync(providerMetadataPath, "utf8"));
+  const metadataInput = readJsonWithSha(providerMetadataPath);
+  const providerMetadataSnapshot = metadataInput.value;
   const providerMetadata = providerMetadataSnapshot.events || [];
   const summary = fs.existsSync(summaryPath) ? JSON.parse(fs.readFileSync(summaryPath, "utf8")) : null;
   assertCatalogSnapshot(catalog, summary);
   assertProviderMetadataSnapshot(catalog, providerMetadata, catalogSnapshot.snapshotId, providerMetadataSnapshot.snapshotId);
+  const acquisition = ticketscloudWitness({catalog:catalogInput,metadata:metadataInput,summary,
+    required:process.env.DAIBILET_CATALOG_DELIVERY_ROLE === "producer"});
   const stats = await importCatalogEvents(catalog, {
+    acquisition,
     mode: "catalog JSON upsert import",
     summary,
     providerMetadata,
@@ -174,6 +180,7 @@ async function importCatalogEvents(catalog, options = {}) {
 
   const stats = {
     sourceEvents: catalog.length,
+    ...(options.acquisition ? { acquisition: options.acquisition } : {}),
     importedEvents: 0,
     sessions: 0,
     offers: 0,

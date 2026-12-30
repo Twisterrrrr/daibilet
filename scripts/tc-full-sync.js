@@ -1,5 +1,6 @@
 const fs = require("fs");
 const path = require("path");
+const { createHash } = require("node:crypto");
 require("dotenv").config();
 
 const { fetchNormalizedCatalog } = require("./lib/tc-catalog-fetch");
@@ -39,9 +40,12 @@ async function main() {
     byStatus,
   });
 
-  writeJsonAtomic(catalogPath, { snapshotId, events: catalog });
+  const catalogSha256 = writeJsonAtomic(catalogPath, { snapshotId, events: catalog });
+  const metadataSha256 = writeJsonAtomic(providerMetadataPath, { snapshotId, events: providerMetadata });
+  // The last atomic write binds both exact snapshots to this completed stream run.
+  summary.acquisition = { snapshotId, catalogSha256, metadataSha256, startedAt,
+    finishedAt: Date.now(), statuses: byStatus };
   writeJsonAtomic(summaryPath, summary, 2);
-  writeJsonAtomic(providerMetadataPath, { snapshotId, events: providerMetadata });
 
   printSummary(summary);
   console.log(`Saved catalog to ${catalogPath}`);
@@ -52,8 +56,10 @@ async function main() {
 function writeJsonAtomic(targetPath, value, indent = 0) {
   const tempPath = `${targetPath}.tmp-${process.pid}`;
   try {
-    fs.writeFileSync(tempPath, JSON.stringify(value, null, indent));
+    const serialized = JSON.stringify(value, null, indent);
+    fs.writeFileSync(tempPath, serialized);
     fs.renameSync(tempPath, targetPath);
+    return createHash("sha256").update(serialized, "utf8").digest("hex");
   } finally {
     if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
   }

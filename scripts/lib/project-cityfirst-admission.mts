@@ -28,3 +28,31 @@ export function projectCityFirstWithoutUnverifiedActions(dto: Record<string, any
   assertPlacesListExtension(placesV1, dto.builtAt);
   return { ...dto, sessions, placesV1, localAdmissionV1: 'current-offers-without-media' };
 }
+
+/** Approved delivery must not silently degrade the reviewed public cut. The
+ * legacy native contract can validate only current selected manual redirect
+ * URLs and requires no Media. Non-empty fields dropped by that projection
+ * therefore remain HOLD pending an independently bound native contract. */
+export function assertApprovedCityFirstParity(source: Record<string, any>, projected: Record<string, any>) {
+  const meaningful = (v: unknown) => v !== undefined && v !== null && v !== '' && v !== false;
+  const lost = (before: unknown, after: unknown) => meaningful(before) && valueHash(before) !== valueHash(after ?? null);
+  for (const [i, row] of source.sessions.entries()) {
+    const target = projected.sessions[i];
+    if (!target || row.id !== target.id) throw new Error('APPROVED_CUT_IDENTITY_HOLD');
+    if (lost(row.imageUrl, target.imageUrl)) throw new Error('CURRENT_MEDIA_AUTHORITY_HOLD');
+    for (const key of ['purchaseUrl','widgetUrl','deeplinkUrl','widgetPayload','widgetProvider','purchaseReady','purchaseMode','purchaseProvider','purchaseUrlSource']) {
+      if (lost(row[key], target[key])) throw new Error('COMMERCIAL_ACTION_HOLD');
+    }
+    for (const [j, slot] of (row.upcomingSlots ?? []).entries()) {
+      if (lost(slot.purchaseUrl, target.upcomingSlots?.[j]?.purchaseUrl)) throw new Error('COMMERCIAL_ACTION_HOLD');
+    }
+  }
+  for (const [city, slice] of Object.entries(source.placesV1.cities) as [string, {cards:any[]}][]) {
+    const target = projected.placesV1.cities[city];
+    for (const [i, card] of slice.cards.entries()) {
+      const next = target?.cards[i];
+      if (!next || card.row.id !== next.row.id) throw new Error('APPROVED_CUT_IDENTITY_HOLD');
+      if (lost(card.row.heroImageUrl, next.row.heroImageUrl)) throw new Error('CURRENT_MEDIA_AUTHORITY_HOLD');
+    }
+  }
+}

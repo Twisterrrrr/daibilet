@@ -410,3 +410,12 @@ function catalogRow(overrides: Partial<PublicCatalogMappingRow> = {}): PublicCat
     ...overrides,
   } as PublicCatalogMappingRow;
 }
+
+test('native selected-offer capture metadata never appears in public session DTO', () => {
+  const row={...catalogRow(),catalogOffers:[{eventId:'event-local-1',offer:{id:'private-capture-sentinel',eventId:'event-local-1'}}]};
+  const session=mapGroupedPublicSession(row);
+  assert.ok(session);
+  assert.equal(Object.hasOwn(session,'catalogOffers'),false);
+  assert.equal(Object.hasOwn(session,'commercialOffers'),false);
+  assert.doesNotMatch(JSON.stringify(session),/private-capture-sentinel/);
+});

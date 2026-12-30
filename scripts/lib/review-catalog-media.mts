@@ -89,3 +89,57 @@ export async function verifyCatalogMedia(
     }
   }
 }
+
+/** Independent MSK authority, not part of or inferred from producer transport.
+ * The caller must load it via an independently trusted current-generation
+ * reader; this function neither establishes that trust nor publishes/rolls back.
+ */
+export type CurrentCatalogMediaAuthority = {
+  generation: string;
+  cutDigest: string;
+  observedAt: number;
+  validUntil: number;
+  bindings: MediaApproval[];
+};
+
+/** Proof boundary for future integration. Requires previous verifyCatalogMedia
+ * success for the reviewed input; validates current authority and the actual
+ * bytes served at their URLs, not merely staged files named by digest. */
+export async function verifyCurrentCatalogMedia(
+  dto: Record<string, unknown>,
+  cutDigest: string,
+  review: VerifiedCutMedia,
+  authority: CurrentCatalogMediaAuthority,
+  independentlyPinnedGeneration: string,
+  now: number,
+  readServedAsset: (url: string, maxBytes: number) => Promise<Uint8Array>,
+): Promise<void> {
+  if (!authority || !checksums.test(independentlyPinnedGeneration) ||
+      authority.generation !== independentlyPinnedGeneration ||
+      !checksums.test(cutDigest) || authority.cutDigest !== cutDigest || review?.cutDigest !== cutDigest ||
+      !Number.isSafeInteger(now) || !Number.isSafeInteger(authority.observedAt) ||
+      !Number.isSafeInteger(authority.validUntil) || authority.observedAt > now || now >= authority.validUntil ||
+      !Array.isArray(authority.bindings) || !Array.isArray(review.bindings)) throw new Error('CURRENT_MEDIA_AUTHORITY_HOLD');
+  const refs=references(dto);
+  const liveKeys=new Set(refs.map(keyOf));
+  const current=new Map(authority.bindings.map(binding=>[keyOf(binding),binding]));
+  const reviewed=new Map(review.bindings.map(binding=>[keyOf(binding),binding]));
+  if(current.size!==authority.bindings.length || reviewed.size!==review.bindings.length ||
+     current.size!==liveKeys.size || reviewed.size!==liveKeys.size) throw new Error('CURRENT_MEDIA_BINDING_HOLD');
+  const sameAsset = (a: StoredAsset,b: StoredAsset) => Boolean(a && b && checksums.test(a.sha256) &&
+      a.sha256===b.sha256 && a.mime===b.mime && formats.has(a.mime) && Number.isSafeInteger(a.bytes) &&
+      a.bytes>0 && a.bytes<=maxAssetBytes && a.bytes===b.bytes);
+  for(const ref of refs){
+    const a=current.get(keyOf(ref)), b=reviewed.get(keyOf(ref));
+    if(!a || !b || a.url!==ref.url || b.url!==ref.url || !a.assetId || a.assetId!==b.assetId ||
+       a.status!=='ACCEPTED' || a.rights!=='ACTIVE' || b.status!=='ACCEPTED' || b.rights!=='ACTIVE' ||
+       typeof a.license!=='string' || !a.license.trim() || a.license!==b.license ||
+       typeof a.attribution!=='string' || !a.attribution.trim() || a.attribution!==b.attribution ||
+       !sameAsset(a.original,b.original) || !sameAsset(a.delivery,b.delivery)) throw new Error('CURRENT_MEDIA_BINDING_HOLD');
+    try {
+      const served=await readServedAsset(ref.url,a.delivery.bytes);
+      if(served.byteLength!==a.delivery.bytes || createHash('sha256').update(served).digest('hex')!==a.delivery.sha256)
+        throw new Error('identity');
+    } catch { throw new Error('CURRENT_MEDIA_SERVED_ASSET_HOLD'); }
+  }
+}
