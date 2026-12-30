@@ -1,12 +1,24 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useState, useTransition, type FormEvent } from 'react';
+import { ownerAuthenticatorUri } from '@/lib/admin-mfa-qr';
 import { setupOwnerMfa } from '@/server/admin-owner-mfa-enrollment-actions';
 
 const field = 'mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900';
 
 export function AdminMfaSetup() {
   const [secret, setSecret] = useState<string | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    setQr(null);
+    if (!secret) return;
+    let cancelled = false;
+    // Local browser encoder. The secret never leaves the page for QR creation.
+    void import('qrcode').then(module => module.toDataURL(ownerAuthenticatorUri(secret), { width: 240, margin: 4, errorCorrectionLevel: 'M' }))
+      .then(image => { if (!cancelled) setQr(image); })
+      .catch(() => {}); // manual setup key remains available
+    return () => { cancelled = true; };
+  }, [secret]);
   const [error, setError] = useState('');
   const [busy, startTransition] = useTransition();
 
@@ -40,6 +52,12 @@ export function AdminMfaSetup() {
         </label>
         {secret ? (
           <div className="space-y-4">
+            {qr ? (
+              <div className="rounded-lg border border-slate-200 bg-white p-3 text-center">
+                <img src={qr} alt="QR для приложения-аутентификатора" width={240} height={240} referrerPolicy="no-referrer" className="mx-auto h-60 w-60" />
+                <p className="mt-2 text-xs text-slate-600">Отсканируйте QR в Google Authenticator или другом приложении.</p>
+              </div>
+            ) : null}
             <p className="text-sm text-slate-600">Добавьте ключ в приложение-аутентификатор и введите текущий код.</p>
             <label className="block text-sm font-medium">Ключ для приложения
               <input className={field + ' font-mono'} id="authenticator-key" readOnly value={secret} />
