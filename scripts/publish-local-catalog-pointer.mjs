@@ -168,6 +168,15 @@ if (combinedCut) {
 }
 
 const semantic = sha256(JSON.stringify(stableCatalog(dto, hashPlaces)));
+// Test-only: derive sidecars from the already reviewed and sanitized combined cut,
+// not the untrusted producer rows. Keep the original semantic quarantine identity.
+if (cityFirstReview && process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT) {
+  const { prepareAdmittedPhysicalSidecar } = await import('./lib/prepare-cityfirst-physical-sidecar.mts');
+  dto = prepareAdmittedPhysicalSidecar(dto, process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT,
+    Boolean(process.env.DAIBILET_PG_REVIEW_PLACES_SCOPE));
+  text = JSON.stringify(dto);
+  sha = sha256(text);
+}
 process.env.DATABASE_URL = publisherUrl;
 const { prisma, disconnectPrisma } = await import(pathToFileURL(backend.resolve('@daibilet/db')).href);
 try {

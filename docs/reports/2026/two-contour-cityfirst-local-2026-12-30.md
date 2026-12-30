@@ -20,7 +20,7 @@
 | Город/энциклопедия | loadCityDto + статьи и admissions | один city projection; отдельно Places, Events, Journal/Ideas, карта |
 | Places | getCachedVenuesCatalog, committed Places уже принимает ограниченную выдачу | Place ID и типы, page/pins; exact crosslinks; не читать все карточки для первого экрана |
 | Event PDP / Place PDP | loadEventDto, venue detail, same-cut pin | exact ID/slug, только соответствующее место и события, отдельно сеансы; сохранить canonical, SEO, ticket widget |
-| Тематические лендинги | preview-data.ts берёт все страницы landing по 200 последовательно; thematic-landing-data повторно строит geo выдачу | отдельно компактные geo/facet данные + адресные city/type карточки, без потери условных facets, сезонной логики и canonical |
+| Тематические лендинги | preview-data.ts берёт все страницы landing по 200 последовательно; устранено повторное чтение/группировка при geo SSR (cached source + повторное использование, 11/11 WEB тестов). Адресная схема с compact facets ещё нужна | отдельно компактные geo/facet данные + адресные city/type карточки, без потери условных facets, сезонной логики и canonical |
 | Поиск | собственный public search API | bounded/typed results; city scope при выбранном городе и точная выдача по ID |
 | My Day | запросы событий city+limit, два places family запроса limit=500 | city-only physical read проверен HTTP; Places адресно по типу и viewport/странице, matches по ID |
 | Журнал | getCachedBlogPageData | пагинация статей, связанная афиша адресно, без национального полного DTO |
@@ -30,7 +30,7 @@
 
 ## Реальная граница CityFirst
 
-Формат physical sidecar и HTTP reader проверены локально, но native approved-delivery ещё не создаёт/не хранит physical descriptor. Нельзя считать разделение завершённым. Единственная authority активного поколения — PostgreSQL catalog_pointer. Не добавлять второй активный файловый указатель. В native admission формировать physical shards только после независимого same-cut validation и того же проверенного/очищенного DTO (не передавать непроверенные media/widget). Digest и артефакт должны быть связаны, хранить previous для rollback. Доставка и активация должны быть атомарными, отказ на повреждении или несовпадении, без потери current offers. Текущий reader ещё resident full DTO; фактическое снижение RSS проверять после облегчённого чтения metadata и selective load. DEV flag не включать в production до интеграции.
+Формат physical sidecar и HTTP reader проверены локально. Review-only publisher теперь может создать physical descriptor из проверенного и очищенного combined cut; на отдельной синтетической копии 8 проверок helper, SHA и tamper PASS. Linux transport end-to-end и native approved-delivery (production path) ещё не приняты. Нельзя считать разделение завершённым. Единственная authority активного поколения — PostgreSQL catalog_pointer. Не добавлять второй активный файловый указатель. В native admission формировать physical shards только после независимого same-cut validation и того же проверенного/очищенного DTO (не передавать непроверенные media/widget). Digest и артефакт должны быть связаны, хранить previous для rollback. Доставка и активация должны быть атомарными, отказ на повреждении или несовпадении, без потери current offers. Текущий reader ещё resident full DTO; фактическое снижение RSS проверять после облегчённого чтения metadata и selective load. DEV flag не включать в production до интеграции.
 
 ## Venue -> Places
 

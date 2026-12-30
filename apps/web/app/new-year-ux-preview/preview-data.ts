@@ -514,7 +514,8 @@ const fetchCachedCatalogPage = (landingSlug: string, offset: number) => unstable
 async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalogSnapshot> {
   const first = await fetchCachedCatalogPage(landingSlug, 0);
   if (!first) return EMPTY_CATALOG_SNAPSHOT;
-  const events = first.items || [];
+  // Do not mutate the cached first page when adding subsequent pages.
+  const events = [...(first.items || [])];
   const total = Number(first.total) || events.length;
   const pageSize = Number(first.limit) || 200;
   const offsets = Array.from(
@@ -532,15 +533,19 @@ async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalog
   return { events, total, generatedAt: first.generatedAt || null };
 }
 
-export async function buildThematicPreviewData(landingSlug: PreviewTheme, filters: PreviewFilters = {}) {
+export async function prepareThematicPreviewSource(landingSlug: PreviewTheme) {
   const snapshot = await fetchCatalogSnapshot(landingSlug);
   const rawEvents = snapshot.events;
-  const sourceTotal = snapshot.total;
-
-  // First narrow the seasonal source to explicitly holiday-related events,
-  // then group sessions and derive the user-facing format facets.
+  // Reuse this grouping for national and geo views within the same SSR request.
   const relevantEvents = landingSlug === 'new-year' ? rawEvents.filter(isRelevantToNewYearLanding) : rawEvents;
   const grouped = groupEvents(relevantEvents, { restrictToSeason: landingSlug === 'new-year', splitByDate: landingSlug === 'new-year' });
+  return { landingSlug, snapshot, grouped };
+}
+type PreparedThematicPreviewSource = Awaited<ReturnType<typeof prepareThematicPreviewSource>>;
+
+export function buildPreparedThematicPreviewData(source: PreparedThematicPreviewSource, filters: PreviewFilters = {}) {
+  const { landingSlug, snapshot, grouped } = source;
+  const sourceTotal = snapshot.total;
   const query = String(filters.q || '').trim().toLocaleLowerCase('ru');
   const dateFilter = filters.date || 'all';
   const priceFilter = filters.price || 'all';
@@ -689,6 +694,9 @@ export async function buildThematicPreviewData(landingSlug: PreviewTheme, filter
   };
 }
 
+export async function buildThematicPreviewData(landingSlug: PreviewTheme, filters: PreviewFilters = {}) {
+  return buildPreparedThematicPreviewData(await prepareThematicPreviewSource(landingSlug), filters);
+}
 export function buildNewYearPreviewData(filters: PreviewFilters = {}) {
   return buildThematicPreviewData('new-year', filters);
 }

@@ -2,13 +2,15 @@ import { LANDING_CITY_SLUGS } from '@/lib/landing-city';
 import { citySlug as cityToSlug } from '@/lib/routes';
 import { normalizeKnownCitySlug } from '@/lib/landing-routes';
 import { resolveLandingRegionName } from '@/lib/landing-region';
-import { buildThematicPreviewData } from './preview-data';
+import { cache } from 'react';
+import { buildPreparedThematicPreviewData, prepareThematicPreviewSource } from './preview-data';
 import type { PreviewTheme } from './preview-format';
 
 export type ThematicLandingGeo = { city: string | null; region: string | null };
 
-export async function loadThematicLandingData(theme: Exclude<PreviewTheme, 'new-year'>, geoSlug?: string | null) {
-  const allData = await buildThematicPreviewData(theme);
+export const loadThematicLandingData = cache(async (theme: Exclude<PreviewTheme, 'new-year'>, geoSlug?: string | null) => {
+  const source = await prepareThematicPreviewSource(theme);
+  const allData = buildPreparedThematicPreviewData(source);
   if (!geoSlug) return { allData, data: allData, geo: { city: null, region: null } satisfies ThematicLandingGeo };
 
   const normalizedGeoSlug = normalizeKnownCitySlug(geoSlug);
@@ -18,7 +20,7 @@ export async function loadThematicLandingData(theme: Exclude<PreviewTheme, 'new-
   if (knownCityName) {
     return {
       allData,
-      data: await buildThematicPreviewData(theme, { city: knownCityName }),
+      data: buildPreparedThematicPreviewData(source, { city: knownCityName }),
       geo: { city: knownCityName, region: null } satisfies ThematicLandingGeo,
     };
   }
@@ -28,9 +30,9 @@ export async function loadThematicLandingData(theme: Exclude<PreviewTheme, 'new-
   if (regionName) {
     return {
       allData,
-      data: await buildThematicPreviewData(theme, { region: regionName }),
+      data: buildPreparedThematicPreviewData(source, { region: regionName }),
       geo: { city: null, region: regionName } satisfies ThematicLandingGeo,
     };
   }
   return null;
-}
+});
