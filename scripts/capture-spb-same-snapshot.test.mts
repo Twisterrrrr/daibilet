@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {assertSourceCut,captureMediaReferences} from './capture-spb-same-snapshot.mts';
 import {prepareObservedPlacesR4, type PlacesObservation} from './lib/prepare-places-r4.mts';
-import {assertPlacesListExtension} from '../apps/backend/src/places-list-admission.mjs';
+import {assertPlacesListExtension,quarantinePlaceIdentityConflicts} from '../apps/backend/src/places-list-admission.mjs';
 
 const builtAt=Date.now()-100, startedAt=builtAt-2000, finishedAt=builtAt-1000;
 const expected:Parameters<typeof assertSourceCut>[1]=(['ticketscloud','teplohod'] as const).map(source=>({source,runId:`run-${source}`,mode:'FULL',status:'SUCCESS',complete:true,rejected:0,startedAt,finishedAt,sourceCount:4,importedCount:4,acquisitionSha256:'a'.repeat(64)}));
@@ -26,6 +26,14 @@ test('R4 membership drift, duplicate across canonical cities, empty city and uni
  for(const x of variants)assert.throws(()=>prepareObservedPlacesR4(x,cutMeta),/R4_CAPTURE/);
 });
 
+test('identity quarantine excludes all colliding members, including transitive cross-city matches, preserving the source and unique catalog rows',()=>{
+ const rows=[{id:'a',slug:'same',canonicalPath:'/venues/a'}, {id:'b',slug:'same',canonicalPath:'/venues/b'}, {id:'c',slug:'other',canonicalPath:'/venues/b'}, {id:'d',slug:'unique',canonicalPath:'/venues/d'}];
+ const before=structuredClone(rows); const result=quarantinePlaceIdentityConflicts(rows);
+ assert.deepEqual(result.retained,[rows[3]]); assert.deepEqual(result.receipt.excludedIds,['a','b','c']);
+ assert.equal(result.receipt.observedCount,4);assert.equal(result.receipt.retainedCount,1);assert.equal(result.receipt.groups.length,2);assert.deepEqual(rows,before);
+ assert.throws(()=>quarantinePlaceIdentityConflicts([...rows,rows[0]]),/PLACES_QUARANTINE_INPUT/);
+ assert.throws(()=>quarantinePlaceIdentityConflicts([{id:'bad',slug:'',canonicalPath:'/venues/bad'}]),/PLACES_QUARANTINE_INPUT/);
+});
 test('Media observation enumerates exact references only, never grants rights or infers assets',()=>{
  const events=[{id:'e',imageUrl:'/images/events/e.webp'},{id:'without',imageUrl:null}];
  const places={cities:{moskva:{cards:[{row:{id:'p',heroImageUrl:'/images/venues/p.webp'}}]}}};

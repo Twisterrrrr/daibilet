@@ -11,6 +11,7 @@ export type PlacesObservation = {
   premergeIds: string[];
   membershipByCity: Record<string, Membership[]>;
   inputEvidence: unknown;
+  identityQuarantine?: {policy:string;observedCount:number;retainedCount:number;excludedIds:string[];groups:unknown[];originalRosterSha256:string;retainedRosterSha256:string};
 };
 function requireThat(ok: unknown, code: string): asserts ok { if (!ok) throw new Error(code); }
 
@@ -47,5 +48,6 @@ export function prepareObservedPlacesR4(input: PlacesObservation, {builtAt, cutI
   const places={version:1,cities};
   assertPlacesListExtension(places,builtAt);
   return { places, evidence:{inputSha256,nationalFacetSourceDigest,premergeOrderedIdsSha256:valueHash(input.premergeIds),premergeCount:input.premergeIds.length,
-    cities:Object.fromEntries(Object.entries(cities).map(([city,slice])=>[city,{sourceDigest:slice.source.sourceDigest,observedCount:slice.total,membershipSha256:valueHash(input.membershipByCity[city]),orderedIdsSha256:slice.membership.orderedIdsSha256}]))} };
+    cities:Object.fromEntries(Object.entries(cities).map(([city,slice])=>[city,{sourceDigest:slice.source.sourceDigest,observedCount:slice.total,membershipSha256:valueHash(input.membershipByCity[city]),orderedIdsSha256:slice.membership.orderedIdsSha256}])),
+    ...(input.identityQuarantine ? {identityQuarantine:input.identityQuarantine} : {})} };
 }

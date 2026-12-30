@@ -38,6 +38,7 @@ import { pickFirstUsableEventImageUrl } from './event-image-url.ts';
 import { loadCityRoutingConfig } from './city-routing-config.js';
 import { resolveProjectRoot } from './project-root.js';
 import { resolvePlaceSlugAlias } from './place-slug-aliases.js';
+import { quarantinePlaceIdentityConflicts } from './places-list-admission.mjs';
 import { publicVenueEditorialFlags } from './public-venue-editorial-flags.js';
 import { readReadyPdpDocument } from './pdp-documents.js';
 import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
@@ -1300,7 +1301,7 @@ function projectVenueHubRows(leanRows, facets, heroImageFallbacks, options) {
 /** Observe the existing full Places pipeline inside the caller's same snapshot.
  * No cache/publisher/fetch fallback. All city slices derive from the complete
  * national observed roster, not separately timed per-city HTTP requests. */
-export async function capturePublicPlacesFromTransaction(db, catalogSessions, cities, builtAt) {
+export async function capturePublicPlacesFromTransaction(db, catalogSessions, cities, builtAt, { quarantineIdentityConflicts = false } = {}) {
   const leanRows = await fetchLeanPublicVenueRows(VENUE_CATALOG_HUB_MAX, {
     leanText: false, skipEventCounts: false, requireComplete: true,
   }, db);
@@ -1310,8 +1311,10 @@ export async function capturePublicPlacesFromTransaction(db, catalogSessions, ci
   const heroChoices = await fetchVenueHeroImageFallbacks(missingHeroIds, db);
   const hub = projectVenueHubRows(leanRows, facets, heroChoices, { requireEvents: false });
   const members = new Map(hub.map(row => [row.id, [...row.mergedVenueIds]]));
-  const mapped = hub.map(mapPublicVenueListItem)
+  const originalMapped = hub.map(mapPublicVenueListItem)
     .filter(venue => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
+  const quarantine = quarantineIdentityConflicts ? quarantinePlaceIdentityConflicts(originalMapped) : null;
+  const mapped = quarantine?.retained ?? originalMapped;
   const nextByVenue = new Map();
   for (const session of catalogSessions) {
     if (!session.venueId || !session.startsAt) continue;
@@ -1331,7 +1334,7 @@ export async function capturePublicPlacesFromTransaction(db, catalogSessions, ci
   // Only scoped public output + hashes/rosters are exported by the caller. Raw
   // lean inputs stay in this process and serve as the evidence digest basis.
   const orderedEntries = map => [...map].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0);
-  return { rowsByCity, cityLabels, premergeIds: ids,
+  return { rowsByCity, cityLabels, premergeIds: ids, ...(quarantine ? { identityQuarantine: quarantine.receipt } : {}),
     membershipByCity: Object.fromEntries(Object.entries(rowsByCity).map(([city, rows]) => [city, rows.map(row => ({ id: row.id, memberIds: members.get(row.id) }))])),
     inputEvidence: { leanRows, facets: {waterCounts: orderedEntries(facets.waterCounts), busCounts: orderedEntries(facets.busCounts)}, heroChoices: orderedEntries(heroChoices), catalogSessions } };
 }

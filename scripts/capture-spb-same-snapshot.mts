@@ -33,7 +33,7 @@ export function assertSourceCut(runs:SourceRun[], expected:ExpectedSource[], bui
   }
 }
 const witnessSql=`select txid_current_snapshot()::text as snapshot, floor(extract(epoch from transaction_timestamp())*1000)::bigint as "builtAt", current_setting('transaction_read_only') as "readOnly", current_setting('transaction_isolation') as isolation`;
-async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean){
+async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean, quarantineIdentityConflicts:boolean){
   const { prisma, disconnectPrisma }=await import(pathToFileURL(backendRequire.resolve('@daibilet/db')).href) as typeof import('../packages/db/src/client.ts');
   const {captureNativeEventsFromTransaction}=await import('../apps/backend/src/public-catalog.dto.ts');
   const {capturePublicPlacesFromTransaction}=await import('../apps/backend/src/public-venue-read.js');
@@ -46,7 +46,7 @@ async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs
       const runs=await tx.$queryRawUnsafe<SourceRun[]>(`select distinct on ("sourceId") id, "sourceId", status::text as status,mode,"startedAt","finishedAt", stats from "SourceSyncRun" where "sourceId" in ('src_ticketscloud','src_teplohod') and mode not ilike '%order%' order by "sourceId", "startedAt" desc, id desc`);
       if(!testObservation){need(expected,'SOURCE_PROOFS_REQUIRED');assertSourceCut(runs,expected,builtAt,maxAgeMs);}
       const native=await captureNativeEventsFromTransaction(tx,builtAt);
-      const observed=await capturePublicPlacesFromTransaction(tx,native.sessions,parseDeliveryPlacesScope(scope),builtAt) as PlacesObservation;
+      const observed=await capturePublicPlacesFromTransaction(tx,native.sessions,parseDeliveryPlacesScope(scope),builtAt,{quarantineIdentityConflicts}) as PlacesObservation;
       const after=(await tx.$queryRawUnsafe<Witness[]>(witnessSql))[0];
       need(after&&after.snapshot===before.snapshot&&after.builtAt===before.builtAt&&after.readOnly===before.readOnly&&after.isolation===before.isolation,'SAME_SNAPSHOT_DRIFT');
       const snapshotIdentity=sha(text({snapshot:before.snapshot,builtAt}));
@@ -106,12 +106,14 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   try{
     const args=Object.fromEntries(process.argv.slice(2).map(arg=>{const i=arg.indexOf('=');need(i>0,'ARGUMENT');return[arg.slice(0,i),arg.slice(i+1)]}));
     const testObservation=args['--test-observation']==='1';
+    const quarantineIdentityConflicts=args['--quarantine-identity-conflicts']==='1';
+    need(!quarantineIdentityConflicts||testObservation,'QUARANTINE_REQUIRES_TEST_OBSERVATION');
     need(args['--output']&&args['--scope']&&process.env.DAIBILET_CATALOG_DELIVERY_ROLE==='producer'&&process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG!=='1','PRODUCER_CAPTURE_REQUIRED');
     need(!testObservation||process.env.NODE_ENV==='test','TEST_OBSERVATION_REQUIRES_TEST_ENV');
     const expected=testObservation?null:await readExpectedProof(args['--source-proof']||'');
     if(testObservation){const db=new URL(process.env.DATABASE_URL||'');need(db.hostname==='127.0.0.1'&&db.pathname==='/dot_spb_msk_lab','TEST_OBSERVATION_DISPOSABLE_ONLY');}
     const sourceSha=await sourceDigests();
-    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation);
+    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts);
     need(JSON.stringify(sourceSha)===JSON.stringify(await sourceDigests()),'CAPTURE_SOURCE_CHANGED');
     const receipt=await safeOutput(path.resolve(args['--output']),data,sourceSha);console.log(JSON.stringify({ok:true,cutId:receipt.cutId,status:receipt.status,events:receipt.eventsCount,placesCounts:receipt.placesCounts,mediaReferences:receipt.mediaReferencesCount,transaction:receipt.transaction}));
   }catch(error){const code=error instanceof Error&&/^[A-Z][A-Z0-9_]{2,80}$/.test(error.message)?error.message:'CAPTURE_FAILED';console.error(JSON.stringify({ok:false,code}));process.exitCode=1;}
