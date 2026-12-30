@@ -145,3 +145,20 @@ test('CityFirst typed Places reads the exact admitted facet and preserves native
   assert.equal(await handler(other.context), true);
   assert.deepEqual(calls, ['moscow:museums','legacy']);
 });
+
+test('My Day gets both exact city families from one committed generation without legacy reads',async()=>{
+  const rows=[{id:'i1',slug:'i1',name:'I1',city:'Moscow',type:'museum',events:2,template:'institution',latitude:55,longitude:37},
+    {id:'l1',slug:'l1',name:'L1',city:'Moscow',type:'pier',events:1,template:'location',latitude:55,longitude:37}];
+  const calls:string[]=[];
+  const handler=createPublicVenueRouteHandler({
+    buildVenues:async()=>{calls.push('legacy');throw Error('must not read legacy')},
+    buildVenue:async()=>null,buildVenueMapTip:async()=>null,
+    readCommittedPlaces:(city)=>{calls.push(city);return {status:'ready',epoch:'7',slice:{cards:rows.map(row=>({row})),total:2}} as unknown as ReturnType<NonNullable<Parameters<typeof createPublicVenueRouteHandler>[0]['readCommittedPlaces']>>}
+  });
+  const req=makeContext('GET','/api/public/places','city=moskva&mode=my-day&limit=500');
+  assert.equal(await handler(req.context),true);
+  const body=JSON.parse(req.body[0]!);
+  assert.deepEqual(calls,['moskva']);assert.deepEqual(body.places.map((v:any)=>v.id),['i1','l1']);
+  assert.equal(body.total,2);assert.equal(body.places[0].latitude,55);
+  assert.equal(body.places[0].template,undefined);assert.equal(body.places[0].legacyTemplate,'institution');assert.equal(req.headers[0]?.['cache-control'],'no-store');
+});

@@ -12,10 +12,20 @@ import {readPreparedNewYearFromRoot} from '../app/new-year-ux-preview/new-year-p
 const [sourceFile,target,out]=process.argv.slice(2);
 assert(sourceFile&&target&&out&&!fs.existsSync(target));assert(path.isAbsolute(target));
 const hash=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex');
-const input=fs.readFileSync(sourceFile),dto=JSON.parse(input.toString('utf8'));
-assert.equal(dto.version,3);assert.equal(dto.sessions.length,4192);
-const events=dto.sessions.filter((r:any)=>Array.isArray(r.landingSlugs)&&r.landingSlugs.includes('new-year'));
-const snapshot:PreviewCatalogSnapshot={events,total:events.length,generatedAt:new Date(dto.builtAt).toISOString()};
+const input=fs.readFileSync(sourceFile),capture=JSON.parse(input.toString('utf8'));
+let snapshot:PreviewCatalogSnapshot;
+const exactApi=Boolean(capture.snapshot && capture.pages && capture.sourceSHA);
+if(exactApi){
+ snapshot=capture.snapshot;
+ assert.equal(snapshot.events.length,snapshot.total);
+ assert.equal(capture.pages.reduce((n:number,p:any)=>n+p.rows,0),snapshot.total);
+ assert.match(capture.sourceSHA,/^[a-f0-9]{64}$/);
+}else{
+ assert.equal(capture.version,3);assert.equal(capture.sessions.length,4192);
+ const rawEvents=capture.sessions.filter((r:any)=>Array.isArray(r.landingSlugs)&&r.landingSlugs.includes('new-year'));
+ snapshot={events:rawEvents,total:rawEvents.length,generatedAt:new Date(capture.builtAt).toISOString()};
+}
+const events=snapshot.events;
 const start=performance.now();
 const prepared=prepareThematicPreviewSourceFromSnapshot('new-year',snapshot);
 const national=buildPreparedThematicPreviewData(prepared);
@@ -50,5 +60,5 @@ for(const key of cases){
 assert.throws(()=>readPreparedNewYearFromRoot(target,'0'.repeat(64)));
 const targetFile=path.join(target,scopes.all.file),original=fs.readFileSync(targetFile);fs.writeFileSync(targetFile,Buffer.concat([original,Buffer.from(' ')]));
 try{assert.throws(()=>readPreparedNewYearFromRoot(target,pin))}finally{fs.writeFileSync(targetFile,original)}
-fs.writeFileSync(out,JSON.stringify({pass:true,scope:'offline public frozen raw DTO rows, exact projection vs old grouping on same input; NOT API/production parity',sourceSHA:hash(input),reviewPin:pin,scopes:Object.keys(scopes).length,rawRows:events.length,buildMs,results},null,2));
+fs.writeFileSync(out,JSON.stringify({pass:true,scope:exactApi?'exact native API snapshot from frozen public catalog in isolated local fixture DB; same-input JSON parity, not production':'offline public frozen raw DTO rows, exact projection vs old grouping on same input; NOT API/production parity',sourceSHA:hash(input),reviewPin:pin,scopes:Object.keys(scopes).length,rawRows:events.length,buildMs,results},null,2));
 console.log(JSON.stringify({pin,scopes:Object.keys(scopes).length,rawRows:events.length,buildMs,results},null,2));

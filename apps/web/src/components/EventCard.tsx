@@ -221,7 +221,7 @@ export function EventCard({
 
         <EventImageBadges event={session} showSoonBadge={showSoonBadge} hideRelativeCoverDate />
         <EventFavoriteButton eventId={session.id} session={session} className="right-2 top-2 sm:right-3 sm:top-3" />
-        {showDayRouteAction && !landingActions && dayRouteVenue ? (
+        {process.env.NEXT_PUBLIC_DAIBILET_MY_DAY_EVENTS === '1' && showDayRouteAction && !landingActions && dayRouteVenue ? (
           <AddToDayRouteButton
             intent="day"
             compact

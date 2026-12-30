@@ -286,9 +286,9 @@ function prepareCatalogCache(next: CatalogCacheInput): CatalogCache {
   let physicalCityProjection: PhysicalProjectionReader | undefined;
   // Local experiment only. The native approved-delivery producer does not yet supply
   // this descriptor. Do not enable the reader in production until that path is accepted.
-  if (process.env.NODE_ENV === 'test' && process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB === '1' && next.committed) {
+  if (physicalSidecarEnabled() && next.committed) {
     const descriptor = next.indexes?.physicalCityV1;
-    const root = process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT;
+    const root = physicalSidecarRoot();
     const sourceDigest = createHash('sha256').update(JSON.stringify(sessions)).digest('hex');
     if (!root || !path.isAbsolute(root) || descriptor?.schemaVersion !== 1 ||
         !/^[a-f0-9]{64}$/.test(descriptor.manifestSha256) || descriptor.sourceSessionsSha256 !== sourceDigest)
@@ -297,7 +297,7 @@ function prepareCatalogCache(next: CatalogCacheInput): CatalogCache {
     if (physicalCityProjection.m.sourceSha !== sourceDigest || physicalCityProjection.m.sourceBuiltAt !== next.builtAt ||
         physicalCityProjection.m.fullRecords !== sessions.length)
       throw new PointerReaderPolicyError('Physical catalog generation mismatch');
-    if (physicalCityProjection.m.places && (!next.committed.places || physicalCityProjection.m.places.sourcePlacesSha256 !== valueHash(next.committed.places)))
+    if (physicalCityProjection.m.places && (!next.committed.places || descriptor.sourcePlacesSha256 !== valueHash(next.committed.places) || physicalCityProjection.m.places.sourcePlacesSha256 !== descriptor.sourcePlacesSha256))
       throw new PointerReaderPolicyError('Physical Places source mismatch');
   }
   return {
@@ -734,7 +734,47 @@ async function composeCatalogDtoFromSelection(
   return composeCatalogDtoFromPage(input, hydratedPage, total, limit, offset);
 }
 
+/** Exactly the national homepage's first popular 40: no date/filter/refresh
+ * query is silently rewritten to this projection. Ranking is computed during
+ * generation preparation, current slot hydration still applies to the page. */
+export type PreparedHomeCatalogRead = {
+  pageRows:PublicSessionDto[];total:number;facets:PublicCatalogDto['facets'];
+};
+export function isPreparedHomeCatalogQuery(query:PublicCatalogQuery){
+  return query.limit===40&&query.sort==='popular'&&Object.entries(query).every(([k,v])=>
+    v===undefined||(k==='limit'&&v===40)||(k==='sort'&&v==='popular')||
+    (k==='offset'&&v===0)||(k==='page'&&v===1)||(k==='refresh'&&v===0));
+}
+export function prepareHomeCatalogRead(visible:PublicSessionDto[]):PreparedHomeCatalogRead|null{
+  const query:PublicCatalogQuery={sort:'popular',limit:40};
+  const ranked=visible.filter(row=>matchesCatalogQuery(row,query,{date:false}));
+  // Small lists hydrate all candidates before ranking; do not change that contract.
+  if(hydrateCatalogBeforeRanking(query,ranked.length))return null;
+  const sorted=sortCatalogSessions(ranked,'popular',query);
+  return {pageRows:sorted.slice(0,40),total:sorted.length,facets:buildConditionalCatalogFacets(visible,query)};
+}
+async function resolvePreparedHomeCatalog(query:PublicCatalogQuery):Promise<PublicCatalogDto|null>{
+  if(!physicalSidecarEnabled()||!isPreparedHomeCatalogQuery(query))return null;
+  let generation:CatalogCache|null;
+  if(physicalLightLabEnabled()){
+    generation=readCurrentPhysicalLightCache();
+    if(!generation){await refreshPhysicalLightCatalog();generation=readCurrentPhysicalLightCache()}
+    else void refreshPhysicalLightCatalog();
+  }else{
+    if(!readCurrentCommittedCache())await promoteDiskCacheIfNewerAsync();
+    else maybeProbeExternalCatalog();
+    generation=readCurrentCommittedCache();
+  }
+  if(!generation?.physicalCityProjection)throw new PublicCatalogUnavailableError();
+  const home=generation?.physicalCityProjection?.home();
+  if(!generation||!home)return null;
+  const page=orderHydratedCatalogPage(await hydrateCatalogUpcomingSlots(home.pageRows,LIST_SLOT_PREVIEW_LIMIT),'popular');
+  const items=page.map(toPublicCatalogListItem);
+  assertCurrentCatalogGeneration(generation);
+  return {generatedAt:new Date().toISOString(),total:home.total,offset:0,limit:40,hasMore:items.length<home.total,items,facets:home.facets};
+}
 export async function buildPublicCatalogDto(query: PublicCatalogQuery): Promise<PublicCatalogDto> {
+  const home = await resolvePreparedHomeCatalog(query);if(home)return home;
   const addressed = await resolveTypedCitySelection(query);
   const { byIds, sourceSessions, filtered, generation } = addressed ?? await resolveCatalogSelection(query);
   // City/scoped lists are small enough to hydrate next-session times before sort.
@@ -910,7 +950,7 @@ export function readCommittedPlaces(city: string, routeType: string = 'all') {
   const cache = readCurrentCommittedCache();
   const current = cache?.committed;
   if (routeType !== 'all') {
-    if (process.env.NODE_ENV !== 'test' || process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB !== '1') return { status: 'unsupported' } as const;
+    if (!physicalSidecarEnabled()) return { status: 'unsupported' } as const;
     if (!current || !cache?.physicalCityProjection?.m.places) return { status: 'unavailable' } as const;
     try {
       const slice = cache.physicalCityProjection.places(city, routeType);
@@ -1059,6 +1099,8 @@ async function readCommittedPointer(): Promise<CommittedStageRow | undefined> {
  * PostgreSQL checks the exact immutable payload digest; API receives no full JSON.
  * Legacy routes continue the existing full reader until their addressed models are accepted.
  */
+function physicalSidecarEnabled(){return process.env.NODE_ENV==='test'&&process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB==='1'||process.env.NODE_ENV==='production'&&process.env.DAIBILET_CATALOG_DELIVERY_ROLE==='consumer'&&process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG==='1'&&process.env.DAIBILET_CITYFIRST_PHYSICAL_APPROVED==='1'}
+function physicalSidecarRoot(){return process.env.NODE_ENV==='test'?process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT:process.env.DAIBILET_CITYFIRST_PHYSICAL_ROOT}
 const physicalLightLabEnabled=()=>process.env.NODE_ENV==='test' && process.env.DAIBILET_CITYFIRST_PHYSICAL_LIGHT_LAB==='1';
 let physicalLightCache:CatalogCache|null=null;
 let physicalLightBlocked=false;
@@ -1106,7 +1148,7 @@ async function refreshPhysicalLightCatalog():Promise<void>{
         m.fullRecords<1||desc?.schemaVersion!==1||!/^[a-f0-9]{64}$/.test(desc.manifestSha256)||!/^[a-f0-9]{64}$/.test(desc.sourceSessionsSha256))
         throw new PointerReaderPolicyError('Physical native metadata rejected');
       const reader=new PhysicalProjectionReader(path.join(root,desc.manifestSha256),desc.manifestSha256,matchesCatalogQuery);
-      if(reader.m.sourceSha!==desc.sourceSessionsSha256||reader.m.sourceBuiltAt!==m.builtAt||reader.m.fullRecords!==m.fullRecords)
+      if(reader.m.sourceSha!==desc.sourceSessionsSha256||reader.m.sourceBuiltAt!==m.builtAt||reader.m.fullRecords!==m.fullRecords||(reader.m.places&&reader.m.places.sourcePlacesSha256!==desc.sourcePlacesSha256))
         throw new PointerReaderPolicyError('Physical metadata generation mismatch');
       physicalLightEpoch=epoch;
       physicalLightCache={expiresAt:m.expiresAt,staleUntil:m.staleUntil,builtAt:m.builtAt,snapshotVersion:3,

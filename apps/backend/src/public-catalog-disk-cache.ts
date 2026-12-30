@@ -19,7 +19,7 @@ export type PublicCatalogDiskIndexes = {
   catalogFacets: unknown;
   typedCityV1?: SerializedTypedCityProjection;
   /** Experimental local physical sidecar descriptor; digest belongs to the native snapshot. */
-  physicalCityV1?: { schemaVersion: 1; manifestSha256: string; sourceSessionsSha256: string };
+  physicalCityV1?: { schemaVersion: 1; manifestSha256: string; sourceSessionsSha256: string; sourcePlacesSha256?: string };
 };
 
 export interface PublicCatalogDiskSnapshot {

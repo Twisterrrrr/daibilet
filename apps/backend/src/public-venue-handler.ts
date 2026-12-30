@@ -6,6 +6,7 @@ import type { VenueMapTip } from './public-venue-map-tip.js';
 import type { readCommittedPlaces } from './public-catalog.dto.js';
 import { paginateVenueCatalogItems } from './public-venue-read.js';
 import { placeRouteFilters } from './cityfirst-places-physical.js';
+import { buildMyDayCityPlaces } from './my-day-city-places.js';
 
 export interface PreparedMapPinsPage {
   pins: NonNullable<PublicVenuesDto['pins']>;
@@ -72,6 +73,27 @@ export function createPublicVenueRouteHandler(
           return true;
         }
         sendPublicJson(context.response, pins, { cacheControl: 'no-store' });
+        return true;
+      }
+      if (context.searchParams.get('mode') === 'my-day') {
+        const allowed = new Set(['city','mode','limit','q','refs']);
+        const limit=context.searchParams.get('limit');
+        const q=context.searchParams.get('q')?.trim()||'';
+        const refRaw=context.searchParams.get('refs')||'';
+        const refs=refRaw?refRaw.split(','):[];
+        const valid = city && (limit==='30'||limit==='500') && (!q||q.length>=2&&q.length<=100) && (!refs.length||refs.length<=100&&refs.every(x=>x.length>0&&x.length<=180)) && !(q&&refs.length) && (!q||limit==='30')
+          && [...context.searchParams.keys()].every(k=>allowed.has(k)&&context.searchParams.getAll(k).length===1);
+        if (!valid || !deps.readCommittedPlaces) {
+          sendPublicJson(context.response,{error:'my_day_city_scope_missing'},{statusCode:404,cacheControl:'no-store'});
+          return true;
+        }
+        const result=deps.readCommittedPlaces(city!);
+        if(result.status!=='ready'){
+          sendPublicJson(context.response,{error:'my_day_city_snapshot_unavailable'},{statusCode:result.status==='unavailable'?503:404,cacheControl:'no-store'});
+          return true;
+        }
+        context.response.setHeader('X-Catalog-Epoch',result.epoch);
+        sendPublicJson(context.response,buildMyDayCityPlaces(result.slice.cards.map(card=>card.row),{limit:limit==='500'?500:30,query:q,refs}),{cacheControl:'no-store'});
         return true;
       }
       const page = context.searchParams.get('page') ?? '1';

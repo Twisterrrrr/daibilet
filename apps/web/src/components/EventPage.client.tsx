@@ -370,7 +370,7 @@ export function EventBuyCard({ payload }: { payload: EventPageClientPayload }) {
         </>
       )}
 
-      {dayRouteVenue ? (
+      {process.env.NEXT_PUBLIC_DAIBILET_MY_DAY_EVENTS === '1' && dayRouteVenue ? (
         <div className="mt-4">
           <AddToDayRouteButton intent="day" className="w-full !rounded-xl" venue={dayRouteVenue} />
         </div>

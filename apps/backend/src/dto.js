@@ -2172,6 +2172,41 @@ export function compactAdminLandingEvent(event) {
     proposedCategory, sourceCode, source, tags, subcategories, startsAt, priceFrom, readiness,
     upcomingSlots: upcomingSlots?.map(slot => ({ startsAt: slot.startsAt })) };
 }
+/** Private producer read model. No buyers, orders, credentials or raw provider
+ * blobs are included. Do not expose this artifact through the public catalog. */
+export async function buildAdminLandingPreparedSnapshot(db){
+  const sourceEvents=await eventRows(db,null,{lean:true});
+  const grouped=groupAdminEventRows(sourceEvents),items=grouped.map(compactAdminLandingEvent);
+  const byRule=Object.fromEntries(LANDING_RULES.map(rule=>[rule.slug,
+    items.filter(event=>matchesLandingRule(event,rule)).map(event=>event.id)]));
+  const now=Date.now();
+  return {schema:1,builtAt:now,expiresAt:now+5*60_000,items,byRule,launch:buildLaunchMetrics(grouped),sourceCount:sourceEvents.length};
+}
+let adminPreparedReviewDisabled=false;
+let adminPreparedReviewUsed=false;
+async function readAdminLandingPreparedReview(db){
+  if(adminPreparedReviewDisabled||process.env.NODE_ENV!=='test'||process.env.DAIBILET_ADMIN_LANDING_PREPARED_REVIEW!=='1')return null;
+  const file=process.env.DAIBILET_ADMIN_LANDING_PREPARED_FILE||'',pin=process.env.DAIBILET_ADMIN_LANDING_PREPARED_SHA||'';
+  const dsn=URL.parse(process.env.DATABASE_URL||'');
+  if(!path.isAbsolute(file)||!/^[a-f0-9]{64}$/.test(pin)||dsn?.hostname!=='127.0.0.1'||dsn.pathname!=='/dot_spb_msk_lab')throw Error('isolated private admin review required');
+  const [{db:database,role}]=(await db.query('select current_database() db,current_user role')).rows;
+  if(database!=='dot_spb_msk_lab'||role!=='fixture')throw Error('private review database rejected');
+  const raw=readFileSync(file);
+  if(raw.length>32*1024*1024||createHash('sha256').update(raw).digest('hex')!==pin)throw Error('private review snapshot hash rejected');
+  const x=JSON.parse(raw.toString('utf8'));
+  if(x.schema!==1||!Number.isSafeInteger(x.builtAt)||!Number.isSafeInteger(x.expiresAt)||Date.now()>=x.expiresAt||x.builtAt>Date.now()||
+     !Array.isArray(x.items)||!Number.isSafeInteger(x.sourceCount)||x.sourceCount<x.items.length||!x.byRule||!x.launch)throw Error('private review snapshot shape rejected');
+  const byId=new Map(x.items.map(item=>[item.id,item]));
+  if(byId.size!==x.items.length||x.items.some(item=>typeof item.id!=='string'||!item.id))throw Error('private review identity rejected');
+  const byRule=new Map();
+  for(const rule of LANDING_RULES){
+    const refs=x.byRule[rule.slug];
+    if(!Array.isArray(refs)||new Set(refs).size!==refs.length||refs.some(id=>!byId.has(id)))throw Error('private review rule membership rejected');
+    byRule.set(rule.slug,refs.map(id=>byId.get(id)));
+  }
+  adminPreparedReviewUsed=true;
+  return {expiresAt:x.expiresAt,staleUntil:x.expiresAt,items:x.items,launch:x.launch,byRule,sourceCount:x.sourceCount,builtAt:x.builtAt};
+}
 let adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, byRule: null, sourceCount: 0, builtAt: 0 };
 let adminGroupedEventsBuildPromise = null;
 const ADMIN_GROUPED_EVENTS_TTL_MS = Number(process.env.ADMIN_GROUPED_EVENTS_TTL_MS || 5 * 60_000);
@@ -2231,6 +2266,8 @@ async function getCachedAdminGroupedEvents(db) {
     return cached;
   }
 
+  const prepared=await readAdminLandingPreparedReview(db);
+  if(prepared){adminGroupedEventsCache=prepared;return prepared}
   return scheduleAdminGroupedEventsRebuild(db, cached.items ? 'hard-expire' : 'cold');
 }
 
@@ -2258,6 +2295,7 @@ export function isAdminGroupedEventsWarmEnabled(env = process.env) {
  * @param {import('pg').Pool | { query: Function } | null} db
  */
 export function invalidateAdminGroupedEventsCache(db = null, reason = 'invalidate') {
+  if(adminPreparedReviewUsed){adminPreparedReviewDisabled=true;adminGroupedEventsCache={expiresAt:0,staleUntil:0,items:null,launch:null,byRule:null,sourceCount:0,builtAt:0};}
   if (adminGroupedEventsCache.items) {
     adminGroupedEventsCache = {
       ...adminGroupedEventsCache,

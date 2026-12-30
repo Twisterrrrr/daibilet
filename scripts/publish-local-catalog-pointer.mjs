@@ -170,6 +170,14 @@ if (combinedCut) {
 const semantic = sha256(JSON.stringify(stableCatalog(dto, hashPlaces)));
 // Test-only: derive sidecars from the already reviewed and sanitized combined cut,
 // not the untrusted producer rows. Keep the original semantic quarantine identity.
+if (approvedDelivery && process.env.DAIBILET_CITYFIRST_PHYSICAL_APPROVED === '1') {
+  const root=process.env.DAIBILET_CITYFIRST_PHYSICAL_ROOT;
+  if(!root)throw Error('approved physical sidecar root required');
+  const {prepareApprovedPhysicalSidecar}=await import('./lib/prepare-cityfirst-physical-sidecar.mts');
+  dto=prepareApprovedPhysicalSidecar(dto,root);
+  text=JSON.stringify(dto);
+  sha=sha256(text);
+}
 if (cityFirstReview && process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT) {
   const { prepareAdmittedPhysicalSidecar } = await import('./lib/prepare-cityfirst-physical-sidecar.mts');
   dto = prepareAdmittedPhysicalSidecar(dto, process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT,
