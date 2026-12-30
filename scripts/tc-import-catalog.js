@@ -12,7 +12,7 @@ const { normalizeImportEventTitle } = require("./lib/event-title-normalize");
 const { ENTERTAINMENT_DISCO_TAXONOMY, isDiscoOrPartyEvent } = require("./lib/event-taxonomy");
 const { applyVenueAddressCanon } = require("./lib/venue-address-overrides");
 const { deactivateMissingTicketscloudEvents } = require("./lib/tc-deactivate-missing");
-const { resolveTicketscloudCityId } = require("./lib/tc-city-resolve");
+const { resolveTicketscloudCityId, lookupUnnamedTicketscloudCity } = require("./lib/tc-city-resolve");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
 const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
 
@@ -235,6 +235,7 @@ async function importCatalogEvents(catalog, options = {}) {
     const importedEventIds = rowResults.importedEventIds;
     const importedExternalIds = new Set(rowResults.importedExternalIds);
     stats.rejectedEvents = rowResults.rejectedEvents;
+    stats.quarantinedMissingCity = rowResults.quarantinedMissingCity;
     stats.providerMetadataRows = rowResults.providerMetadataRows;
     stats.importedEvents = rowResults.importedEvents;
     stats.sessions = rowResults.sessions;
@@ -338,7 +339,7 @@ async function importCatalogEvents(catalog, options = {}) {
 async function processCatalogEventRows(client, catalog, { summary, metadataByExternalId = new Map(), persistEvent, persistMetadata }) {
   const result = {
     importedExternalIds: [], importedEventIds: [], rejectedEvents: [], providerMetadataRows: 0,
-    importedEvents: 0, sessions: 0, offers: 0, tags: 0, venues: 0, cities: 0,
+    importedEvents: 0, sessions: 0, offers: 0, tags: 0, venues: 0, cities: 0, quarantinedMissingCity: 0,
     offersWithWidgetUrl: 0, eventsWithoutWidgetUrl: 0,
   };
   const cityIdCache = new Map();
@@ -370,6 +371,10 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
       for (const [key, value] of cityCacheBeforeRow) cityIdCache.set(key, value);
       // Only errors explicitly marked as row-level input problems are isolated.
       if (!(error instanceof CatalogRowError) && error?.rowError !== true) throw error;
+      if (error?.details?.reason === "UNNAMED_CITY_MISSING") {
+        result.quarantinedMissingCity += 1;
+        if (result.quarantinedMissingCity > 1) throw new Error("TicketsCloud: more than one event with unresolved city; import aborted");
+      }
       result.rejectedEvents.push({ externalId, row: index + 1, stage: "normalization_or_write", reasons: [error instanceof Error ? error.message : String(error)] });
       continue;
     }
@@ -385,6 +390,7 @@ async function processCatalogEventRows(client, catalog, { summary, metadataByExt
     if (rowStats.hasWidgetUrl) result.offersWithWidgetUrl += 1;
     else result.eventsWithoutWidgetUrl += 1;
   }
+  if (result.quarantinedMissingCity > 0 && result.importedEvents === 0) throw new Error("TicketsCloud: quarantine leaves no importable events");
   return result;
 }
 
@@ -482,7 +488,10 @@ async function importCatalogEvent(client, event, summary, cityIdCache) {
   const widgetUrl = buildTicketscloudWidgetUrl(externalId);
 
   let resolvedCityId = cityId;
-  if (cityId && city.name) {
+  const unnamedDecision = await lookupUnnamedTicketscloudCity(client, cityId, city.name, cityIdCache);
+  if (unnamedDecision.skip) throw new CatalogRowError("Unnamed provider city not found", {reason:"UNNAMED_CITY_MISSING"});
+  if (unnamedDecision.cityId) resolvedCityId = unnamedDecision.cityId;
+  if (cityId && String(city.name || "").trim()) {
     resolvedCityId = await resolveTicketscloudCityId(client, {
       cityId,
       citySlug: slugify(city.name),

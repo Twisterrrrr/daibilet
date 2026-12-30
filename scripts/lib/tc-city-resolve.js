@@ -24,4 +24,16 @@ async function resolveTicketscloudCityId(client, { cityId, citySlug, cityName },
   return resolved;
 }
 
-module.exports = { resolveTicketscloudCityId };
+
+// An unnamed source city may only reuse its exact existing provider identity.
+// Never create a City from an unnamed feed row or trust a slug alias.
+async function lookupUnnamedTicketscloudCity(client, sourceCityId, sourceCityName, cache) {
+  if (!sourceCityId || String(sourceCityName || '').trim()) return { skip: false, cityId: null };
+  if (cache?.get(sourceCityId) === sourceCityId) return { skip: false, cityId: sourceCityId };
+  const result = await client.query('select id from "City" where id = $1 for key share', [sourceCityId]);
+  const cityId = result.rows[0]?.id === sourceCityId ? sourceCityId : null;
+  if (cityId) cache?.set(sourceCityId, cityId);
+  return { skip: cityId === null, cityId };
+}
+
+module.exports = { resolveTicketscloudCityId, lookupUnnamedTicketscloudCity };
