@@ -5072,6 +5072,10 @@ export async function loadPublicEventSessionPage(db, groupEventIds, pageLimit = 
           session_venue.address as "venueAddress",
           session_source_link."externalId" as "eventExternalId",
           session_source.code as "eventSourceCode",
+          session_provider."externalId" as "providerSessionId",
+          session_provider."externalParentId" as "providerEventId",
+          session_provider."sourceCode" as "providerSessionSourceCode",
+          session_offer.id as "offerId",
           session_offer."sourceCode" as "offerSourceCode",
           session_offer.title as "offerTitle",
           session_offer."priceRub" as "offerPriceRub",
@@ -5084,10 +5088,17 @@ export async function loadPublicEventSessionPage(db, groupEventIds, pageLimit = 
         left join "EventSourceLink" session_source_link on session_source_link."eventId" = session."eventId"
         left join "Source" session_source on session_source.id = session_source_link."sourceId"
         left join lateral (
-          select "sourceCode", title, "priceRub", "widgetUrl", "deeplinkUrl", active
-          from "EventOffer"
-          where "eventId" = session."eventId" and active is not false
-          order by ("priceRub" >= $2) desc nulls last, "priceRub" asc nulls last
+          select link."externalId", link."externalParentId", source.code as "sourceCode"
+          from "ProviderLink" link join "Source" source on source.id=link."sourceId"
+          where link."sessionId"=session.id and link."entityKind"='SESSION'
+          order by link."updatedAt" desc, link.id collate "C" desc limit 1
+        ) session_provider on true
+        left join lateral (
+          select offer.id, offer."sourceCode", offer.title, offer."priceRub", offer."widgetUrl", offer."deeplinkUrl", offer.active
+          from "EventOffer" offer
+          where offer."eventId" = session."eventId" and offer.active = true
+            and (session_provider."sourceCode" is null or offer."sourceCode" = session_provider."sourceCode")
+          order by (offer."priceRub" >= $2) desc nulls last, offer."priceRub" asc nulls last, offer.id collate "C" asc
           limit 1
         ) session_offer on true
         where session."eventId" = any($1)
@@ -5263,7 +5274,7 @@ export async function buildPublicEventPage(
     representativeRow.id || event.id,
   ]);
 
-  const [sessionsResult, offersResult, sessionCountResult] = await Promise.all([
+  const [sessionsResult, offersResult, sessionCountResult, representativeOfferResult] = await Promise.all([
     loadPublicEventSessionPage(db, groupEventIds, pageLimit, pageOffset),
     db.query(
       `
@@ -5299,24 +5310,15 @@ export async function buildPublicEventPage(
       `,
       [groupEventIds],
     ),
+    db.query(`select id,"eventId","sourceCode",title,"priceRub","widgetUrl","deeplinkUrl",active
+      from "EventOffer" where "eventId"=$1 and active=true
+      order by ("priceRub">=$2) desc nulls last,"priceRub" asc nulls last,id collate "C" asc limit 1`,
+      [representativeRow.id || event.id, MIN_DISPLAY_PRICE_RUB]),
   ]);
 
   const publicOffers = preferNamedTicketOffers(dedupePublicOffers(offersResult.rows)).slice(0, 32);
 
-  const primaryOfferByEventId = primaryOfferMap(
-    sessionsResult.rows
-      .map((session) => ({
-        eventId: session.eventId,
-        sourceCode: session.offerSourceCode,
-        title: session.offerTitle,
-        priceRub: session.offerPriceRub,
-        widgetUrl: session.offerWidgetUrl,
-        deeplinkUrl: session.offerDeeplinkUrl,
-        active: session.offerActive,
-      }))
-      .filter((offer) => offer.sourceCode || offer.priceRub != null || offer.widgetUrl || offer.deeplinkUrl),
-  );
-  const primaryOffer = primaryOfferByEventId.get(representativeRow.id) || publicOffers.find((offer) => offer.active) || publicOffers[0] || null;
+  const primaryOffer = representativeOfferResult.rows[0] || null;
   const totalSessionCount = Number(sessionCountResult.rows[0]?.count ?? sessionsResult.rows.length);
   const eventPriceFrom = displayPriceFrom(
     targetPublicSession?.priceFrom,
@@ -5328,9 +5330,9 @@ export async function buildPublicEventPage(
   const purchase = purchaseInfo({
     ...representativeRow,
     sourceCode: event.sourceCode || primaryOffer?.sourceCode,
-    offerSourceCode: primaryOffer?.sourceCode || representativeRow.offerSourceCode,
-    offerWidgetUrl: primaryOffer?.widgetUrl || representativeRow.offerWidgetUrl,
-    offerDeeplinkUrl: primaryOffer?.deeplinkUrl || representativeRow.offerDeeplinkUrl,
+    offerSourceCode: primaryOffer?.sourceCode,
+    offerWidgetUrl: primaryOffer?.widgetUrl,
+    offerDeeplinkUrl: primaryOffer?.deeplinkUrl,
     externalId: representativeRow.externalId || event.externalId,
   });
   const purchaseUrl = purchase.url || fallbackWidgetUrl;
@@ -5403,21 +5405,15 @@ export async function buildPublicEventPage(
     baseEvent.institutionVenueSlug = institutionContext.slug;
   }
   baseEvent.venueStops = await loadPublicEventVenueStops(db, event.id);
+  const sessionPurchaseBindings = new Map();
   const sessions = sessionsResult.rows.map((session) => {
-    const sessionOffer = primaryOfferByEventId.get(session.eventId) || primaryOffer;
-    const sourceRow = targetPublicSession && sessionGroupIds(targetPublicSession).includes(session.eventId) ? targetPublicSession : null;
-    const sessionSourceCode = session.eventSourceCode || sessionOffer?.sourceCode || sourceRow?.offerSourceCode || sourceRow?.sourceCode || event.sourceCode;
-    const sessionExternalId = String(sessionSourceCode || '').toUpperCase().includes('TEPLOHOD')
-      ? session.eventExternalId || sourceRow?.externalId || event.externalId
-      : session.externalId || session.eventExternalId || sourceRow?.externalId || event.externalId;
-    const sessionPurchase = purchaseInfo({
-      ...sourceRow,
-      sourceCode: sessionSourceCode,
-      offerSourceCode: sessionOffer?.sourceCode || sessionSourceCode,
-      offerWidgetUrl: sessionOffer?.widgetUrl || sourceRow?.offerWidgetUrl,
-      offerDeeplinkUrl: sessionOffer?.deeplinkUrl || sourceRow?.offerDeeplinkUrl,
-      externalId: sessionExternalId,
-    });
+    const sessionSourceCode = session.providerSessionSourceCode || session.eventSourceCode || session.offerSourceCode;
+    const isTep = String(sessionSourceCode || '').toUpperCase().includes('TEPLOHOD');
+    const sessionExternalId = isTep ? session.providerEventId || session.eventExternalId : session.providerSessionId || session.externalId || session.eventExternalId;
+    const sessionPurchase = purchaseInfo({sourceCode:sessionSourceCode,offerSourceCode:session.offerSourceCode,offerWidgetUrl:session.offerWidgetUrl,offerDeeplinkUrl:session.offerDeeplinkUrl,externalId:sessionExternalId});
+    const tcSlotUrl = providerWidgetProvider(sessionSourceCode) === 'TICKETSCLOUD' ? buildProviderWidgetUrl({sourceCode:sessionSourceCode,externalId:sessionExternalId}) : null;
+    const sessionPurchaseUrl = tcSlotUrl || sessionPurchase.url;
+    sessionPurchaseBindings.set(session.id,{sourceCode:sessionSourceCode,externalId:sessionExternalId,provider:sessionPurchase.provider,mode:sessionPurchase.mode});
     const schedule = publicSessionScheduleLabels({
       startsAt: session.startsAt,
       endsAt: session.endsAt,
@@ -5441,9 +5437,9 @@ export async function buildPublicEventPage(
       eventSourceStatus: session.eventSourceStatus,
       priceFrom: displayPriceFrom(session.priceFromRub, baseEvent.priceFrom),
       vacant: session.ticketsVacant,
-      purchaseUrl: sessionPurchase.url,
-      purchaseReady: sessionPurchase.ready,
-      purchaseUrlSource: sessionPurchase.urlSource,
+      purchaseUrl: sessionPurchaseUrl,
+      purchaseReady: Boolean(sessionPurchaseUrl),
+      purchaseUrlSource: tcSlotUrl ? 'fallback' : sessionPurchase.urlSource,
     };
   });
   const pageSessions = sessions.slice(0, pageLimit);
@@ -5486,7 +5482,7 @@ export async function buildPublicEventPage(
       baseEvent.seoTitle = `${event.title} (${dateBit}): билеты и расписание | Дайбилет`;
     }
   }
-  applyEventPrimaryPurchase(baseEvent, publicSessions, event.sourceCode || primaryOffer?.sourceCode);
+  applyEventPrimaryPurchase(baseEvent, publicSessions, sessionPurchaseBindings);
   const hasExpiredEvent = eventAvailability === 'ENDED' || eventAvailability === 'NO_UPCOMING';
   if (hasExpiredEvent) {
     publicOffers.length = 0;
@@ -5580,7 +5576,7 @@ function buildPublicTicketPrices(offers, sessions, event) {
       priceRub: offer.priceRub,
       source: publicSourceLabel(offer.sourceCode),
       description: resolvePublicOfferTicketDescription(offer, title),
-      purchaseUrl: offer.widgetUrl || offer.deeplinkUrl || event.purchaseUrl || null,
+      purchaseUrl: offer.widgetUrl || offer.deeplinkUrl || (offer.eventId === event.id ? event.purchaseUrl || null : null),
       kind: 'offer',
       sortOrder: readOfferSortOrder(offer.sortOrder),
     });
@@ -5596,7 +5592,7 @@ function buildPublicTicketPrices(offers, sessions, event) {
       priceRub: session.priceFrom,
       source: null,
       description: null,
-      purchaseUrl: session.purchaseUrl || event.purchaseUrl || null,
+      purchaseUrl: session.purchaseUrl || null,
       kind: 'session',
     });
   }
@@ -5795,32 +5791,26 @@ function extractTcExternalIdFromPurchaseUrl(url) {
 }
 
 function pickPrimaryPurchasableSession(sessions) {
-  for (const session of sessions || []) {
-    if (isPublicSessionPurchaseBlocked(session)) continue;
-    if (!extractTcExternalIdFromPurchaseUrl(session.purchaseUrl)) continue;
-    return session;
-  }
-  return sessions?.[0] || null;
+  return (sessions || []).find(session => session.purchaseReady !== false && session.purchaseUrl &&
+    !(typeof session.vacant === 'number' && session.vacant <= 0)) || (sessions || []).find(session => session.purchaseUrl) || null;
 }
 
-function applyEventPrimaryPurchase(baseEvent, sessions, sourceCode) {
+function applyEventPrimaryPurchase(baseEvent, sessions, bindings) {
   const primarySession = pickPrimaryPurchasableSession(sessions);
   if (!primarySession?.purchaseUrl) return baseEvent;
-
-  const tcEventId = extractTcExternalIdFromPurchaseUrl(primarySession.purchaseUrl);
-  if (!tcEventId) return baseEvent;
-
+  const binding = bindings.get(primarySession.id);
+  if (!binding) return baseEvent; // synthetic widget session already uses the base binding
   baseEvent.purchaseUrl = primarySession.purchaseUrl;
   baseEvent.widgetUrl = primarySession.purchaseUrl;
-  if (providerWidgetProvider(sourceCode) === 'TICKETSCLOUD') {
-    baseEvent.externalId = tcEventId;
-    baseEvent.widgetPayload = {
-      ...(baseEvent.widgetPayload || {}),
-      provider: 'TICKETSCLOUD',
-      tcEventId,
-    };
-  }
-
+  baseEvent.deeplinkUrl = binding.mode === 'redirect' ? primarySession.purchaseUrl : null;
+  baseEvent.sourceCode = binding.sourceCode;
+  baseEvent.externalId = binding.externalId;
+  baseEvent.widgetProvider = binding.provider;
+  baseEvent.widgetPayload = buildProviderWidgetPayload(binding);
+  baseEvent.purchaseProvider = binding.provider;
+  baseEvent.purchaseMode = binding.mode;
+  baseEvent.purchaseReady = true;
+  baseEvent.purchaseUrlSource = primarySession.purchaseUrlSource || null;
   return baseEvent;
 }
 
@@ -5961,7 +5951,7 @@ async function eventRows(db, limit, options = {}) {
           "deeplinkUrl"
         from "EventOffer"
         where "eventId" = e.id and active = true
-        order by ("priceRub" >= ${MIN_DISPLAY_PRICE_RUB}) desc nulls last, "priceRub" asc nulls last
+        order by ("priceRub" >= ${MIN_DISPLAY_PRICE_RUB}) desc nulls last, "priceRub" asc nulls last, id collate "C" asc
         limit 1
       ) offer on true
       left join "EventSubcategory" event_subcategory on event_subcategory."eventId" = e.id
@@ -6772,7 +6762,7 @@ async function destinationSummaryRowsFast(db) {
           "deeplinkUrl"
         from "EventOffer"
         where active = true
-        order by "eventId", ("priceRub" >= $1) desc nulls last, "priceRub" asc nulls last
+        order by "eventId", ("priceRub" >= $1) desc nulls last, "priceRub" asc nulls last, id collate "C" asc
       ),
       event_base as (
         select
@@ -7325,7 +7315,7 @@ async function publicCatalogSessionsFast(db) {
           "deeplinkUrl"
         from "EventOffer"
         where active = true
-        order by "eventId", ("priceRub" >= $1) desc nulls last, "priceRub" asc nulls last
+        order by "eventId", ("priceRub" >= $1) desc nulls last, "priceRub" asc nulls last, id collate "C" asc
       ),
       event_base as (
         select
@@ -7901,7 +7891,7 @@ async function publicEventRowsLean(db, limit) {
           "deeplinkUrl"
         from "EventOffer"
         where "eventId" = e.id and active = true
-        order by ("priceRub" >= ${MIN_DISPLAY_PRICE_RUB}) desc nulls last, "priceRub" asc nulls last
+        order by ("priceRub" >= ${MIN_DISPLAY_PRICE_RUB}) desc nulls last, "priceRub" asc nulls last, id collate "C" asc
         limit 1
       ) offer on true
       group by

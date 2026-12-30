@@ -7,6 +7,8 @@ import path from 'node:path';
 import { deriveIdentityHolds, deriveStats, valueHash } from '../apps/backend/src/places-list-admission.mjs';
 import { buildCompletedCut, validateSourceProofs, requireCommercialBindings, type CompletedCutProof } from './build-spb-completed-cut.mts';
 
+import { prepareCombinedPublicCut } from './lib/prepare-combined-public-cut.mts';
+
 const sha = (x: Uint8Array) => createHash('sha256').update(x).digest('hex');
 const bytes = (x: unknown) => Buffer.from(JSON.stringify(x));
 async function fixture(t: TestContext) {
@@ -59,6 +61,74 @@ test('commercial bindings must include every concrete event ID and cannot be inf
  assert.doesNotThrow(()=>requireCommercialBindings({sessions,commercialOffers:[first,second]}));
 });
 
+
+test('commercial binding scope rejects missing representatives and repeated physical events',()=>{
+ const commercialOffers=[{eventId:'a',offerId:null,sha256:null},{eventId:'b',offerId:null,sha256:null}];
+ for(const groupEventIds of [[],['b']])
+  assert.throws(()=>requireCommercialBindings({sessions:[{id:'a',groupEventIds}],commercialOffers}),/COMMERCIAL_GROUP_REPRESENTATIVE_HOLD/);
+ for(const sessions of [
+  [{id:'a',groupEventIds:['a','b']},{id:'b'}],
+  [{id:'a',groupEventIds:['a','a']}],
+  [{id:'a'},{id:'a'}],
+ ]) assert.throws(()=>requireCommercialBindings({sessions,commercialOffers}),/COMMERCIAL_GROUP_MEMBERSHIP_HOLD/);
+ assert.doesNotThrow(()=>requireCommercialBindings({sessions:[{id:'a'},{id:'b'}],commercialOffers}));
+});
+
+test('shared V3/R4 composition independently validates unique physical group membership',()=>{
+ const now=Date.now(), base={version:3,builtAt:now-100,expiresAt:now+60000,staleUntil:now+120000};
+ assert.throws(()=>prepareCombinedPublicCut(bytes({...base,sessions:[{id:'a',groupEventIds:['b']}]}),undefined,undefined),/NATIVE_GROUP_IDENTITY/);
+ assert.throws(()=>prepareCombinedPublicCut(bytes({...base,sessions:[{id:'a',groupEventIds:['a','b']},{id:'b'}]}),undefined,undefined),/NATIVE_GROUP_MEMBERSHIP/);
+});
+
+test('a complete separately bound inventory over 256 KiB is delivered and validated', async t=>{
+  const {createRequire}=await import('node:module');
+  const sharp=createRequire(new URL('../apps/web/package.json',import.meta.url))('sharp');
+  const f=await fixture(t);
+  const image=await sharp({create:{width:2,height:2,channels:3,background:'#123456'}}).png().toBuffer();
+  const asset={sha256:sha(image),mime:'image/png',bytes:image.length};
+  await writeFile(path.join(f.input,'media',asset.sha256),image);
+  const events=JSON.parse((await readFile(path.join(f.input,'native.json'))).toString());
+  const ids=Array.from({length:800},(_,i)=>'synthetic-event-'+i);
+  events.sessions=ids.map(id=>({id,imageUrl:'/images/synthetic.png'}));
+  events.commercialOffers=ids.map(eventId=>({eventId,offerId:null,sha256:null}));
+  events.indexes.destinationIndex.moskva=ids;
+  const native=bytes(events), digest=sha(native);
+  const media=bytes({cutDigest:digest,bindings:ids.map(objectId=>({role:'event-cover',objectId,url:'/images/synthetic.png',
+    assetId:'fixture-asset',status:'ACCEPTED',rights:'ACTIVE',license:'fixture',attribution:'synthetic test only',original:asset,delivery:asset}))});
+  assert(media.length>256*1024);
+  const proof:CompletedCutProof={...f.proof,cutDigest:digest,eventsNativeSha256:digest,eventsCount:ids.length,
+    media:{cutDigest:digest,inventory:{version:1,sha256:sha(media),bytes:media.length,count:ids.length}},
+    placesReceipts:{moskva:{...f.proof.placesReceipts.moskva,cutDigest:digest}}};
+  assert(bytes(proof).length<256*1024);
+  await writeFile(path.join(f.input,'native.json'),native);
+  await writeFile(path.join(f.input,'media-inventory.json'),media);
+  await writeFile(f.approval,bytes(proof));
+  const result=await buildCompletedCut(f.options);
+  assert.deepEqual(await readFile(path.join(result.directory,'media-inventory.json')),media);
+  assert.equal((await buildCompletedCut(f.options)).directory,result.directory);
+  if(process.platform!=='win32'){
+    const {execFileSync}=await import('node:child_process');
+    const {fileURLToPath}=await import('node:url');
+    const state=path.join(path.dirname(f.output),'media-delivery-state');await mkdir(state,{mode:0o700});
+    const script=fileURLToPath(new URL('../deploy/scripts/catalog-delivery.py',import.meta.url));
+    const run=(args:string[])=>JSON.parse(execFileSync('python3',[script,'--state',state,...args],{encoding:'utf8'}));
+    assert.equal(run(['produce',result.directory]).status,'READY');
+    assert.equal(run(['status']).status,'FRESH_INBOX');
+    const stored=await readFile(path.join(state,'latest.tar'));
+    assert(stored.length>media.length);
+    const received=path.join(path.dirname(f.output),'received');await mkdir(received,{mode:0o700});
+    const receiverCode='import importlib.util,sys,pathlib; p=pathlib.Path; spec=importlib.util.spec_from_file_location("delivery",sys.argv[1]); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); f=p(sys.argv[2]).open("rb"); m.verify(f,p(sys.argv[3]).read_bytes(),p(sys.argv[4])); f.close()';
+    execFileSync('python3',['-B','-c',receiverCode,script,path.join(state,'latest.tar'),f.approval,received]);
+    assert.deepEqual(await readFile(path.join(received,'media-inventory.json')),media);
+    assert.deepEqual(await readFile(path.join(received,'media',asset.sha256)),image);
+    assert.deepEqual(await readFile(path.join(received,'native.json')),native);
+    const naive=path.join(result.directory,'media-inventory.json');await chmod(naive,0o600);await writeFile(naive,Buffer.from(media).fill(0));
+    assert.throws(()=>run(['produce',result.directory]));
+    assert.deepEqual(await readFile(path.join(state,'latest.tar')),stored);
+  }
+  await writeFile(path.join(f.input,'media-inventory.json'),Buffer.from(media).fill(0));
+  await assert.rejects(buildCompletedCut(f.options),/MEDIA_INVENTORY_HOLD/);
+});
 
 // Linux operational seam: the producer artifact pointer is not the runtime
 // pointer. The existing packager must consume it without altering the cut.

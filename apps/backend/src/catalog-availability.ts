@@ -131,17 +131,17 @@ export function isWideLifetimeSession(
 export function isFutureSlotStart(
   startsAt?: string | Date | null,
   graceMs = START_GRACE_MS,
+  now = Date.now(),
 ): boolean {
   if (!startsAt) return false;
   const startMs = Date.parse(String(startsAt));
-  return Number.isFinite(startMs) && startMs >= Date.now() - graceMs;
+  return Number.isFinite(startMs) && startMs >= now - graceMs;
 }
 
-export function hasUpcomingOrOpenSchedule(row: CatalogScheduleRow): boolean {
+export function hasUpcomingOrOpenSchedule(row: CatalogScheduleRow, now = Date.now()): boolean {
   if (String(row?.sourceStatus || '').toLowerCase() === 'widget') return true;
   if (isOpenDateCatalogRow(row)) return true;
 
-  const now = Date.now();
   const startsAtMs = row?.startsAt ? Date.parse(String(row.startsAt)) : NaN;
   const endsAtMs = row?.endsAt ? Date.parse(String(row.endsAt)) : NaN;
 
@@ -171,10 +171,10 @@ export function hasDisplayPrice(priceFrom?: number | null, minPrice = MIN_DISPLA
 }
 
 /** Listing/sale gate: schedule + purchase + not sales-blocked. Display price (≥100) is optional. */
-export function isSaleableForPublicCatalog(row: CatalogSaleableRow): boolean {
+export function isSaleableForPublicCatalog(row: CatalogSaleableRow, now = Date.now()): boolean {
   return Boolean(
     isPublicSessionRowOnSale(row) &&
-    hasUpcomingOrOpenSchedule(row) &&
+    hasUpcomingOrOpenSchedule(row, now) &&
     row.purchaseReady,
   );
 }

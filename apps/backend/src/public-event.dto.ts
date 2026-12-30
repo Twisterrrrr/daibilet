@@ -21,6 +21,7 @@ import {
 import { isLocalWeekend, resolveCityTimeZone } from './city-timezone.js';
 import { formatDate, formatTime, normalizeStartsAt, timeBucket } from './public-datetime.js';
 import { dedupePublicOffers, preferNamedTicketOffers } from './public-offers.js';
+import { loadCatalogOfferSelections, type CatalogOfferSelection } from './catalog-offer-identity.js';
 import { findLandingRule, matchingLandingSlugs } from './landing-rules.js';
 import {
   buildProviderWidgetPayload,
@@ -553,7 +554,7 @@ async function loadPublicEventDto(
   const tryCertifiedSchedule = scheduleOnly && stablePagePublished && requestedEvent.kind !== 'OPEN_DATE';
   // Wait for both queries to settle before rejecting: an early reject must not
   // release the build concurrency slot while the sibling SQL is still running.
-  const [fullSessionRows, offerRows] = await settleAllOrThrow([
+  const [fullSessionRows, offerRows, primaryOffers] = await settleAllOrThrow([
     tryCertifiedSchedule ? null : readFullSessionRows(),
     prisma.eventOffer.findMany({
       where: {
@@ -565,35 +566,32 @@ async function loadPublicEventDto(
       orderBy: [{ priceRub: 'asc' }, { id: 'asc' }],
       take: 64,
     }),
+    loadCatalogOfferSelections(prisma, offerScopeEventIds, MIN_DISPLAY_PRICE_RUB),
   ]);
 
   const offers = preferNamedTicketOffers(
     dedupePublicOffers(offerRows.map(mapOfferRecord)),
   ).slice(0, 32) as MappedOffer[];
-  const primaryOffers = primaryOfferMap(offers);
-  const representativeOffer = primaryOffers.get(representative.id) || offers[0] || null;
+  const representativeOffer = primaryOffers.get(representative.id);
   const requestedIdentity = eventIdentity(requestedEvent);
   const representativeIdentity = eventIdentity(representative);
-  const eventSourceCode = requestedIdentity.sourceCode || representativeOffer?.sourceCode || null;
-  const representativeSourceCode = representativeIdentity.sourceCode || representativeOffer?.sourceCode || eventSourceCode;
+  const representativeSourceCode = representativeIdentity.sourceCode || representativeOffer?.sourceCode || null;
   const eventPurchase = purchaseInfo({
     sourceCode: representativeSourceCode,
     offerSourceCode: representativeOffer?.sourceCode,
     offerWidgetUrl: representativeOffer?.widgetUrl,
     offerDeeplinkUrl: representativeOffer?.deeplinkUrl,
-    externalId: representativeIdentity.externalId || requestedIdentity.externalId,
+    externalId: representativeIdentity.externalId,
   });
-  const eventPurchaseUrl = eventPurchase.url || buildProviderWidgetUrl({
-    sourceCode: representativeSourceCode,
-    externalId: representativeIdentity.externalId || requestedIdentity.externalId,
-  });
+  const eventPurchaseUrl = eventPurchase.url;
 
+  const sessionPurchaseBindings = new Map<string, SessionPurchaseBinding>();
   const mapPublicSession = (session: SessionRecord) => mapSession(
     session,
     eventsById.get(session.eventId) || requestedEvent,
-    primaryOffers.get(session.eventId) || representativeOffer,
-    eventPurchaseUrl,
+    primaryOffers.get(session.eventId),
     requestedEvent,
+    binding => sessionPurchaseBindings.set(session.id, binding),
   );
   if (tryCertifiedSchedule) {
     const eligibleEventIds = offerScopeEventIds.filter((id) =>
@@ -616,14 +614,14 @@ async function loadPublicEventDto(
   }
   const sessionRows = fullSessionRows ?? await readFullSessionRows();
   const publicSessions = sessionRows.map(mapPublicSession);
-  const widgetOnlySessions = buildWidgetOnlySessions(
+  const widgetOnlySessions = representative.id === requestedEvent.id ? buildWidgetOnlySessions(
     publicSessions,
     requestedEvent,
-    eventSourceCode,
+    representativeSourceCode,
     eventPurchase,
     eventPurchaseUrl,
     undefined,
-  );
+  ) : [];
   const allSessions = dedupePublicEventSessionsByStartsAt(
     publicSessions.length ? publicSessions : widgetOnlySessions,
   );
@@ -639,7 +637,14 @@ async function loadPublicEventDto(
     : null;
   const availability = resolvePublicEventAvailability(allSessions.length > 0, lastSessionAt);
   const hasEndedFallback = allSessions.length === 0 && lastSessionAt != null;
-  const primaryPurchase = pickPrimarySessionPurchase(allSessions, eventPurchaseUrl, requestedIdentity.externalId);
+  const primaryPurchase = pickPrimarySessionPurchase(allSessions, eventPurchaseUrl, representativeIdentity.externalId);
+  const chosenSession = allSessions.find(session => session.purchaseReady !== false && !!session.purchaseUrl &&
+    !(typeof session.vacant === 'number' && session.vacant <= 0)) || allSessions.find(session => !!session.purchaseUrl);
+  const primaryBinding = chosenSession?.id ? sessionPurchaseBindings.get(chosenSession.id) : undefined;
+  const primarySourceCode = primaryBinding ? primaryBinding.sourceCode : representativeSourceCode;
+  const primaryExternalId = primaryBinding ? primaryBinding.externalId : representativeIdentity.externalId;
+  const primaryProvider = primaryBinding ? primaryBinding.provider : eventPurchase.provider;
+  const primaryMode = primaryBinding ? primaryBinding.mode : eventPurchase.mode;
   const tags = orderedEventTags(requestedEvent);
   const subcategories = pickCatalogSubcategories({
     category: requestedEvent.category?.title || null,
@@ -711,12 +716,12 @@ async function loadPublicEventDto(
     id: representative.id,
     slug: publicSlug(representative.slug),
     sourceSlug: representative.slug,
-    sourceCode: eventSourceCode,
-    externalId: primaryPurchase.externalId,
-    widgetProvider: providerForSource(eventSourceCode),
+    sourceCode: primarySourceCode,
+    externalId: primaryExternalId,
+    widgetProvider: primaryProvider,
     widgetPayload: buildProviderWidgetPayload({
-      sourceCode: eventSourceCode,
-      externalId: primaryPurchase.externalId,
+      sourceCode: primarySourceCode,
+      externalId: primaryExternalId,
     }),
     title,
     description: cleanImportedDescription(requestedEvent.override?.description || requestedEvent.description),
@@ -781,11 +786,11 @@ async function loadPublicEventDto(
     ])],
     sessionCount: allSessions.length,
     purchaseUrl: primaryPurchase.purchaseUrl,
-    widgetUrl: representativeOffer?.widgetUrl || primaryPurchase.purchaseUrl,
-    deeplinkUrl: representativeOffer?.deeplinkUrl || null,
-    purchaseReady: eventPurchase.ready || Boolean(primaryPurchase.purchaseUrl),
-    purchaseMode: eventPurchase.mode,
-    purchaseProvider: eventPurchase.provider,
+    widgetUrl: primaryPurchase.purchaseUrl,
+    deeplinkUrl: primaryBinding ? (primaryMode === 'redirect' ? primaryPurchase.purchaseUrl : null) : representativeOffer?.deeplinkUrl || null,
+    purchaseReady: Boolean(primaryPurchase.purchaseUrl),
+    purchaseMode: primaryMode,
+    purchaseProvider: primaryProvider,
     purchaseUrlSource: primaryPurchase.urlSource || eventPurchase.urlSource,
     seoH1: requestedEvent.override?.seoH1 || requestedEvent.seoH1 || title,
     seoTitle: requestedEvent.override?.seoTitle || requestedEvent.seoTitle || (() => {
@@ -834,9 +839,8 @@ async function loadPublicEventDto(
     : mergedGroupEvents;
   const purchaseOptions = await buildMergedPurchaseOptions(
     purchaseOptionEvents,
-    publicOffers,
+    primaryOffers,
     requestedEvent,
-    eventPurchaseUrl,
   );
   const related = await loadRelatedSessionsFromDb(requestedEvent, groupEventIds, 12);
   const explicitTour = await loadPublishedTourPeers(requestedEvent.id);
@@ -1190,15 +1194,17 @@ async function resolveTepPublicSlugId(requestedSlug: string): Promise<string | n
   return tepPublicSlugCache.ids.get(requestedSlug) || null;
 }
 
+type SessionPurchaseBinding = Pick<ReturnType<typeof purchaseInfo>, 'provider' | 'mode'> & {sourceCode: string | null; externalId: string | null};
 function mapSession(
   session: SessionRecord,
   event: EventRecord,
-  offer: MappedOffer | null,
-  eventPurchaseUrl: string | null,
+  selectedOffer: CatalogOfferSelection | undefined,
   requestedEvent: EventRecord,
+  onBinding: (binding: SessionPurchaseBinding) => void,
 ): PublicEventSession {
   const sessionLink = session.providerLinks[0];
-  const identity = eventIdentity(event);
+  const offer = selectedOffer?.eventId === session.eventId && (!sessionLink || sessionLink.source.code === selectedOffer.sourceCode) ? selectedOffer : null;
+  const identity = event.id === session.eventId ? eventIdentity(event) : { sourceCode: null, externalId: null };
   const sourceCode = sessionLink?.source.code || offer?.sourceCode || identity.sourceCode;
   const externalId = resolveSessionPurchaseExternalId({
     sourceCode,
@@ -1220,10 +1226,9 @@ function mapSession(
     offerSourceCode: offer?.sourceCode,
     externalId,
   });
-  const resolvedPurchaseUrl =
-    (providerForSource(sourceCode) === 'TICKETSCLOUD' && rebuiltPurchaseUrl) ||
-    purchase.url ||
-    eventPurchaseUrl;
+  const tcSlotUrl = providerForSource(sourceCode) === 'TICKETSCLOUD' ? rebuiltPurchaseUrl : null;
+  const resolvedPurchaseUrl = tcSlotUrl || purchase.url;
+  onBinding({sourceCode,externalId,provider:purchase.provider,mode:purchase.mode});
   const openDate = requestedEvent.kind === 'OPEN_DATE' || session.sourceStatus?.toLowerCase() === 'open_date';
   const wideLifetime = isWideLifetimeSession(session.startsAt, session.endsAt);
   const startsAt = openDate || wideLifetime ? null : normalizeStartsAt(session.startsAt);
@@ -1248,8 +1253,8 @@ function mapSession(
     priceFrom: displayPriceFrom(session.priceFromRub, offer?.priceRub),
     vacant: session.ticketsVacant,
     purchaseUrl: resolvedPurchaseUrl,
-    purchaseReady: purchase.ready || Boolean(resolvedPurchaseUrl),
-    purchaseUrlSource: purchase.urlSource,
+    purchaseReady: Boolean(resolvedPurchaseUrl),
+    purchaseUrlSource: tcSlotUrl ? 'fallback' : purchase.urlSource,
   };
 }
 
@@ -1321,14 +1326,6 @@ function mapOfferRecord(offer: OfferRecord): MappedOffer {
     sourceTicketId: sourceLink?.externalId || null,
     payload: offer.payload,
   };
-}
-
-function primaryOfferMap(offers: MappedOffer[]): Map<string, MappedOffer> {
-  const result = new Map<string, MappedOffer>();
-  for (const offer of offers) {
-    if (!result.has(offer.eventId)) result.set(offer.eventId, offer);
-  }
-  return result;
 }
 
 export function resolveTicketTariffEventIds(
@@ -1772,9 +1769,8 @@ function pickBetterPurchaseOption(
 
 async function buildMergedPurchaseOptions(
   groupEvents: EventRecord[],
-  offers: MappedOffer[],
+  primaryOffers: ReadonlyMap<string, CatalogOfferSelection>,
   requestedEvent: EventRecord,
-  fallbackPurchaseUrl: string | null,
 ): Promise<PublicPurchaseOptionDto[]> {
   const peers = resolveMultiPurchasePeers(groupEvents, requestedEvent);
   if (!isMultiProductMergedGroup(peers)) return [];
@@ -1782,13 +1778,6 @@ async function buildMergedPurchaseOptions(
   const mergeGroupKey = normalizeMergeGroupKey(requestedEvent.override?.mergeGroupKey);
   const mergeTitle = mergedCatalogTitle(requestedEvent);
   const upcomingStartsAt = await loadEarliestUpcomingStartsAt(peers.map((event) => event.id));
-
-  const offersByEventId = new Map<string, MappedOffer[]>();
-  for (const offer of offers) {
-    const bucket = offersByEventId.get(offer.eventId) || [];
-    bucket.push(offer);
-    offersByEventId.set(offer.eventId, bucket);
-  }
 
   const options = peers
     .map((event) => {
@@ -1798,8 +1787,7 @@ async function buildMergedPurchaseOptions(
       if (!titleKey) return null;
       if (!mergeGroupKey && mergeTitle && titleKey === normalizeGroupPart(mergeTitle)) return null;
 
-      const eventOffers = preferNamedTicketOffers(offersByEventId.get(event.id) || []);
-      const primaryOffer = eventOffers[0] || offersByEventId.get(event.id)?.[0] || null;
+      const primaryOffer = primaryOffers.get(event.id);
       const purchase = purchaseInfo({
         sourceCode: identity.sourceCode,
         offerSourceCode: primaryOffer?.sourceCode,
@@ -1818,8 +1806,8 @@ async function buildMergedPurchaseOptions(
         priceFrom,
         externalId: identity.externalId,
         purchaseProvider: purchase.provider,
-        purchaseUrl: purchase.url || fallbackPurchaseUrl,
-        widgetUrl: primaryOffer?.widgetUrl || purchase.url || fallbackPurchaseUrl,
+        purchaseUrl: purchase.url,
+        widgetUrl: primaryOffer?.widgetUrl || purchase.url,
         deeplinkUrl: primaryOffer?.deeplinkUrl || null,
         purchaseReady: purchase.ready,
         purchaseMode: purchase.mode,
@@ -1875,7 +1863,7 @@ function buildTicketPrices(
       source: sourceLabel(offer.sourceCode),
       sourceTicketId: offer.sourceTicketId,
       description: resolveOfferTicketDescription(offer, title),
-      purchaseUrl: offer.widgetUrl || offer.deeplinkUrl || event.purchaseUrl || null,
+      purchaseUrl: offer.widgetUrl || offer.deeplinkUrl || (offer.eventId === event.id ? event.purchaseUrl || null : null),
       kind: 'offer',
       sortOrder: offer.sortOrder ?? null,
     });
@@ -1889,7 +1877,7 @@ function buildTicketPrices(
       priceRub: Number(session.priceFrom),
       source: null,
       description: null,
-      purchaseUrl: session.purchaseUrl || event.purchaseUrl || null,
+      purchaseUrl: session.purchaseUrl || null,
       kind: 'session',
       sortOrder: null,
     });

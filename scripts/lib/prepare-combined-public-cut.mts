@@ -78,6 +78,7 @@ export function prepareCombinedPublicCut(
   );
   requireThat(!Object.hasOwn(events, 'placesV1'), 'EVENTS_ALREADY_COMBINED');
   const ids = new Set<string>();
+  const physicalIds = new Set<string>();
   for (const row of events.sessions) {
     requireThat(
       isObject(row) && typeof row.id === 'string' && row.id.length > 0 && !ids.has(row.id),
@@ -93,11 +94,16 @@ export function prepareCombinedPublicCut(
       (group === undefined && (!hasCount || count === 1)) ||
         (Array.isArray(group) &&
           group.length > 0 &&
-          group.every((id) => typeof id === 'string' && id.length > 0) &&
+          group.includes(row.id) &&
+          group.every((id) => typeof id === 'string' && id.trim().length > 0) &&
           new Set(group).size === group.length &&
           (!hasCount || count === group.length)),
       'NATIVE_GROUP_IDENTITY',
     );
+    for (const id of (group === undefined ? [row.id] : group as string[])) {
+      requireThat(typeof id === 'string' && id.trim().length > 0 && !physicalIds.has(id), 'NATIVE_GROUP_MEMBERSHIP');
+      physicalIds.add(id);
+    }
     ids.add(row.id);
   }
   const indexes = events.indexes;

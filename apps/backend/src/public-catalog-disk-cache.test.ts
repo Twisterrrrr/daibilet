@@ -305,6 +305,18 @@ test('native offer capture rejects incomplete, duplicate and mismatched bindings
   assert.match(catalogOfferOrder('$2','offer.'),/offer\.id collate "C" asc$/);
 });
 
+test('native offer capture rejects groups with missing representatives or repeated physical identity', () => {
+  const rows = [{catalogOffers:[{eventId:'event-a',offer:selectedOfferFixture},{eventId:'event-b',offer:null}]}];
+  for (const groupEventIds of [[],['event-b']])
+    assert.throws(()=>buildCatalogOfferIdentities(rows,[{id:'event-a',groupEventIds}]),/GROUP_REPRESENTATIVE/);
+  for (const sessions of [
+    [{id:'event-a',groupEventIds:['event-a','event-b']},{id:'event-b'}],
+    [{id:'event-a',groupEventIds:['event-a','event-a']}],
+    [{id:'event-a'},{id:'event-a'}],
+  ]) assert.throws(()=>buildCatalogOfferIdentities(rows,sessions),/GROUP_MEMBERSHIP/);
+  assert.equal(buildCatalogOfferIdentities(rows,[{id:'event-a'},{id:'event-b'}]).length,2);
+});
+
 test('native catalog SQL captures selected binding in the same statement and persists it only at the snapshot envelope', () => {
   const source=fs.readFileSync(new URL('./public-catalog.dto.ts', import.meta.url),'utf8');
   const load=source.slice(source.indexOf('async function loadPublicCatalogRows'), source.indexOf('async function attachUnambiguousEventPageSlugs'));

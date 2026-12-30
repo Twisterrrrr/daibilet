@@ -165,6 +165,8 @@ const knownSessionCities = [
 export type MapGroupedPublicSessionOptions = {
   /** Towns with saleable events >= 3: keep type=city instead of folding to the subject. */
   separateCityHubs?: ReadonlySet<string>;
+  /** Optional transaction timestamp for an offline same-cut producer. */
+  nowMs?: number;
 };
 
 export function collectSeparateCityHubNames(
@@ -209,19 +211,20 @@ export function mapGroupedPublicSession(
   const upcomingSlots = dedupeCatalogSlotsByClock(
     parseUpcomingSlots(row.upcomingSlots)
       .filter(hasSlotStart)
-      .filter((slot) => isFutureSlotStart(slot.startsAt))
+      .filter((slot) => isFutureSlotStart(slot.startsAt, undefined, options?.nowMs))
       .filter((slot) => !isPublicSalesStatusBlocked(slot.sourceStatus))
       .map((slot) => {
-        const sourceCode = slot.sourceCode || slot.offerSourceCode || row.sourceCode || row.offerSourceCode;
+        const ownsPurchase = slot.eventId === row.id;
+        const sourceCode = slot.sourceCode || slot.offerSourceCode || (ownsPurchase ? row.sourceCode || row.offerSourceCode : null);
         const slotExternalId = resolveSessionPurchaseExternalId({
           sourceCode,
           providerSessionId: slot.providerSessionId || slot.externalId,
           providerEventId: slot.providerEventId,
-          fallbackEventId: row.externalId,
+          fallbackEventId: ownsPurchase ? row.externalId : null,
         });
         const slotPurchase = purchaseInfo({
           sourceCode,
-          offerSourceCode: slot.offerSourceCode || row.offerSourceCode,
+          offerSourceCode: slot.offerSourceCode || (ownsPurchase ? row.offerSourceCode : null),
           offerWidgetUrl: slot.offerWidgetUrl,
           offerDeeplinkUrl: slot.offerDeeplinkUrl,
           externalId: slotExternalId,
@@ -235,7 +238,7 @@ export function mapGroupedPublicSession(
           timeLabel: formatTime(startsAt, timeZone),
           timeBucket: timeBucket(startsAt, timeZone),
           timeZone,
-          purchaseUrl: slotPurchase.url || purchaseUrl,
+          purchaseUrl: (slotExternalId && providerForSource(sourceCode) === 'TICKETSCLOUD' ? buildProviderWidgetUrl({sourceCode, externalId:slotExternalId}) : null) || slotPurchase.url || (ownsPurchase ? purchaseUrl : null),
         };
       })
       .sort(

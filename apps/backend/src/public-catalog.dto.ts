@@ -6,7 +6,7 @@ import path from 'node:path';
 import { Pool } from 'pg';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { CATALOG_PAGE_SIZE_DEFAULT, CATALOG_PAGE_SIZE_MAX } from '@daibilet/contracts/catalog';
-import { prisma } from '@daibilet/db';
+import { prisma, type Prisma } from '@daibilet/db';
 import { join, raw, sql } from '@daibilet/db/sql';
 import {
   ACTIVE_SESSION_SQL,
@@ -1587,7 +1587,9 @@ function scheduleInlineCatalogRebuild(reason: string): Promise<PublicSessionDto[
   return catalogBuildPromise;
 }
 
-async function attachCatalogRatings(sessions: PublicSessionDto[]): Promise<void> {
+type CatalogCaptureReader = Pick<Prisma.TransactionClient, 'review' | '$queryRaw' | '$queryRawUnsafe'>;
+
+async function attachCatalogRatings(sessions: PublicSessionDto[], db: CatalogCaptureReader = prisma): Promise<void> {
   const eventIds = [...new Set(sessions.flatMap((session) =>
     session.groupEventIds?.length ? session.groupEventIds : [session.id],
   ))];
@@ -1597,7 +1599,7 @@ async function attachCatalogRatings(sessions: PublicSessionDto[]): Promise<void>
   for (let offset = 0; offset < eventIds.length; offset += 500) {
     const batchEventIds = eventIds.slice(offset, offset + 500);
     const rows = await measureRebuildStage(`sql_review_aggregates_${Math.floor(offset / 500) + 1}`, () =>
-      prisma.review.groupBy({
+      db.review.groupBy({
         by: ['eventId'],
         where: { eventId: { in: batchEventIds }, status: 'APPROVED' },
         _avg: { rating: true },
@@ -1637,8 +1639,8 @@ function sleep(ms: number): Promise<void> {
   });
 }
 
-async function loadPinnedEventIds(): Promise<Set<string>> {
-  const rows = await prisma.$queryRaw<Array<{ eventId: string }>>(sql`
+async function loadPinnedEventIds(db: CatalogCaptureReader = prisma): Promise<Set<string>> {
+  const rows = await db.$queryRaw<Array<{ eventId: string }>>(sql`
     select distinct "eventId"
     from "LandingMatch"
     where coalesce(reasons->>'manualStatus', '') = 'PINNED'
@@ -1646,8 +1648,8 @@ async function loadPinnedEventIds(): Promise<Set<string>> {
   return new Set(rows.map((row) => row.eventId));
 }
 
-async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
-  const rows = await prisma.$queryRaw<PublicCatalogRow[]>(sql`
+async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma): Promise<PublicCatalogRow[]> {
+  const rows = await db.$queryRaw<PublicCatalogRow[]>(sql`
     with event_identity as (
       select distinct on (identity."eventId")
         identity."eventId",
@@ -2069,7 +2071,7 @@ async function loadPublicCatalogRows(): Promise<PublicCatalogRow[]> {
   return rows;
 }
 
-async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Promise<PublicSessionDto[]> {
+async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[], db: CatalogCaptureReader = prisma, strict = false): Promise<PublicSessionDto[]> {
   // Resolve the representative Event through the same verified product key as
   // header search. Do not require every dated TC slot to be written to the
   // EventPageEvent relation; old slot routes remain the fallback.
@@ -2079,7 +2081,7 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
     const pageSlugByEventId = await resolveEventPageSlugsForEventIds(eventIds, {
       query: async (query, params) => ({
         rows: await measureRebuildStage('sql_eventpage_slug_resolution', () =>
-          prisma.$queryRawUnsafe<Array<{ eventId: string; slug: string }>>(query, ...params),
+          db.$queryRawUnsafe<Array<{ eventId: string; slug: string }>>(query, ...params),
         (value) => ({ requestedEventCount: eventIds.length, returnedLinkCount: value.length })),
       }),
     });
@@ -2087,7 +2089,7 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
     const peerCityCountBySlug = new Map<string, number>();
     if (pageSlugs.length) {
       const rows = await measureRebuildStage('sql_eventpage_peer_city_counts', () =>
-        prisma.$queryRawUnsafe<Array<{ slug: string; peerCityCount: number }>>(`
+        db.$queryRawUnsafe<Array<{ slug: string; peerCityCount: number }>>(`
         SELECT current_page.slug,
           COUNT(DISTINCT peer_event."primaryCityId")::int AS "peerCityCount"
         FROM "EventPage" current_page
@@ -2139,7 +2141,7 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
     const publishedPages = new Map<string, boolean>();
     if (pageSlugs.length) {
       const rows = await measureRebuildStage('sql_eventpage_indexability', () =>
-        prisma.$queryRawUnsafe<Array<{ slug: string; isIndexable: boolean }>>(`
+        db.$queryRawUnsafe<Array<{ slug: string; isIndexable: boolean }>>(`
         SELECT slug, "isIndexable" FROM "EventPage"
         WHERE slug = ANY($1::text[]) AND status = 'READY' AND "publishedAt" IS NOT NULL
       `, pageSlugs),
@@ -2158,12 +2160,37 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[]): Pr
         ...(indexable ? { eventPageIndexableSlug: eventPageSlug } : {}),
       } : session;
     });
-  } catch {
+  } catch (error) {
+    if (strict) throw error;
     // EventPage migration may not be present on an older instance yet.
     return sessions;
   }
 }
 
+/** Offline producer seam. Caller must supply the same read-only RepeatableRead transaction
+ * used for Places; no cache publication, no disk I/O, and no fallback on read failure. */
+export async function captureNativeEventsFromTransaction(db: CatalogCaptureReader, builtAt: number) {
+  const rows = await loadPublicCatalogRows(db);
+  const pinned = await loadPinnedEventIds(db);
+  const separateCityHubs = collectSeparateCityHubNames(rows);
+  const mapped = rows.flatMap(row => {
+    const session = mapGroupedPublicSession(row, pinned, { separateCityHubs, nowMs: builtAt });
+    return session ? [session] : [];
+  });
+  const sessions = filterCatalogSessions(dedupeCrossSourceCatalogSessions(regroupMappedPublicCatalogSessions(mapped)), builtAt);
+  await attachCatalogRatings(sessions, db);
+  const complete = await attachUnambiguousEventPageSlugs(sessions, db, true);
+  if (!complete.length) throw new Error('EVENTS_CAPTURE_EMPTY');
+  const indexes = serializePublicCatalogLegacyIndexes(complete);
+  if (process.env.DAIBILET_CITYFIRST_TYPED_BUILD === '1') indexes.typedCityV1 = serializeProjectionReferences(prepareTypedCityProjection(complete, matchesCatalogQuery));
+  return {
+    version: 3 as const, builtAt,
+    expiresAt: builtAt + Math.max(30_000, PUBLIC_CATALOG_CACHE_MS),
+    staleUntil: builtAt + Math.max(60_000, PUBLIC_CATALOG_STALE_MS),
+    sessions: complete, indexes, commercialOffers: buildCatalogOfferIdentities(rows, complete),
+    sessionsBytes: Buffer.byteLength(JSON.stringify(complete), 'utf8'),
+  };
+}
 function matchesCatalogCity(session: PublicSessionDto, city: string): boolean {
   if (session.city === city || session.destination === city) return true;
   const requested = city.trim().toLowerCase();
@@ -2481,7 +2508,7 @@ function clampNumber(value: number | undefined, min: number, max: number, fallba
   return Math.min(max, Math.max(min, Math.trunc(Number(value))));
 }
 
-function filterCatalogSessions(sessions: PublicSessionDto[]): PublicSessionDto[] {
+function filterCatalogSessions(sessions: PublicSessionDto[], now = Date.now()): PublicSessionDto[] {
   return sessions.filter((session) =>
     isSaleableForPublicCatalog({
       kind: session.kind ?? null,
@@ -2489,7 +2516,7 @@ function filterCatalogSessions(sessions: PublicSessionDto[]): PublicSessionDto[]
       startsAt: session.startsAt || session.upcomingSlots?.[0]?.startsAt || null,
       purchaseReady: session.purchaseReady ?? false,
       priceFrom: session.priceFrom ?? null,
-    }),
+    }, now),
   );
 }
 

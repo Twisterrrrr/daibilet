@@ -4,7 +4,8 @@ import { open, mkdir, rename, symlink, unlink, lstat, readlink, rm } from 'node:
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareCombinedPublicCut, type VerifiedPublicCut } from './lib/prepare-combined-public-cut.mts';
-import { verifyCatalogMedia, type VerifiedCutMedia } from './lib/review-catalog-media.mts';
+import { verifyCatalogMedia } from './lib/review-catalog-media.mts';
+import { resolveCutMediaProof, MEDIA_INVENTORY_FILE, MAX_MEDIA_INVENTORY, type CutMediaProof } from './lib/media-delivery-proof.mts';
 import { parseDeliveryPlacesScope } from '../apps/backend/src/places-list-admission.mjs';
 
 const MAX_MANIFEST = 256 * 1024, MAX_DTO = 64 * 1024 * 1024, MAX_TOTAL = 250 * 1024 * 1024;
@@ -17,7 +18,7 @@ const equalKeys = (a: string[], b: string[]) => a.length === b.length && [...a].
 type SourceProof = { source: 'ticketscloud' | 'teplohod', runId: string, mode: 'FULL', status: 'SUCCESS',
   startedAt: number, finishedAt: number, acquisitionSha256: string, complete: true, rejected: 0,
   sourceCount: number, importedCount: number };
-export type CompletedCutProof = VerifiedPublicCut & { media: VerifiedCutMedia; sourceProofs: SourceProof[] };
+export type CompletedCutProof = VerifiedPublicCut & { media: CutMediaProof; sourceProofs: SourceProof[] };
 
 /** Independent acquisition/capture receipt required. A local DB SUCCESS alone is insufficient. */
 export function validateSourceProofs(proof: CompletedCutProof, scope: string, now: number, maxAgeMs: number) {
@@ -42,7 +43,16 @@ export function validateSourceProofs(proof: CompletedCutProof, scope: string, no
  * against its current authoritative commercial source. No offers synthesized. */
 export function requireCommercialBindings(dto: Record<string, unknown>) {
   req(Array.isArray(dto.sessions), 'COMMERCIAL_SCOPE_HOLD');
-  const ids = new Set<string>((dto.sessions as Array<{id:string;groupEventIds?:string[]}>).flatMap(item => item.groupEventIds ?? [item.id]));
+  const ids = new Set<string>();
+  for (const item of dto.sessions as Array<{id:string;groupEventIds?:string[]}>) {
+    req(item && typeof item.id === 'string' && !!item.id.trim(), 'COMMERCIAL_SCOPE_HOLD');
+    const members = item.groupEventIds === undefined ? [item.id] : item.groupEventIds;
+    req(Array.isArray(members) && members.includes(item.id), 'COMMERCIAL_GROUP_REPRESENTATIVE_HOLD');
+    for (const member of members) {
+      req(typeof member === 'string' && !!member.trim() && !ids.has(member), 'COMMERCIAL_GROUP_MEMBERSHIP_HOLD');
+      ids.add(member);
+    }
+  }
   const seen = new Set<string>();
   const records = dto.commercialOffers;
   req(Array.isArray(records) && records.length === ids.size && records.every(record => {
@@ -94,7 +104,9 @@ export async function buildCompletedCut({ input, output, approval, scope, maxAge
     req(isSha(digest), 'MEDIA_DIGEST');
     return readBounded(path.join(input, 'media', digest), max);
   };
-  await verifyCatalogMedia(dto, proof.cutDigest, proof.media, asset);
+  const {review, inventoryBytes} = await resolveCutMediaProof(proof.media, proof.cutDigest,
+    limit => readBounded(path.join(input, MEDIA_INVENTORY_FILE), limit));
+  await verifyCatalogMedia(dto, proof.cutDigest, review, asset);
   const token = sha(proofBytes);
   const cutName = `cut-${token}`;
   const finalDir = path.join(output, cutName);
@@ -107,9 +119,11 @@ export async function buildCompletedCut({ input, output, approval, scope, maxAge
     await mkdir(media, { mode: 0o700 });
     await writeExclusive(path.join(building, 'native.json'), native);
     await writeExclusive(path.join(building, 'places.json'), places);
-    let total = native.length + places.length + proofBytes.length;
+    let total = native.length + places.length + proofBytes.length + (inventoryBytes?.byteLength ?? 0);
+    req(total <= MAX_TOTAL, 'CUT_TOTAL_SIZE');
+    if (inventoryBytes) await writeExclusive(path.join(building, MEDIA_INVENTORY_FILE), inventoryBytes);
     const seen = new Set<string>();
-    for (const binding of proof.media.bindings) for (const item of [binding.original, binding.delivery]) {
+    for (const binding of review.bindings) for (const item of [binding.original, binding.delivery]) {
       if (seen.has(item.sha256)) continue;
       const bytes = await asset(item.sha256, item.bytes);
       req(bytes.length === item.bytes && sha(bytes) === item.sha256, 'MEDIA_CHANGED_DURING_CAPTURE');
@@ -127,7 +141,8 @@ export async function buildCompletedCut({ input, output, approval, scope, maxAge
       req((await readBounded(path.join(finalDir, 'manifest.json'), MAX_MANIFEST)).equals(proofBytes) &&
         sha(await readBounded(path.join(finalDir, 'native.json'), MAX_DTO)) === proof.eventsNativeSha256 &&
         sha(await readBounded(path.join(finalDir, 'places.json'), MAX_DTO)) === proof.placesExtensionSha256, 'EXISTING_CUT_MISMATCH');
-      for (const binding of proof.media.bindings) for (const item of [binding.original, binding.delivery]) {
+      if (inventoryBytes) req((await readBounded(path.join(finalDir, MEDIA_INVENTORY_FILE), MAX_MEDIA_INVENTORY)).equals(inventoryBytes), 'EXISTING_CUT_MEDIA_MISMATCH');
+      for (const binding of review.bindings) for (const item of [binding.original, binding.delivery]) {
         const bytes = await readBounded(path.join(finalDir, 'media', item.sha256), item.bytes);
         req(bytes.length === item.bytes && sha(bytes) === item.sha256, 'EXISTING_CUT_MEDIA_MISMATCH');
       }

@@ -719,3 +719,34 @@ test('meta sibling reuse preserves participant order', async () => {
     await prisma.$disconnect();
   }
 });
+
+test('mixed provider primary binding follows the chosen physical slot in typed and legacy EventPage', async()=>{
+  const pageId=`mixed-binding-${randomUUID()}`, cityId=`${pageId}-city`, tcId=`${pageId}-tc`, tepId=`${pageId}-tep`;
+  const eventIds=[tcId,tepId]; const tcSlot=`${tcId}-slot`,tepSlot=`${tepId}-slot`, tcExt=`${pageId}-tc-slot-id`, tepExt='987654321';
+  const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:1});const db={query:(text:string,params:unknown[])=>pool.query(text,params)};
+  const t=Date.now()+7*86400000;
+  try {
+    const tc=await prisma.source.upsert({where:{code:'TICKETSCLOUD'},update:{},create:{code:'TICKETSCLOUD',name:'Ticketscloud'}});
+    const tep=await prisma.source.upsert({where:{code:'TEPLOHOD'},update:{},create:{code:'TEPLOHOD',name:'Teplohod'}});
+    await prisma.city.create({data:{id:cityId,slug:cityId,title:'Fixture City',isDestination:true}});
+    await prisma.event.createMany({data:eventIds.map(id=>({id,slug:id,title:id,kind:'RECURRING',status:'READY',sourceStatus:'PUBLIC',primaryCityId:cityId}))});
+    await prisma.eventSession.createMany({data:[{id:tcSlot,eventId:tcId,startsAt:new Date(t+3600000),sourceStatus:'PUBLIC'},{id:tepSlot,eventId:tepId,startsAt:new Date(t),sourceStatus:'PUBLIC'}]});
+    await prisma.eventSourceLink.createMany({data:[{eventId:tcId,sourceId:tc.id,externalId:`${pageId}-tc-parent`},{eventId:tepId,sourceId:tep.id,externalId:tepExt}]});
+    await prisma.providerLink.createMany({data:[{sourceId:tc.id,entityKind:'SESSION',sessionId:tcSlot,externalId:tcExt,externalParentId:`${pageId}-tc-parent`},{sourceId:tep.id,entityKind:'SESSION',sessionId:tepSlot,externalId:`${pageId}-tep-slot-id`,externalParentId:tepExt}]});
+    await prisma.eventOffer.createMany({data:[{id:`${tcId}-offer`,eventId:tcId,sourceCode:'TICKETSCLOUD',priceRub:501,widgetUrl:'https://ticketscloud.com/v1/widgets/common?event=wrong-root'},{id:`${tepId}-offer`,eventId:tepId,sourceCode:'TEPLOHOD',priceRub:502,widgetUrl:'https://teplohod.info/event/111'}]});
+    await prisma.eventPage.create({data:{id:pageId,slug:pageId,title:'Mixed provider binding fixture',content:{},status:'READY',isIndexable:true,publishedAt:new Date(),events:{createMany:{data:eventIds.map((eventId,position)=>({eventId,position}))}}}});
+    const typed=await buildPublicEventDto(pageId,true),legacy=await buildPublicEventPage(db,pageId);
+    assert.ok(typed);assert.ok(legacy);
+    for(const output of [typed,legacy]){
+      assert.equal(output.sessions[0]?.eventId,tepId);
+      assert.equal(new URL(output.sessions[0]?.purchaseUrl || '').searchParams.get('event_id'),tepExt);
+      assert.equal(new URL(output.sessions.find((slot:any)=>slot.eventId===tcId)?.purchaseUrl || '').searchParams.get('event'),tcExt);
+      assert.equal(output.event.purchaseProvider,'TEPLOHOD');
+      assert.equal(output.event.purchaseMode,'widget');assert.equal(output.event.widgetProvider,'TEPLOHOD');
+      assert.equal(output.event.externalId,tepExt);assert.equal(output.event.widgetPayload?.tepEventId,tepExt);
+      assert.equal(new URL(output.event.purchaseUrl || '').searchParams.get('event_id'),tepExt);
+    }
+  } finally {
+    clearPublicEventDtoCache();await prisma.eventPage.deleteMany({where:{id:pageId}});await prisma.providerLink.deleteMany({where:{sessionId:{in:[tcSlot,tepSlot]}}});await prisma.eventOffer.deleteMany({where:{eventId:{in:eventIds}}});await prisma.eventSourceLink.deleteMany({where:{eventId:{in:eventIds}}});await prisma.eventSession.deleteMany({where:{eventId:{in:eventIds}}});await prisma.event.deleteMany({where:{id:{in:eventIds}}});await prisma.city.deleteMany({where:{id:cityId}});await pool.end();await prisma.$disconnect();
+  }
+});

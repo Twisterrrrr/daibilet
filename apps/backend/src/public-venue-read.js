@@ -1280,6 +1280,10 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
       : fetchVenueEventFacetCounts(venueIds),
     shell ? Promise.resolve(new Map()) : fetchVenueHeroImageFallbacks(missingHeroIds),
   ]);
+  return projectVenueHubRows(leanRows, facets, heroImageFallbacks, options);
+}
+
+function projectVenueHubRows(leanRows, facets, heroImageFallbacks, options) {
   const enriched = applyVenueEventFacetCounts(leanRows, facets).map((row) => {
     const mapped = {
       ...row,
@@ -1291,6 +1295,45 @@ async function rebuildPublicVenueHubRows(take, options = {}) {
     return applyPublicVenueNormalization(mapped);
   });
   return mergePublicVenueHubRows(enriched.filter((row) => isPublicVenueHub(row, options)));
+}
+
+/** Observe the existing full Places pipeline inside the caller's same snapshot.
+ * No cache/publisher/fetch fallback. All city slices derive from the complete
+ * national observed roster, not separately timed per-city HTTP requests. */
+export async function capturePublicPlacesFromTransaction(db, catalogSessions, cities, builtAt) {
+  const leanRows = await fetchLeanPublicVenueRows(VENUE_CATALOG_HUB_MAX, {
+    leanText: false, skipEventCounts: false, requireComplete: true,
+  }, db);
+  const ids = leanRows.map(row => row.id);
+  const facets = await fetchVenueEventFacetCounts(ids, db);
+  const missingHeroIds = leanRows.filter(row => !pickRealPublicImageUrl(row.heroImageUrl)).map(row => row.id);
+  const heroChoices = await fetchVenueHeroImageFallbacks(missingHeroIds, db);
+  const hub = projectVenueHubRows(leanRows, facets, heroChoices, { requireEvents: false });
+  const members = new Map(hub.map(row => [row.id, [...row.mergedVenueIds]]));
+  const mapped = hub.map(mapPublicVenueListItem)
+    .filter(venue => String(venue?.slug || '').trim().toLowerCase() === resolvePlaceSlugAlias(venue?.slug));
+  const nextByVenue = new Map();
+  for (const session of catalogSessions) {
+    if (!session.venueId || !session.startsAt) continue;
+    const startsAt = Date.parse(session.startsAt);
+    if (!Number.isFinite(startsAt) || startsAt < builtAt - 15 * 60 * 1000) continue;
+    const current = nextByVenue.get(session.venueId);
+    if (!current || startsAt < current.startsAt) nextByVenue.set(session.venueId, {
+      startsAt, event: { title: session.title, dateLabel: session.dateLabel },
+    });
+  }
+  const cityLabels = mapped.map(row => row.city);
+  const rowsByCity = Object.fromEntries([...cities].map(city => {
+    const rows = sortVenueCatalogItems(mapped.filter(row => publicVenueRowMatchesCityFilter(row, city)), 'events')
+      .map(row => ({ ...row, ...(nextByVenue.get(row.id)?.event ? { nextEvent: nextByVenue.get(row.id).event } : {}) }));
+    return [city, JSON.parse(JSON.stringify(rows))];
+  }));
+  // Only scoped public output + hashes/rosters are exported by the caller. Raw
+  // lean inputs stay in this process and serve as the evidence digest basis.
+  const orderedEntries = map => [...map].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0);
+  return { rowsByCity, cityLabels, premergeIds: ids,
+    membershipByCity: Object.fromEntries(Object.entries(rowsByCity).map(([city, rows]) => [city, rows.map(row => ({ id: row.id, memberIds: members.get(row.id) }))])),
+    inputEvidence: { leanRows, facets: {waterCounts: orderedEntries(facets.waterCounts), busCounts: orderedEntries(facets.busCounts)}, heroChoices: orderedEntries(heroChoices), catalogSessions } };
 }
 
 export function buildPublicVenueCityRows(take, options, cityScope, buildRows = rebuildPublicVenueHubRows) {

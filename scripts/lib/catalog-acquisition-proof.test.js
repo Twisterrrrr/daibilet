@@ -1,9 +1,16 @@
 'use strict';
 const {test}=require('node:test');const assert=require('node:assert/strict');
-const {captureTeplohodWitness,ticketscloudWitness}=require('./catalog-acquisition-proof');
+const {captureTeplohodWitness,ticketscloudWitness,normalizeTeplohodCityId}=require('./catalog-acquisition-proof');
 test('Teplohod rejects missing, empty, duplicate and malformed roster before import',()=>{
  for(const events of [null,{},[],[{id:1},{id:'1'}],[{}]]) assert.throws(()=>captureTeplohodWitness(events,[{id:1}],true),/TEP_EVENTS/);
  assert.throws(()=>captureTeplohodWitness([{id:1}],[],true),/TEP_CITIES/);
+});
+test('Teplohod city identity matches import numeric normalization',()=>{
+ for(const cities of [[{id:1},{id:'01'}],[{id:' 1 '},{id:1}],[{id:'NaN'}],[{id:'1.5'}],[{id:'9007199254740993'}],[{id:0}],[{id:' '}],[{id:true}]])
+  assert.throws(()=>captureTeplohodWitness([{id:1}],cities,true),/TEP_CITIES_IDENTITY/);
+ assert.equal(normalizeTeplohodCityId('01'),1);
+ assert.equal(normalizeTeplohodCityId('2'),2);
+ assert.equal(captureTeplohodWitness([{id:1}],[{id:'01'},{id:2}],true).cityCount,2);
 });
 test('live and fixture witnesses remain separate (not independent full approval)',()=>{
  const a=captureTeplohodWitness([{id:1}],[{id:2}],true,1),b=captureTeplohodWitness([{id:1}],[{id:2}],false,1);

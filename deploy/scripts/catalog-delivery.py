@@ -21,6 +21,8 @@ from urllib.parse import urlparse
 
 
 MANIFEST = 'manifest.json'
+MEDIA_INVENTORY = 'media-inventory.json'
+MAX_MEDIA_INVENTORY = 64 * 1024**2
 LATEST = 'latest.tar'
 MAX_MANIFEST = 256 * 1024
 MAX_DTO = 64 * 1024**2
@@ -52,7 +54,7 @@ def digest(value):
     return value
 
 
-def manifest_inventory(raw):
+def manifest_inventory(raw, media_bytes=None):
     require(0 < len(raw) <= MAX_MANIFEST, 'MANIFEST_SIZE')
     try:
         manifest = json.loads(raw.decode('utf-8'))
@@ -72,7 +74,29 @@ def manifest_inventory(raw):
         for city, receipt in cities.items():
             require(receipt['city'] == city and receipt['cutDigest'] == cut
                     and receipt['cutId'] == manifest['cutId'], 'PLACES_CUT_MISMATCH')
-        for binding in manifest['media']['bindings']:
+        media = manifest['media']
+        require(('inventory' in media) != ('bindings' in media), 'MEDIA_INVENTORY_SHAPE')
+        if 'inventory' in media:
+            descriptor = media['inventory']
+            size, count = descriptor['bytes'], descriptor['count']
+            checksum = digest(descriptor['sha256'])
+            require(type(descriptor['version']) is int and descriptor['version'] == 1
+                    and type(size) is int and 0 < size <= MAX_MEDIA_INVENTORY
+                    and type(count) is int and 0 <= count < 2**53, 'MEDIA_INVENTORY_DESCRIPTOR')
+            inventory = {MEDIA_INVENTORY: (checksum, MAX_MEDIA_INVENTORY, size), **inventory}
+            # A protected approval can be checked without the sidecar; exact media
+            # members are discovered only after its bound bytes have been read.
+            if media_bytes is None:
+                return manifest, inventory
+            require(len(media_bytes) == size and hashlib.sha256(media_bytes).hexdigest() == checksum,
+                    'MEDIA_INVENTORY_DIGEST')
+            media = json.loads(media_bytes.decode('utf-8'))
+            require(media['cutDigest'] == cut and isinstance(media['bindings'], list)
+                    and len(media['bindings']) == count, 'MEDIA_INVENTORY_CONTENT')
+        else:
+            require(media_bytes is None, 'MEDIA_INVENTORY_UNEXPECTED')
+        require(isinstance(media['bindings'], list), 'MEDIA_INVENTORY_CONTENT')
+        for binding in media['bindings']:
             for role in ('original', 'delivery'):
                 asset = binding[role]
                 checksum, size = digest(asset['sha256']), asset['bytes']
@@ -119,6 +143,16 @@ def verify(stream, approval=None, output=None):
         if output is not None:
             (output / MANIFEST).write_bytes(raw)
             (output / 'media').mkdir()
+        if MEDIA_INVENTORY in expected:
+            entry = archive.next()
+            checksum, limit, exact_size = expected[MEDIA_INVENTORY]
+            require(entry and entry.name == MEDIA_INVENTORY and entry.type == tarfile.REGTYPE
+                    and entry.size == exact_size and 0 < entry.size <= limit, 'MEDIA_INVENTORY_MEMBER')
+            media_bytes = archive.extractfile(entry).read()
+            manifest, expected = manifest_inventory(raw, media_bytes)
+            expected.pop(MEDIA_INVENTORY)
+            if output is not None:
+                (output / MEDIA_INVENTORY).write_bytes(media_bytes)
         while entry := archive.next():
             require(entry.type == tarfile.REGTYPE and entry.name in expected, 'UNEXPECTED_MEMBER')
             checksum, limit, exact_size = expected.pop(entry.name)
@@ -201,6 +235,12 @@ def produce(state, cut):
     with read_regular(cut / MANIFEST, MAX_MANIFEST) as source:
         raw = source.read(MAX_MANIFEST + 1)
     manifest, inventory = manifest_inventory(raw)
+    if MEDIA_INVENTORY in inventory:
+        _, limit, exact_size = inventory[MEDIA_INVENTORY]
+        with read_regular(cut / MEDIA_INVENTORY, limit) as source:
+            require(os.fstat(source.fileno()).st_size == exact_size, 'MEDIA_INVENTORY_MEMBER')
+            media_bytes = source.read(exact_size + 1)
+        manifest, inventory = manifest_inventory(raw, media_bytes)
     freshness(manifest)
 
     def pack(target):

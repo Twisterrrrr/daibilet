@@ -70,7 +70,17 @@ export function buildCatalogOfferIdentities(
   rows: readonly CatalogOfferCaptureRow[],
   sessions: readonly { id: string; groupEventIds?: string[] }[],
 ): CatalogOfferIdentity[] {
-  const publishedIds = new Set(sessions.flatMap(({ id, groupEventIds }) => groupEventIds ?? [id]));
+  const publishedIds = new Set<string>();
+  for (const { id, groupEventIds } of sessions) {
+    const members = groupEventIds === undefined ? [id] : groupEventIds;
+    if (typeof id !== 'string' || !id.trim() || !Array.isArray(members) || !members.includes(id))
+      throw new Error('CATALOG_OFFER_GROUP_REPRESENTATIVE');
+    for (const member of members) {
+      if (typeof member !== 'string' || !member.trim() || publishedIds.has(member))
+        throw new Error('CATALOG_OFFER_GROUP_MEMBERSHIP');
+      publishedIds.add(member);
+    }
+  }
   const identities = new Map<string, CatalogOfferIdentity>();
   for (const row of rows) {
     if (!Array.isArray(row.catalogOffers)) throw new Error('CATALOG_OFFER_CAPTURE_MISSING');

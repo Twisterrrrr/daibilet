@@ -419,3 +419,15 @@ test('native selected-offer capture metadata never appears in public session DTO
   assert.equal(Object.hasOwn(session,'commercialOffers'),false);
   assert.doesNotMatch(JSON.stringify(session),/private-capture-sentinel/);
 });
+
+test('foreign slot cannot inherit the representative event purchase URL', () => {
+  const result=mapGroupedPublicSession(catalogRow({groupEventIds:['event-local-1','event-local-2'],groupedEventsCount:2,
+    offerWidgetUrl:'https://ticketscloud.com/v1/widgets/common?event=wrong-representative',upcomingSlots:[
+      {id:'slot-foreign',eventId:'event-local-2',startsAt:futureSlotIso(24)},
+      {id:'slot-correct',eventId:'event-local-2',startsAt:futureSlotIso(48),sourceCode:'TICKETSCLOUD',providerSessionId:'own-slot-id',offerWidgetUrl:'https://ticketscloud.com/v1/widgets/common?event=wrong-event'},
+    ]}));
+  assert.ok(result);
+  assert.equal(result.upcomingSlots?.find(s=>s.id==='slot-foreign')?.purchaseUrl,null);
+  const correct=result.upcomingSlots?.find(s=>s.id==='slot-correct')?.purchaseUrl;
+  assert.ok(correct); assert.equal(new URL(correct).searchParams.get('event'),'own-slot-id');
+});

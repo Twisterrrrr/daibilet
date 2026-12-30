@@ -1,5 +1,7 @@
 import type { Prisma, VenueKind } from '@daibilet/db';
 import { prisma } from '@daibilet/db';
+
+export type VenueCaptureReader = Pick<Prisma.TransactionClient, 'venue' | 'city' | '$queryRaw' | '$queryRawUnsafe'>;
 import { join } from '@daibilet/db/sql';
 
 import { isUsableCatalogImageUrl, pickFirstUsableEventImageUrl } from './event-image-url.js';
@@ -124,8 +126,8 @@ export type PublicVenueCityScope = {
 };
 
 /** Small reference list used to resolve legacy/public city aliases before venue reads. */
-export async function fetchPublicVenueCityReferences(): Promise<Array<{ id: string; title: string; slug: string }>> {
-  return prisma.city.findMany({
+export async function fetchPublicVenueCityReferences(db: VenueCaptureReader = prisma): Promise<Array<{ id: string; title: string; slug: string }>> {
+  return db.city.findMany({
     select: { id: true, title: true, slug: true },
   });
 }
@@ -140,6 +142,7 @@ export async function fetchPublicVenueCityReferences(): Promise<Array<{ id: stri
  */
 export async function fetchVenueDistinctEventCounts(
   venueIds: string[],
+  db: VenueCaptureReader = prisma,
 ): Promise<Map<string, VenueEventCounts>> {
   const counts = new Map<string, VenueEventCounts>();
   const ids = [...new Set((venueIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
@@ -148,7 +151,7 @@ export async function fetchVenueDistinctEventCounts(
   const titleExpr = sqlNormalizedEventTitle('raw_title');
   for (const batch of chunkIds(ids)) {
     const placeholders = batch.map((_, i) => `$${i + 1}`).join(', ');
-    const distinctRows = await prisma.$queryRawUnsafe<Array<{ venueId: string; events: number }>>(
+    const distinctRows = await db.$queryRawUnsafe<Array<{ venueId: string; events: number }>>(
       `
         WITH scoped AS MATERIALIZED (
           SELECT e."venueId", e.id,
@@ -194,6 +197,7 @@ export async function fetchVenueDistinctEventCounts(
 /** Distinct STOP-linked events per venue (EventVenueRouteItem role=STOP). */
 export async function fetchVenueStopEventCounts(
   venueIds: string[],
+  db: VenueCaptureReader = prisma,
 ): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   const ids = [...new Set((venueIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
@@ -201,7 +205,7 @@ export async function fetchVenueStopEventCounts(
 
   for (const batch of chunkIds(ids)) {
     const placeholders = batch.map((_, i) => `$${i + 1}`).join(', ');
-    const rows = await prisma.$queryRawUnsafe<Array<{ venueId: string; stops: number }>>(
+    const rows = await db.$queryRawUnsafe<Array<{ venueId: string; stops: number }>>(
       `
         select
           link."venueId" as "venueId",
@@ -238,7 +242,9 @@ export async function fetchLeanPublicVenueRows(
     pierCandidatesOnly?: boolean;
     skipEventCounts?: boolean;
     cityScope?: PublicVenueCityScope;
+    requireComplete?: boolean;
   } = {},
+  db: VenueCaptureReader = prisma,
 ): Promise<LeanPublicVenueRow[]> {
   const take = Math.max(1, Math.min(Number(limit) || VENUE_LEAN_HUB_MAX, VENUE_LEAN_HUB_MAX));
   const q = String(options.q || '').trim();
@@ -274,7 +280,7 @@ export async function fetchLeanPublicVenueRows(
   // titles after «П» (Петропавловская, Спас, Стрелка…) from /locations.
   const contentTake = Math.min(Math.max(take, 500), VENUE_LEAN_HUB_MAX);
   const [rows, contentRows] = await Promise.all([
-    prisma.venue.findMany({
+    db.venue.findMany({
       where,
       select: venueListSelect,
       // Shell keeps _count order for «по афише» ranking; distinct products fill later.
@@ -285,7 +291,7 @@ export async function fetchLeanPublicVenueRows(
     }),
     q || options.pierCandidatesOnly
       ? Promise.resolve([] as VenueListRecord[])
-      : prisma.venue.findMany({
+      : db.venue.findMany({
           where: {
             pageStatus: { in: ['PUBLISHED', 'CANDIDATE'] },
             kind: { in: contentKinds },
@@ -317,7 +323,7 @@ export async function fetchLeanPublicVenueRows(
         .filter(Boolean))]
     : [];
   const mergeGroupRows = mergeGroupTitles.length
-    ? await prisma.venue.findMany({
+    ? await db.venue.findMany({
         where: {
           pageStatus: { not: 'HIDDEN' },
           OR: [
@@ -330,6 +336,9 @@ export async function fetchLeanPublicVenueRows(
       })
     : [];
 
+  if (options.requireComplete && (rows.length >= take || contentRows.length >= contentTake || mergeGroupRows.length >= take)) {
+    throw new Error('PLACES_CAPTURE_ROSTER_MAY_BE_TRUNCATED');
+  }
   const byId = new Map<string, VenueListRecord>();
   for (const row of rows as VenueListRecord[]) byId.set(row.id, row);
   for (const row of contentRows as VenueListRecord[]) {
@@ -348,8 +357,8 @@ export async function fetchLeanPublicVenueRows(
   }
   const ids = merged.map((row) => row.id);
   const [eventCounts, stopCounts] = await Promise.all([
-    fetchVenueDistinctEventCounts(ids),
-    fetchVenueStopEventCounts(ids),
+    fetchVenueDistinctEventCounts(ids, db),
+    fetchVenueStopEventCounts(ids, db),
   ]);
   return merged.map((row) =>
     mapLeanVenueRow(
@@ -430,14 +439,14 @@ export type VenueEventFacetCounts = {
 /**
  * Lightweight SQL facets for kind inference (pier/bus) without hydrating catalog sessions.
  */
-export async function fetchVenueEventFacetCounts(venueIds: string[]): Promise<VenueEventFacetCounts> {
+export async function fetchVenueEventFacetCounts(venueIds: string[], db: VenueCaptureReader = prisma): Promise<VenueEventFacetCounts> {
   const waterCounts = new Map<string, number>();
   const busCounts = new Map<string, number>();
   const ids = [...new Set((venueIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
   if (!ids.length) return { waterCounts, busCounts };
 
   for (const batch of chunkIds(ids)) {
-    const rows = await prisma.$queryRaw<Array<{ venueId: string; waterEvents: number; busEvents: number }>>`
+    const rows = await db.$queryRaw<Array<{ venueId: string; waterEvents: number; busEvents: number }>>`
       with candidates as materialized (
         select e.id, e."venueId", e.title, e."categoryId", e."primarySubcategoryId"
         from "Event" e
@@ -500,12 +509,13 @@ function isRealPublicHeroCandidate(url: string | null | undefined): boolean {
  */
 export async function fetchVenueHeroImageFallbacks(
   venueIds: string[],
+  db: VenueCaptureReader = prisma,
 ): Promise<Map<string, string>> {
   const fallbacks = new Map<string, string>();
   const ids = [...new Set((venueIds || []).map((id) => String(id || '').trim()).filter(Boolean))];
   if (!ids.length) return fallbacks;
 
-  const rows = await prisma.$queryRaw<Array<{ venueId: string; imageUrl: string | null }>>`
+  const rows = await db.$queryRaw<Array<{ venueId: string; imageUrl: string | null }>>`
     select distinct on (e."venueId")
       e."venueId" as "venueId",
       coalesce(nullif(trim(o."imageUrl"), ''), nullif(trim(e."imageUrl"), '')) as "imageUrl"
@@ -516,7 +526,7 @@ export async function fetchVenueHeroImageFallbacks(
       and coalesce(nullif(trim(o."imageUrl"), ''), nullif(trim(e."imageUrl"), '')) is not null
       and coalesce(nullif(trim(o."imageUrl"), ''), nullif(trim(e."imageUrl"), '')) !~* '^/images/cities/'
       and coalesce(nullif(trim(o."imageUrl"), ''), nullif(trim(e."imageUrl"), '')) !~* 'placeholder\\.gif'
-    order by e."venueId", e."updatedAt" desc nulls last
+    order by e."venueId", e."updatedAt" desc nulls last, e.id collate "C" asc
   `;
 
   for (const row of rows) {

@@ -15,7 +15,7 @@ const { ENTERTAINMENT_DISCO_TAXONOMY, isDiscoOrPartyEvent } = require("./lib/eve
 const { applyVenueAddressCanon } = require("./lib/venue-address-overrides");
 const { ensureEventPageShells } = require("./lib/event-page-provision");
 const { scheduleEditorialRegistryRefresh } = require("./lib/editorial-registry-refresh");
-const { captureTeplohodWitness } = require("./lib/catalog-acquisition-proof");
+const { captureTeplohodWitness, normalizeTeplohodCityId } = require("./lib/catalog-acquisition-proof");
 
 const fixturesDir = path.resolve(process.env.TEP_FIXTURES_DIR || path.join(rootDir, "data", "teplohod", "fixtures"));
 const eventsPath = path.join(fixturesDir, "events-compact.json");
@@ -48,7 +48,7 @@ async function main() {
   const acquisition = captureTeplohodWitness(events,cities,live);
   if (process.env.DAIBILET_CATALOG_DELIVERY_ROLE === "producer" && !live) throw Error("TEP_LIVE_ACQUISITION_REQUIRED");
   const manifest = !live && fs.existsSync(manifestPath) ? readJson(manifestPath) : {};
-  const cityById = new Map(cities.map((city) => [Number(city.id), city.name]));
+  const cityById = new Map(cities.map((city) => [normalizeTeplohodCityId(city.id), city.name]));
 
   const client = await pool.connect();
   const syncId = `sync_tep_${Date.now()}`;
@@ -115,7 +115,7 @@ async function main() {
       const placeCanon = resolvePlaceCanon(sourceEvent, primaryPlace);
       const cityName =
         placeCanon.canon.city ||
-        cityById.get(Number(primaryPlace.city_id)) ||
+        cityById.get(normalizeTeplohodCityId(primaryPlace.city_id)) ||
         cityFromAddress(primaryPlace.address) ||
         cityFromTitle(sourceEvent.title) ||
         "Не указан";

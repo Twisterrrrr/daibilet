@@ -159,8 +159,23 @@ if (combinedCut) {
     }
   }
   const { verifyCatalogMedia } = await import('./lib/review-catalog-media.mts');
-  await verifyCatalogMedia(dto, receipt.cutDigest, receipt.media,
+  const { resolveCutMediaProof, MEDIA_INVENTORY_FILE } = await import('./lib/media-delivery-proof.mts');
+  const { review } = receipt.media === undefined && cityFirstReview ? { review: undefined } :
+    await resolveCutMediaProof(receipt.media, receipt.cutDigest,
+      limit => readLocalFile(join(dirname(receiptPath), MEDIA_INVENTORY_FILE), limit));
+  await verifyCatalogMedia(dto, receipt.cutDigest, review,
     (digest, limit) => readLocalFile(join(dirname(receiptPath), 'media', digest), limit));
+  if (approvedDelivery && review?.bindings.length) {
+    const { verifyProtectedCurrentCatalogMedia } = await import('./lib/current-media-preflight.mts');
+    await verifyProtectedCurrentCatalogMedia(dto, receipt.cutDigest, review, {
+      authorityPath: process.env.DAIBILET_CURRENT_MEDIA_AUTHORITY_FILE,
+      authoritySha256: process.env.DAIBILET_CURRENT_MEDIA_AUTHORITY_SHA256,
+      generation: process.env.DAIBILET_CURRENT_MEDIA_GENERATION,
+      servingRoot: process.env.DAIBILET_CURRENT_MEDIA_SERVING_ROOT,
+    });
+  }
+  // The current SQL contract still controls admission and rollback; do not
+  // use a passed preflight alone to restore sanitized actions.
   const { projectCityFirstWithoutUnverifiedActions, assertApprovedCityFirstParity } = await import('./lib/project-cityfirst-admission.mts');
   const projected = projectCityFirstWithoutUnverifiedActions(dto);
   if (approvedDelivery) assertApprovedCityFirstParity(dto, projected);

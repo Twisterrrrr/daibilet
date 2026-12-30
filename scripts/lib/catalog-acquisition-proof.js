@@ -8,14 +8,21 @@ function readJsonWithSha(file) {
   const bytes = fs.readFileSync(file);
   return { value: JSON.parse(bytes.toString('utf8')), sha256: sha(bytes) };
 }
-function checkRoster(rows, field, label) {
+// City identity uses the same numeric domain as Teplohod's import lookup.
+function normalizeTeplohodCityId(raw) {
+  if ((typeof raw !== 'string' && typeof raw !== 'number') ||
+      !String(raw).trim()) return null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+function checkRoster(rows, field, label, normalize = raw => String(raw).trim()) {
   if (!Array.isArray(rows) || !rows.length) throw Error(label + '_EMPTY_OR_MALFORMED');
   const ids = new Set();
   for (const row of rows) {
     const raw = row?.[field];
-    if ((typeof raw !== 'string' && typeof raw !== 'number') || !String(raw).trim() || ids.has(String(raw).trim()))
-      throw Error(label + '_IDENTITY');
-    ids.add(String(raw).trim());
+    const key = (typeof raw === 'string' || typeof raw === 'number') ? normalize(raw) : null;
+    if (key === null || key === '' || ids.has(key)) throw Error(label + '_IDENTITY');
+    ids.add(key);
   }
   return ids.size;
 }
@@ -23,7 +30,7 @@ function checkRoster(rows, field, label) {
 // attestation that the provider's entire current catalogue was returned.
 function captureTeplohodWitness(events, cities, live, acquiredAt = Date.now()) {
   const sourceCount = checkRoster(events, 'id', 'TEP_EVENTS');
-  const cityCount = checkRoster(cities, 'id', 'TEP_CITIES');
+  const cityCount = checkRoster(cities, 'id', 'TEP_CITIES', normalizeTeplohodCityId);
   return { source:'teplohod', mode:live?'LIVE_ARRAY_OBSERVED':'FIXTURE', acquiredAt,
     sourceCount, cityCount, acquisitionSha256:sha(JSON.stringify([events,cities])),
     requiresIndependentCompleteness:true };
@@ -52,4 +59,4 @@ function ticketscloudWitness({catalog,metadata,summary,required=false}) {
     statuses,acquisitionSha256:sha(JSON.stringify([proof.catalogSha256,proof.metadataSha256])),
     requiresIndependentCompleteness:true};
 }
-module.exports={readJsonWithSha,captureTeplohodWitness,ticketscloudWitness};
+module.exports={readJsonWithSha,captureTeplohodWitness,ticketscloudWitness,normalizeTeplohodCityId};
