@@ -54,7 +54,7 @@ async function readOperatorApproval(path) {
 }
 
 function stableCatalog(dto, hashPlaces) {
-  const { builtAt, expiresAt, staleUntil, placesV1, ...native } = dto;
+  const { builtAt, expiresAt, staleUntil, placesV1, localMediaAuthorityV2, ...native } = dto;
   if (placesV1 === undefined) return native;
   // Keep the existing rollback quarantine effective across lease renewals.
   // Cut provenance can change even when the actual public Places content repeats.
@@ -70,7 +70,10 @@ function stableCatalog(dto, hashPlaces) {
 
 const [path, runId, mode, placesPath, receiptPath, approvalPath, ...extra] = process.argv.slice(2);
 const cityFirstReview = mode === '--city-first-review';
-const approvedDelivery = mode === '--approved-delivery';
+const previewOnly = mode === '--approved-delivery-preview';
+const approvedDelivery = mode === '--approved-delivery' || previewOnly;
+const nativeV2 = approvedDelivery && process.env.DAIBILET_PG_CATALOG_ADMISSION_V2 === '1';
+if(previewOnly && !nativeV2) throw Error('NATIVE_V2_PREVIEW_REQUIRED');
 const combinedCut = cityFirstReview || approvedDelivery;
 if (!/^dto-[0-9]+-[0-9]+$/.test(runId || '') ||
     (mode !== undefined && (!combinedCut || !placesPath || !receiptPath || extra.length ||
@@ -165,21 +168,27 @@ if (combinedCut) {
       limit => readLocalFile(join(dirname(receiptPath), MEDIA_INVENTORY_FILE), limit));
   await verifyCatalogMedia(dto, receipt.cutDigest, review,
     (digest, limit) => readLocalFile(join(dirname(receiptPath), 'media', digest), limit));
-  if (approvedDelivery && review?.bindings.length) {
-    const { verifyProtectedCurrentCatalogMedia } = await import('./lib/current-media-preflight.mts');
-    await verifyProtectedCurrentCatalogMedia(dto, receipt.cutDigest, review, {
-      authorityPath: process.env.DAIBILET_CURRENT_MEDIA_AUTHORITY_FILE,
-      authoritySha256: process.env.DAIBILET_CURRENT_MEDIA_AUTHORITY_SHA256,
-      generation: process.env.DAIBILET_CURRENT_MEDIA_GENERATION,
-      servingRoot: process.env.DAIBILET_CURRENT_MEDIA_SERVING_ROOT,
-    });
+  const mediaConfig = {
+    authorityPath: process.env.DAIBILET_CURRENT_MEDIA_AUTHORITY_FILE,
+    authoritySha256: process.env.DAIBILET_CURRENT_MEDIA_AUTHORITY_SHA256,
+    generation: process.env.DAIBILET_CURRENT_MEDIA_GENERATION,
+    servingRoot: process.env.DAIBILET_CURRENT_MEDIA_SERVING_ROOT,
+  };
+  if (nativeV2) {
+    const {prepareApprovedNativeV2Cut}=await import('./lib/approved-native-v2.mts');
+    // Proposed exact body: independent native approval and current witnesses
+    // still required within the original atomic pointer transaction.
+    dto=await prepareApprovedNativeV2Cut(dto,receipt.cutDigest,review,mediaConfig);
+  } else {
+    if (approvedDelivery && review?.bindings.length) {
+      const { verifyProtectedCurrentCatalogMedia } = await import('./lib/current-media-preflight.mts');
+      await verifyProtectedCurrentCatalogMedia(dto, receipt.cutDigest, review, mediaConfig);
+    }
+    const { projectCityFirstWithoutUnverifiedActions, assertApprovedCityFirstParity } = await import('./lib/project-cityfirst-admission.mts');
+    const projected = projectCityFirstWithoutUnverifiedActions(dto);
+    if (approvedDelivery) assertApprovedCityFirstParity(dto, projected);
+    dto = projected;
   }
-  // The current SQL contract still controls admission and rollback; do not
-  // use a passed preflight alone to restore sanitized actions.
-  const { projectCityFirstWithoutUnverifiedActions, assertApprovedCityFirstParity } = await import('./lib/project-cityfirst-admission.mts');
-  const projected = projectCityFirstWithoutUnverifiedActions(dto);
-  if (approvedDelivery) assertApprovedCityFirstParity(dto, projected);
-  dto = projected;
   text = JSON.stringify(dto);
   sha = sha256(text);
 }
@@ -202,6 +211,23 @@ if (cityFirstReview && process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB_ROOT) {
   text = JSON.stringify(dto);
   sha = sha256(text);
 }
+// Preview reports only the deterministic body hash for an independent reviewer.
+// No database connection, approval issuance, rights change or pointer mutation.
+if (previewOnly) {
+  console.log(JSON.stringify({event:'catalog_pointer_native_v2_preview',sha,semantic,builtAt:dto.builtAt,
+    mediaGeneration:dto.localMediaAuthorityV2.generation,authoritySha256:dto.localMediaAuthorityV2.authoritySha256,
+    status:'REQUIRES_INDEPENDENT_NATIVE_APPROVAL'}));
+  process.exit(0);
+}
+const nativeV2Contract = nativeV2 ? ", pg_get_functiondef(to_regprocedure('catalog_pointer.assert_delivery_v2(text)')), pg_get_functiondef(to_regprocedure('catalog_pointer.commercial_witness_v2(text)')), pg_get_viewdef('catalog_pointer.active_snapshot'::regclass,true)" : "";
+const nativeV2AccessGuard = nativeV2 ? [
+  " OR has_table_privilege(r.oid,'catalog_pointer.delivery_approval_v2','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')",
+  " OR has_any_column_privilege(r.oid,'catalog_pointer.delivery_approval_v2','SELECT,INSERT,UPDATE')",
+  " OR has_table_privilege(r.oid,'catalog_pointer.media_authority_v2','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')",
+  " OR has_any_column_privilege(r.oid,'catalog_pointer.media_authority_v2','SELECT,INSERT,UPDATE')",
+  " OR has_function_privilege(r.oid,to_regprocedure('catalog_pointer.assert_delivery_v2(text)'),'EXECUTE')",
+  " OR has_function_privilege(r.oid,to_regprocedure('catalog_pointer.commercial_witness_v2(text)'),'EXECUTE')",
+].join('') : "";
 process.env.DATABASE_URL = publisherUrl;
 const { prisma, disconnectPrisma } = await import(pathToFileURL(backend.resolve('@daibilet/db')).href);
 try {
@@ -215,7 +241,7 @@ try {
             json_build_array(
               pg_get_functiondef(to_regprocedure('catalog_pointer.assert_review_admission(text)')),
               pg_get_functiondef(to_regprocedure('catalog_pointer.publish_local(text,text,bigint,text,text)')),
-              pg_get_functiondef(to_regprocedure('catalog_pointer.rollback_local(bigint,text)'))
+              pg_get_functiondef(to_regprocedure('catalog_pointer.rollback_local(bigint,text)'))${nativeV2Contract}
             ) AS contract,
             EXISTS (
               SELECT 1 FROM pg_roles r WHERE (r.rolname=current_user OR pg_has_role(r.oid,'MEMBER'))
@@ -227,7 +253,7 @@ try {
                 OR has_table_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
                 OR has_any_column_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE')
                 OR has_table_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
-                OR has_any_column_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE'))
+                OR has_any_column_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE')${nativeV2AccessGuard})
             ) AS unsafe
         `);
         if (authority?.db !== approvedDatabase.db || authority.login !== approvedDatabase.role ||

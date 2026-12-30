@@ -1180,7 +1180,10 @@ async function adoptCommittedCatalog(): Promise<void> {
     committed = true;
     if (row) validatedDto = decodeCommittedCatalog(row);
   } catch (error) {
-    if (error instanceof PointerReaderPolicyError || error instanceof SyntaxError) {
+    // V2 Media authority is current, not an LKG-file claim. A policy denial or
+    // lost connection must not revive an already revoked catalog generation.
+    if (process.env.DAIBILET_PG_CATALOG_ADMISSION_V2 === '1' ||
+        error instanceof PointerReaderPolicyError || error instanceof SyntaxError) {
       pointerBlocked = true;
       throw error;
     }
