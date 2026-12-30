@@ -216,19 +216,29 @@ export function mapGroupedPublicSession(
       .map((slot) => {
         const ownsPurchase = slot.eventId === row.id;
         const sourceCode = slot.sourceCode || slot.offerSourceCode || (ownsPurchase ? row.sourceCode || row.offerSourceCode : null);
-        const slotExternalId = resolveSessionPurchaseExternalId({
+        const provider = providerForSource(sourceCode);
+        // The historical externalId field denotes an EVENT in catalog SQL.
+        // It must never be treated as an actual Ticketscloud session ID.
+        const ownSessionId = slot.providerSessionId || null;
+        const slotExternalId = provider === 'TICKETSCLOUD' ? ownSessionId : resolveSessionPurchaseExternalId({
           sourceCode,
-          providerSessionId: slot.providerSessionId || slot.externalId,
-          providerEventId: slot.providerEventId,
+          providerSessionId: ownSessionId,
+          providerEventId: slot.providerEventId || slot.externalId,
           fallbackEventId: ownsPurchase ? row.externalId : null,
         });
+        const offerSourceCode = slot.offerSourceCode || (ownsPurchase ? row.offerSourceCode : null);
+        const compatibleOffer = !provider || !offerSourceCode || providerForSource(offerSourceCode) === provider;
         const slotPurchase = purchaseInfo({
           sourceCode,
-          offerSourceCode: slot.offerSourceCode || (ownsPurchase ? row.offerSourceCode : null),
-          offerWidgetUrl: slot.offerWidgetUrl,
-          offerDeeplinkUrl: slot.offerDeeplinkUrl,
+          offerSourceCode: compatibleOffer ? offerSourceCode : null,
+          offerWidgetUrl: compatibleOffer ? slot.offerWidgetUrl : null,
+          offerDeeplinkUrl: compatibleOffer ? slot.offerDeeplinkUrl : null,
           externalId: slotExternalId,
         });
+        const slotPurchaseUrl = provider === 'TICKETSCLOUD'
+          ? (ownSessionId ? buildProviderWidgetUrl({sourceCode,externalId:ownSessionId}) ||
+            exactTicketscloudSlotOfferUrl(slotPurchase.url, ownSessionId) : slot.id ? null : slotPurchase.url)
+          : slotPurchase.url || (ownsPurchase ? purchaseUrl : null);
         const startsAt = toIsoString(slot.startsAt);
         return {
           ...(slot.id ? { id: slot.id } : {}),
@@ -238,7 +248,7 @@ export function mapGroupedPublicSession(
           timeLabel: formatTime(startsAt, timeZone),
           timeBucket: timeBucket(startsAt, timeZone),
           timeZone,
-          purchaseUrl: (slotExternalId && providerForSource(sourceCode) === 'TICKETSCLOUD' ? buildProviderWidgetUrl({sourceCode, externalId:slotExternalId}) : null) || slotPurchase.url || (ownsPurchase ? purchaseUrl : null),
+          purchaseUrl: slotPurchaseUrl,
         };
       })
       .sort(
@@ -578,6 +588,13 @@ function cleanImportedDescription(value?: string | null): string | null {
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
   return cleaned || null;
+}
+
+function exactTicketscloudSlotOfferUrl(url: string | null, sessionId: string): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).searchParams.get('event') === sessionId ? url : null;
+  } catch { return null; }
 }
 
 function parseUpcomingSlots(value: unknown): PublicCatalogSlotRow[] {

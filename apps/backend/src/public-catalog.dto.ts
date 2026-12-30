@@ -1983,24 +1983,37 @@ async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma): Promise
         min("priceFrom")::int as "priceFrom",
         max("priceTo")::int as "priceTo",
         nullif(sum(coalesce("ticketsVacant", 0)), 0)::int as vacant,
-        jsonb_agg(jsonb_build_object('eventId', id, 'offer', "catalogOffer") order by id) as "catalogOffers",
-        jsonb_agg(
-          jsonb_build_object(
-            'eventId', id,
-            'startsAt', "startsAt",
-            'externalId', "externalId",
-            'sourceCode', "sourceCode",
-            'sourceStatus', "sourceStatus",
-            'offerSourceCode', "offerSourceCode",
-            'offerWidgetUrl', "offerWidgetUrl",
-            'offerDeeplinkUrl', "offerDeeplinkUrl",
-            'vacant', "ticketsVacant"
-          )
-          order by case when lower(coalesce("sourceStatus", '')) in (${raw(PUBLIC_SALES_BLOCKED_STATUS_SQL)}) then 1 else 0 end,
-            "startsAt" asc nulls last,
-            id asc
-        ) as "upcomingSlots"
+        jsonb_agg(jsonb_build_object('eventId', id, 'offer', "catalogOffer") order by id) as "catalogOffers"
       from ranked
+      group by "groupKey"
+    ),
+    ranked_slots as (
+      select slot_event."groupKey", session.id, session."startsAt",
+        row_number() over (partition by slot_event."groupKey"
+          order by session."startsAt", session.id collate "C") as slot_rank,
+        jsonb_build_object(
+          'id', session.id,
+          'eventId', session."eventId",
+          'startsAt', session."startsAt",
+          'providerSessionId', coalesce(nullif(session_identity."providerSessionId", ''), nullif(session."externalId", '')),
+          'providerEventId', coalesce(session_identity."providerEventId",
+            case when slot_source.code is null or slot_source.code = slot_event."sourceCode" then slot_event."externalId" end),
+          'sourceCode', coalesce(slot_source.code, slot_event."sourceCode", slot_event."offerSourceCode"),
+          'sourceStatus', session."sourceStatus",
+          'offerSourceCode', slot_event."offerSourceCode",
+          'offerWidgetUrl', slot_event."offerWidgetUrl",
+          'offerDeeplinkUrl', slot_event."offerDeeplinkUrl",
+          'vacant', session."ticketsVacant"
+        ) as slot
+      from ranked slot_event
+      join "EventSession" session on session."eventId" = slot_event.id
+      left join session_identity on session_identity."sessionId" = session.id
+      left join "Source" slot_source on slot_source.id = session_identity."sourceId"
+      where ${raw(ACTIVE_SESSION_SQL)}
+    ),
+    grouped_slots as (
+      select "groupKey", jsonb_agg(slot order by "startsAt", id collate "C") as "upcomingSlots"
+      from ranked_slots where slot_rank <= 32
       group by "groupKey"
     )
     select
@@ -2060,8 +2073,9 @@ async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma): Promise
       grouped."priceFrom",
       grouped."priceTo",
       representative."ticketsVacant" as vacant,
-      grouped."upcomingSlots"
+      coalesce(grouped_slots."upcomingSlots", '[]'::jsonb) as "upcomingSlots"
     from grouped
+    left join grouped_slots on grouped_slots."groupKey" = grouped."groupKey"
     join ranked representative
       on representative."groupKey" = grouped."groupKey"
      and representative.rank = 1

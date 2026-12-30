@@ -43,6 +43,33 @@ test('uses ProviderLink SESSION identity for a Ticketscloud slot', () => {
   assert.equal(result.upcomingSlots?.[0]?.id, 'session-local-1');
 });
 
+test('event-level ID is not promoted to a Ticketscloud session ID; missing actual link has no slot CTA', () => {
+  const result = mapGroupedPublicSession(catalogRow({upcomingSlots:[
+    {id:'first',eventId:'event-local-1',startsAt:futureSlotIso(24),sourceCode:'TICKETSCLOUD',providerSessionId:'tc-slot-42',providerEventId:'tc-parent'},
+    {id:'second',eventId:'event-local-1',startsAt:futureSlotIso(25),sourceCode:'TICKETSCLOUD',providerSessionId:'tc-slot-43',providerEventId:'tc-parent'},
+    {id:'missing',eventId:'event-local-1',startsAt:futureSlotIso(26),sourceCode:'TICKETSCLOUD',externalId:'tc-parent',providerEventId:'tc-parent'},
+  ]}));
+  assert.ok(result);
+  assert.deepEqual(result.upcomingSlots?.map(s=>s.purchaseUrl ? new URL(s.purchaseUrl).searchParams.get('event') : null),['tc-slot-42','tc-slot-43',null]);
+});
+
+test('Ticketscloud without a widget token never falls back to a different event URL', () => {
+  const token=process.env.TICKETSCLOUD_WIDGET_TOKEN, alternate=process.env.TC_WIDGET_TOKEN;
+  try{
+    delete process.env.TICKETSCLOUD_WIDGET_TOKEN;delete process.env.TC_WIDGET_TOKEN;
+    const result=mapGroupedPublicSession(catalogRow({upcomingSlots:[
+      {id:'wrong',eventId:'event-local-1',startsAt:futureSlotIso(24),sourceCode:'TICKETSCLOUD',providerSessionId:'slot-42',offerWidgetUrl:'https://ticketscloud.com/v1/widgets/common?event=parent'},
+      {id:'right',eventId:'event-local-1',startsAt:futureSlotIso(25),sourceCode:'TICKETSCLOUD',providerSessionId:'slot-43',offerWidgetUrl:'https://ticketscloud.com/v1/widgets/common?event=slot-43'},
+    ]}));
+    assert.ok(result);
+    assert.equal(result.upcomingSlots?.[0]?.purchaseUrl,null);
+    assert.equal(new URL(result.upcomingSlots?.[1]?.purchaseUrl||'').searchParams.get('event'),'slot-43');
+  }finally{
+    if(token!==undefined)process.env.TICKETSCLOUD_WIDGET_TOKEN=token;
+    if(alternate!==undefined)process.env.TC_WIDGET_TOKEN=alternate;
+  }
+});
+
 test('exposes a stable EventPage slug on catalog sessions when the mapping is unambiguous', () => {
   const result = mapGroupedPublicSession(catalogRow({ eventPageSlug: 'regular-concert-moscow' }));
   assert.equal(result?.eventPageSlug, 'regular-concert-moscow');
