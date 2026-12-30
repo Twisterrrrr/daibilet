@@ -20,7 +20,7 @@ export const newYearLandingSitemapProvider: LandingSitemapProvider = {
       { citySlug: null, offers: national.data.total },
     ];
     const geoSlugs = new Set<string>();
-    for (const facet of [...national.allData.facets.cities, ...national.allData.facets.regions]) {
+    for (const facet of [...national.data.facets.cities, ...national.data.facets.regions]) {
       if (!facet.name || facet.name === 'Вся Россия' || facet.count <= 0) continue;
       const slug = facetGeoSlug(facet.name);
       if (slug) geoSlugs.add(slug);

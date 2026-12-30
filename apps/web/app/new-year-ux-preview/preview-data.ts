@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import { readPreparedNewYearSnapshot } from './new-year-prepared-review';
 import { fetchPublicApiJson, isProductionBuildPhase } from '@/server/public-api-client';
 import { resolveSessionTimeZone } from '@/lib/city-timezone';
 import { parseSessionStartsAt } from '@/lib/datetime';
@@ -124,7 +125,7 @@ const STANDALONE_CITY_NAMES = new Set([
 ]);
 const DAY_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 const SLOT_DAY_KEYS = new WeakMap<PreviewSlot, Map<string, string | null>>();
-type PreviewCatalogSnapshot = { events: PreviewEvent[]; total: number; generatedAt: string | null };
+export type PreviewCatalogSnapshot = { events: PreviewEvent[]; total: number; generatedAt: string | null };
 const NEW_YEAR_CITY_REGION_OVERRIDES: Record<string, string> = {
   Азов: 'Ростовская область',
   Арзамас: 'Нижегородская область',
@@ -534,7 +535,10 @@ async function fetchCatalogSnapshot(landingSlug: string): Promise<PreviewCatalog
 }
 
 export async function prepareThematicPreviewSource(landingSlug: PreviewTheme) {
-  const snapshot = await fetchCatalogSnapshot(landingSlug);
+  const local=landingSlug==='new-year'?readPreparedNewYearSnapshot():null;
+  return prepareThematicPreviewSourceFromSnapshot(landingSlug, local ?? await fetchCatalogSnapshot(landingSlug));
+}
+export function prepareThematicPreviewSourceFromSnapshot(landingSlug: PreviewTheme,snapshot:PreviewCatalogSnapshot){
   const rawEvents = snapshot.events;
   // Reuse this grouping for national and geo views within the same SSR request.
   const relevantEvents = landingSlug === 'new-year' ? rawEvents.filter(isRelevantToNewYearLanding) : rawEvents;

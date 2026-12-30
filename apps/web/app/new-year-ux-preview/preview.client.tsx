@@ -424,12 +424,14 @@ export function NewYearUxPreview({
   initialRegion = null,
   errorMessage,
   theme = 'new-year',
+  serverPaged = false,
 }: {
   initialData: PreviewData | null;
   initialCity?: string | null;
   initialRegion?: string | null;
   errorMessage: string | null;
   theme?: PreviewTheme;
+  serverPaged?: boolean;
 }) {
   const seasonal = theme === 'new-year';
   const landingPath = theme === 'concerts-genre' ? '/kontserty' : theme === 'family-kids' ? '/detyam-i-semyam' : '/novyj-god';
@@ -451,7 +453,7 @@ export function NewYearUxPreview({
   const [festive, setFestive] = useState(seasonal);
   const [data, setData] = useState<PreviewData | null>(initialData);
   const [catalogIndex, setCatalogIndex] = useState<NewYearPreviewIndex | null>(null);
-  const [catalogIndexState, setCatalogIndexState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [catalogIndexState, setCatalogIndexState] = useState<'loading' | 'ready' | 'failed'>(serverPaged?'failed':'loading');
   const [localVisibleCount, setLocalVisibleCount] = useState(30);
   const localVisibleCountRef = useRef(30);
   const [loadedFilterQuery, setLoadedFilterQuery] = useState(() =>
@@ -506,6 +508,7 @@ export function NewYearUxPreview({
   const pageData = catalogIndex ? localData : loadedFilterQuery === filterQuery ? data : null;
 
   useEffect(() => {
+    if(serverPaged){setCatalogIndex(null);setCatalogIndexState('failed');return;}
     const controller = new AbortController();
     const indexUrl = `/api/new-year-ux-preview?${seasonal ? '' : `theme=${theme}&`}index=1`;
     void fetch(indexUrl, { signal: controller.signal, cache: 'no-store' })
@@ -523,7 +526,7 @@ export function NewYearUxPreview({
         setCatalogIndexState('failed');
       });
     return () => controller.abort();
-  }, [seasonal, theme]);
+  }, [seasonal, theme, serverPaged]);
 
   useEffect(() => {
     const url = new URL(window.location.href);

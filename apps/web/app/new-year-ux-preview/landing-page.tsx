@@ -37,6 +37,7 @@ export async function NewYearLandingPage({ geoSlug }: { geoSlug?: string | null 
       ))}
       <NewYearUxPreview
         initialData={resolved.data}
+        serverPaged={resolved.prepared===true}
         initialCity={resolved.geo.city}
         initialRegion={resolved.geo.region}
         errorMessage={null}
