@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createPublicVenuePageCache} from './public-venue-page-cache.js';
+import {PublicCatalogUnavailableError} from './public-catalog-unavailable.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {stripTypeScriptTypes} from 'node:module';
@@ -44,6 +45,32 @@ test('ordinary concurrent distinct requests bounded until settle; failures are n
  for(const [i,g] of loads.slice(1,8).entries())g.resolve({id:String(i+1)});
  assert.equal((await settled).filter(x=>x.status==='fulfilled').length,7);
 });
+test('positive and negative PDP entries and in-flight loads are isolated by native epoch A → B → A', async () => {
+  let epoch = '1', fixture = 'A', loads = 0;
+  const delayed=gate();
+  const cache=createPublicVenuePageCache(async key=>{
+    loads++;
+    if (key==='delayed' && fixture==='A') return delayed.promise;
+    if (key==='negative' && fixture==='A') return null;
+    return {fixture};
+  },()=>0,()=>epoch);
+  assert.equal((await cache.read('positive')).fixture,'A');
+  assert.equal(await cache.read('negative'),null);
+  const old=cache.read('delayed'); const rejected=assert.rejects(old,/public_places_busy/);
+  await Promise.resolve();
+  epoch='2';fixture='B';
+  assert.equal((await cache.read('positive')).fixture,'B');
+  assert.equal((await cache.read('negative')).fixture,'B');
+  delayed.resolve({fixture:'A'}); await rejected;
+  epoch='3';fixture='A';
+  assert.equal((await cache.read('positive')).fixture,'A');
+  assert.equal(await cache.read('negative'),null);
+  epoch=null;
+  await assert.rejects(cache.read('positive'),e=>e.statusCode===503);
+  epoch='4';fixture='B';
+  assert.equal((await cache.read('positive')).fixture,'B');
+  assert.equal(loads,8);
+});
 test('actual DTO entry wrapper keeps complete PDP, SEO fallback, missing and READY gate',async()=>{
  const source=fs.readFileSync(new URL('./public-venue.dto.ts',import.meta.url),'utf8');
  const a=source.indexOf('const pageCache ='); const b=source.indexOf('let legacyDb',a);
@@ -51,11 +78,31 @@ test('actual DTO entry wrapper keeps complete PDP, SEO fallback, missing and REA
  const payload={venue:{id:'v',slug:'museum',name:'Museum',city:'SPb'},sessions:[{id:'s'}],relatedVenues:[{id:'r'}],stats:{events:1,categories:1}};
  let calls=0, docStatus='READY';
  const entry=vm.runInNewContext(stripTypeScriptTypes((source.slice(a,b)+source.slice(c,d)).replaceAll('export ',''))+'\n({buildPublicVenueDto,pageCache})',{
-  createPublicVenuePageCache,getLegacyDb:()=>({}),buildPublicVenuePage:async(_,s)=>{calls++;return s==='missing'?null:payload},
+  createPublicVenuePageCache,readVenuePageCatalogEpoch:()=>undefined,getLegacyDb:()=>({}),buildPublicVenuePage:async(_,s)=>{calls++;return s==='missing'?null:payload},
   prisma:{pdpDocument:{findUnique:async()=>({variant:'museum',status:docStatus,content:{summary:'Known source'}})}},console
  });
  const [x,y]=await Promise.all([entry.buildPublicVenueDto('museum'),entry.buildPublicVenueDto('museum')]);
  assert.equal(calls,1);assert.equal(x,y);assert.equal(x.venue.canonicalPath,'/venues/museum');assert.equal(x.venue.seoH1,'Museum');assert.equal(x.sessions[0].id,'s');assert.equal(x.relatedVenues[0].id,'r');assert.equal(x.pdp.content.summary,'Known source');
  docStatus='DRAFT';assert.equal((await entry.buildPublicVenueDto('museum',true)).pdp,null);
  assert.equal(await entry.buildPublicVenueDto('missing'),null);
+});
+
+test('actual Venue catalog loader distinguishes an empty result from source failure and allows retry', async () => {
+  const source=fs.readFileSync(new URL('./public-venue-read.js',import.meta.url),'utf8');
+  const a=source.indexOf('async function loadVenuePageCatalogSessions');
+  const b=source.indexOf('/** Shared indexed lookup',a);
+  assert.ok(a>=0 && b>a);
+  const catalog={getPublicCatalogSessionsSoft:async()=>null,hydrateCatalogUpcomingSlots:async x=>x};
+  const load=vm.runInNewContext(source.slice(a,b).replace("await import('./public-catalog.dto.js')","fakeCatalog")+'\nloadVenuePageCatalogSessions',{
+    fakeCatalog:catalog,PublicCatalogUnavailableError,VENUE_PAGE_CATALOG_SOFT_MS:2500,scopedVenueCatalogSessions:(_ids,_ctx,_city,sessions)=>sessions,
+  });
+  const cache=createPublicVenuePageCache(()=>load(['v']),()=>0);
+  await assert.rejects(cache.read('v'),e=>e instanceof PublicCatalogUnavailableError&&e.statusCode===503);
+  catalog.getPublicCatalogSessionsSoft=async()=>{throw new Error('simulated catalog unavailable')};
+  await assert.rejects(cache.read('v'),e=>e instanceof PublicCatalogUnavailableError&&e.statusCode===503);
+  catalog.getPublicCatalogSessionsSoft=async()=>[];
+  assert.deepEqual([...(await cache.read('v'))],[]);
+  cache.clear();
+  catalog.getPublicCatalogSessionsSoft=async()=>[{id:'session'}];
+  assert.equal((await cache.read('v'))[0].id,'session');
 });

@@ -41,6 +41,7 @@ import { resolvePlaceSlugAlias } from './place-slug-aliases.js';
 import { publicVenueEditorialFlags } from './public-venue-editorial-flags.js';
 import { readReadyPdpDocument } from './pdp-documents.js';
 import { PublicReadCacheBusyError } from './public-read-cache-busy.js';
+import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
 
 const PUBLIC_CATALOG_CACHE_MS = 5 * 60 * 1000;
 /** Soft TTL: serve expired hub while single-flight rebuild runs (INC.504 venues hang). */
@@ -246,7 +247,8 @@ async function loadVenuePageCatalogSessions(venueIds, venueContexts = [], venueC
     const soft = await catalog.getPublicCatalogSessionsSoft(VENUE_PAGE_CATALOG_SOFT_MS, {
       hydrateSlots: false,
     });
-    if (!soft?.length) return [];
+    if (soft === null) throw new PublicCatalogUnavailableError();
+    if (!soft.length) return [];
 
     const scoped = scopedVenueCatalogSessions(venueIds, venueContexts, venueCityHint, soft, catalog);
     if (!scoped.length) return [];
@@ -258,7 +260,8 @@ async function loadVenuePageCatalogSessions(venueIds, venueContexts = [], venueC
       return scoped;
     }
   } catch {
-    return [];
+    // Temporary source failure is not evidence a venue has no events.
+    throw new PublicCatalogUnavailableError();
   }
 }
 

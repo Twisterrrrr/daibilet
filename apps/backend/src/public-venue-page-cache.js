@@ -11,8 +11,9 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
  * @template T
  * @param {(input: string) => Promise<T | null>} load
  * @param {() => number} [now]
+ * @param {() => string | null | undefined} [readEpoch]
  */
-export function createPublicVenuePageCache(load, now = Date.now) {
+export function createPublicVenuePageCache(load, now = Date.now, readEpoch = () => undefined) {
   /** @type {Map<string, {payload: T | null, expiresAt: number, bytes: number}>} */
   const entries = new Map();
   /** @type {Map<string, {force: boolean, job: Promise<T | null>}>} */
@@ -20,6 +21,7 @@ export function createPublicVenuePageCache(load, now = Date.now) {
   let bytes = 0;
   let generation = 0;
   let active = 0;
+  let epoch = readEpoch();
   const busy = () => new PublicReadCacheBusyError('public_places_busy');
 
   /** @param {string} key */
@@ -29,16 +31,28 @@ export function createPublicVenuePageCache(load, now = Date.now) {
     entries.delete(key);
   }
 
+  function clear() {
+    generation += 1;
+    entries.clear();
+    bytes = 0;
+    pending.clear();
+    // Active old work still holds capacity until it settles.
+  }
+
+  function synchronizeEpoch() {
+    const current = readEpoch();
+    if (current !== epoch) {
+      clear();
+      epoch = current;
+    }
+    if (epoch === null) throw busy();
+  }
+
   return {
-    clear() {
-      generation += 1;
-      entries.clear();
-      bytes = 0;
-      pending.clear();
-      // Active old work still holds capacity until it settles.
-    },
+    clear,
     /** @param {string} input @param {boolean} [force] @returns {Promise<T | null>} */
     async read(input, force = false) {
+      synchronizeEpoch();
       // Exact identifier first in the resolver is case-sensitive; trim only.
       const key = String(input || '').trim();
       const time = now();
@@ -56,6 +70,7 @@ export function createPublicVenuePageCache(load, now = Date.now) {
       const started = generation;
       active += 1;
       const job = Promise.resolve().then(() => load(input)).then(payload => {
+        synchronizeEpoch();
         if (started !== generation || pending.get(key)?.job !== job) throw busy();
         // Null still follows original five-minute not-found TTL. Never cache a rejection.
         let weight = Infinity;

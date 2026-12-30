@@ -938,6 +938,13 @@ function readCurrentCommittedCache() {
     ? catalogCache : null;
 }
 
+/** A cache key is valid only while its committed catalog lease is usable.
+ * undefined is the legacy non-transactional path; null is a unavailable generation.
+ */
+export function readVenuePageCatalogEpoch(): string | null | undefined {
+  return stagePgCatalog() ? readCurrentCommittedCache()?.committed?.epoch.toString() ?? null : undefined;
+}
+
 function assertCurrentCatalogGeneration(generation: CatalogCache | null) {
   if(generation?.physicalLight){if(generation!==readCurrentPhysicalLightCache())throw new PublicCatalogUnavailableError();return;}
   if (generation && generation.committed !== readCurrentCommittedCache()?.committed) {
