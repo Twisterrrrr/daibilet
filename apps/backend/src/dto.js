@@ -2162,7 +2162,17 @@ export function invalidateAdminLandingsBaseCache() {
   adminLandingsBaseCache = { catalogBuiltAt: -1, fingerprint: '', allRows: null, matchedEventIdsSize: 0 };
 }
 
-let adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, sourceCount: 0, builtAt: 0 };
+/** Administrative landing projection: keep rule/card/filter fields, not rich catalog rows.
+ * This does not grant public visibility or replace live editor permissions.
+ */
+export function compactAdminLandingEvent(event) {
+  const { id, groupEventIds, slug, title, city, destination, venue, category, sourceCategory,
+    proposedCategory, sourceCode, source, tags, subcategories, startsAt, priceFrom, readiness, upcomingSlots } = event;
+  return { id, groupEventIds, slug, title, city, destination, venue, category, sourceCategory,
+    proposedCategory, sourceCode, source, tags, subcategories, startsAt, priceFrom, readiness,
+    upcomingSlots: upcomingSlots?.map(slot => ({ startsAt: slot.startsAt })) };
+}
+let adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, byRule: null, sourceCount: 0, builtAt: 0 };
 let adminGroupedEventsBuildPromise = null;
 const ADMIN_GROUPED_EVENTS_TTL_MS = Number(process.env.ADMIN_GROUPED_EVENTS_TTL_MS || 5 * 60_000);
 const ADMIN_GROUPED_EVENTS_STALE_MS = Number(process.env.ADMIN_GROUPED_EVENTS_STALE_MS || 30 * 60_000);
@@ -2174,13 +2184,17 @@ function scheduleAdminGroupedEventsRebuild(db, reason = 'refresh') {
     const startedAt = Date.now();
     try {
       const sourceEvents = await eventRows(db, null, { lean: true });
-      const items = groupAdminEventRows(sourceEvents);
+      const grouped = groupAdminEventRows(sourceEvents);
+      const launch = buildLaunchMetrics(grouped);
+      const items = grouped.map(compactAdminLandingEvent);
+      const byRule = new Map(LANDING_RULES.map(rule => [rule.slug, items.filter(event => matchesLandingRule(event, rule))]));
       const now = Date.now();
       adminGroupedEventsCache = {
         expiresAt: now + Math.max(30_000, ADMIN_GROUPED_EVENTS_TTL_MS),
         staleUntil: now + Math.max(60_000, ADMIN_GROUPED_EVENTS_STALE_MS),
         items,
-        launch: buildLaunchMetrics(items),
+        launch,
+        byRule,
         sourceCount: sourceEvents.length,
         builtAt: now,
       };
@@ -2250,7 +2264,7 @@ export function invalidateAdminGroupedEventsCache(db = null, reason = 'invalidat
       expiresAt: 0,
     };
   } else {
-    adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, sourceCount: 0, builtAt: 0 };
+    adminGroupedEventsCache = { expiresAt: 0, staleUntil: 0, items: null, launch: null, byRule: null, sourceCount: 0, builtAt: 0 };
   }
   invalidateAdminEventsSqlReadModelCache();
   if (db && isAdminGroupedEventsWarmEnabled()) {
@@ -2385,7 +2399,7 @@ export async function buildAdminLandingsList(db, searchParams = new URLSearchPar
     const matchedEventIds = new Set();
     allRows = LANDING_RULES.map((rule) => {
       const saved = savedBySlug.get(rule.slug);
-      const matched = events.filter((event) => matchesLandingRule(event, rule));
+      const matched = cached.byRule?.get(rule.slug) ?? events.filter((event) => matchesLandingRule(event, rule));
       matched.forEach((event) => matchedEventIds.add(event.id));
       const prices = matched.map((event) => event.priceFrom).filter((price) => Number.isFinite(price) && price >= MIN_DISPLAY_PRICE_RUB);
       const readyEvents = matched.filter((event) => event.readiness === 'ready').length;
@@ -2520,7 +2534,7 @@ export async function buildAdminLandingDetail(db, landingSlug, searchParams = ne
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
   const groupedEvents = cached.items;
   const groupIdsFor = (event) => (event.groupEventIds?.length ? event.groupEventIds : [event.id]);
-  const autoMatchedGroups = groupedEvents.filter((event) => matchesLandingRule(event, rule));
+  const autoMatchedGroups = cached.byRule?.get(rule.slug) ?? groupedEvents.filter((event) => matchesLandingRule(event, rule));
   const autoIds = new Set(autoMatchedGroups.flatMap((event) => groupIdsFor(event)));
   const pinnedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'PINNED').map((row) => row.eventId));
   const excludedIds = new Set(manualRows.filter((row) => row.reasons?.manualStatus === 'EXCLUDED').map((row) => row.eventId));
@@ -2628,8 +2642,7 @@ export async function buildAdminLandingEventCandidates(db, landingSlug, searchPa
   const manualByEventId = new Map(manualRows.map((row) => [row.eventId, row]));
   const groupedEvents = cached.items;
   const autoIds = new Set(
-    groupedEvents
-      .filter((event) => matchesLandingRule(event, rule))
+    (cached.byRule?.get(rule.slug) ?? groupedEvents.filter((event) => matchesLandingRule(event, rule)))
       .flatMap((event) => (event.groupEventIds?.length ? event.groupEventIds : [event.id])),
   );
   const filtered = groupedEvents.filter((event) => {
