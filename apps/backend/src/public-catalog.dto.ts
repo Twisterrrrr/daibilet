@@ -57,7 +57,7 @@ import { resolveEventPageSlugsForEventIds } from './public-event-page-links.ts';
 import { resolveProjectRoot } from './project-root.js';
 import { resolveEditorialEventGroupImage } from './event-cover-images.js';
 import { serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.js';
-import { parseDeliveryPlacesScope, validatePlacesListExtension } from './places-list-admission.mjs';
+import { parseDeliveryPlacesScope, validatePlacesListExtension, valueHash } from './places-list-admission.mjs';
 import { canonicalCitySlug } from './public-destination.js';
 import { prepareEventPlaceSameCut, type EventPlacesPin } from './event-place-same-cut.js';
 import type { PublicCatalogMappingRow } from './public-catalog.mapper.js';
@@ -297,6 +297,8 @@ function prepareCatalogCache(next: CatalogCacheInput): CatalogCache {
     if (physicalCityProjection.m.sourceSha !== sourceDigest || physicalCityProjection.m.sourceBuiltAt !== next.builtAt ||
         physicalCityProjection.m.fullRecords !== sessions.length)
       throw new PointerReaderPolicyError('Physical catalog generation mismatch');
+    if (physicalCityProjection.m.places && (!next.committed.places || physicalCityProjection.m.places.sourcePlacesSha256 !== valueHash(next.committed.places)))
+      throw new PointerReaderPolicyError('Physical Places source mismatch');
   }
   return {
     ...(byId ? { byId } : {}),
@@ -903,9 +905,18 @@ function assertCurrentCatalogGeneration(generation: CatalogCache | null) {
   }
 }
 
-export function readCommittedPlaces(city: string) {
+export function readCommittedPlaces(city: string, routeType: string = 'all') {
   if (!committedPlacesScope.has(city)) return { status: 'unsupported' } as const;
-  const current = readCurrentCommittedCache()?.committed;
+  const cache = readCurrentCommittedCache();
+  const current = cache?.committed;
+  if (routeType !== 'all') {
+    if (process.env.NODE_ENV !== 'test' || process.env.DAIBILET_CITYFIRST_PHYSICAL_LAB !== '1') return { status: 'unsupported' } as const;
+    if (!current || !cache?.physicalCityProjection?.m.places) return { status: 'unavailable' } as const;
+    try {
+      const slice = cache.physicalCityProjection.places(city, routeType);
+      return slice ? { status: 'ready', epoch: current.epoch.toString(), slice } as const : { status: 'unavailable' } as const;
+    } catch { return { status: 'unavailable' } as const; }
+  }
   const slice = current?.places?.cities[city];
   if (!current || !slice) return { status: 'unavailable' } as const;
   return { status: 'ready', epoch: current.epoch.toString(), slice } as const;

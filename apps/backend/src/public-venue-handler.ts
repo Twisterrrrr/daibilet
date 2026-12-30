@@ -5,6 +5,7 @@ import type { TypedRouteHandler } from './validated-handler.js';
 import type { VenueMapTip } from './public-venue-map-tip.js';
 import type { readCommittedPlaces } from './public-catalog.dto.js';
 import { paginateVenueCatalogItems } from './public-venue-read.js';
+import { placeRouteFilters } from './cityfirst-places-physical.js';
 
 export interface PreparedMapPinsPage {
   pins: NonNullable<PublicVenuesDto['pins']>;
@@ -74,12 +75,15 @@ export function createPublicVenueRouteHandler(
         return true;
       }
       const page = context.searchParams.get('page') ?? '1';
-      const placeList = city && context.searchParams.get('limit') === '24' && context.searchParams.get('counts') === '0'
+      const type = context.searchParams.get('type') || '';
+      const subtype = context.searchParams.get('subtype') || '';
+      const routeType = !type && !subtype ? 'all' : Object.entries(placeRouteFilters).find(([, pair]) => pair[0] === type && pair[1] === subtype)?.[0];
+      const placeList = routeType && city && context.searchParams.get('limit') === '24' && context.searchParams.get('counts') === '0'
         && /^[1-9][0-9]{0,3}$/.test(page) && Number(page) <= 1000
-        && [...context.searchParams.keys()].every(key => ['city', 'limit', 'counts', 'page'].includes(key)
+        && [...context.searchParams.keys()].every(key => ['city', 'limit', 'counts', 'page', 'type', 'subtype'].includes(key)
           && context.searchParams.getAll(key).length === 1);
       if (placeList && city && deps.readCommittedPlaces) {
-        const result = deps.readCommittedPlaces(city);
+        const result = deps.readCommittedPlaces(city, routeType);
         if (result.status === 'unavailable') {
           sendPublicJson(context.response, { error: 'places_snapshot_unavailable' },
             { statusCode: 503, cacheControl: 'no-store' });

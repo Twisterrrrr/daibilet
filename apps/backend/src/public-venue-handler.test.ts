@@ -16,6 +16,7 @@ function makeContext(method: string, pathname: string, query = ''): { context: R
       route,
       searchParams: new URLSearchParams(query),
       response: {
+        setHeader: () => {},
         writeHead: (_status: number, value: Record<string, string>) => headers.push(value),
         end: (value: string) => body.push(value),
       },
@@ -120,4 +121,27 @@ test('Places namespace is exact compatibility alias, including 404 and scoped qu
   }
   assert.deepEqual(calls,['city=moskva&limit=24&counts=0','city=moskva&limit=24&counts=0','missing','missing']);
   assert.equal(await handler(makeContext('GET','/api/public/places-extra').context),false);
+});
+
+test('CityFirst typed Places reads the exact admitted facet and preserves native pagination', async () => {
+  const calls: string[] = [];
+  const row = { id: 'p1', name: 'Fixture museum', slug: 'fixture-museum' };
+  const handler = createPublicVenueRouteHandler({
+    buildVenues: async () => { calls.push('legacy'); return { venues: [] } as unknown as PublicVenuesDto; },
+    buildVenue: async () => null,
+    buildVenueMapTip: async () => null,
+    readCommittedPlaces: (city, type) => {
+      calls.push(city + ':' + type);
+      return { status: 'ready', epoch: '12', slice: { generatedAt: 'now', total: 1, countsPending: false,
+        stats: { venues: 1, cities: {}, types: {} }, cards: [{row}] } } as unknown as ReturnType<NonNullable<Parameters<typeof createPublicVenueRouteHandler>[0]['readCommittedPlaces']>>;
+    },
+  });
+  const exact = makeContext('GET', '/api/public/places', 'city=moscow&limit=24&counts=0&type=museum%2Cart_space%2Cmuseum_art_space&subtype=museum%2Cgallery');
+  assert.equal(await handler(exact.context), true);
+  assert.deepEqual(calls, ['moscow:museums']);
+  assert.equal(JSON.parse(exact.body[0]!).total, 1);
+  assert.equal(JSON.parse(exact.body[0]!).venues[0].id, 'p1');
+  const other = makeContext('GET', '/api/public/places', 'city=moscow&limit=24&counts=0&type=unregistered');
+  assert.equal(await handler(other.context), true);
+  assert.deepEqual(calls, ['moscow:museums','legacy']);
 });

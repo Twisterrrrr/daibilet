@@ -11,7 +11,7 @@ import { sessionHasCoverImage } from '../../apps/backend/src/public-catalog-grou
 import type { PublicSessionDto } from '../../apps/backend/src/types/public.js';
 
 export function prepareAdmittedPhysicalSidecar(
-  dto: { builtAt: number; sessions: PublicSessionDto[]; indexes?: Record<string, unknown> },
+  dto: { builtAt: number; sessions: PublicSessionDto[]; placesV1?: unknown; indexes?: Record<string, unknown> },
   root: string,
   allowWithoutCover: boolean,
 ) {
@@ -25,7 +25,7 @@ export function prepareAdmittedPhysicalSidecar(
   const sourceSessionsSha256 = createHash('sha256').update(JSON.stringify(sessions)).digest('hex');
   const visible = sessions.filter(r=>!isPublicCatalogExcludedMuseumAdmission(r)&&!isTemporaryHpComboListingExcluded(r)&&(allowWithoutCover||sessionHasCoverImage(r)));
   const target = path.join(root,'review-'+randomUUID());
-  const {manifestBody} = writePhysicalProjection(target,{builtAt:dto.builtAt,sessions},sourceSessionsSha256,visible,matchesCatalogQuery);
+  const {manifestBody} = writePhysicalProjection(target,{builtAt:dto.builtAt,sessions,placesV1:dto.placesV1},sourceSessionsSha256,visible,matchesCatalogQuery);
   const manifestSha256 = createHash('sha256').update(manifestBody).digest('hex');
   fs.renameSync(target,path.join(root,manifestSha256));
   return {
