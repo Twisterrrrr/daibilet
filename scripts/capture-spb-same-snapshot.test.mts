@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {assertSourceCut,captureMediaReferences} from './capture-spb-same-snapshot.mts';
+import {assertSourceCut,captureMediaReferences,assertQuarantinePolicy} from './capture-spb-same-snapshot.mts';
 import {prepareObservedPlacesR4, type PlacesObservation} from './lib/prepare-places-r4.mts';
 import {assertPlacesListExtension,quarantinePlaceIdentityConflicts} from '../apps/backend/src/places-list-admission.mjs';
 
@@ -33,6 +33,13 @@ test('identity quarantine excludes all colliding members, including transitive c
  assert.equal(result.receipt.observedCount,4);assert.equal(result.receipt.retainedCount,1);assert.equal(result.receipt.groups.length,2);assert.deepEqual(rows,before);
  assert.throws(()=>quarantinePlaceIdentityConflicts([...rows,rows[0]]),/PLACES_QUARANTINE_INPUT/);
  assert.throws(()=>quarantinePlaceIdentityConflicts([{id:'bad',slug:'',canonicalPath:'/venues/bad'}]),/PLACES_QUARANTINE_INPUT/);
+});
+test('real capture quarantine requires the explicit protected-source policy and does not relax acquisition',()=>{
+ assert.throws(()=>assertQuarantinePolicy(true,false,null),/QUARANTINE_PROTECTED_POLICY_REQUIRED/);
+ assert.throws(()=>assertQuarantinePolicy(true,false,{sourceProofs:expected}),/QUARANTINE_PROTECTED_POLICY_REQUIRED/);
+ assert.doesNotThrow(()=>assertQuarantinePolicy(true,false,{sourceProofs:expected,placesIdentityPolicy:'EXCLUDE_ALL_COLLIDING_PLACES'}));
+ assert.doesNotThrow(()=>assertQuarantinePolicy(true,true,null));
+ assert.doesNotThrow(()=>assertQuarantinePolicy(false,false,null));
 });
 test('Media observation enumerates exact references only, never grants rights or infers assets',()=>{
  const events=[{id:'e',imageUrl:'/images/events/e.webp'},{id:'without',imageUrl:null}];

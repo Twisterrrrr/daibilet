@@ -129,7 +129,7 @@ export function deriveIdentityHolds(rows) {
   }
   return out;
 }
-// Read-only staging quarantine: exclude every ambiguous member, never choose a winner.
+// Read-only capture quarantine: exclude every ambiguous member, never choose a winner.
 // The original roster and reasons remain available for independent review.
 export function quarantinePlaceIdentityConflicts(rows) {
   req(Array.isArray(rows) && rows.every(r => str(r.id) && str(r.slug) && str(r.canonicalPath))
@@ -138,7 +138,7 @@ export function quarantinePlaceIdentityConflicts(rows) {
   const excluded = new Set(groups.flatMap(g => g.ids));
   const retained = rows.filter(r => !excluded.has(r.id));
   req(deriveIdentityHolds(retained).length === 0 && retained.length + excluded.size === rows.length, 'PLACES_QUARANTINE_CONSERVATION');
-  return { retained, receipt: { policy: 'STAGING_IDENTITY_QUARANTINE_ONLY', observedCount: rows.length,
+  return { retained, receipt: { policy: 'OBSERVED_IDENTITY_QUARANTINE_NOT_AUTHORITY', observedCount: rows.length,
     retainedCount: retained.length, excludedIds: [...excluded].sort(), groups,
     originalRosterSha256: valueHash(rows.map(r => r.id)), retainedRosterSha256: valueHash(retained.map(r => r.id)) } };
 }

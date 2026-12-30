@@ -90,6 +90,10 @@ async function safeOutput(output:string,data:Awaited<ReturnType<typeof runCaptur
     await write(path.join(tmp,'native.json'),native);await write(path.join(tmp,'places.json'),places);await write(path.join(tmp,'media-references.json'),mediaReferences);await write(path.join(tmp,'observation.json'),text(receipt));await syncDir(tmp);await rename(tmp,output);await syncDir(parent);return receipt;
   }finally{await rm(tmp,{force:true,recursive:true})}
 }
+type CaptureSourceProof={sourceProofs:ExpectedSource[];placesIdentityPolicy?:unknown};
+export function assertQuarantinePolicy(enabled:boolean,testObservation:boolean,proof:CaptureSourceProof|null){
+  need(!enabled||testObservation||proof?.placesIdentityPolicy==='EXCLUDE_ALL_COLLIDING_PLACES','QUARANTINE_PROTECTED_POLICY_REQUIRED');
+}
 async function readExpectedProof(file:string){
   need(process.platform!=='win32'&&process.getuid?.()!==0&&path.isAbsolute(file),'PROTECTED_SOURCE_PROOF_REQUIRED');
   for(let current=file;;current=path.dirname(current)){const info=await lstat(current);need(info.uid===0&&(info.mode&0o022)===0&&!info.isSymbolicLink()&&(current===file?info.isFile():info.isDirectory()),'PROTECTED_SOURCE_PROOF_REQUIRED');if(path.dirname(current)===current)break;}
@@ -99,7 +103,7 @@ async function readExpectedProof(file:string){
     const proof=Buffer.alloc(info.size);let offset=0;
     while(offset<proof.length){const {bytesRead}=await handle.read(proof,offset,proof.length-offset,offset);need(bytesRead>0,'SOURCE_PROOF_CHANGED');offset+=bytesRead;}
     const after=await handle.stat();need(after.size===info.size&&after.mtimeMs===info.mtimeMs,'SOURCE_PROOF_CHANGED');
-    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return parsed.sourceProofs as ExpectedSource[];
+    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return {sourceProofs:parsed.sourceProofs as ExpectedSource[],placesIdentityPolicy:parsed.placesIdentityPolicy};
   }finally{await handle.close()}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -107,10 +111,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     const args=Object.fromEntries(process.argv.slice(2).map(arg=>{const i=arg.indexOf('=');need(i>0,'ARGUMENT');return[arg.slice(0,i),arg.slice(i+1)]}));
     const testObservation=args['--test-observation']==='1';
     const quarantineIdentityConflicts=args['--quarantine-identity-conflicts']==='1';
-    need(!quarantineIdentityConflicts||testObservation,'QUARANTINE_REQUIRES_TEST_OBSERVATION');
     need(args['--output']&&args['--scope']&&process.env.DAIBILET_CATALOG_DELIVERY_ROLE==='producer'&&process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG!=='1','PRODUCER_CAPTURE_REQUIRED');
     need(!testObservation||process.env.NODE_ENV==='test','TEST_OBSERVATION_REQUIRES_TEST_ENV');
-    const expected=testObservation?null:await readExpectedProof(args['--source-proof']||'');
+    const proof=testObservation?null:await readExpectedProof(args['--source-proof']||'');
+    assertQuarantinePolicy(quarantineIdentityConflicts,testObservation,proof);
+    const expected=proof?.sourceProofs??null;
     if(testObservation){const db=new URL(process.env.DATABASE_URL||'');need(db.hostname==='127.0.0.1'&&db.pathname==='/dot_spb_msk_lab','TEST_OBSERVATION_DISPOSABLE_ONLY');}
     const sourceSha=await sourceDigests();
     const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts);
