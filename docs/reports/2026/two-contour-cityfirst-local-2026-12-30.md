@@ -9,7 +9,7 @@
 - Native HTTP: подтверждён physical sidecar reader с активным native PostgreSQL epoch, A→B→rollback A; 144/144 проверок, включая query только по городу и popular (My Day), на синтетической изолированной БД. Флаг только NODE_ENV=test. В A/B не меняли production. Механизм LKG проверяет кандидат до сохранения и переключения in-memory.
 - Old admin: полный eager warm при invalidation/после warmPublicCaches теперь только opt-in (было всегда). SQL read model Events остался прежним. 9/9 тестов readiness/SQL/warm. Кэш admin Landings теперь хранит compact rule/card fields и готовый membership по правилу, без descriptions/widget payload. 24/24 rule/readiness tests; на 16 synthetic admin groups 117/117 ответов list/detail/candidates совпали, retained serialized groups 39412→6643 bytes. Cold raw DB retrieval ещё требует отдельной адресной/worker схемы.
 - Events ↔ Places: exact same-cut forward/reverse index готовится один раз при принятии проекции; запрет подмены на fuzzy name, неоднозначные ID исключаются, stale pin rejected. Не подменяет авторитет реальных сеансов, цен, продаж и билетов.
-- Rewrite diff: 5/5 тестов логики MISSING/STALE/CURRENT/READY/HOLD; современный native sourceHash и пост-sync адаптер ещё нужно связать.
+- Rewrite diff: 5/5 тестов общей логики. Добавлен bounded cursor обычного native register (32 EventPage за FETCH, REPEATABLE READ READ ONLY) и компактный rewrite-diff.json из реальных native статусов MISSING/STALE/HOLD без придуманных sourceHash и публикации. 4/4 native register tests, 16/16 exact query/hash parity в disposable DB с batch=2 (9 FETCH). Существующий post-sync hook вызывает этот exporter; production load и --batch import path отдельно проверять.
 
 ## Матрица разделов для последующих сквозных повторных замеров
 
