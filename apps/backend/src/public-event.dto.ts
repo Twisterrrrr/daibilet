@@ -919,6 +919,7 @@ async function loadPublicEventDto(
     availability,
     ...(stablePage ? {
       eventPageRoute: {
+        id: stablePage.id,
         slug: stablePage.slug,
         status: stablePage.status,
         published: stablePage.status === 'READY' && stablePage.publishedAt != null,

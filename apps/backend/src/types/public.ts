@@ -282,6 +282,7 @@ export interface PublicEventPageDto extends ApiEnvelope {
   /** Published association inferred for SEO without replacing the source purchase context. */
   publishedEventPageAliasSlug?: string | null;
   eventPageRoute?: {
+    id?: string;
     slug: string;
     status: string;
     published: boolean;

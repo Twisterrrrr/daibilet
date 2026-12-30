@@ -74,7 +74,7 @@ const loadVenueDto = cache(async (slug: string): Promise<VenueDtoLoad> => {
   return { kind: 'miss' };
 });
 
-function resolveVenueRouteFamily(venue: PublicVenuePageDto['venue']): 'location' | 'institution' {
+export function resolveVenueRouteFamily(venue: PublicVenuePageDto['venue']): 'location' | 'institution' {
   const explicit = String(
     (venue as { template?: string | null }).template ||
       (venue as { pageTemplate?: string | null }).pageTemplate ||

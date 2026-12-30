@@ -5523,6 +5523,7 @@ export async function buildPublicEventPage(
     sessionsNextOffset: pageOffset + pageLimit,
     sessionsHasMore: pageOffset + pageSessions.length < totalSessionCount,
     eventPageRoute: eventPageRoute ? {
+      id: eventPageRoute.id,
       slug: eventPageRoute.slug,
       status: eventPageRoute.status,
       published: eventPageRoute.published,
