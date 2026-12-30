@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { lstat, open } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -11,14 +11,17 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const decode = (bytes) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 
-async function readLocalFile(path, limit) {
+async function readLocalFile(path, limit, operatorOwned = false) {
   if (!isAbsolute(path || '') || constants.O_NOFOLLOW === undefined) {
     throw new Error('absolute local path and O_NOFOLLOW support required');
   }
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = await file.stat();
-    if (!stat.isFile() || stat.size < 1 || stat.size > limit) throw new Error('input size/path rejected');
+    if (!stat.isFile() || stat.size < 1 || stat.size > limit ||
+        (operatorOwned && (stat.uid !== 0 || (stat.mode & 0o022) !== 0))) {
+      throw new Error('input size/path rejected');
+    }
     const bytes = Buffer.allocUnsafe(stat.size + 1);
     let offset = 0;
     while (offset < bytes.length) {
@@ -33,6 +36,21 @@ async function readLocalFile(path, limit) {
   } finally {
     await file.close();
   }
+}
+
+async function readOperatorApproval(path) {
+  if (!isAbsolute(path) || path.split('/').includes('..')) throw new Error('protected approval path required');
+  let directory = dirname(path);
+  for (;;) {
+    const stat = await lstat(directory);
+    if (!stat.isDirectory() || stat.uid !== 0 || (stat.mode & 0o022) !== 0) {
+      throw new Error('protected approval directory required');
+    }
+    const parent = dirname(directory);
+    if (directory === parent) break;
+    directory = parent;
+  }
+  return readLocalFile(path, MAX_RECEIPT_BYTES, true);
 }
 
 function stableCatalog(dto, hashPlaces) {
@@ -50,11 +68,17 @@ function stableCatalog(dto, hashPlaces) {
   return { ...native, placesV1: hashPlaces({ version: placesV1.version, cities }) };
 }
 
-const [path, runId, mode, placesPath, receiptPath, ...extra] = process.argv.slice(2);
-const cityFirstReview =
-  mode === '--city-first-review' && Boolean(placesPath && receiptPath) && extra.length === 0;
-if (!/^dto-[0-9]+-[0-9]+$/.test(runId || '') || (mode !== undefined && !cityFirstReview)) {
-  throw new Error('guarded wrapper run id and valid CityFirst review arguments required');
+const [path, runId, mode, placesPath, receiptPath, approvalPath, ...extra] = process.argv.slice(2);
+const cityFirstReview = mode === '--city-first-review';
+const approvedDelivery = mode === '--approved-delivery';
+const combinedCut = cityFirstReview || approvedDelivery;
+if (!/^dto-[0-9]+-[0-9]+$/.test(runId || '') ||
+    (mode !== undefined && (!combinedCut || !placesPath || !receiptPath || extra.length ||
+      approvedDelivery !== Boolean(approvalPath)))) {
+  throw new Error('guarded wrapper run id and valid combined cut arguments required');
+}
+if (process.env.DAIBILET_CATALOG_DELIVERY_ROLE === 'consumer' && !combinedCut) {
+  throw new Error('catalog delivery consumer requires a verified combined cut');
 }
 
 const payload = await readLocalFile(path, MAX_SNAPSHOT_BYTES);
@@ -86,6 +110,7 @@ if (
 
 const backend = createRequire(new URL('../apps/backend/package.json', import.meta.url));
 let hashPlaces;
+let approvedDatabase;
 if (cityFirstReview) {
   if (process.env.NODE_ENV !== 'test' || new URL(publisherUrl).hostname !== '127.0.0.1') {
     throw new Error('CityFirst review requires a local disposable publisher datasource');
@@ -97,11 +122,42 @@ if (cityFirstReview) {
       pointerUrl.username === catalogUrl.username || !['postgres:', 'postgresql:'].includes(catalogUrl.protocol)) {
     throw new Error('CityFirst review requires the matching local catalog datasource');
   }
+}
+if (approvedDelivery) {
+  const catalog = URL.parse(process.env.DATABASE_URL || '');
+  const publisher = new URL(publisherUrl);
+  if (process.env.NODE_ENV !== 'production' || process.getuid?.() === 0 ||
+      process.env.DAIBILET_CATALOG_DELIVERY_ROLE !== 'consumer' ||
+      process.env.DAIBILET_PG_TRANSACTIONAL_CATALOG !== '1' || process.env.DAIBILET_PG_REVIEW_PLACES_SCOPE ||
+      !/^[a-f0-9]{64}$/.test(process.env.DAIBILET_PG_CATALOG_ADMISSION_SHA256 || '') ||
+      !catalog || !['postgres:', 'postgresql:'].includes(catalog.protocol) ||
+      !catalog.hostname || publisher.hostname !== catalog.hostname ||
+      (publisher.port || '5432') !== (catalog.port || '5432') ||
+      publisher.pathname !== catalog.pathname || catalog.pathname.length <= 1 ||
+      !publisher.username || !catalog.username ||
+      decodeURIComponent(publisher.username) === decodeURIComponent(catalog.username)) {
+    throw new Error('approved delivery requires a distinct restricted publisher on the consumer catalog');
+  }
+  approvedDatabase = { db: decodeURIComponent(publisher.pathname.slice(1)), role: decodeURIComponent(publisher.username) };
+}
+if (combinedCut) {
   const { prepareCombinedPublicCut } = await import('./lib/prepare-combined-public-cut.mts');
-  ({ valueHash: hashPlaces } = await import('../apps/backend/src/places-list-admission.mjs'));
+  const { valueHash, parseDeliveryPlacesScope } = await import('../apps/backend/src/places-list-admission.mjs');
+  hashPlaces = valueHash;
   const places = await readLocalFile(placesPath, MAX_SNAPSHOT_BYTES);
-  const receipt = JSON.parse(decode(await readLocalFile(receiptPath, MAX_RECEIPT_BYTES)));
+  const receiptBytes = await readLocalFile(receiptPath, MAX_RECEIPT_BYTES);
+  if (approvedDelivery && !(await readOperatorApproval(approvalPath)).equals(receiptBytes)) {
+    throw new Error('INDEPENDENT_APPROVAL_MISMATCH');
+  }
+  const receipt = JSON.parse(decode(receiptBytes));
   ({ dto, text, checksum: sha } = prepareCombinedPublicCut(payload, places, receipt));
+  if (approvedDelivery) {
+    const scope = parseDeliveryPlacesScope(process.env.DAIBILET_PG_DELIVERY_PLACES_SCOPE);
+    if (scope.size !== Object.keys(dto.placesV1.cities).length ||
+        [...scope].some(city => !Object.hasOwn(dto.placesV1.cities, city))) {
+      throw new Error('approved cut does not match the configured Places scope');
+    }
+  }
   const { verifyCatalogMedia } = await import('./lib/review-catalog-media.mts');
   await verifyCatalogMedia(dto, receipt.cutDigest, receipt.media,
     (digest, limit) => readLocalFile(join(dirname(receiptPath), 'media', digest), limit));
@@ -119,12 +175,40 @@ try {
     async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '1s'");
       await tx.$executeRawUnsafe("SET LOCAL statement_timeout = '8s'");
-      if (cityFirstReview) {
+      if (approvedDatabase) {
+        const [authority] = await tx.$queryRawUnsafe(`
+          SELECT current_database() AS db, session_user AS login, current_user AS role,
+            json_build_array(
+              pg_get_functiondef(to_regprocedure('catalog_pointer.assert_review_admission(text)')),
+              pg_get_functiondef(to_regprocedure('catalog_pointer.publish_local(text,text,bigint,text,text)')),
+              pg_get_functiondef(to_regprocedure('catalog_pointer.rollback_local(bigint,text)'))
+            ) AS contract,
+            EXISTS (
+              SELECT 1 FROM pg_roles r WHERE (r.rolname=current_user OR pg_has_role(r.oid,'MEMBER'))
+              AND (r.rolsuper OR r.rolcreaterole OR r.rolcreatedb OR r.rolbypassrls
+                OR has_schema_privilege(r.oid,'catalog_pointer','CREATE')
+                OR has_function_privilege(r.oid,to_regprocedure('catalog_pointer.rollback_local(bigint,text)'),'EXECUTE')
+                OR has_table_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+                OR has_any_column_privilege(r.oid,'catalog_pointer.pointer','INSERT,UPDATE')
+                OR has_table_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+                OR has_any_column_privilege(r.oid,'catalog_pointer.artifact','INSERT,UPDATE')
+                OR has_table_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+                OR has_any_column_privilege(r.oid,'catalog_pointer.seen','INSERT,UPDATE'))
+            ) AS unsafe
+        `);
+        if (authority?.db !== approvedDatabase.db || authority.login !== approvedDatabase.role ||
+            authority.role !== approvedDatabase.role || authority.unsafe !== false ||
+            !Array.isArray(authority.contract) || !authority.contract.every(definition => typeof definition === 'string') ||
+            sha256(JSON.stringify(authority.contract)) !== process.env.DAIBILET_PG_CATALOG_ADMISSION_SHA256) {
+          throw new Error('CATALOG_DELIVERY_DB_CONTRACT_HOLD');
+        }
+      }
+      if (combinedCut) {
         const [{ ready }] = await tx.$queryRawUnsafe(
           "SELECT to_regprocedure('catalog_pointer.assert_review_admission(text)') IS NOT NULL AS ready",
         );
         if (!ready) throw new Error('TRANSACTIONAL_CATALOG_ADMISSION_HOLD');
-        if (Date.now() >= dto.expiresAt) throw new Error('CityFirst review cut expired');
+        if (Date.now() >= dto.expiresAt) throw new Error('combined catalog cut expired');
       }
       return tx.$queryRawUnsafe(
         'SELECT * FROM catalog_pointer.publish_local($1::text,$2::text,$3::bigint,$4::text,$5::text)',
@@ -140,7 +224,7 @@ try {
   console.log(
     JSON.stringify({ event: 'catalog_pointer_local_result', epoch: String(epoch), active, sha, runId }),
   );
-  if (cityFirstReview && !active) process.exitCode = 1;
+  if (combinedCut && !active) process.exitCode = 1;
 } finally {
   await disconnectPrisma();
 }

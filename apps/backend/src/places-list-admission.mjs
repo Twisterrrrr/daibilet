@@ -283,6 +283,13 @@ export function assertPlacesListExtension(value, builtAt) {
   }
   return true;
 }
+export function parseDeliveryPlacesScope(raw) {
+  const cities = (raw || '').split(',');
+  req(cities.length <= 100 && new Set(cities).size === cities.length
+    && cities.every(city => city !== 'all' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(city)), 'DELIVERY_PLACES_SCOPE');
+  return new Set(cities);
+}
+
 export function validatePlacesListExtension(value, builtAt) {
   try {
     return assertPlacesListExtension(value, builtAt);

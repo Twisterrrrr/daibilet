@@ -250,7 +250,29 @@ def admit_staging(state, approval_path, app):
         url = urlparse(os.environ.get(key, ''))
         require(url.scheme in ('postgres', 'postgresql') and url.hostname == '127.0.0.1'
                 and url.path == '/dot_spb_msk_lab', 'DISPOSABLE_CATALOG_REQUIRED')
+    return admit_verified_cut(state, approval_path, app, '--city-first-review')
+
+
+def admit_delivery(state, approval_path, app):
+    require(os.environ.get('NODE_ENV') == 'production'
+            and os.environ.get('DAIBILET_CATALOG_DELIVERY_ROLE') == 'consumer'
+            and os.environ.get('DAIBILET_PG_TRANSACTIONAL_CATALOG') == '1',
+            'DELIVERY_CONSUMER_REQUIRED')
+    # The receiver may read the approval. Only the operator may replace it.
+    require(os.geteuid() != 0 and approval_path.is_absolute() and '..' not in approval_path.parts,
+            'PROTECTED_APPROVAL_REQUIRED')
+    for parent in approval_path.parents:
+        info = parent.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and info.st_mode & 0o022 == 0,
+                'PROTECTED_APPROVAL_REQUIRED')
+    return admit_verified_cut(state, approval_path, app, '--approved-delivery')
+
+
+def admit_verified_cut(state, approval_path, app, mode):
     with read_regular(approval_path, MAX_MANIFEST) as source:
+        if mode == '--approved-delivery':
+            info = os.fstat(source.fileno())
+            require(info.st_uid == 0 and info.st_mode & 0o022 == 0, 'PROTECTED_APPROVAL_REQUIRED')
         approval = source.read(MAX_MANIFEST + 1)
     run_id = f'dto-{os.getpid()}-{now_ms()}'
     with state_lock(state), tempfile.TemporaryDirectory(prefix='admit-', dir=state) as directory:
@@ -258,10 +280,13 @@ def admit_staging(state, approval_path, app):
         with read_regular(state / LATEST, MAX_ARCHIVE) as source:
             manifest, checksum = verify(source, approval, output)
         freshness(manifest)
-        subprocess.run([str(app / 'apps/backend/node_modules/.bin/tsx'),
-                        str(app / 'scripts/publish-local-catalog-pointer.mjs'),
-                        str(output / 'native.json'), run_id, '--city-first-review',
-                        str(output / 'places.json'), str(output / MANIFEST)], cwd=app, check=True, timeout=25)
+        command = [str(app / 'apps/backend/node_modules/.bin/tsx'),
+                   str(app / 'scripts/publish-local-catalog-pointer.mjs'),
+                   str(output / 'native.json'), run_id, mode,
+                   str(output / 'places.json'), str(output / MANIFEST)]
+        if mode == '--approved-delivery':
+            command.append(str(approval_path))
+        subprocess.run(command, cwd=app, check=True, timeout=25)
     return 'PUBLISHER_ACK', manifest, checksum
 
 
@@ -312,9 +337,10 @@ def main():
     client = commands.add_parser('pull')
     client.add_argument('--approval', type=Path, required=True)
     client.add_argument('--ssh-config', type=Path, required=True)
-    admission = commands.add_parser('admit-staging')
-    admission.add_argument('--approval', type=Path, required=True)
-    admission.add_argument('--app', type=Path, required=True)
+    for action in ('admit', 'admit-staging'):
+        admission = commands.add_parser(action)
+        admission.add_argument('--approval', type=Path, required=True)
+        admission.add_argument('--app', type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.action == 'observe':
@@ -323,6 +349,8 @@ def main():
             status, manifest, checksum = produce(args.state, args.cut)
         elif args.action == 'pull':
             status, manifest, checksum = pull(args.state, args.approval, args.ssh_config)
+        elif args.action == 'admit':
+            status, manifest, checksum = admit_delivery(args.state, args.approval, args.app)
         elif args.action == 'admit-staging':
             status, manifest, checksum = admit_staging(args.state, args.approval, args.app)
         else:
@@ -344,7 +372,7 @@ def main():
     except FileNotFoundError:
         code = 'REQUIRED_INPUT_MISSING'
     except subprocess.SubprocessError:
-        code = 'STAGING_PUBLISHER_FAILED'
+        code = 'STAGING_PUBLISHER_FAILED' if args.action == 'admit-staging' else 'PUBLISHER_FAILED'
     except (OSError, tarfile.TarError, ValueError):
         code = 'IO_OR_ARCHIVE_FAILURE'
     print(json.dumps({'event': 'catalog_delivery', 'status': 'FAILED', 'step': args.action, 'code': code}),

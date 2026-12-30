@@ -55,7 +55,7 @@ import { resolveEventPageSlugsForEventIds } from './public-event-page-links.ts';
 import { resolveProjectRoot } from './project-root.js';
 import { resolveEditorialEventGroupImage } from './event-cover-images.js';
 import { serializePublicCatalogLegacyIndexes } from './public-catalog-legacy-indexes.js';
-import { validatePlacesListExtension } from './places-list-admission.mjs';
+import { parseDeliveryPlacesScope, validatePlacesListExtension } from './places-list-admission.mjs';
 import { canonicalCitySlug } from './public-destination.js';
 import type { EventPlacesPin } from './event-place-same-cut.js';
 import type { PublicCatalogMappingRow } from './public-catalog.mapper.js';
@@ -813,10 +813,23 @@ if (process.env.DAIBILET_CATALOG_DELIVERY_ROLE === 'consumer' && !stagePgCatalog
   throw new Error('Catalog delivery consumer requires the transactional catalog pointer');
 }
 export const isTransactionalCatalogEnabled = stagePgCatalog;
-const committedPlacesScope = new Set((process.env.DAIBILET_PG_REVIEW_PLACES_SCOPE || '').split(',').filter(Boolean));
-if (committedPlacesScope.size && (!stagePgCatalog() || process.env.NODE_ENV === 'production')) {
+const reviewPlacesScope = new Set((process.env.DAIBILET_PG_REVIEW_PLACES_SCOPE || '').split(',').filter(Boolean));
+if (reviewPlacesScope.size && (!stagePgCatalog() || process.env.NODE_ENV === 'production')) {
   throw new Error('Committed Places review requires an isolated transactional catalog');
 }
+const deliveryPlacesScope = process.env.DAIBILET_PG_DELIVERY_PLACES_SCOPE;
+if (process.env.NODE_ENV === 'production' && process.env.DAIBILET_CATALOG_DELIVERY_ROLE === 'consumer'
+    && deliveryPlacesScope === undefined) {
+  throw new Error('Catalog delivery consumer requires an approved Places scope');
+}
+if (deliveryPlacesScope !== undefined && (
+  !stagePgCatalog() || process.env.DAIBILET_CATALOG_DELIVERY_ROLE !== 'consumer' || reviewPlacesScope.size
+)) {
+  throw new Error('Committed Places delivery requires a transactional consumer without review scope');
+}
+const committedPlacesScope = deliveryPlacesScope === undefined
+  ? reviewPlacesScope
+  : parseDeliveryPlacesScope(deliveryPlacesScope);
 
 function readCurrentCommittedCache() {
   return !pointerBlocked && catalogCache?.committed && Date.now() < catalogCache.staleUntil

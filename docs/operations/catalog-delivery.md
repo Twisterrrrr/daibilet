@@ -30,9 +30,33 @@ PG-указателя. Обновление Web выполняется по по
 ## Наблюдение и откат
 
 - Для мониторинга приёма использовать результат `daibilet-catalog-delivery.service` и событие журнала `catalog_delivery` с кодом ошибки. `daibilet-catalog-delivery-health.service` пишет `catalog_delivery_health` с `ALERT` или `RECOVERY` при изменении состояния входного файла. Подключите сборщик журнала к согласованному каналу дежурных и отдельно подтвердите доставку обоих событий. Публикацию подтверждают epoch и SHA штатного указателя, API и ACK ревалидации Web.
-- `admit-staging --approval … --app …` предназначен для проверенной синтетической БД `dot_spb_msk_lab` с отдельным локальным publisher DSN. Команда вызывает существующий `publish-local-catalog-pointer.mjs --city-first-review`. Для production требуется штатный admission совместимого runtime и независимая приёмка среза.
+- `admit-staging --approval … --app …` проверяет синтетическую БД `dot_spb_msk_lab` и отдельный локальный publisher DSN. Для каталожной поставки используется `admit --approval … --app …` под выделенным непривилегированным пользователем приёмника. Обе команды вызывают один `publish-local-catalog-pointer.mjs` и штатный `catalog_pointer.publish_local`. Таймер приёма сам admission не запускает.
+- Режим `admit` требует `NODE_ENV=production`, роль consumer, транзакционный каталог и одобренный список канонических городов `DAIBILET_PG_DELIVERY_PLACES_SCOPE`. Задайте одинаковый список у API и publisher. Для admission набор городов в срезе должен точно совпасть с этим списком. `DAIBILET_PG_REVIEW_PLACES_SCOPE` остаётся параметром изолированной проверки. Consumer в production без delivery scope завершает запуск с ошибкой.
+- Файл утверждения и родительские каталоги принадлежат root. Группе и остальным доступ на запись закрыт. Приёмник сверяет файл с манифестом архива, publisher проверяет те же байты повторно перед транзакцией. Смена утверждённого файла во время обработки останавливает admission.
+- Publisher использует отдельный ограниченный логин на той же каталожной БД. Он проверяет фактический логин и БД, отсутствие прямой записи в таблицы указателя и права отката. `DAIBILET_PG_CATALOG_ADMISSION_SHA256` привязывает проверенные владельцем определения трёх действующих функций. Несовпадение блокирует запись. Фиксируйте определения на отдельно принятой ревизии БД. Хеш неизвестной версии из текущей БД сам по себе допуск не даёт.
 - API стенда использует `DAIBILET_PG_TRANSACTIONAL_CATALOG=1`, `DAIBILET_CATALOG_REBUILD_MODE=off`, `DAIBILET_PG_IDLE_POLL=1` и `DAIBILET_PG_REVIEW_PLACES_SCOPE` со списком утверждённых канонических городов. `DAIBILET_PG_CATALOG_READER_URL` задаёт отдельный read-only логин в той же каталожной БД. `DAIBILET_PG_COMMITTED_LKG` указывает на выделенный `pg-committed-lkg.json`. Для вызова `admit-staging` нужен отдельный `DAIBILET_PG_CATALOG_PUBLISHER_URL` и `NODE_ENV=test`. Оператор отката использует отдельную роль. На приёмнике `DAIBILET_CATALOG_DELIVERY_ROLE=consumer` блокирует локальную публикацию из rebuild.
 - При откате остановить автоматическую подачу новых срезов и использовать согласованный вызов `catalog_pointer.rollback_local` с ожидаемым текущим epoch. Подтвердить новый epoch, прежний SHA и обновление API, HTML и Flight. Проверить связи Ticketscloud и Teplohod на тех же событиях и слотах. Перезапуск API и повторная доставка старого файла для отката не требуются.
+
+### Контрольная сумма SQL-контракта
+
+Получить список определений в фиксированном порядке read-only запросом на
+проверяемой каталожной БД. SHA-256 считается от UTF-8
+`JSON.stringify(JSON.parse(result))`, где result — JSON-массив из запроса.
+
+```sql
+SELECT json_build_array(
+  pg_get_functiondef('catalog_pointer.assert_review_admission(text)'::regprocedure),
+  pg_get_functiondef('catalog_pointer.publish_local(text,text,bigint,text,text)'::regprocedure),
+  pg_get_functiondef('catalog_pointer.rollback_local(bigint,text)'::regprocedure)
+);
+```
+
+Сопоставить определения с принятым артефактом БД, проверить раздельные права
+reader, publisher и rollback. Одна и та же роль не должна публиковать и
+откатывать. В активный DTO входят подтверждённые коммерческие сведения.
+Внешние картинки и неподтверждённые покупочные действия из среза не
+публикуются. EventPage разрешает виджеты по действующим связям предложения и
+слота. Проверка production-режима в одноразовой БД подтверждает код команды.
 
 ## Один физический canary
 
