@@ -328,7 +328,16 @@ def admit_verified_cut(state, approval_path, app, mode):
                    str(output / 'places.json'), str(output / MANIFEST)]
         if mode == '--approved-delivery':
             command.append(str(approval_path))
-        subprocess.run(command, cwd=app, check=True, timeout=25)
+        native_v2 = mode == '--approved-delivery' and os.environ.get('DAIBILET_PG_CATALOG_ADMISSION_V2') == '1'
+        if native_v2:
+            # Reserve the full bounded native transaction plus DTO/sidecar preparation.
+            require(manifest['expiresAt'] - now_ms() >= 60_000, 'NATIVE_V2_LEASE_BUDGET_HOLD')
+        try:
+            subprocess.run(command, cwd=app, check=True, timeout=60 if native_v2 else 25)
+        except subprocess.TimeoutExpired as exc:
+            if native_v2:
+                raise DeliveryError('PUBLISHER_ACK_UNCERTAIN_VERIFY_POINTER') from exc
+            raise
     return 'PUBLISHER_ACK', manifest, checksum
 
 
