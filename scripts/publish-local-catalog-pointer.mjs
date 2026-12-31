@@ -240,7 +240,14 @@ try {
   const [{ epoch, active }] = await prisma.$transaction(
     async (tx) => {
       await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '1s'");
-      await tx.$executeRawUnsafe("SET LOCAL statement_timeout = '8s'");
+      // Native V2 verifies the entire physical commerce roster under ordered locks.
+      // Real TC_ONLY staging (34,827 events) timed out at 8s; the tuned plan completed in 11.34s.
+      // Preserve the 1s conflict timeout and existing legacy limit; bound only this V2 transaction.
+      if (nativeV2) {
+        await tx.$executeRawUnsafe("SET LOCAL enable_nestloop = off");
+        await tx.$executeRawUnsafe("SET LOCAL work_mem = '64MB'");
+      }
+      await tx.$executeRawUnsafe(nativeV2 ? "SET LOCAL statement_timeout = '25s'" : "SET LOCAL statement_timeout = '8s'");
       if (approvedDatabase) {
         const [authority] = await tx.$queryRawUnsafe(`
           SELECT current_database() AS db, session_user AS login, current_user AS role,
@@ -285,7 +292,7 @@ try {
         semantic,
       );
     },
-    { maxWait: 500, timeout: 12000 },
+    { maxWait: 500, timeout: nativeV2 ? 35000 : 12000 },
   );
   console.log(
     JSON.stringify({ event: 'catalog_pointer_local_result', epoch: String(epoch), active, sha, runId }),
