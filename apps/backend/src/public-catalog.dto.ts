@@ -1651,7 +1651,7 @@ async function loadPinnedEventIds(db: CatalogCaptureReader = prisma): Promise<Se
   return new Set(rows.map((row) => row.eventId));
 }
 
-async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma): Promise<PublicCatalogRow[]> {
+async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma, ticketscloudOnly = false): Promise<PublicCatalogRow[]> {
   const rows = await db.$queryRaw<PublicCatalogRow[]>(sql`
     with event_identity as (
       select distinct on (identity."eventId")
@@ -1854,6 +1854,15 @@ async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma): Promise
       left join "EventSession" session on session."eventId" = event.id
       left join primary_offer on primary_offer."eventId" = event.id
       where event.status not in ('HIDDEN', 'DRAFT')
+        and (not ${ticketscloudOnly} or (
+          source.code = 'TICKETSCLOUD' and primary_offer."sourceCode" = 'TICKETSCLOUD'
+          and exists (select 1 from "EventSourceLink" l where l."eventId"=event.id and l."sourceId"='src_ticketscloud')
+          and not exists (select 1 from "EventSourceLink" l where l."eventId"=event.id and l."sourceId"<>'src_ticketscloud')
+          and not exists (select 1 from "ProviderLink" l where l."eventId"=event.id and l."sourceId"<>'src_ticketscloud')
+          and not exists (select 1 from "EventSession" s join "ProviderLink" l on l."sessionId"=s.id where s."eventId"=event.id and l."sourceId"<>'src_ticketscloud')
+          and not exists (select 1 from "EventOffer" o join "ProviderLink" l on l."offerId"=o.id where o."eventId"=event.id and l."sourceId"<>'src_ticketscloud')
+          and not exists (select 1 from "EventOffer" o where o."eventId"=event.id and o.active and o."sourceCode"<>'TICKETSCLOUD')
+        ))
       group by
         event.id,
         identity."externalId",
@@ -2186,8 +2195,8 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[], db:
 
 /** Offline producer seam. Caller must supply the same read-only RepeatableRead transaction
  * used for Places; no cache publication, no disk I/O, and no fallback on read failure. */
-export async function captureNativeEventsFromTransaction(db: CatalogCaptureReader, builtAt: number) {
-  const rows = await loadPublicCatalogRows(db);
+export async function captureNativeEventsFromTransaction(db: CatalogCaptureReader, builtAt: number, ticketscloudOnly = false) {
+  const rows = await loadPublicCatalogRows(db, ticketscloudOnly);
   const pinned = await loadPinnedEventIds(db);
   const separateCityHubs = collectSeparateCityHubNames(rows);
   const mapped = rows.flatMap(row => {

@@ -312,8 +312,8 @@ async function importCatalogEvents(catalog, options = {}) {
     await client.query(
       `
         update "SourceSyncRun"
-        set status = $4, "finishedAt" = $2, stats = $3::jsonb,
-            error = CASE WHEN $4 = 'FAILED' THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
+        set status = $4::"SyncStatus", "finishedAt" = $2, stats = $3::jsonb,
+            error = CASE WHEN $4::"SyncStatus" = 'FAILED'::"SyncStatus" THEN 'Partial catalog import; rejected rows are recorded in stats' ELSE NULL END
         where id = $1
       `,
       [syncId, new Date().toISOString(), JSON.stringify(stats), catalogSyncRunStatus(stats.partial)],

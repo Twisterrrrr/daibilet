@@ -7,6 +7,7 @@ import { prepareCombinedPublicCut, type VerifiedPublicCut } from './lib/prepare-
 import { verifyCatalogMedia } from './lib/review-catalog-media.mts';
 import { resolveCutMediaProof, MEDIA_INVENTORY_FILE, MAX_MEDIA_INVENTORY, type CutMediaProof } from './lib/media-delivery-proof.mts';
 import { parseDeliveryPlacesScope } from '../apps/backend/src/places-list-admission.mjs';
+import {parseCatalogSourceScope, requireCatalogSourceScope, catalogScopeSources, assertCatalogScopeDto, type CatalogSourceScope} from './lib/catalog-source-scope.mts';
 
 const MAX_MANIFEST = 256 * 1024, MAX_DTO = 64 * 1024 * 1024, MAX_TOTAL = 250 * 1024 * 1024;
 const sha = (data: Uint8Array) => createHash('sha256').update(data).digest('hex');
@@ -18,15 +19,17 @@ const equalKeys = (a: string[], b: string[]) => a.length === b.length && [...a].
 type SourceProof = { source: 'ticketscloud' | 'teplohod', runId: string, mode: 'FULL', status: 'SUCCESS',
   startedAt: number, finishedAt: number, acquisitionSha256: string, complete: true, rejected: 0,
   sourceCount: number, importedCount: number };
-export type CompletedCutProof = VerifiedPublicCut & { media: CutMediaProof; sourceProofs: SourceProof[] };
+export type CompletedCutProof = VerifiedPublicCut & { media: CutMediaProof; sourceProofs: SourceProof[]; sourceScope?: CatalogSourceScope };
 
 /** Independent acquisition/capture receipt required. A local DB SUCCESS alone is insufficient. */
-export function validateSourceProofs(proof: CompletedCutProof, scope: string, now: number, maxAgeMs: number) {
+export function validateSourceProofs(proof: CompletedCutProof, scope: string, now: number, maxAgeMs: number, sourceScope:CatalogSourceScope='ALL') {
+  requireCatalogSourceScope(sourceScope,proof.sourceScope);
+  const sources=catalogScopeSources(sourceScope);
   req(int(maxAgeMs) && maxAgeMs > 0 && maxAgeMs <= 48 * 3600_000, 'SOURCE_FRESHNESS_POLICY');
-  req(int(proof.builtAt) && proof.builtAt <= now && Array.isArray(proof.sourceProofs) && proof.sourceProofs.length === 2,
+  req(int(proof.builtAt) && proof.builtAt <= now && Array.isArray(proof.sourceProofs) && proof.sourceProofs.length === sources.length,
     'SOURCE_PROOFS_REQUIRED');
-  req(equalKeys(proof.sourceProofs.map(p => p.source), ['ticketscloud', 'teplohod']) &&
-    new Set(proof.sourceProofs.map(p => p.runId)).size === 2, 'SOURCE_SCOPE');
+  req(equalKeys(proof.sourceProofs.map(p => p.source), [...sources]) &&
+    new Set(proof.sourceProofs.map(p => p.runId)).size === sources.length, 'SOURCE_SCOPE');
   for (const p of proof.sourceProofs) {
     req(p.mode === 'FULL' && p.status === 'SUCCESS' && p.complete === true && p.rejected === 0 &&
       typeof p.runId === 'string' && p.runId.trim() !== '' && isSha(p.acquisitionSha256) &&
@@ -89,17 +92,18 @@ async function syncDir(dir: string) {
 }
 
 /** Assemble an immutable producer artifact, never a runtime generation. No DB/network calls. */
-export async function buildCompletedCut({ input, output, approval, scope, maxAgeMs, publishCurrent = true }: {
-  input: string, output: string, approval: string, scope: string, maxAgeMs: number, publishCurrent?: boolean,
+export async function buildCompletedCut({ input, output, approval, scope, maxAgeMs, publishCurrent = true, sourceScope='ALL' }: {
+  input: string, output: string, approval: string, scope: string, maxAgeMs: number, publishCurrent?: boolean, sourceScope?: CatalogSourceScope,
 }) {
   const proofBytes = await readBounded(approval, MAX_MANIFEST);
   const proof = JSON.parse(proofBytes.toString('utf8')) as CompletedCutProof;
-  validateSourceProofs(proof, scope, Date.now(), maxAgeMs);
+  validateSourceProofs(proof, scope, Date.now(), maxAgeMs,sourceScope);
   const native = await readBounded(path.join(input, 'native.json'), MAX_DTO);
   const places = await readBounded(path.join(input, 'places.json'), MAX_DTO);
   // Reuse exact existing consumer contract only for producer validation, not publication.
   const { dto } = prepareCombinedPublicCut(native, places, proof);
   requireCommercialBindings(dto);
+  assertCatalogScopeDto(dto,sourceScope);
   const asset = (digest: string, max: number) => {
     req(isSha(digest), 'MEDIA_DIGEST');
     return readBounded(path.join(input, 'media', digest), max);
@@ -132,7 +136,7 @@ export async function buildCompletedCut({ input, output, approval, scope, maxAge
     }
     await writeExclusive(path.join(building, 'manifest.json'), proofBytes);
     await syncDir(media); await syncDir(building);
-    validateSourceProofs(proof, scope, Date.now(), maxAgeMs);
+    validateSourceProofs(proof, scope, Date.now(), maxAgeMs,sourceScope);
     req(Date.now() < proof.expiresAt, 'CUT_EXPIRED');
     try { await rename(building, finalDir); }
     catch (e: unknown) {
@@ -192,6 +196,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     req(args['--input'] && args['--output'] && args['--approval'], 'INPUT_OUTPUT_APPROVAL_REQUIRED');
     await requireProtectedApproval(args['--approval']);
     console.log(JSON.stringify({ ok: true, ...(await buildCompletedCut({input: args['--input'], output: args['--output'], approval: args['--approval'],
-      scope: process.env.DAIBILET_DELIVERY_PLACES_SCOPE || '', maxAgeMs: Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS) })) }));
+      scope: process.env.DAIBILET_DELIVERY_PLACES_SCOPE || '', maxAgeMs: Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS), sourceScope:parseCatalogSourceScope(process.env.DAIBILET_CATALOG_SOURCE_SCOPE) })) }));
   } catch (error) { console.error(JSON.stringify({ ok: false, code: error instanceof Error ? error.message : 'CUT_FAILED' })); process.exitCode = 1; }
 }

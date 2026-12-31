@@ -155,6 +155,10 @@ if (combinedCut) {
   const receipt = JSON.parse(decode(receiptBytes));
   ({ dto, text, checksum: sha } = prepareCombinedPublicCut(payload, places, receipt));
   if (approvedDelivery) {
+    const {parseCatalogSourceScope,requireCatalogSourceScope,assertCatalogScopeDto}=await import('./lib/catalog-source-scope.mts');
+    const sourceScope=parseCatalogSourceScope(process.env.DAIBILET_CATALOG_SOURCE_SCOPE);
+    requireCatalogSourceScope(sourceScope,receipt.sourceScope);
+    assertCatalogScopeDto(dto,sourceScope);
     const scope = parseDeliveryPlacesScope(process.env.DAIBILET_PG_DELIVERY_PLACES_SCOPE);
     if (scope.size !== Object.keys(dto.placesV1.cities).length ||
         [...scope].some(city => !Object.hasOwn(dto.placesV1.cities, city))) {
@@ -179,6 +183,7 @@ if (combinedCut) {
     // Proposed exact body: independent native approval and current witnesses
     // still required within the original atomic pointer transaction.
     dto=await prepareApprovedNativeV2Cut(dto,receipt.cutDigest,review,mediaConfig);
+    if(approvedDelivery){const {parseCatalogSourceScope,assertCatalogScopeDto}=await import('./lib/catalog-source-scope.mts');assertCatalogScopeDto(dto,parseCatalogSourceScope(process.env.DAIBILET_CATALOG_SOURCE_SCOPE));}
   } else {
     if (approvedDelivery && review?.bindings.length) {
       const { verifyProtectedCurrentCatalogMedia } = await import('./lib/current-media-preflight.mts');
