@@ -242,6 +242,10 @@ BEGIN
        encode(sha256(convert_to(body,'UTF8')),'hex')<>sha THEN
        RAISE EXCEPTION 'invalid catalog publication';
     END IF;
+    IF (body::jsonb ? 'qaLeasePolicy' OR coalesce((body::jsonb->>'expiresAt')::bigint-(body::jsonb->>'builtAt')::bigint,0)>300000) AND
+       NOT (coalesce(body::jsonb->>'localAdmissionV1','')='current-offers-and-media-v2' AND coalesce(body::jsonb->>'qaLeasePolicy','')='SPB_MSK_ISOLATED_900_V1' AND current_database()='daibilet_tc_native_stage_20261231b') THEN
+        RAISE EXCEPTION 'ISOLATED_QA_NATIVE_V2_REQUIRED';
+    END IF;
     SELECT p.epoch,p.source_highwater,p.digest,p.rejected_content INTO STRICT old_epoch,highwater,current_sha,rejected
     FROM catalog_pointer.pointer p WHERE p.one FOR UPDATE;
     IF body::jsonb ? 'placesV1' OR body::jsonb ? 'localAdmissionV1' THEN
@@ -273,6 +277,10 @@ DECLARE next_epoch bigint; target_body text; current_body text;
 BEGIN
     SELECT a.dto INTO target_body FROM catalog_pointer.artifact a WHERE a.digest=target;
     IF target_body IS NULL THEN RAISE EXCEPTION 'unknown rollback digest'; END IF;
+    IF (target_body::jsonb ? 'qaLeasePolicy' OR coalesce((target_body::jsonb->>'expiresAt')::bigint-(target_body::jsonb->>'builtAt')::bigint,0)>300000) AND
+       NOT (coalesce(target_body::jsonb->>'localAdmissionV1','')='current-offers-and-media-v2' AND coalesce(target_body::jsonb->>'qaLeasePolicy','')='SPB_MSK_ISOLATED_900_V1' AND current_database()='daibilet_tc_native_stage_20261231b') THEN
+        RAISE EXCEPTION 'ISOLATED_QA_NATIVE_V2_REQUIRED';
+    END IF;
     SELECT a.dto INTO current_body FROM catalog_pointer.pointer p
     JOIN catalog_pointer.artifact a ON a.digest=p.digest
     WHERE p.one AND p.epoch=expected AND p.digest<>target FOR UPDATE OF p;

@@ -102,6 +102,8 @@ if (
   throw new Error('invalid native V3 catalog');
 }
 
+if ((Object.hasOwn(dto,'qaLeasePolicy') || dto.expiresAt-dto.builtAt>300000) && !nativeV2) throw Error('ISOLATED_QA_NATIVE_V2_REQUIRED');
+
 const publisherUrl = process.env.DAIBILET_PG_CATALOG_PUBLISHER_URL;
 if (
   !publisherUrl ||
