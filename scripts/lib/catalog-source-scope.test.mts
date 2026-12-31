@@ -36,3 +36,12 @@ test('TC-only native payload rejects foreign or missing offer and foreign purcha
    assert.throws(()=>assertCatalogScopeDto({sessions:[bad]},'TC_ONLY'),/TC_ONLY_FOREIGN/);
  assert.doesNotThrow(()=>assertCatalogScopeDto({sessions:[{offerSourceCode:'TEPLOHOD'}]},'ALL'));
 });
+
+test('TC-only rejects foreign action URLs even under a truthful TC label',()=>{
+ const tc='https://ticketscloud.com/v1/widgets/common?event=tc-id&token=fixture';
+ const tep='https://account.teplohod.info/order/event-order?event_id=tep-id';
+ const row={offerSourceCode:'TICKETSCLOUD',purchaseProvider:'TICKETSCLOUD',purchaseUrl:tc,widgetUrl:tc,upcomingSlots:[{purchaseUrl:tc}]};
+ assert.doesNotThrow(()=>assertCatalogScopeDto({sessions:[row]},'TC_ONLY'));
+ for(const bad of [{...row,purchaseUrl:tep},{...row,widgetUrl:tep},{...row,deeplinkUrl:tep},{...row,upcomingSlots:[{purchaseUrl:tep}]},{...row,purchaseUrl:'https://ticketscloud.com.evil.test/v1/widgets/common?event=tc-id'},{...row,purchaseUrl:'https://ticketscloud.com/other?event=tc-id'},{...row,purchaseUrl:'https://ticketscloud.com/v1/widgets/common'}])
+   assert.throws(()=>assertCatalogScopeDto({sessions:[bad]},'TC_ONLY'),/TC_ONLY_FOREIGN_ACTION/);
+});
