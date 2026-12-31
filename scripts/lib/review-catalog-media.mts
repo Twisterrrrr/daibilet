@@ -13,9 +13,18 @@ type MediaApproval = MediaReference & {
   license: string;
   attribution: string;
 };
+/** Source-provided remote images are never local copied assets or open-license claims.
+ * A separately trusted receipt must explicitly permit direct display of this exact URL. */
+export type ProviderUrlApproval = MediaReference & {
+  kind: 'PROVIDER_URL'; provider: 'TICKETSCLOUD'; role: 'event-cover';
+  status: 'ACCEPTED'; rights: 'ACTIVE'; use: 'DIRECT_DISPLAY_ONLY';
+  permissionRef: string; sourceRunId: string; sourceEventId: string; acquisitionSha256: string;
+  verifiedAt: number; validUntil: number;
+};
 export type VerifiedCutMedia = {
   cutDigest: string;
   bindings: MediaApproval[];
+  providerUrls?: ProviderUrlApproval[];
 };
 
 const formats = new Map([['image/jpeg', 'jpeg'], ['image/png', 'png'], ['image/webp', 'webp']]);
@@ -24,6 +33,56 @@ const maxAssetBytes = 12 * 1024 * 1024;
 const maxPixels = 12_000_000;
 const keyOf = ({ role, objectId }: MediaReference) => role + ':' + objectId;
 const web = createRequire(new URL('../../apps/web/package.json', import.meta.url));
+const maxProviderAge=48*3600_000;
+export function hasCutMedia(review:VerifiedCutMedia|undefined):boolean {
+  return Boolean(review && (review.bindings.length || review.providerUrls?.length));
+}
+function providerUrls(media:VerifiedCutMedia):ProviderUrlApproval[] {
+  if (media.providerUrls===undefined) return [];
+  if (!Array.isArray(media.providerUrls)) throw Error('MEDIA_PROVIDER_URL_HOLD');
+  return media.providerUrls;
+}
+/** Strict known TC source URL syntax. No redirects, credential fields, query aliases,
+ * encoded path traversal, nonstandard ports or arbitrary host suffixes. */
+export function isExactTcMediaUrl(url:string):boolean {
+  return typeof url==='string' && /^https:\/\/ticketscloud-prod\.storage\.yandexcloud\.net(?::443)?\/production\/image\/\d{4}-\d{2}\/[a-fA-F0-9]+\.(?:jpg|jpeg|png|webp)(?:\?versionId=[A-Za-z0-9._~-]{1,256})?$/.test(url);
+}
+function eventIndex(dto:Record<string,unknown>) {
+  return new Map<string,{id:string;offerSourceCode?:string;groupEventIds?:string[]}>(Array.isArray(dto.sessions)?dto.sessions.map(row=>[row.id,row]):[]);
+}
+function assertProviderUrl(events:ReturnType<typeof eventIndex>, ref:MediaReference, approval:ProviderUrlApproval, now:number) {
+  const row=events.get(ref.objectId);
+  if (!approval || ref.role!=='event-cover' || approval.role!==ref.role || approval.objectId!==ref.objectId ||
+      approval.url!==ref.url || approval.kind!=='PROVIDER_URL' || approval.provider!=='TICKETSCLOUD' ||
+      row?.offerSourceCode!=='TICKETSCLOUD' || !(row.groupEventIds??[row.id]).includes(approval.sourceEventId) ||
+      typeof approval.sourceEventId!=='string' || !approval.sourceEventId.trim() || !isExactTcMediaUrl(approval.url) ||
+      approval.status!=='ACCEPTED' || approval.rights!=='ACTIVE' || approval.use!=='DIRECT_DISPLAY_ONLY' ||
+      typeof approval.permissionRef!=='string' || !approval.permissionRef.trim() ||
+      typeof approval.sourceRunId!=='string' || !approval.sourceRunId.trim() || !checksums.test(approval.acquisitionSha256) ||
+      !Number.isSafeInteger(now) || !Number.isSafeInteger(approval.verifiedAt) || !Number.isSafeInteger(approval.validUntil) ||
+      approval.verifiedAt>now || now>=approval.validUntil || approval.validUntil-approval.verifiedAt>maxProviderAge ||
+      Object.hasOwn(approval,'original') || Object.hasOwn(approval,'delivery')) throw Error('MEDIA_PROVIDER_URL_HOLD');
+}
+/** Bind the separately reviewed provider references to the same independently
+ * verified acquisition. Mere presence of a CDN hostname is not source proof. */
+export function assertProviderMediaSource(review:VerifiedCutMedia|undefined, proofs:unknown, builtAt:number) {
+  if(!review || !providerUrls(review).length) return;
+  if(!Array.isArray(proofs) || !Number.isSafeInteger(builtAt)) throw Error('MEDIA_PROVIDER_SOURCE_HOLD');
+  for(const binding of providerUrls(review)) {
+    const matches=proofs.filter(p=>p && p.source==='ticketscloud' && p.runId===binding.sourceRunId &&
+      p.acquisitionSha256===binding.acquisitionSha256 && p.complete===true && p.status==='SUCCESS' &&
+      p.mode==='FULL' && p.rejected===0 && Number.isSafeInteger(p.sourceCount) && p.sourceCount>0 &&
+      p.sourceCount===p.importedCount && Number.isSafeInteger(p.finishedAt) &&
+      p.finishedAt<=builtAt && binding.verifiedAt>=p.finishedAt && binding.validUntil<=p.finishedAt+maxProviderAge);
+    if(matches.length!==1)throw Error('MEDIA_PROVIDER_SOURCE_HOLD');
+  }
+}
+function providerMap(review:VerifiedCutMedia) {
+  const rows=providerUrls(review);const result=new Map(rows.map(binding=>[keyOf(binding),binding]));
+  if(result.size!==rows.length)throw Error('MEDIA_PROVIDER_URL_HOLD');
+  return result;
+}
+
 
 function references(dto: Record<string, unknown>): MediaReference[] {
   const result: MediaReference[] = [];
@@ -46,6 +105,7 @@ export async function verifyCatalogMedia(
   cutDigest: string,
   review: VerifiedCutMedia | undefined,
   readAsset: (sha256: string, maxBytes: number) => Promise<Uint8Array>,
+  now=Date.now(),
 ): Promise<void> {
   const refs = references(dto);
   if (!refs.length && review === undefined) return;
@@ -54,10 +114,14 @@ export async function verifyCatalogMedia(
   }
   const bindings = new Map(review.bindings.map(binding => [keyOf(binding), binding]));
   const liveKeys = new Set(refs.map(keyOf));
-  if (bindings.size !== review.bindings.length || bindings.size !== liveKeys.size) throw new Error('MEDIA_BINDING_HOLD');
+  const direct=providerMap(review), events=eventIndex(dto);
+  if (bindings.size !== review.bindings.length || bindings.size+direct.size !== liveKeys.size ||
+      [...direct.keys()].some(key=>bindings.has(key))) throw new Error('MEDIA_BINDING_HOLD');
 
   const checked = new Set<string>();
   for (const ref of refs) {
+    const remote=direct.get(keyOf(ref));
+    if(remote){assertProviderUrl(events,ref,remote,now);continue;}
     const binding = bindings.get(keyOf(ref));
     if (!binding || binding.url !== ref.url || !binding.assetId ||
         !/^\/images\/[A-Za-z0-9][A-Za-z0-9_./-]+\.(?:jpg|jpeg|png|webp)$/.test(binding.url) ||
@@ -100,6 +164,7 @@ export type CurrentCatalogMediaAuthority = {
   observedAt: number;
   validUntil: number;
   bindings: MediaApproval[];
+  providerUrls?: ProviderUrlApproval[];
 };
 
 /** Proof boundary for future integration. Requires previous verifyCatalogMedia
@@ -124,12 +189,23 @@ export async function verifyCurrentCatalogMedia(
   const liveKeys=new Set(refs.map(keyOf));
   const current=new Map(authority.bindings.map(binding=>[keyOf(binding),binding]));
   const reviewed=new Map(review.bindings.map(binding=>[keyOf(binding),binding]));
+  const currentDirect=providerMap(authority), reviewedDirect=providerMap(review), events=eventIndex(dto);
   if(current.size!==authority.bindings.length || reviewed.size!==review.bindings.length ||
-     current.size!==liveKeys.size || reviewed.size!==liveKeys.size) throw new Error('CURRENT_MEDIA_BINDING_HOLD');
+     current.size+currentDirect.size!==liveKeys.size || reviewed.size+reviewedDirect.size!==liveKeys.size ||
+     [...currentDirect.keys()].some(key=>current.has(key)) || [...reviewedDirect.keys()].some(key=>reviewed.has(key)))
+    throw new Error('CURRENT_MEDIA_BINDING_HOLD');
   const sameAsset = (a: StoredAsset,b: StoredAsset) => Boolean(a && b && checksums.test(a.sha256) &&
       a.sha256===b.sha256 && a.mime===b.mime && formats.has(a.mime) && Number.isSafeInteger(a.bytes) &&
       a.bytes>0 && a.bytes<=maxAssetBytes && a.bytes===b.bytes);
   for(const ref of refs){
+    const remote=currentDirect.get(keyOf(ref)), prior=reviewedDirect.get(keyOf(ref));
+    if(remote||prior){
+      if(!remote||!prior)throw Error('CURRENT_MEDIA_PROVIDER_URL_HOLD');
+      assertProviderUrl(events,ref,remote,now);assertProviderUrl(events,ref,prior,now);
+      for(const key of ['kind','provider','role','objectId','url','status','rights','use','permissionRef','sourceRunId','sourceEventId','acquisitionSha256','verifiedAt','validUntil'] as const)
+        if(remote[key]!==prior[key])throw Error('CURRENT_MEDIA_PROVIDER_URL_HOLD');
+      continue; // direct browser display only; never fetch or copy the remote asset.
+    }
     const a=current.get(keyOf(ref)), b=reviewed.get(keyOf(ref));
     if(!a || !b || a.url!==ref.url || b.url!==ref.url || !a.assetId || a.assetId!==b.assetId ||
        a.status!=='ACCEPTED' || a.rights!=='ACTIVE' || b.status!=='ACCEPTED' || b.rights!=='ACTIVE' ||

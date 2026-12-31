@@ -29,6 +29,10 @@ export function shouldBypassNextImageOptimizer(src: string): boolean {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
 
     const host = url.hostname.toLowerCase();
+    // Exact provider CDN: direct browser display, never server-side fetching.
+    if (url.protocol === 'https:' && host === 'ticketscloud-prod.storage.yandexcloud.net' &&
+        !url.username && !url.password && !url.port &&
+        /^\/production\/image\/\d{4}-\d{2}\/[a-fA-F0-9]+\.(?:jpg|jpeg|png|webp)$/.test(url.pathname)) return true;
     return CLIENT_FETCH_HOST_SUFFIXES.some(
       (suffix) => host === suffix || host.endsWith(`.${suffix}`),
     );

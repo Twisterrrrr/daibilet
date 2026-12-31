@@ -68,6 +68,41 @@ test('regroupMappedPublicCatalogSessions merges slots by groupKey', () => {
   assert.deepEqual(merged.groupEventIds, ['a', 'b']);
 });
 
+
+test('regroup preserves actual physical sessions and never invents representative purchases', () => {
+  const startsAt = '2026-08-01T12:00:00.000Z';
+  const purchaseUrl = 'https://ticketscloud.com/v1/widgets/common?event=physical-b';
+  const physical = { id: 'physical-b', eventId: 'b', startsAt, purchaseUrl, dateLabel: '1 Aug', timeLabel: '15:00' };
+  const next = { ...physical, id: 'physical-c', eventId: 'c', startsAt: '2026-08-01T13:00:00.000Z' };
+  const result = regroupMappedPublicCatalogSessions([
+    session({ id: 'a', groupKey: 'real', startsAt, purchaseUrl, purchaseReady: true, groupEventIds: ['a','b'], upcomingSlots: [physical] }),
+    session({ id: 'd', groupKey: 'real', startsAt, purchaseUrl, purchaseReady: true, groupEventIds: ['d'] }),
+    session({ id: 'c', groupKey: 'real', startsAt: next.startsAt, purchaseUrl, purchaseReady: true, groupEventIds: ['c'], upcomingSlots: [next] }),
+  ]);
+  assert.deepEqual(result[0]?.upcomingSlots, [physical, next]);
+  assert.deepEqual(new Set(result[0]?.groupEventIds), new Set(['a','b','c','d']));
+});
+
+test('physical slot wins when an earlier display fallback has the same event and time', () => {
+  const startsAt = '2026-08-01T12:00:00.000Z';
+  const physical = {id:'session-a', eventId:'a', startsAt, dateLabel:'1 Aug', timeLabel:'15:00', purchaseUrl:'https://ticketscloud.com/v1/widgets/common?event=physical-a'};
+  const result = regroupMappedPublicCatalogSessions([
+    session({id:'a',groupKey:'same',startsAt,purchaseUrl:'https://ticketscloud.com/v1/widgets/common?event=a'}),
+    session({id:'b',groupKey:'same',startsAt,groupEventIds:['a','b'],upcomingSlots:[physical]}),
+  ]);
+  assert.deepEqual(result[0]?.upcomingSlots,[physical]);
+});
+
+test('regroup display-only fallback cannot expose a purchase action without a physical ID', () => {
+  const result = regroupMappedPublicCatalogSessions([
+    session({ id: 'a', groupKey: 'display', purchaseUrl: 'https://ticketscloud.com/v1/widgets/common?event=a', purchaseReady: true }),
+  ]);
+  assert.equal(result[0]?.upcomingSlots?.length, 1);
+  assert.equal(result[0]?.upcomingSlots?.[0]?.id, undefined);
+  assert.equal(result[0]?.upcomingSlots?.[0]?.purchaseUrl, null);
+  assert.equal(result[0]?.purchaseReady, true);
+});
+
 test('catalog SQL groups ambiguous TC meta records by provider, title and venue context', () => {
   const catalogSql = readFileSync(new URL('./public-catalog.dto.ts', import.meta.url), 'utf8');
   const resolvedMetaBranch = catalogSql.indexOf(

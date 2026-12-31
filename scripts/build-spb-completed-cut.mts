@@ -4,7 +4,7 @@ import { open, mkdir, rename, symlink, unlink, lstat, readlink, rm } from 'node:
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareCombinedPublicCut, type VerifiedPublicCut } from './lib/prepare-combined-public-cut.mts';
-import { verifyCatalogMedia } from './lib/review-catalog-media.mts';
+import { assertProviderMediaSource, verifyCatalogMedia } from './lib/review-catalog-media.mts';
 import { resolveCutMediaProof, MEDIA_INVENTORY_FILE, MAX_MEDIA_INVENTORY, type CutMediaProof } from './lib/media-delivery-proof.mts';
 import { parseDeliveryPlacesScope } from '../apps/backend/src/places-list-admission.mjs';
 import {parseCatalogSourceScope, requireCatalogSourceScope, catalogScopeSources, assertCatalogScopeDto, type CatalogSourceScope} from './lib/catalog-source-scope.mts';
@@ -110,6 +110,7 @@ export async function buildCompletedCut({ input, output, approval, scope, maxAge
   };
   const {review, inventoryBytes} = await resolveCutMediaProof(proof.media, proof.cutDigest,
     limit => readBounded(path.join(input, MEDIA_INVENTORY_FILE), limit));
+  assertProviderMediaSource(review,proof.sourceProofs,proof.builtAt);
   await verifyCatalogMedia(dto, proof.cutDigest, review, asset);
   const token = sha(proofBytes);
   const cutName = `cut-${token}`;

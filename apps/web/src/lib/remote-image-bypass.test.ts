@@ -30,3 +30,9 @@ test('allows empty and relative non-static paths through optimizer', () => {
   assert.equal(shouldBypassNextImageOptimizer(''), false);
   assert.equal(shouldBypassNextImageOptimizer('/api/public/image-proxy?url=x'), false);
 });
+
+test('exact Ticketscloud production image CDN is browser-direct, unrelated hosts remain unchanged',()=>{
+ assert.equal(shouldBypassNextImageOptimizer('https://ticketscloud-prod.storage.yandexcloud.net:443/production/image/2026-12/abcdef.jpg'),true);
+ assert.equal(shouldBypassNextImageOptimizer('https://ticketscloud-prod.storage.yandexcloud.net.evil.example/production/image/2026-12/abcdef.jpg'),false);
+ assert.equal(shouldBypassNextImageOptimizer('https://ticketscloud-prod.storage.yandexcloud.net:8443/production/image/2026-12/abcdef.jpg'),false);
+});

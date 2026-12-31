@@ -16,7 +16,7 @@ export function parseVerifiedMediaInventory(data:Uint8Array, descriptor:MediaInv
     Number.isSafeInteger(descriptor.bytes) && descriptor.bytes>0 && descriptor.bytes<=MAX_INVENTORY_BYTES &&
     data.byteLength===descriptor.bytes && sha(data)===descriptor.sha256 && Number.isSafeInteger(descriptor.count) && descriptor.count>=0);
   const parsed=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));
-  requireThat(parsed?.cutDigest===cutDigest && Array.isArray(parsed.bindings) && parsed.bindings.length===descriptor.count);
+  requireThat(parsed?.cutDigest===cutDigest && Array.isArray(parsed.bindings) && (parsed.providerUrls===undefined || Array.isArray(parsed.providerUrls)) && parsed.bindings.length+(parsed.providerUrls?.length??0)===descriptor.count);
   return parsed;
 }
 /** Independent authority generation file: explicit trusted local path, owner

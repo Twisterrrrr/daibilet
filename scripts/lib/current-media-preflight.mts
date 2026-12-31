@@ -2,7 +2,7 @@ import {constants} from 'node:fs';
 import {lstat, open} from 'node:fs/promises';
 import {isAbsolute, dirname, join, relative} from 'node:path';
 import {readProtectedCurrentMediaAuthority} from './media-inventory.mts';
-import {verifyCurrentCatalogMedia, type VerifiedCutMedia} from './review-catalog-media.mts';
+import {hasCutMedia, verifyCurrentCatalogMedia, type VerifiedCutMedia} from './review-catalog-media.mts';
 
 type CurrentMediaConfig = {authorityPath:string, authoritySha256:string, generation:string, servingRoot:string};
 
@@ -38,7 +38,7 @@ export async function readExactServedMedia(root:string, url:string, max:number):
  * replacement for the transactional native assertion/rollback contract. */
 export async function verifyProtectedCurrentCatalogMedia(dto:Record<string,unknown>,cutDigest:string,
  review:VerifiedCutMedia,config:CurrentMediaConfig,now=Date.now()):Promise<void>{
-  if(!review.bindings.length)return;
+  if(!hasCutMedia(review))return;
   if(!config.authorityPath||!config.authoritySha256||!config.generation||!config.servingRoot)
     throw Error('CURRENT_MEDIA_AUTHORITY_HOLD');
   const authority=await readProtectedCurrentMediaAuthority(config.authorityPath,config.authoritySha256);

@@ -42,16 +42,18 @@ export function regroupMappedPublicCatalogSessions(sessions: PublicSessionDto[])
       continue;
     }
 
-    const slotFromSession: CatalogSlot | null = session.startsAt
+    // A grouped representative is not a physical EventSession. Prefer the actual
+    // mapped slots; an optional display-only fallback must never sell a ticket.
+    const slotFromSession: CatalogSlot | null = session.startsAt && !session.upcomingSlots?.length
       ? {
           eventId: session.id,
           startsAt: session.startsAt,
           dateLabel: session.dateLabel,
           timeLabel: session.timeLabel,
-          purchaseUrl: session.purchaseUrl ?? null,
+          purchaseUrl: null,
           sourceStatus: session.sourceStatus || null,
           vacant: session.vacant ?? null,
-          ...(session.purchaseReady === undefined ? {} : { purchaseReady: session.purchaseReady }),
+          purchaseReady: false,
         }
       : null;
     const current = groups.get(key);
@@ -107,7 +109,7 @@ export function regroupMappedPublicCatalogSessions(sessions: PublicSessionDto[])
       title: resolveCatalogDisplayTitle(session.title, session.venue),
       groupedEventsCount: session.groupEventIds?.length || session.groupedEventsCount || 1,
       sessionCount: session.sessionCount || session.upcomingSlots?.length || 1,
-      upcomingSlots: uniqueSlots(session.upcomingSlots || []).sort(
+      upcomingSlots: preferPhysicalCatalogSlots(uniqueSlots(session.upcomingSlots || [])).sort(
         (left, right) => new Date(left.startsAt).getTime() - new Date(right.startsAt).getTime(),
       ),
     }))
@@ -239,16 +241,21 @@ export function sumNullableNumbers(values: Array<number | null | undefined>): nu
   return numbers.length ? numbers.reduce((sum, value) => sum + value, 0) : null;
 }
 
+// Prefer a physical same-time slot over a representative-only display fallback.
+function preferPhysicalCatalogSlots(slots: CatalogSlot[]): CatalogSlot[] {
+  const physicalTimes = new Set(slots.filter(slot => slot.id).map(slot => slot.startsAt));
+  return slots.filter(slot => slot.id || !physicalTimes.has(slot.startsAt));
+}
+
 export function uniqueSlots(slots: CatalogSlot[]): CatalogSlot[] {
-  const seen = new Set<string>();
-  const result: CatalogSlot[] = [];
+  const seen = new Map<string, CatalogSlot>();
   for (const slot of slots || []) {
     const key = `${slot.startsAt || ''}|${slot.eventId || ''}`;
-    if (!slot.startsAt || seen.has(key)) continue;
-    seen.add(key);
-    result.push(slot);
+    if (!slot.startsAt) continue;
+    const existing = seen.get(key);
+    if (!existing || (!existing.id && slot.id)) seen.set(key, slot);
   }
-  return result;
+  return [...seen.values()];
 }
 
 function mergeCatalogDisplayTitle(

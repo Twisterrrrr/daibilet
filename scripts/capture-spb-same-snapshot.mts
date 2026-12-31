@@ -7,6 +7,7 @@ import { mkdir, open, rename, lstat, rm, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseDeliveryPlacesScope } from '../apps/backend/src/places-list-admission.mjs';
+import {projectTcDirectMedia,readTcOriginalMedia,type TcMediaProjectionProof} from './lib/project-tc-direct-media.mts';
 import { prepareObservedPlacesR4, type PlacesObservation } from './lib/prepare-places-r4.mts';
 import {parseCatalogSourceScope, requireCatalogSourceScope, catalogScopeSources, assertCatalogScopeDto, type CatalogSourceScope} from './lib/catalog-source-scope.mts';
 
@@ -35,7 +36,7 @@ export function assertSourceCut(runs:SourceRun[], expected:ExpectedSource[], bui
   }
 }
 const witnessSql=`select txid_current_snapshot()::text as snapshot, floor(extract(epoch from transaction_timestamp())*1000)::bigint as "builtAt", current_setting('transaction_read_only') as "readOnly", current_setting('transaction_isolation') as isolation`;
-async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean, quarantineIdentityConflicts:boolean,sourceScope:CatalogSourceScope){
+async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean, quarantineIdentityConflicts:boolean,sourceScope:CatalogSourceScope,mediaSource?:Awaited<ReturnType<typeof readTcOriginalMedia>>){
   const { prisma, disconnectPrisma }=await import(pathToFileURL(backendRequire.resolve('@daibilet/db')).href) as typeof import('../packages/db/src/client.ts');
   const {captureNativeEventsFromTransaction}=await import('../apps/backend/src/public-catalog.dto.ts');
   const {capturePublicPlacesFromTransaction}=await import('../apps/backend/src/public-venue-read.js');
@@ -50,21 +51,23 @@ async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs
       const native=await captureNativeEventsFromTransaction(tx,builtAt,sourceScope==='TC_ONLY');
       assertCatalogScopeDto(native,sourceScope);
       const observed=await capturePublicPlacesFromTransaction(tx,native.sessions,parseDeliveryPlacesScope(scope),builtAt,{quarantineIdentityConflicts}) as PlacesObservation;
+      const projectedMedia=mediaSource?projectTcDirectMedia(native.sessions,observed,mediaSource):undefined;
+      if(projectedMedia)native.sessionsBytes=Buffer.byteLength(JSON.stringify(native.sessions),'utf8');
       const after=(await tx.$queryRawUnsafe<Witness[]>(witnessSql))[0];
       need(after&&after.snapshot===before.snapshot&&after.builtAt===before.builtAt&&after.readOnly===before.readOnly&&after.isolation===before.isolation,'SAME_SNAPSHOT_DRIFT');
       const snapshotIdentity=sha(text({snapshot:before.snapshot,builtAt}));
       const cutId=`spb-observed-${snapshotIdentity}`;
       const prepared=prepareObservedPlacesR4(observed,{builtAt,cutId,snapshotIdentity});
       need(Date.now()<native.expiresAt,'CAPTURE_EXPIRED');
-      return {native,places:prepared.places,evidence:{cutId,builtAt,snapshotIdentity,transaction:{snapshotBefore:before.snapshot,snapshotAfter:after.snapshot,builtAtBefore:builtAt,builtAtAfter:Number(after.builtAt),readOnly:before.readOnly,isolation:before.isolation},
+      return {native,places:prepared.places,projectedMedia,evidence:{cutId,builtAt,snapshotIdentity,transaction:{snapshotBefore:before.snapshot,snapshotAfter:after.snapshot,builtAtBefore:builtAt,builtAtAfter:Number(after.builtAt),readOnly:before.readOnly,isolation:before.isolation},
         sourceRuns:runs.map(r=>({id:r.id,sourceId:r.sourceId,status:r.status,mode:r.mode,startedAt:r.startedAt,finishedAt:r.finishedAt,acquisitionSha256:r.stats?.acquisition?.acquisitionSha256??null})),
-        ...prepared.evidence, sourceScope, status:testObservation?'SYNTHETIC_OR_TEST_OBSERVATION_ONLY':'CAPTURE_ONLY_REQUIRES_INDEPENDENT_APPROVAL'}};
+        ...prepared.evidence, ...(projectedMedia?{mediaProjection:projectedMedia.evidence}:{}), sourceScope, status:testObservation?'SYNTHETIC_OR_TEST_OBSERVATION_ONLY':'CAPTURE_ONLY_REQUIRES_INDEPENDENT_APPROVAL'}};
     },{isolationLevel:'RepeatableRead',maxWait:5000,timeout:150000});
   }finally{await disconnectPrisma();}
 }
 async function write(file:string,bytes:Buffer){const h=await open(file,'wx',0o400);try{await h.writeFile(bytes);await h.sync()}finally{await h.close()}}
 async function syncDir(dir:string){if(process.platform==='win32')return;const h=await open(dir,'r');try{await h.sync()}finally{await h.close()}}
-const sourcePaths=['apps/backend/src/public-catalog.dto.ts','apps/backend/src/public-catalog.mapper.ts','apps/backend/src/catalog-availability.ts','apps/backend/src/catalog-offer-identity.ts','apps/backend/src/public-catalog-grouping.ts','apps/backend/src/public-venue-read.js','apps/backend/src/public-venue-lean.ts','apps/backend/src/places-list-admission.mjs','apps/backend/src/legacy-facet-helpers.mjs','scripts/lib/prepare-places-r4.mts','scripts/capture-spb-same-snapshot.mts','scripts/lib/catalog-source-scope.mts'];
+const sourcePaths=['apps/backend/src/public-catalog.dto.ts','apps/backend/src/public-catalog.mapper.ts','apps/backend/src/catalog-availability.ts','apps/backend/src/catalog-offer-identity.ts','apps/backend/src/public-catalog-grouping.ts','apps/backend/src/public-venue-read.js','apps/backend/src/public-venue-lean.ts','apps/backend/src/places-list-admission.mjs','apps/backend/src/legacy-facet-helpers.mjs','scripts/lib/prepare-places-r4.mts','scripts/capture-spb-same-snapshot.mts','scripts/lib/catalog-source-scope.mts','scripts/lib/project-tc-direct-media.mts','scripts/lib/review-catalog-media.mts'];
 async function sourceDigests(){return Object.fromEntries(await Promise.all(sourcePaths.map(async p=>[p,sha(await readFile(path.join(root,p)))] as const)));}
 /** Exact references from the captured DTOs; rights and bytes are not asserted. */
 export function captureMediaReferences(sessions:readonly {id:string;imageUrl?:string|null}[], places:{cities:Record<string,{cards:{row:{id:string;heroImageUrl?:unknown}}[]}>}){
@@ -85,7 +88,7 @@ async function safeOutput(output:string,data:Awaited<ReturnType<typeof runCaptur
   try{
     const native=text(data.native),places=text(data.places);
     const references=captureMediaReferences(data.native.sessions,data.places);
-    const mediaReferences=text({status:'OBSERVED_REFERENCES_ONLY',cutDigest:sha(native),references});
+    const mediaReferences=text({status:'OBSERVED_REFERENCES_ONLY',cutDigest:sha(native),references,...(data.projectedMedia?{providerCandidates:data.projectedMedia.providerCandidates}: {})});
     need(native.length>0&&native.length<=64*1024**2&&places.length>0&&places.length<=64*1024**2,'CAPTURE_SIZE');
     need(mediaReferences.length<=64*1024**2,'MEDIA_REFERENCE_SIZE');
 
@@ -93,7 +96,7 @@ async function safeOutput(output:string,data:Awaited<ReturnType<typeof runCaptur
     await write(path.join(tmp,'native.json'),native);await write(path.join(tmp,'places.json'),places);await write(path.join(tmp,'media-references.json'),mediaReferences);await write(path.join(tmp,'observation.json'),text(receipt));await syncDir(tmp);await rename(tmp,output);await syncDir(parent);return receipt;
   }finally{await rm(tmp,{force:true,recursive:true})}
 }
-type CaptureSourceProof={sourceProofs:ExpectedSource[];placesIdentityPolicy?:unknown;sourceScope?:unknown};
+type CaptureSourceProof={sourceProofs:ExpectedSource[];placesIdentityPolicy?:unknown;sourceScope?:unknown;mediaProjection?:TcMediaProjectionProof};
 export function assertQuarantinePolicy(enabled:boolean,testObservation:boolean,proof:CaptureSourceProof|null){
   need(!enabled||testObservation||proof?.placesIdentityPolicy==='EXCLUDE_ALL_COLLIDING_PLACES','QUARANTINE_PROTECTED_POLICY_REQUIRED');
 }
@@ -106,7 +109,7 @@ async function readExpectedProof(file:string){
     const proof=Buffer.alloc(info.size);let offset=0;
     while(offset<proof.length){const {bytesRead}=await handle.read(proof,offset,proof.length-offset,offset);need(bytesRead>0,'SOURCE_PROOF_CHANGED');offset+=bytesRead;}
     const after=await handle.stat();need(after.size===info.size&&after.mtimeMs===info.mtimeMs,'SOURCE_PROOF_CHANGED');
-    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return {sourceProofs:parsed.sourceProofs as ExpectedSource[],placesIdentityPolicy:parsed.placesIdentityPolicy,sourceScope:parsed.sourceScope};
+    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return {sourceProofs:parsed.sourceProofs as ExpectedSource[],placesIdentityPolicy:parsed.placesIdentityPolicy,sourceScope:parsed.sourceScope,mediaProjection:parsed.mediaProjection};
   }finally{await handle.close()}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -123,7 +126,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     const expected=proof?.sourceProofs??null;
     if(testObservation){const db=new URL(process.env.DATABASE_URL||'');need(db.hostname==='127.0.0.1'&&db.pathname==='/dot_spb_msk_lab','TEST_OBSERVATION_DISPOSABLE_ONLY');}
     const sourceSha=await sourceDigests();
-    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts,sourceScope);
+    const mediaRequested=args['--media-projection']==='TC_DIRECT_EVENTS_ONLY';
+    need(!args['--media-projection']||mediaRequested,'MEDIA_PROJECTION_POLICY_REQUIRED');
+    need(!mediaRequested||(!testObservation&&sourceScope==='TC_ONLY'&&proof?.mediaProjection?.policy==='TC_DIRECT_EVENTS_ONLY'&&expected?.length===1),'MEDIA_PROJECTION_PROTECTED_POLICY_REQUIRED');
+    const mediaSource=mediaRequested?await readTcOriginalMedia(proof!.mediaProjection!,expected![0]!):undefined;
+    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts,sourceScope,mediaSource);
     need(JSON.stringify(sourceSha)===JSON.stringify(await sourceDigests()),'CAPTURE_SOURCE_CHANGED');
     const receipt=await safeOutput(path.resolve(args['--output']),data,sourceSha);console.log(JSON.stringify({ok:true,cutId:receipt.cutId,status:receipt.status,events:receipt.eventsCount,placesCounts:receipt.placesCounts,mediaReferences:receipt.mediaReferencesCount,transaction:receipt.transaction}));
   }catch(error){const code=error instanceof Error&&/^[A-Z][A-Z0-9_]{2,80}$/.test(error.message)?error.message:'CAPTURE_FAILED';console.error(JSON.stringify({ok:false,code}));process.exitCode=1;}

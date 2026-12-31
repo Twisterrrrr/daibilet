@@ -13,6 +13,7 @@ export async function resolveCutMediaProof(media: CutMediaProof, cutDigest: stri
   const hasInventory = Object.hasOwn(media, 'inventory');
   if (hasInventory === Object.hasOwn(media, 'bindings')) throw Error('MEDIA_INVENTORY_HOLD');
   if (hasInventory) {
+    if (Object.hasOwn(media,'providerUrls')) throw Error('MEDIA_INVENTORY_HOLD');
     const descriptor = (media as {inventory: MediaInventoryDescriptor}).inventory;
     if (!descriptor || descriptor.version !== 1 || !Number.isSafeInteger(descriptor.bytes) ||
         descriptor.bytes < 1 || descriptor.bytes > MAX_MEDIA_INVENTORY) throw Error('MEDIA_INVENTORY_HOLD');

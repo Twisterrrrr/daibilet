@@ -165,11 +165,12 @@ if (combinedCut) {
       throw new Error('approved cut does not match the configured Places scope');
     }
   }
-  const { verifyCatalogMedia } = await import('./lib/review-catalog-media.mts');
+  const { assertProviderMediaSource, hasCutMedia, verifyCatalogMedia } = await import('./lib/review-catalog-media.mts');
   const { resolveCutMediaProof, MEDIA_INVENTORY_FILE } = await import('./lib/media-delivery-proof.mts');
   const { review } = receipt.media === undefined && cityFirstReview ? { review: undefined } :
     await resolveCutMediaProof(receipt.media, receipt.cutDigest,
       limit => readLocalFile(join(dirname(receiptPath), MEDIA_INVENTORY_FILE), limit));
+  assertProviderMediaSource(review,receipt.sourceProofs,receipt.builtAt);
   await verifyCatalogMedia(dto, receipt.cutDigest, review,
     (digest, limit) => readLocalFile(join(dirname(receiptPath), 'media', digest), limit));
   const mediaConfig = {
@@ -185,7 +186,7 @@ if (combinedCut) {
     dto=await prepareApprovedNativeV2Cut(dto,receipt.cutDigest,review,mediaConfig);
     if(approvedDelivery){const {parseCatalogSourceScope,assertCatalogScopeDto}=await import('./lib/catalog-source-scope.mts');assertCatalogScopeDto(dto,parseCatalogSourceScope(process.env.DAIBILET_CATALOG_SOURCE_SCOPE));}
   } else {
-    if (approvedDelivery && review?.bindings.length) {
+    if (approvedDelivery && hasCutMedia(review)) {
       const { verifyProtectedCurrentCatalogMedia } = await import('./lib/current-media-preflight.mts');
       await verifyProtectedCurrentCatalogMedia(dto, receipt.cutDigest, review, mediaConfig);
     }

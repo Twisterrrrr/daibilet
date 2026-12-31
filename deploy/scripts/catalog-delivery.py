@@ -77,6 +77,7 @@ def manifest_inventory(raw, media_bytes=None):
         media = manifest['media']
         require(('inventory' in media) != ('bindings' in media), 'MEDIA_INVENTORY_SHAPE')
         if 'inventory' in media:
+            require('providerUrls' not in media, 'MEDIA_INVENTORY_SHAPE')
             descriptor = media['inventory']
             size, count = descriptor['bytes'], descriptor['count']
             checksum = digest(descriptor['sha256'])
@@ -92,10 +93,11 @@ def manifest_inventory(raw, media_bytes=None):
                     'MEDIA_INVENTORY_DIGEST')
             media = json.loads(media_bytes.decode('utf-8'))
             require(media['cutDigest'] == cut and isinstance(media['bindings'], list)
-                    and len(media['bindings']) == count, 'MEDIA_INVENTORY_CONTENT')
+                    and isinstance(media.get('providerUrls', []), list)
+                    and len(media['bindings']) + len(media.get('providerUrls', [])) == count, 'MEDIA_INVENTORY_CONTENT')
         else:
             require(media_bytes is None, 'MEDIA_INVENTORY_UNEXPECTED')
-        require(isinstance(media['bindings'], list), 'MEDIA_INVENTORY_CONTENT')
+        require(isinstance(media['bindings'], list) and isinstance(media.get('providerUrls', []), list), 'MEDIA_INVENTORY_CONTENT')
         for binding in media['bindings']:
             for role in ('original', 'delivery'):
                 asset = binding[role]
