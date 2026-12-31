@@ -18,11 +18,12 @@ function assertTicketscloudActions(row: Record<string,unknown>) {
     const value=row[key];
     if (value == null || value === '') continue;
     if (typeof value !== 'string') throw new Error('TC_ONLY_FOREIGN_ACTION');
-    let url: URL;
-    try { url=new URL(value); } catch { throw new Error('TC_ONLY_FOREIGN_ACTION'); }
-    if (url.protocol!=='https:' || url.username || url.password || url.port ||
-        !['ticketscloud.com','ticketscloud.org'].includes(url.hostname) ||
-        url.pathname!=='/v1/widgets/common' || !url.searchParams.get('event'))
+    // Mirror the native SQL syntax gate; physical external-ID equality is
+    // additionally checked by the consumer's authoritative DB admission.
+    if (value.length>4096 || /\s/.test(value) ||
+        !/^https:\/\/ticketscloud\.com\/v1\/widgets\/common\?[^#\s]+$/.test(value) ||
+        [...value.matchAll(/[?&]event=/g)].length!==1 ||
+        !/[?&]event=[A-Za-z0-9_-]+(&|$)/.test(value))
       throw new Error('TC_ONLY_FOREIGN_ACTION');
   }
 }

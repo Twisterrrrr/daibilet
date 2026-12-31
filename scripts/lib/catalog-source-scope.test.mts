@@ -45,3 +45,14 @@ test('TC-only rejects foreign action URLs even under a truthful TC label',()=>{
  for(const bad of [{...row,purchaseUrl:tep},{...row,widgetUrl:tep},{...row,deeplinkUrl:tep},{...row,upcomingSlots:[{purchaseUrl:tep}]},{...row,purchaseUrl:'https://ticketscloud.com.evil.test/v1/widgets/common?event=tc-id'},{...row,purchaseUrl:'https://ticketscloud.com/other?event=tc-id'},{...row,purchaseUrl:'https://ticketscloud.com/v1/widgets/common'}])
    assert.throws(()=>assertCatalogScopeDto({sessions:[bad]},'TC_ONLY'),/TC_ONLY_FOREIGN_ACTION/);
 });
+
+test('TC-only URL syntax matches authoritative native SQL boundaries',()=>{
+ const accepted='https://ticketscloud.com/v1/widgets/common?token=fixture&event=abc_12-xyz';
+ const row={offerSourceCode:'TICKETSCLOUD',purchaseProvider:'TICKETSCLOUD',purchaseUrl:accepted};
+ assert.doesNotThrow(()=>assertCatalogScopeDto({sessions:[row]},'TC_ONLY'));
+ for(const url of [accepted+'&event=duplicate',accepted+'#fragment',
+  accepted.replace('ticketscloud.com','ticketscloud.org'),accepted.replace('abc_12-xyz','%20'),
+  accepted.replace('abc_12-xyz','abc%2D12'),accepted.replace('abc_12-xyz','abc 12'),
+  accepted+'\n',accepted+'&extra='+'a'.repeat(4096)])
+    assert.throws(()=>assertCatalogScopeDto({sessions:[{...row,purchaseUrl:url}]},'TC_ONLY'),/TC_ONLY_FOREIGN_ACTION/);
+});
