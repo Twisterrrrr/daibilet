@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {assertSourceCut,captureMediaReferences,assertQuarantinePolicy} from './capture-spb-same-snapshot.mts';
+import {assertSourceCut,captureMediaReferences,assertQuarantinePolicy,assertCommercialHold} from './capture-spb-same-snapshot.mts';
 import {prepareObservedPlacesR4, type PlacesObservation} from './lib/prepare-places-r4.mts';
 import {assertPlacesListExtension,quarantinePlaceIdentityConflicts} from '../apps/backend/src/places-list-admission.mjs';
 
@@ -46,4 +46,12 @@ test('Media observation enumerates exact references only, never grants rights or
  const places={cities:{moskva:{cards:[{row:{id:'p',heroImageUrl:'/images/venues/p.webp'}}]}}};
  assert.deepEqual(captureMediaReferences(events,places),[{role:'event-cover',objectId:'e',url:'/images/events/e.webp'},{role:'place-hero',objectId:'p',url:'/images/venues/p.webp'}]);
  assert.throws(()=>captureMediaReferences([...events,{id:'e',imageUrl:'/images/events/other.webp'}],places),/MEDIA_REFERENCE_CONFLICT/);
+});
+test('commercial HOLD is exact independently protected TC-only IDs and expires',()=>{
+ const now=Date.now(),hold={policy:'MSK_VERIFIED_MISMATCH_IDS' as const,observedAt:now,evidenceSha256:'a'.repeat(64),excludedEventIds:['evt_a','evt_b']};
+ assert.deepEqual(assertCommercialHold(true,{sourceProofs:[],commercialHold:hold},'TC_ONLY',now),hold);
+ assert.throws(()=>assertCommercialHold(true,{sourceProofs:[],commercialHold:hold},'ALL',now),/COMMERCIAL_HOLD_PROTECTED_POLICY_REQUIRED/);
+ assert.throws(()=>assertCommercialHold(true,{sourceProofs:[],commercialHold:{...hold,observedAt:now-7200001}},'TC_ONLY',now),/COMMERCIAL_HOLD_PROTECTED_POLICY_REQUIRED/);
+ assert.throws(()=>assertCommercialHold(true,{sourceProofs:[],commercialHold:{...hold,excludedEventIds:['evt_a','evt_a']}},'TC_ONLY',now),/COMMERCIAL_HOLD_PROTECTED_POLICY_REQUIRED/);
+ assert.equal(assertCommercialHold(false,null,'ALL',now),undefined);
 });

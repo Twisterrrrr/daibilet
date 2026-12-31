@@ -63,7 +63,7 @@ BEGIN
      entry->>'offerId' IS DISTINCT FROM o.id OR entry->>'sha256' IS DISTINCT FROM CASE WHEN o.id IS NOT NULL THEN
        encode(sha256(convert_to('['||concat_ws(',',coalesce(to_json(o."eventId")::text,'null'),coalesce(to_json(o.id)::text,'null'),
        coalesce(to_json(o."sourceCode"::text)::text,'null'),coalesce(to_json(o.title)::text,'null'),coalesce(to_json(o."priceRub")::text,'null'),
-       coalesce(to_json(o."oldPriceRub")::text,'null'),coalesce(to_json(o."widgetUrl")::text,'null'),coalesce(to_json(o."deeplinkUrl")::text,'null'))||']','UTF8')),'hex') END)
+       coalesce(to_json(o."oldPriceRub")::text,'null'),coalesce(to_json(CASE WHEN o."sourceCode"::text='TICKETSCLOUD' AND o."widgetUrl" LIKE 'https://ticketscloud.org/v1/widgets/common?%' THEN regexp_replace(o."widgetUrl",'^https://ticketscloud\.org/','https://ticketscloud.com/') ELSE o."widgetUrl" END)::text,'null'),coalesce(to_json(CASE WHEN o."sourceCode"::text='TICKETSCLOUD' AND o."deeplinkUrl" LIKE 'https://ticketscloud.org/v1/widgets/common?%' THEN regexp_replace(o."deeplinkUrl",'^https://ticketscloud\.org/','https://ticketscloud.com/') ELSE o."deeplinkUrl" END)::text,'null'))||']','UTF8')),'hex') END)
     THEN RAISE EXCEPTION 'COMMERCIAL_IDENTITY_HOLD'; END IF;
   -- Any actionable physical slot must exist in its own group and remain on sale.
   IF EXISTS(SELECT 1 FROM jsonb_array_elements(snapshot->'sessions') r
@@ -72,6 +72,9 @@ BEGIN
     LEFT JOIN public."Event" e ON e.id=s."eventId"
     WHERE nullif(slot->>'purchaseUrl','') IS NOT NULL AND
       (s.id IS NULL OR NOT s."isActive" OR s."cancelledAt" IS NOT NULL OR s."archivedAt" IS NOT NULL OR
+       (CASE WHEN slot->>'startsAt' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{3})?Z$'
+             THEN (s."startsAt" AT TIME ZONE 'UTC') IS DISTINCT FROM (slot->>'startsAt')::timestamptz
+             ELSE true END) OR
        e.status::text IN ('HIDDEN','DRAFT') OR lower(coalesce(s."sourceStatus",'')) IN ('widget_blocked','paused','suspended','stopped','cancelled','canceled','draft','hidden','stand_by','closed','sales_closed','sale_closed','not_for_sale') OR
        lower(coalesce(e."sourceStatus",'')) IN ('widget_blocked','paused','suspended','stopped','cancelled','canceled','draft','hidden','stand_by','closed','sales_closed','sale_closed','not_for_sale') OR
        NOT (coalesce(r->'groupEventIds',jsonb_build_array(r->>'id')) ? (s."eventId"))))
@@ -194,7 +197,7 @@ BEGIN
                     coalesce(to_json(o."eventId")::text,'null'), coalesce(to_json(o.id)::text,'null'),
                     coalesce(to_json(o."sourceCode"::text)::text,'null'),coalesce(to_json(o.title)::text,'null'),
                     coalesce(to_json(o."priceRub")::text,'null'),coalesce(to_json(o."oldPriceRub")::text,'null'),
-                    coalesce(to_json(o."widgetUrl")::text,'null'),coalesce(to_json(o."deeplinkUrl")::text,'null')
+                    coalesce(to_json(CASE WHEN o."sourceCode"::text='TICKETSCLOUD' AND o."widgetUrl" LIKE 'https://ticketscloud.org/v1/widgets/common?%' THEN regexp_replace(o."widgetUrl",'^https://ticketscloud\.org/','https://ticketscloud.com/') ELSE o."widgetUrl" END)::text,'null'),coalesce(to_json(CASE WHEN o."sourceCode"::text='TICKETSCLOUD' AND o."deeplinkUrl" LIKE 'https://ticketscloud.org/v1/widgets/common?%' THEN regexp_replace(o."deeplinkUrl",'^https://ticketscloud\.org/','https://ticketscloud.com/') ELSE o."deeplinkUrl" END)::text,'null')
                 )||']','UTF8')),'hex') END
     ) THEN
         RAISE EXCEPTION 'COMMERCIAL_IDENTITY_HOLD';

@@ -22,13 +22,21 @@ export function catalogOfferOrder(minimum: string, prefix = ''): string {
   return `(${prefix}"priceRub" >= ${minimum}) desc nulls last, ${prefix}"priceRub" asc nulls last, ${prefix}id collate "C" asc`;
 }
 
+/** Only the provider's exact legacy official widget origin is equivalent.
+ * Keep all query bytes, tokens, event targets, prices and raw witness unchanged. */
+export function canonicalTcOfferUrl(sourceCode:string,url:string|null):string|null {
+  const legacy='https://ticketscloud.org/v1/widgets/common?';
+  return sourceCode==='TICKETSCLOUD'&&typeof url==='string'&&url.startsWith(legacy)
+    ? 'https://ticketscloud.com/v1/widgets/common?'+url.slice(legacy.length) : url;
+}
+
 export function catalogOfferIdentity(eventId: string, offer?: CatalogOfferSelection): CatalogOfferIdentity {
   return {
     eventId,
     offerId: offer?.id ?? null,
     sha256: offer ? createHash('sha256').update(JSON.stringify([
       offer.eventId, offer.id, offer.sourceCode, offer.title, offer.priceRub,
-      offer.oldPriceRub, offer.widgetUrl, offer.deeplinkUrl,
+      offer.oldPriceRub, canonicalTcOfferUrl(offer.sourceCode,offer.widgetUrl), canonicalTcOfferUrl(offer.sourceCode,offer.deeplinkUrl),
     ])).digest('hex') : null,
   };
 }

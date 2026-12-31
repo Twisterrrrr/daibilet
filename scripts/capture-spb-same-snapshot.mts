@@ -36,7 +36,7 @@ export function assertSourceCut(runs:SourceRun[], expected:ExpectedSource[], bui
   }
 }
 const witnessSql=`select txid_current_snapshot()::text as snapshot, floor(extract(epoch from transaction_timestamp())*1000)::bigint as "builtAt", current_setting('transaction_read_only') as "readOnly", current_setting('transaction_isolation') as isolation`;
-async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean, quarantineIdentityConflicts:boolean,sourceScope:CatalogSourceScope,mediaSource?:Awaited<ReturnType<typeof readTcOriginalMedia>>){
+async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean, quarantineIdentityConflicts:boolean,sourceScope:CatalogSourceScope,mediaSource?:Awaited<ReturnType<typeof readTcOriginalMedia>>,commercialHold?:CommercialHoldProof){
   const { prisma, disconnectPrisma }=await import(pathToFileURL(backendRequire.resolve('@daibilet/db')).href) as typeof import('../packages/db/src/client.ts');
   const {captureNativeEventsFromTransaction}=await import('../apps/backend/src/public-catalog.dto.ts');
   const {capturePublicPlacesFromTransaction}=await import('../apps/backend/src/public-venue-read.js');
@@ -48,7 +48,7 @@ async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs
       const builtAt=Number(before.builtAt);need(Number.isSafeInteger(builtAt)&&builtAt>0,'SAME_SNAPSHOT_CLOCK');
       const runs=await tx.$queryRawUnsafe<SourceRun[]>(`select distinct on ("sourceId") id, "sourceId", status::text as status,mode,"startedAt","finishedAt", stats from "SourceSyncRun" where "sourceId" in ('src_ticketscloud','src_teplohod') and mode not ilike '%order%' order by "sourceId", "startedAt" desc, id desc`);
       if(!testObservation){need(expected,'SOURCE_PROOFS_REQUIRED');assertSourceCut(runs,expected,builtAt,maxAgeMs,sourceScope);}
-      const native=await captureNativeEventsFromTransaction(tx,builtAt,sourceScope==='TC_ONLY');
+      const native=await captureNativeEventsFromTransaction(tx,builtAt,sourceScope==='TC_ONLY',commercialHold?.excludedEventIds??[]);
       assertCatalogScopeDto(native,sourceScope);
       const observed=await capturePublicPlacesFromTransaction(tx,native.sessions,parseDeliveryPlacesScope(scope),builtAt,{quarantineIdentityConflicts}) as PlacesObservation;
       const projectedMedia=mediaSource?projectTcDirectMedia(native.sessions,observed,mediaSource):undefined;
@@ -61,7 +61,7 @@ async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs
       need(Date.now()<native.expiresAt,'CAPTURE_EXPIRED');
       return {native,places:prepared.places,projectedMedia,evidence:{cutId,builtAt,snapshotIdentity,transaction:{snapshotBefore:before.snapshot,snapshotAfter:after.snapshot,builtAtBefore:builtAt,builtAtAfter:Number(after.builtAt),readOnly:before.readOnly,isolation:before.isolation},
         sourceRuns:runs.map(r=>({id:r.id,sourceId:r.sourceId,status:r.status,mode:r.mode,startedAt:r.startedAt,finishedAt:r.finishedAt,acquisitionSha256:r.stats?.acquisition?.acquisitionSha256??null})),
-        ...prepared.evidence, ...(projectedMedia?{mediaProjection:projectedMedia.evidence}:{}), sourceScope, status:testObservation?'SYNTHETIC_OR_TEST_OBSERVATION_ONLY':'CAPTURE_ONLY_REQUIRES_INDEPENDENT_APPROVAL'}};
+        ...prepared.evidence, ...(projectedMedia?{mediaProjection:projectedMedia.evidence}:{}), ...(commercialHold?{commercialHold}:{}), sourceScope, status:testObservation?'SYNTHETIC_OR_TEST_OBSERVATION_ONLY':'CAPTURE_ONLY_REQUIRES_INDEPENDENT_APPROVAL'}};
     },{isolationLevel:'RepeatableRead',maxWait:5000,timeout:150000});
   }finally{await disconnectPrisma();}
 }
@@ -96,7 +96,16 @@ async function safeOutput(output:string,data:Awaited<ReturnType<typeof runCaptur
     await write(path.join(tmp,'native.json'),native);await write(path.join(tmp,'places.json'),places);await write(path.join(tmp,'media-references.json'),mediaReferences);await write(path.join(tmp,'observation.json'),text(receipt));await syncDir(tmp);await rename(tmp,output);await syncDir(parent);return receipt;
   }finally{await rm(tmp,{force:true,recursive:true})}
 }
-type CaptureSourceProof={sourceProofs:ExpectedSource[];placesIdentityPolicy?:unknown;sourceScope?:unknown;mediaProjection?:TcMediaProjectionProof};
+type CommercialHoldProof={policy:'MSK_VERIFIED_MISMATCH_IDS';observedAt:number;evidenceSha256:string;excludedEventIds:string[]};
+type CaptureSourceProof={sourceProofs:ExpectedSource[];placesIdentityPolicy?:unknown;sourceScope?:unknown;mediaProjection?:TcMediaProjectionProof;commercialHold?:CommercialHoldProof};
+export function assertCommercialHold(enabled:boolean,proof:CaptureSourceProof|null,sourceScope:CatalogSourceScope,now:number):CommercialHoldProof|undefined{
+ if(!enabled)return;
+ const hold=proof?.commercialHold;
+ need(sourceScope==='TC_ONLY'&&hold?.policy==='MSK_VERIFIED_MISMATCH_IDS'&&Number.isSafeInteger(hold.observedAt)&&hold.observedAt<=now&&now-hold.observedAt<=2*3600000&&
+   /^[a-f0-9]{64}$/.test(hold.evidenceSha256)&&Array.isArray(hold.excludedEventIds)&&hold.excludedEventIds.length>0&&hold.excludedEventIds.length<=1000&&
+   new Set(hold.excludedEventIds).size===hold.excludedEventIds.length&&hold.excludedEventIds.every(id=>/^evt_[A-Za-z0-9_]{1,80}$/.test(id)), 'COMMERCIAL_HOLD_PROTECTED_POLICY_REQUIRED');
+ return hold;
+}
 export function assertQuarantinePolicy(enabled:boolean,testObservation:boolean,proof:CaptureSourceProof|null){
   need(!enabled||testObservation||proof?.placesIdentityPolicy==='EXCLUDE_ALL_COLLIDING_PLACES','QUARANTINE_PROTECTED_POLICY_REQUIRED');
 }
@@ -109,7 +118,7 @@ async function readExpectedProof(file:string){
     const proof=Buffer.alloc(info.size);let offset=0;
     while(offset<proof.length){const {bytesRead}=await handle.read(proof,offset,proof.length-offset,offset);need(bytesRead>0,'SOURCE_PROOF_CHANGED');offset+=bytesRead;}
     const after=await handle.stat();need(after.size===info.size&&after.mtimeMs===info.mtimeMs,'SOURCE_PROOF_CHANGED');
-    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return {sourceProofs:parsed.sourceProofs as ExpectedSource[],placesIdentityPolicy:parsed.placesIdentityPolicy,sourceScope:parsed.sourceScope,mediaProjection:parsed.mediaProjection};
+    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return {sourceProofs:parsed.sourceProofs as ExpectedSource[],placesIdentityPolicy:parsed.placesIdentityPolicy,sourceScope:parsed.sourceScope,mediaProjection:parsed.mediaProjection,commercialHold:parsed.commercialHold};
   }finally{await handle.close()}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -130,7 +139,10 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     need(!args['--media-projection']||mediaRequested,'MEDIA_PROJECTION_POLICY_REQUIRED');
     need(!mediaRequested||(!testObservation&&sourceScope==='TC_ONLY'&&proof?.mediaProjection?.policy==='TC_DIRECT_EVENTS_ONLY'&&expected?.length===1),'MEDIA_PROJECTION_PROTECTED_POLICY_REQUIRED');
     const mediaSource=mediaRequested?await readTcOriginalMedia(proof!.mediaProjection!,expected![0]!):undefined;
-    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts,sourceScope,mediaSource);
+    const holdRequested=args['--commercial-hold']==='MSK_VERIFIED_MISMATCH_IDS';
+    need(!args['--commercial-hold']||holdRequested,'COMMERCIAL_HOLD_POLICY_REQUIRED');
+    const commercialHold=assertCommercialHold(holdRequested,proof,sourceScope,Date.now());
+    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts,sourceScope,mediaSource,commercialHold);
     need(JSON.stringify(sourceSha)===JSON.stringify(await sourceDigests()),'CAPTURE_SOURCE_CHANGED');
     const receipt=await safeOutput(path.resolve(args['--output']),data,sourceSha);console.log(JSON.stringify({ok:true,cutId:receipt.cutId,status:receipt.status,events:receipt.eventsCount,placesCounts:receipt.placesCounts,mediaReferences:receipt.mediaReferencesCount,transaction:receipt.transaction}));
   }catch(error){const code=error instanceof Error&&/^[A-Z][A-Z0-9_]{2,80}$/.test(error.message)?error.message:'CAPTURE_FAILED';console.error(JSON.stringify({ok:false,code}));process.exitCode=1;}

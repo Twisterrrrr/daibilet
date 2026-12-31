@@ -1651,7 +1651,7 @@ async function loadPinnedEventIds(db: CatalogCaptureReader = prisma): Promise<Se
   return new Set(rows.map((row) => row.eventId));
 }
 
-async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma, ticketscloudOnly = false): Promise<PublicCatalogRow[]> {
+async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma, ticketscloudOnly = false, excludedEventIds: string[] = []): Promise<PublicCatalogRow[]> {
   const rows = await db.$queryRaw<PublicCatalogRow[]>(sql`
     with event_identity as (
       select distinct on (identity."eventId")
@@ -1854,6 +1854,7 @@ async function loadPublicCatalogRows(db: CatalogCaptureReader = prisma, ticketsc
       left join "EventSession" session on session."eventId" = event.id
       left join primary_offer on primary_offer."eventId" = event.id
       where event.status not in ('HIDDEN', 'DRAFT')
+        and not (event.id = any(${excludedEventIds}::text[]))
         and (not ${ticketscloudOnly} or (
           source.code = 'TICKETSCLOUD' and primary_offer."sourceCode" = 'TICKETSCLOUD'
           and exists (select 1 from "EventSourceLink" l where l."eventId"=event.id and l."sourceId"='src_ticketscloud')
@@ -2195,8 +2196,10 @@ async function attachUnambiguousEventPageSlugs(sessions: PublicSessionDto[], db:
 
 /** Offline producer seam. Caller must supply the same read-only RepeatableRead transaction
  * used for Places; no cache publication, no disk I/O, and no fallback on read failure. */
-export async function captureNativeEventsFromTransaction(db: CatalogCaptureReader, builtAt: number, ticketscloudOnly = false) {
-  const rows = await loadPublicCatalogRows(db, ticketscloudOnly);
+export async function captureNativeEventsFromTransaction(db: CatalogCaptureReader, builtAt: number, ticketscloudOnly = false, excludedEventIds: string[] = []) {
+  if(excludedEventIds.length && (!ticketscloudOnly || excludedEventIds.length>1000 || new Set(excludedEventIds).size!==excludedEventIds.length ||
+      excludedEventIds.some(id=>!/^evt_[A-Za-z0-9_]{1,80}$/.test(id))))throw Error('COMMERCIAL_HOLD_SCOPE_INVALID');
+  const rows = await loadPublicCatalogRows(db, ticketscloudOnly, excludedEventIds);
   const pinned = await loadPinnedEventIds(db);
   const separateCityHubs = collectSeparateCityHubNames(rows);
   const mapped = rows.flatMap(row => {
