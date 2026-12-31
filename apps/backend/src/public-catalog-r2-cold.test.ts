@@ -12,19 +12,24 @@ const wrapper = dto.slice(dto.indexOf('export async function publicCatalogSessio
   .replace("await import('./public-catalog.dto.js')", 'await readCanonicalModule()');
 
 function harness(r2: boolean) {
-  let canonical: () => Promise<Array<string>> = async () => { throw new Error('private pointer detail'); };
+  let canonical: (options: { requireCompleteGroups: boolean }) => Promise<string[]> =
+    async () => { throw new Error('private pointer detail'); };
+  let snapshotVersion: 2 | 3 = 2;
   let calls = 0;
   let inline = 0;
   const ctx = vm.createContext({
     PublicCatalogUnavailableError,
     process: { env: { DAIBILET_PG_TRANSACTIONAL_CATALOG: r2 ? '1' : '0' } },
     console: { warn() {}, error() {}, log() {} },
-    adoptCanonicalCatalogSessions: async (sessions: string[]) => {
-      ctx.publicCatalogCache = { sessions, expiresAt: Date.now() + 10000 };
+    adoptCanonicalCatalogSessions: async (sessions: string[], _reason: string, indexState: { snapshotVersion: number } | null) => {
+      ctx.publicCatalogCache = { sessions, expiresAt: Date.now() + 10000, completeGroups: indexState?.snapshotVersion === 3 };
     },
     readCanonicalModule: async () => ({
-      getPublicCatalogSessions() { calls++; return canonical(); },
-      getPublicCatalogLegacyIndexState() { return null; },
+      getPublicCatalogSessions(_force: boolean, options: { requireCompleteGroups: boolean }) {
+        calls++;
+        return canonical(options);
+      },
+      getPublicCatalogLegacyIndexState() { return { snapshotVersion }; },
     }),
     publicCatalogSessionsFast: async () => { inline++; return ['legacy']; },
     publicCatalogCache: undefined,
@@ -34,8 +39,9 @@ function harness(r2: boolean) {
   });
   const read = vm.runInContext(wrapper + '\npublicCatalogSessions;', ctx);
   return {
-    read: (force = false): Promise<string[]> => read({}, force),
+    read: (force = false, requireCompleteGroups = false): Promise<string[]> => read({}, force, requireCompleteGroups),
     setCanonical: (next: typeof canonical) => { canonical = next; },
+    setSnapshotVersion: (next: typeof snapshotVersion) => { snapshotVersion = next; },
     counts: () => ({ calls, inline }),
   };
 }
@@ -51,6 +57,25 @@ test('cold R2 shares one failed read, never calls inline SQL, and recovers on th
   assert.deepEqual(await h.read(), ['committed']);
   assert.deepEqual(await h.read(), ['committed']);
   assert.deepEqual(h.counts(), { calls: 2, inline: 0 });
+});
+
+test('dated legacy reads require complete groups before selection and never return a partial cache as fallback', async () => {
+  const h = harness(false);
+  h.setCanonical(async ({ requireCompleteGroups }) => {
+    if (requireCompleteGroups) throw new PublicCatalogUnavailableError();
+    return ['partial'];
+  });
+  assert.deepEqual(await h.read(), ['partial']);
+  await assert.rejects(h.read(false, true), PublicCatalogUnavailableError);
+  assert.deepEqual(await h.read(), ['partial']);
+  h.setCanonical(async ({ requireCompleteGroups }) => {
+    assert.equal(requireCompleteGroups, true);
+    h.setSnapshotVersion(3);
+    return ['complete'];
+  });
+  assert.deepEqual(await h.read(false, true), ['complete']);
+  assert.deepEqual(await h.read(false, true), ['complete']);
+  assert.deepEqual(h.counts(), { calls: 3, inline: 0 });
 });
 
 test('previous accepted sessions survive a failing canonical refresh; R2 off retains its legacy cold fallback', async () => {

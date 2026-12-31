@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
+import { buildTicketscloudSessionWidgetUrl } from './provider-purchase.js';
 import { isApiProcessDiagnosticsActive } from './runtime-diagnostics.js';
 import { isPlaceType } from '@daibilet/contracts/place-pdp';
 import { isPublicCatalogExcludedMuseumAdmission, isTemporaryHpComboListingExcluded } from './public-catalog-exclusions.ts';
@@ -4551,7 +4552,7 @@ export async function buildCatalogSessions(db, searchParams) {
   const ageMax = ageMaxRaw != null && String(ageMaxRaw).trim() !== '' ? Number(ageMaxRaw) : NaN;
   const forceRefresh = searchParams.get('refresh') === '1';
 
-  const sessions = await publicCatalogSessions(db, forceRefresh);
+  const sessions = await publicCatalogSessions(db, forceRefresh, Boolean(dateFrom || dateTo));
   const coverSessions = sessions.filter(sessionHasCoverImage);
   const facets =
     !forceRefresh && publicCatalogCache?.catalogFacets
@@ -4880,7 +4881,7 @@ export async function buildPublicLandingPage(db, landingSlug, cityFilter = '', s
   const rule = resolveLandingRuleBySlug(landingSlug);
   if (!rule) return null;
 
-  const catalogSessions = await publicCatalogSessions(db);
+  const catalogSessions = await publicCatalogSessions(db, false, Boolean(scheduleDay));
   const scoped = scopePublicCatalogSessions(catalogSessions, cityFilter).filter((session) => !isPublicCatalogExcludedMuseumAdmission(session) && !isTemporaryHpComboListingExcluded(session));
   const seasonalRange = !scheduleDay && isPhysicalSeasonalLanding(rule.slug) ? resolvePhysicalSeasonalDateRange(rule.slug) : null;
   const landingRows = scheduleDay
@@ -4937,7 +4938,7 @@ export async function buildPublicLandingPageManaged(db, landingSlug, cityFilter 
   if (!rule) return null;
 
   const [catalogSessions, landingResult] = await Promise.all([
-    publicCatalogSessions(db),
+    publicCatalogSessions(db, false, Boolean(scheduleDay)),
     db.query(
       `
         select
@@ -5409,9 +5410,19 @@ export async function buildPublicEventPage(
   const sessions = sessionsResult.rows.map((session) => {
     const sessionSourceCode = session.providerSessionSourceCode || session.eventSourceCode || session.offerSourceCode;
     const isTep = String(sessionSourceCode || '').toUpperCase().includes('TEPLOHOD');
-    const sessionExternalId = isTep ? session.providerEventId || session.eventExternalId : session.providerSessionId || session.externalId || session.eventExternalId;
-    const sessionPurchase = purchaseInfo({sourceCode:sessionSourceCode,offerSourceCode:session.offerSourceCode,offerWidgetUrl:session.offerWidgetUrl,offerDeeplinkUrl:session.offerDeeplinkUrl,externalId:sessionExternalId});
-    const tcSlotUrl = providerWidgetProvider(sessionSourceCode) === 'TICKETSCLOUD' ? buildProviderWidgetUrl({sourceCode:sessionSourceCode,externalId:sessionExternalId}) : null;
+    const providerSessionId = session.providerSessionId || session.externalId;
+    const sessionExternalId = isTep
+      ? session.providerEventId || session.eventExternalId
+      : providerSessionId || session.eventExternalId;
+    const purchaseInput = {
+      sourceCode: sessionSourceCode,
+      offerSourceCode: session.offerSourceCode,
+      offerWidgetUrl: session.offerWidgetUrl,
+      offerDeeplinkUrl: session.offerDeeplinkUrl,
+      externalId: sessionExternalId,
+    };
+    const sessionPurchase = purchaseInfo(purchaseInput);
+    const tcSlotUrl = buildTicketscloudSessionWidgetUrl(purchaseInput, providerSessionId);
     const sessionPurchaseUrl = tcSlotUrl || sessionPurchase.url;
     sessionPurchaseBindings.set(session.id,{sourceCode:sessionSourceCode,externalId:sessionExternalId,provider:sessionPurchase.provider,mode:sessionPurchase.mode});
     const schedule = publicSessionScheduleLabels({
@@ -7080,15 +7091,19 @@ async function publicSessions(db, limit) {
   return rows.slice(0, limit);
 }
 
-export async function publicCatalogSessions(db, forceRefresh = false) {
+export async function publicCatalogSessions(db, forceRefresh = false, requireCompleteGroups = false) {
+  // Date filtering needs the full membership, even when the legacy cache is fresh.
+  if (requireCompleteGroups && !publicCatalogCache?.completeGroups && publicCatalogBuildPromise) {
+    await publicCatalogBuildPromise;
+  }
   const now = Date.now();
   const cached = publicCatalogCache;
 
-  if (forceRefresh) {
-    if (cached?.sessions) {
+  if (forceRefresh || (requireCompleteGroups && !cached?.completeGroups)) {
+    if (forceRefresh && cached?.sessions) {
       publicCatalogCache = { ...cached, expiresAt: 0, staleUntil: 0 };
     }
-    return schedulePublicCatalogRebuild(db, 'force-refresh');
+    return schedulePublicCatalogRebuild(db, forceRefresh ? 'force-refresh' : 'complete-groups', requireCompleteGroups);
   }
 
   // Fresh hit.
@@ -7113,13 +7128,13 @@ export async function publicCatalogSessions(db, forceRefresh = false) {
  * INC.504.5: legacy dto.js catalog is an adopt/index layer over public-catalog.dto.ts.
  * Heavy rebuild (SQL + map) lives only in the DTO path / child process.
  */
-function schedulePublicCatalogRebuild(db, reason = 'refresh') {
+function schedulePublicCatalogRebuild(db, reason = 'refresh', requireCompleteGroups = false) {
   if (publicCatalogBuildPromise) return publicCatalogBuildPromise;
 
   publicCatalogBuildPromise = (async () => {
     const startedAt = Date.now();
     try {
-      const { rows, indexState } = await loadCanonicalPublicCatalogSessions(db, reason);
+      const { rows, indexState } = await loadCanonicalPublicCatalogSessions(db, reason, requireCompleteGroups);
       await adoptCanonicalCatalogSessions(rows, reason, indexState);
       console.log(
         `Public catalog legacy cache adopted from DTO (${reason}): ${rows.length} sessions in ${Date.now() - startedAt}ms`,
@@ -7139,13 +7154,14 @@ function schedulePublicCatalogRebuild(db, reason = 'refresh') {
   return publicCatalogBuildPromise;
 }
 
-async function loadCanonicalPublicCatalogSessions(db, reason) {
+async function loadCanonicalPublicCatalogSessions(db, reason, requireCompleteGroups = false) {
   const forceRefresh = reason === 'force-refresh';
   try {
     const { getPublicCatalogSessions, getPublicCatalogLegacyIndexState } = await import('./public-catalog.dto.js');
-    const rows = await getPublicCatalogSessions(forceRefresh, { hydrateSlots: false });
+    const rows = await getPublicCatalogSessions(forceRefresh, { hydrateSlots: false, requireCompleteGroups });
     return { rows, indexState: getPublicCatalogLegacyIndexState(rows) };
   } catch (error) {
+    if (requireCompleteGroups) throw error;
     const detail = error instanceof Error ? error.message : String(error);
     const stale = publicCatalogCache?.sessions;
     // Prefer forever-stale over uncontrolled SQL on the API event loop.
@@ -7253,6 +7269,7 @@ async function adoptCanonicalCatalogSessions(rows, _reason, indexState = null) {
     expiresAt: now + Math.max(30_000, PUBLIC_CATALOG_CACHE_MS),
     staleUntil: now + Math.max(60_000, PUBLIC_CATALOG_STALE_MS),
     sessions: rows,
+    completeGroups: indexState?.snapshotVersion === 3,
     destinationIndex,
     venueIndex,
     slugIndex,

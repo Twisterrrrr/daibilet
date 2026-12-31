@@ -9,15 +9,24 @@ const read = (file: string) => readFileSync(path.join(dir, file), 'utf8').replac
 
 test('CityFirst foundation: byId is prepared at adopt regardless of the feature flag', () => {
   const src = read('public-catalog.dto.ts');
-  const start = src.indexOf('function adoptCatalogCache');
-  assert.ok(start >= 0, 'adoptCatalogCache must exist');
-  const adopt = src.slice(start, start + 4000);
-  assert.ok(adopt.includes('next.indexes?.destinationIndex'), 'byId must be built when destinationIndex exists');
-  assert.equal(
-    /process\.env\.DAIBILET_CITY_SCOPE_FIRST/.test(adopt),
-    false,
-    'adoptCatalogCache must not gate byId on DAIBILET_CITY_SCOPE_FIRST',
-  );
+  const prepareStart = src.indexOf('function prepareCatalogCache');
+  const adoptStart = src.indexOf('function adoptCatalogCache', prepareStart);
+  const adoptEnd = src.indexOf('type RebuildStageProbe', adoptStart);
+  const committedStart = src.indexOf('function adoptCommittedCatalog', adoptEnd);
+  const committedEnd = src.indexOf('export function startStageIdleCatalogProbe', committedStart);
+  assert.ok(prepareStart >= 0 && adoptStart > prepareStart && adoptEnd > adoptStart);
+  assert.ok(committedStart > adoptEnd && committedEnd > committedStart);
+
+  const prepare = src.slice(prepareStart, adoptStart);
+  const adopt = src.slice(adoptStart, adoptEnd);
+  const committed = src.slice(committedStart, committedEnd);
+  assert.match(prepare, /const byId = next\.indexes\?\.destinationIndex\s*\?\s*new Map\(/);
+  assert.match(prepare, /\.\.\.\(byId \? \{ byId \} : \{\}\)/);
+  assert.match(adopt, /const prepared = prepareCatalogCache\(next\);[\s\S]*catalogCache = prepared;/);
+  assert.match(committed, /candidate = prepareCatalogCache\(\{[\s\S]*catalogCache = candidate;/);
+  for (const step of [prepare, adopt, committed]) {
+    assert.doesNotMatch(step, /process\.env\.DAIBILET_CITY_SCOPE_FIRST/);
+  }
 });
 
 test('CityFirst foundation: venue scopeProjection is prepared regardless of the feature flag', () => {

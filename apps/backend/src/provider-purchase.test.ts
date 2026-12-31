@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   buildProviderWidgetUrl,
+  buildTicketscloudSessionWidgetUrl,
   purchaseInfo,
   sanitizeTicketscloudPurchaseUrl,
 } from './provider-purchase.js';
@@ -56,4 +57,36 @@ test('purchaseInfo sanitizes stored offer widgetUrl with r: token', () => {
   const parsed = new URL(info.url!);
   assert.equal(parsed.searchParams.get('token'), 'stored-jwt');
   assert.equal(parsed.hostname, 'ticketscloud.com');
+});
+
+test('TC session reuses only the official stored widget when no widget token is configured', () => {
+  const token = process.env.TICKETSCLOUD_WIDGET_TOKEN;
+  const aliasToken = process.env.TC_WIDGET_TOKEN;
+  delete process.env.TICKETSCLOUD_WIDGET_TOKEN;
+  delete process.env.TC_WIDGET_TOKEN;
+  try {
+    const input = {
+      sourceCode: 'TICKETSCLOUD',
+      offerWidgetUrl: 'https://ticketscloud.org/v1/widgets/common?token=r%3Astored-jwt&event=parent&lang=ru',
+    };
+    const url = buildTicketscloudSessionWidgetUrl({ ...input, externalId: 'tc-slot' }, 'tc-slot');
+    assert.ok(url);
+    const parsed = new URL(url);
+    assert.equal(parsed.origin, 'https://ticketscloud.com');
+    assert.equal(parsed.searchParams.get('event'), 'tc-slot');
+    assert.equal(parsed.searchParams.get('token'), 'stored-jwt');
+    assert.equal(parsed.searchParams.get('lang'), 'ru');
+    assert.equal(buildTicketscloudSessionWidgetUrl({ ...input, externalId: 'parent' }, null), null);
+    assert.equal(buildTicketscloudSessionWidgetUrl({
+      ...input,
+      offerWidgetUrl: 'https://ticketscloud.com.example.invalid/v1/widgets/common?event=parent',
+    }, 'tc-slot'), null);
+    assert.equal(buildTicketscloudSessionWidgetUrl({
+      ...input,
+      offerWidgetUrl: 'https://ticketscloud.com/events/parent?event=parent',
+    }, 'tc-slot'), null);
+  } finally {
+    if (token !== undefined) process.env.TICKETSCLOUD_WIDGET_TOKEN = token;
+    if (aliasToken !== undefined) process.env.TC_WIDGET_TOKEN = aliasToken;
+  }
 });

@@ -61,6 +61,26 @@ export function buildProviderWidgetUrl(input: ProviderPurchaseInput): string | n
   return null;
 }
 
+export function buildTicketscloudSessionWidgetUrl(
+  input: ProviderPurchaseInput,
+  providerSessionId: string | null | undefined,
+): string | null {
+  if (providerForSource(input.sourceCode || input.offerSourceCode) !== 'TICKETSCLOUD') return null;
+  const configured = buildTicketscloudWidgetUrl(input.externalId);
+  if (configured) return configured;
+
+  // A sibling offer can supply the widget URL, but the purchase must open this slot.
+  if (!providerSessionId) return null;
+  const stored = sanitizeTicketscloudPurchaseUrl(input.offerWidgetUrl || input.offerDeeplinkUrl);
+  if (!stored || !URL.canParse(stored)) return null;
+  const url = new URL(stored);
+  if (url.origin !== 'https://ticketscloud.com' || url.pathname !== '/v1/widgets/common' || url.username || url.password) {
+    return null;
+  }
+  url.searchParams.set('event', providerSessionId);
+  return url.toString();
+}
+
 export function buildProviderWidgetPayload(input: ProviderPurchaseInput): Record<string, unknown> | null {
   const provider = providerForSource(input.sourceCode || input.offerSourceCode);
   if (provider === 'TEPLOHOD') {

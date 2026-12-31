@@ -25,7 +25,7 @@ import { loadCatalogOfferSelections, type CatalogOfferSelection } from './catalo
 import { findLandingRule, matchingLandingSlugs } from './landing-rules.js';
 import {
   buildProviderWidgetPayload,
-  buildProviderWidgetUrl,
+  buildTicketscloudSessionWidgetUrl,
   providerForSource,
   purchaseInfo,
   resolveSessionPurchaseExternalId,
@@ -1206,27 +1206,22 @@ function mapSession(
   const offer = selectedOffer?.eventId === session.eventId && (!sessionLink || sessionLink.source.code === selectedOffer.sourceCode) ? selectedOffer : null;
   const identity = event.id === session.eventId ? eventIdentity(event) : { sourceCode: null, externalId: null };
   const sourceCode = sessionLink?.source.code || offer?.sourceCode || identity.sourceCode;
+  const providerSessionId = sessionLink?.externalId || session.externalId;
   const externalId = resolveSessionPurchaseExternalId({
     sourceCode,
-    providerSessionId: sessionLink?.externalId || session.externalId,
+    providerSessionId,
     providerEventId: sessionLink?.externalParentId || identity.externalId,
     fallbackEventId: identity.externalId,
   });
-  const purchase = purchaseInfo({
+  const purchaseInput = {
     sourceCode,
     offerSourceCode: offer?.sourceCode,
     offerWidgetUrl: offer?.widgetUrl,
     offerDeeplinkUrl: offer?.deeplinkUrl,
     externalId,
-  });
-  // TC meta-group siblings often inherit the representative offer widgetUrl (same event=).
-  // Rebuild from this session's externalId so each slot opens its own TicketsCloud event.
-  const rebuiltPurchaseUrl = buildProviderWidgetUrl({
-    sourceCode,
-    offerSourceCode: offer?.sourceCode,
-    externalId,
-  });
-  const tcSlotUrl = providerForSource(sourceCode) === 'TICKETSCLOUD' ? rebuiltPurchaseUrl : null;
+  };
+  const purchase = purchaseInfo(purchaseInput);
+  const tcSlotUrl = buildTicketscloudSessionWidgetUrl(purchaseInput, providerSessionId);
   const resolvedPurchaseUrl = tcSlotUrl || purchase.url;
   onBinding({sourceCode,externalId,provider:purchase.provider,mode:purchase.mode});
   const openDate = requestedEvent.kind === 'OPEN_DATE' || session.sourceStatus?.toLowerCase() === 'open_date';

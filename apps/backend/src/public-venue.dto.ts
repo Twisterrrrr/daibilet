@@ -1,8 +1,7 @@
 import { buildPublicVenuePage, buildPublicVenuesCatalog, buildPublicVenueEventCounts } from './public-venue-read.js';
 import { createPublicVenueListCache } from './public-venue-list-cache.js';
 import { createPublicVenuePageCache } from './public-venue-page-cache.js';
-import { getPublicCatalogSessionsSoft, readVenuePageCatalogEpoch } from './public-catalog.dto.js';
-import { PublicCatalogUnavailableError } from './public-catalog-unavailable.js';
+import { ensureVenuePageCatalogEpoch, readVenuePageCatalogEpoch } from './public-catalog.dto.js';
 import { createDb } from './db.js';
 import { resolveProjectRoot } from './project-root.js';
 import { prisma } from '@daibilet/db';
@@ -52,8 +51,7 @@ export async function buildPublicVenueDto(
 ): Promise<PublicVenuePageDto | null> {
   if (readVenuePageCatalogEpoch() === null) {
     // Prepare the initial generation once; never use an expired positive or negative PDP.
-    const sessions = await getPublicCatalogSessionsSoft(2_500, { hydrateSlots: false });
-    if (sessions === null || readVenuePageCatalogEpoch() === null) throw new PublicCatalogUnavailableError();
+    await ensureVenuePageCatalogEpoch();
   }
   return pageCache.read(venueSlugOrId, forceRefresh);
 }

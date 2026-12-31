@@ -545,30 +545,23 @@ export function clearPublicCatalogDtoCache(): void {
   // Do not clear in-flight rebuild - callers may still await it.
 }
 
-/** Date range must search full EventSession rows, never the compact slot preview. */
+/** Search full EventSession rows for candidates loaded with complete group membership. */
 export async function filterPublicCatalogSessionsByDateRange(
   sessions: PublicSessionDto[],
   range: { from?: string | null; to?: string | null },
   matchSlot?: (session: PublicSessionDto, slot: CatalogDateRangeSlot) => boolean,
 ): Promise<PublicSessionDto[]> {
   if (!range.from && !range.to) return sessions;
-  const candidateIds = new Set(sessions.map((session) => session.id));
-  let completeSessions = sessions;
-  if ((catalogCache?.snapshotVersion || 1) < 3) {
-    const refreshed = await getPublicCatalogSessions(true, { hydrateSlots: false });
-    completeSessions = refreshed.filter((session) => candidateIds.has(session.id));
-  }
   const slotsByGroup = await findCatalogGroupsWithDateRangeSlots(
-    completeSessions.map((session) => ({
+    sessions.map((session) => ({
       id: session.id,
       ...(session.groupEventIds ? { groupEventIds: session.groupEventIds } : {}),
       timeZone: session.timeZone || resolveCityTimeZone(session.city, session.destination),
     })),
     range,
-    async (eventIds) => loadPublicCatalogDateRangeSlots(completeSessions, eventIds, range.from, range.to),
+    async (eventIds) => loadPublicCatalogDateRangeSlots(sessions, eventIds, range.from, range.to),
   );
-  // When a landing already matched editorial rules, preserve its candidate metadata.
-  return (matchSlot ? sessions : completeSessions).flatMap((session) => {
+  return sessions.flatMap((session) => {
     const slots = slotsByGroup.get(session.id) || [];
     const eligible = matchSlot ? slots.filter((slot) => matchSlot(session, slot)) : slots;
     return eligible.length ? [withDateRangePreviewSlots(session, eligible)] : [];
@@ -577,7 +570,10 @@ export async function filterPublicCatalogSessionsByDateRange(
 
 async function resolveCatalogSelection(query: PublicCatalogQuery, narrowDateCandidates = false) {
   // Base catalog cache omits heavy slot hydration; hydrate only when ranking needs it.
-  const sessions = await getPublicCatalogSessions(query.refresh === 1, { hydrateSlots: false });
+  const sessions = await getPublicCatalogSessions(query.refresh === 1, {
+    hydrateSlots: false,
+    requireCompleteGroups: Boolean(query.from || query.to),
+  });
   const generation = stagePgCatalog() ? readCurrentCommittedCache() : null;
   if (stagePgCatalog() && generation?.sessions !== sessions) throw new PublicCatalogUnavailableError();
   const byIds = Boolean(query.ids?.length);
@@ -843,55 +839,68 @@ export async function buildPublicCatalogDtoFromSessions(
 
 export async function getPublicCatalogSessions(
   forceRefresh = false,
-  options: { hydrateSlots?: boolean } = {},
+  options: { hydrateSlots?: boolean; requireCompleteGroups?: boolean } = {},
 ): Promise<PublicSessionDto[]> {
   const hydrateSlots = options.hydrateSlots !== false;
+  const requireCompleteGroups = options.requireCompleteGroups === true;
   const now = Date.now();
+  const finishRead = (sessions: PublicSessionDto[]) => {
+    if (requireCompleteGroups && (catalogCache?.sessions !== sessions || catalogCache.snapshotVersion !== 3)) {
+      throw new PublicCatalogUnavailableError();
+    }
+    return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
+  };
 
   if (stagePgCatalog()) {
     if (!readCurrentCommittedCache()) await promoteDiskCacheIfNewerAsync();
     else maybeProbeExternalCatalog();
     const cache = readCurrentCommittedCache();
     if (!cache) throw new PublicCatalogUnavailableError();
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(cache.sessions) : cache.sessions;
+    return finishRead(cache.sessions);
   }
   if (forceRefresh) {
     if (catalogCache?.sessions) {
       catalogCache = { ...catalogCache, expiresAt: 0, staleUntil: 0 };
     }
     const sessions = await awaitCatalogRebuild('force-refresh');
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
+    return finishRead(sessions);
   }
 
   // Warm requests keep serving memory while the external writer is checked in the background.
   if (catalogCache?.sessions?.length) {
     const cached = catalogCache;
+    if (requireCompleteGroups && cached.snapshotVersion !== 3) {
+      return finishRead(await awaitCatalogRebuild('force-refresh'));
+    }
     if (now < cached.expiresAt) {
       maybeProbeExternalCatalog();
-      return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+      return finishRead(cached.sessions);
     }
     // Soft-SWR: serve stale immediately; cheap mtime-gated promote may refresh memory if worker wrote newer file.
     logStaleCatalogUsage(now, cached);
     void promoteDiskCacheIfNewerAsync();
     const reason = now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire';
     triggerBackgroundCatalogRebuild(reason);
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+    return finishRead(cached.sessions);
   }
 
   // Cold: await async disk promote once, then rebuild if still empty.
   await promoteDiskCacheIfNewerAsync();
   if (catalogCache?.sessions?.length) {
     const cached = catalogCache;
+    if (requireCompleteGroups && cached.snapshotVersion !== 3) {
+      return finishRead(await awaitCatalogRebuild('force-refresh'));
+    }
     if (now < (cached.expiresAt || 0)) {
-      return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+      return finishRead(cached.sessions);
     }
     logStaleCatalogUsage(now, cached);
     triggerBackgroundCatalogRebuild(now < (cached.staleUntil || 0) ? 'swr' : 'soft-expire');
-    return hydrateSlots ? hydrateCatalogUpcomingSlots(cached.sessions) : cached.sessions;
+    return finishRead(cached.sessions);
   }
 
   const sessions = await awaitCatalogRebuild('cold');
-  return hydrateSlots ? hydrateCatalogUpcomingSlots(sessions) : sessions;
+  return finishRead(sessions);
 }
 
 /** Return index metadata only for the exact session array currently in cache. */
@@ -944,6 +953,21 @@ function readCurrentCommittedCache() {
  */
 export function readVenuePageCatalogEpoch(): string | null | undefined {
   return stagePgCatalog() ? readCurrentCommittedCache()?.committed?.epoch.toString() ?? null : undefined;
+}
+
+/** Wait for the shared committed-generation reader before a cold or expired PDP read. */
+export async function ensureVenuePageCatalogEpoch(): Promise<void> {
+  if (readVenuePageCatalogEpoch() !== null) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      promoteDiskCacheIfNewerAsync(),
+      new Promise<void>((resolve) => { timer = setTimeout(resolve, 2_500); }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (readVenuePageCatalogEpoch() === null) throw new PublicCatalogUnavailableError();
 }
 
 function assertCurrentCatalogGeneration(generation: CatalogCache | null) {
