@@ -1,3 +1,4 @@
+import { holdUnapprovedPlaceMedia } from './media-display-policy';
 import { listingImageFallbacks } from './card-image';
 
 /**
@@ -18,6 +19,7 @@ function stripVenueSidecar(src: string): string {
 
 /** Primary listing src: sibling `-card.jpg` (not `-thumb`). */
 export function venueCardImageUrl(src: string | null | undefined): string | null {
+  if(holdUnapprovedPlaceMedia()) return null;
   const value = String(src || '').trim();
   if (!value) return null;
   if (!value.startsWith('/images/venues/')) return value;
@@ -33,6 +35,7 @@ export function venueCardImageUrl(src: string | null | undefined): string | null
  * If src is already a thumb (nested rail), keep thumb-first fallthrough.
  */
 export function venueCardImageFallbacks(src: string | null | undefined): string[] {
+  if(holdUnapprovedPlaceMedia()) return [];
   const value = String(src || '').trim();
   if (!value) return [];
   if (!value.startsWith('/images/venues/') || value.includes('/generated/')) {

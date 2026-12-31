@@ -7,6 +7,7 @@
  * Client components should call preloadPlaceImages() on mount to ensure data is available.
  */
 
+import { holdUnapprovedPlaceMedia } from './media-display-policy';
 import { CITY_IDENTITY_FALLBACK } from './city-place-images-region-packs.ts';
 import {
   EDITORIAL_IMAGES_BY_SLUG,
@@ -22,6 +23,7 @@ export { preloadPlaceImages };
 
 /** Sync lookup via lazy cache — returns null if data not loaded yet. */
 export function getEditorialPlaceImage(slug: string | null | undefined): string | null {
+  if(holdUnapprovedPlaceMedia()) return null;
   return _getEditorialPlaceImage(slug);
 }
 
@@ -42,6 +44,7 @@ export function resolveEditorialPlaceSlugAlias(slug: string | null | undefined):
 export function lookupEditorialPlaceImage(
   slug: string | null | undefined,
 ): string | null {
+  if(holdUnapprovedPlaceMedia()) return null;
   const key = normalizePlaceImageKey(slug);
   if (!key) return null;
   const direct = EDITORIAL_IMAGES_BY_SLUG[key];
@@ -285,6 +288,7 @@ export function editorialVenueImageMatchesSlug(
  * fallbacks (e.g. kreml for every kremlin POI) cannot override unique files.
  */
 export function resolveEditorialVenueCover(slug: string | null | undefined): string | null {
+  if(holdUnapprovedPlaceMedia()) return null;
   const key = normalizePlaceImageKey(slug);
   if (key && KIROV_UNVERIFIED_IMAGE_SLUGS.has(key)) return null;
   const direct = key ? EDITORIAL_IMAGES_BY_SLUG[key] : null;
@@ -315,6 +319,7 @@ export function resolveVenueHeroImage(
   slug: string | null | undefined,
   hubImageUrl?: string | null,
 ): string | null {
+  if(holdUnapprovedPlaceMedia()) return null;
   const cover = resolveEditorialVenueCover(slug);
   if (cover) return cover;
   const identity = inferCityIdentityImage(slug);
@@ -334,6 +339,7 @@ export function resolveDayRouteStopImage(item: {
   slug?: string | null;
   imageUrl?: string | null;
 }): string | null {
+  if(holdUnapprovedPlaceMedia()) return null;
   const hub = String(item.imageUrl || '').trim() || null;
   return (
     resolveVenueHeroImage(item.slug, hub) ||

@@ -1,6 +1,7 @@
 'use client';
 
 import type { PublicPdpDocumentDto } from '@daibilet/contracts/public';
+import { holdUnapprovedPlaceMedia } from '@/lib/media-display-policy';
 import { SafeImage } from '@/components/SafeImage.client';
 
 const variantTitles: Record<string, string> = {
@@ -29,7 +30,7 @@ export function VenuePdpContent({ document, showSummary = true, showSections = t
   const sections = showSections ? (content.sections || []).filter((section) =>
     Boolean(section.title?.trim() || section.body?.trim() || section.items?.length),
   ) : [];
-  const gallery = (content.gallery || []).filter((image) => safePublicUrl(image.url));
+  const gallery = holdUnapprovedPlaceMedia() ? [] : (content.gallery || []).filter((image) => safePublicUrl(image.url));
   const facts = (content.facts || []).filter((fact) =>
     fact.label.trim() &&
     fact.value.trim() &&
@@ -149,7 +150,7 @@ function PdpSectionBody({
       {section.items?.length ? (
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {section.items.map((item, index) => {
-            const imageUrl = safePublicUrl(item.imageUrl);
+            const imageUrl = holdUnapprovedPlaceMedia() ? null : safePublicUrl(item.imageUrl);
             const href = safePublicUrl(item.linkUrl);
             const card = (
               <article className="h-full rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">

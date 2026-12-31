@@ -32,3 +32,12 @@ test('OG metadata points to the local transformer and valid input becomes a comp
   assert.equal(metadata.height, 630);
   assert.equal(metadata.format, 'jpeg');
 });
+
+test('TC direct-display originals never reach the server OG transformer, even via its direct endpoint', async () => {
+ const urls=['https://ticketscloud-prod.storage.yandexcloud.net:443/production/image/2026-12/abcdef.jpg',
+ 'https://ticketscloud-prod.storage.googleapis.com/production/image/2026-12/abcdef.jpg'];
+ let calls=0;
+ const fetcher=(async()=>{calls++;throw Error('server fetch forbidden')}) as typeof fetch;
+ for(const src of urls){assert.equal(await resolveSsrOgImage(src),DEFAULT_OG_IMAGE);assert.equal(await buildEventOgImage(src,fetcher),null);}
+ assert.equal(calls,0);
+});

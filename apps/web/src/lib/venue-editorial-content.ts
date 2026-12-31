@@ -11,6 +11,7 @@
 
 import type { PublicVenueDto } from '@daibilet/contracts/public';
 
+import { holdUnapprovedPlaceMedia } from './media-display-policy';
 import { VENUE_EDITORIAL_PACKS } from './venue-editorial-packs';
 
 export type VenueEditorialFaqItem = {
@@ -157,6 +158,7 @@ export function resolveVenueFaqItems(
  * Used by venue PDP SSR + client so H1 and SEO stay aligned.
  */
 export function applyVenueEditorialOverlay<T extends PublicVenueDto>(venue: T): T {
+  if(holdUnapprovedPlaceMedia() && venue.heroImageUrl) venue={...venue,heroImageUrl:null};
   const editorial = resolveVenueEditorialContent(venue.slug);
   if (!editorial) return venue;
   let next: T = venue;
@@ -223,6 +225,7 @@ export function resolveVenueGalleryImages(input: {
   slug?: string | null;
   heroImageUrl?: string | null;
 }): string[] {
+  if(holdUnapprovedPlaceMedia()) return [];
   const editorial = resolveVenueEditorialContent(input.slug);
   const seen = new Set<string>();
   const out: string[] = [];

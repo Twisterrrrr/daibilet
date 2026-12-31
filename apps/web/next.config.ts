@@ -74,9 +74,11 @@ const nextConfig: NextConfig = {
     // 480 bridges card tiles (~480 CSS x retina) before jumping to deviceSizes 640.
     imageSizes: [64, 96, 128, 256, 320, 384, 480],
     remotePatterns: [
-      // TC CDN: catalog historically used both Yandex and GCS hostnames for the same bucket.
-      { protocol: 'https', hostname: 'ticketscloud-prod.storage.yandexcloud.net' },
-      { protocol: 'https', hostname: 'ticketscloud-prod.storage.googleapis.com' },
+      // TC direct-only builds remove both TC CDN origins from the server optimizer.
+      ...(process.env.NEXT_PUBLIC_DAIBILET_MEDIA_POLICY === 'TC_DIRECT_EVENTS_ONLY' ? [] : [
+        { protocol: 'https' as const, hostname: 'ticketscloud-prod.storage.yandexcloud.net' },
+        { protocol: 'https' as const, hostname: 'ticketscloud-prod.storage.googleapis.com' },
+      ]),
       { protocol: 'https', hostname: 's3.twcstorage.ru' },
       { protocol: 'https', hostname: 'api.teplohod.info' },
       { protocol: 'https', hostname: 'cdn.teplohod.info' },

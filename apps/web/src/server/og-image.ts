@@ -3,7 +3,7 @@ import { DEFAULT_OG_IMAGE } from '../lib/seo-meta';
 
 const ALLOWED_HOSTS = new Set([
   'daibilet.ru', 'www.daibilet.ru', 'staging.daibilet.ru',
-  'ticketscloud-prod.storage.yandexcloud.net', 'ticketscloud-prod.storage.googleapis.com',
+  // TC licensed direct-display originals must never be fetched/converted by OG.
   's3.twcstorage.ru', 'api.teplohod.info', 'cdn.teplohod.info',
 ]);
 const MAX_BYTES = 12 * 1024 * 1024;

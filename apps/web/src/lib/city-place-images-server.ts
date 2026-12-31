@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { holdUnapprovedPlaceMedia } from './media-display-policy';
 import { resolveVenueHeroImage } from './city-place-images';
 
 /**
@@ -33,6 +34,7 @@ export function resolveVenueShareImage(
   slug: string | null | undefined,
   hubImageUrl?: string | null,
 ): string | null {
+  if(holdUnapprovedPlaceMedia()) return null;
   const candidate =
     resolveVenueHeroImage(slug, hubImageUrl) || String(hubImageUrl || '').trim() || null;
   if (!candidate) return null;
