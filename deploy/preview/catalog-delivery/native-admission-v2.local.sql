@@ -116,6 +116,10 @@ CREATE FUNCTION catalog_pointer.assert_delivery_v2(payload text) RETURNS void
 LANGUAGE plpgsql SET search_path=pg_catalog AS $fn$
 DECLARE approval catalog_pointer.delivery_approval_v2%ROWTYPE; authority catalog_pointer.media_authority_v2%ROWTYPE; current_witness text; snapshot jsonb:=payload::jsonb;
 BEGIN
+  IF snapshot->>'qaLeasePolicy' IS NOT NULL THEN
+    IF snapshot->>'qaLeasePolicy'<>'SPB_MSK_ISOLATED_900_V1' OR current_database()<>'daibilet_tc_native_stage_20261231b' OR
+       coalesce((snapshot->>'expiresAt')::bigint-(snapshot->>'builtAt')::bigint,0)<>900000 THEN RAISE EXCEPTION 'ISOLATED_QA_LEASE_HOLD'; END IF;
+  ELSIF coalesce((snapshot->>'expiresAt')::bigint-(snapshot->>'builtAt')::bigint,300001)>300000 THEN RAISE EXCEPTION 'ORDINARY_LEASE_MAX'; END IF;
   SELECT * INTO approval FROM catalog_pointer.delivery_approval_v2 a WHERE a.body_sha256=encode(sha256(convert_to(payload,'UTF8')),'hex') FOR SHARE;
   IF NOT FOUND OR approval.revoked_at IS NOT NULL OR clock_timestamp()>=approval.expires_at THEN RAISE EXCEPTION 'INDEPENDENT_BODY_APPROVAL_HOLD'; END IF;
   SELECT * INTO authority FROM catalog_pointer.media_authority_v2 a WHERE a.one FOR SHARE;

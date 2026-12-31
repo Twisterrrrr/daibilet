@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { validatePlacesListExtension } from '../../apps/backend/src/places-list-admission.mjs';
 
+import {assertQaLease,QA_LEASE_POLICY} from './catalog-qa-lease.mts';
+
 const MAX_BYTES = 64 * 1024 * 1024;
 type ObjectRecord = Record<string, unknown>;
 const isObject = (x: unknown): x is ObjectRecord => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -37,6 +39,7 @@ export interface VerifiedPlacesCityReceipt {
 export interface VerifiedPublicCut {
   readonly cutId: string;
   readonly cutDigest: string;
+  readonly qaLeasePolicy?: typeof QA_LEASE_POLICY;
   readonly builtAt: number;
   readonly expiresAt: number;
   readonly staleUntil: number;
@@ -144,6 +147,7 @@ export function prepareCombinedPublicCut(
     'INDEPENDENT_CUT_OR_LEASE_MISMATCH',
   );
 
+  assertQaLease(events,verifiedCut as unknown as Record<string,unknown>,process.env);
   const places = parse(placesBytes);
   requireThat(validatePlacesListExtension(places, events.builtAt), 'PLACES_R4_ADMISSION');
   const cities = places.cities;

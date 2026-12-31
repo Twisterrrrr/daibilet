@@ -11,6 +11,8 @@ import {projectTcDirectMedia,readTcOriginalMedia,type TcMediaProjectionProof} fr
 import { prepareObservedPlacesR4, type PlacesObservation } from './lib/prepare-places-r4.mts';
 import {parseCatalogSourceScope, requireCatalogSourceScope, catalogScopeSources, assertCatalogScopeDto, type CatalogSourceScope} from './lib/catalog-source-scope.mts';
 
+import {qaProducerCapture,QA_LEASE_MS,QA_LEASE_POLICY,QA_PRODUCER_DB} from './lib/catalog-qa-lease.mts';
+
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const backendRequire=createRequire(new URL('../apps/backend/package.json',import.meta.url));
 const sha=(bytes:Uint8Array)=>createHash('sha256').update(bytes).digest('hex');
@@ -36,7 +38,7 @@ export function assertSourceCut(runs:SourceRun[], expected:ExpectedSource[], bui
   }
 }
 const witnessSql=`select txid_current_snapshot()::text as snapshot, floor(extract(epoch from transaction_timestamp())*1000)::bigint as "builtAt", current_setting('transaction_read_only') as "readOnly", current_setting('transaction_isolation') as isolation`;
-async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean, quarantineIdentityConflicts:boolean,sourceScope:CatalogSourceScope,mediaSource?:Awaited<ReturnType<typeof readTcOriginalMedia>>,commercialHold?:CommercialHoldProof){
+async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs:number, testObservation:boolean, quarantineIdentityConflicts:boolean,sourceScope:CatalogSourceScope,mediaSource?:Awaited<ReturnType<typeof readTcOriginalMedia>>,commercialHold?:CommercialHoldProof,qaLease=false){
   const { prisma, disconnectPrisma }=await import(pathToFileURL(backendRequire.resolve('@daibilet/db')).href) as typeof import('../packages/db/src/client.ts');
   const {captureNativeEventsFromTransaction}=await import('../apps/backend/src/public-catalog.dto.ts');
   const {capturePublicPlacesFromTransaction}=await import('../apps/backend/src/public-venue-read.js');
@@ -45,10 +47,13 @@ async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs
       await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
       const before=(await tx.$queryRawUnsafe<Witness[]>(witnessSql))[0];
       need(before&&before.readOnly==='on'&&before.isolation==='repeatable read','SAME_SNAPSHOT_REQUIRED');
+      if(qaLease){const db=(await tx.$queryRawUnsafe<{name:string}[]>('select current_database() as name'))[0];need(db?.name===QA_PRODUCER_DB,'ISOLATED_QA_DB_REQUIRED');}
       const builtAt=Number(before.builtAt);need(Number.isSafeInteger(builtAt)&&builtAt>0,'SAME_SNAPSHOT_CLOCK');
       const runs=await tx.$queryRawUnsafe<SourceRun[]>(`select distinct on ("sourceId") id, "sourceId", status::text as status,mode,"startedAt","finishedAt", stats from "SourceSyncRun" where "sourceId" in ('src_ticketscloud','src_teplohod') and mode not ilike '%order%' order by "sourceId", "startedAt" desc, id desc`);
       if(!testObservation){need(expected,'SOURCE_PROOFS_REQUIRED');assertSourceCut(runs,expected,builtAt,maxAgeMs,sourceScope);}
-      const native=await captureNativeEventsFromTransaction(tx,builtAt,sourceScope==='TC_ONLY',commercialHold?.excludedEventIds??[]);
+      const rawNative=await captureNativeEventsFromTransaction(tx,builtAt,sourceScope==='TC_ONLY',commercialHold?.excludedEventIds??[]);
+      const native=qaLease?{...rawNative,expiresAt:builtAt+QA_LEASE_MS,qaLeasePolicy:QA_LEASE_POLICY}:rawNative;
+      need(native.expiresAt<=native.staleUntil,'ISOLATED_QA_STALE_BOUND');
       assertCatalogScopeDto(native,sourceScope);
       const observed=await capturePublicPlacesFromTransaction(tx,native.sessions,parseDeliveryPlacesScope(scope),builtAt,{quarantineIdentityConflicts}) as PlacesObservation;
       const projectedMedia=mediaSource?projectTcDirectMedia(native.sessions,observed,mediaSource):undefined;
@@ -61,13 +66,13 @@ async function runCapture(scope:string, expected:ExpectedSource[]|null, maxAgeMs
       need(Date.now()<native.expiresAt,'CAPTURE_EXPIRED');
       return {native,places:prepared.places,projectedMedia,evidence:{cutId,builtAt,snapshotIdentity,transaction:{snapshotBefore:before.snapshot,snapshotAfter:after.snapshot,builtAtBefore:builtAt,builtAtAfter:Number(after.builtAt),readOnly:before.readOnly,isolation:before.isolation},
         sourceRuns:runs.map(r=>({id:r.id,sourceId:r.sourceId,status:r.status,mode:r.mode,startedAt:r.startedAt,finishedAt:r.finishedAt,acquisitionSha256:r.stats?.acquisition?.acquisitionSha256??null})),
-        ...prepared.evidence, ...(projectedMedia?{mediaProjection:projectedMedia.evidence}:{}), ...(commercialHold?{commercialHold}:{}), sourceScope, status:testObservation?'SYNTHETIC_OR_TEST_OBSERVATION_ONLY':'CAPTURE_ONLY_REQUIRES_INDEPENDENT_APPROVAL'}};
+        ...prepared.evidence, ...(projectedMedia?{mediaProjection:projectedMedia.evidence}:{}), ...(commercialHold?{commercialHold}:{}), sourceScope, ...(qaLease?{qaLeasePolicy:QA_LEASE_POLICY}:{}), status:testObservation?'SYNTHETIC_OR_TEST_OBSERVATION_ONLY':'CAPTURE_ONLY_REQUIRES_INDEPENDENT_APPROVAL'}};
     },{isolationLevel:'RepeatableRead',maxWait:5000,timeout:150000});
   }finally{await disconnectPrisma();}
 }
 async function write(file:string,bytes:Buffer){const h=await open(file,'wx',0o400);try{await h.writeFile(bytes);await h.sync()}finally{await h.close()}}
 async function syncDir(dir:string){if(process.platform==='win32')return;const h=await open(dir,'r');try{await h.sync()}finally{await h.close()}}
-const sourcePaths=['apps/backend/src/public-catalog.dto.ts','apps/backend/src/public-catalog.mapper.ts','apps/backend/src/catalog-availability.ts','apps/backend/src/catalog-offer-identity.ts','apps/backend/src/public-catalog-grouping.ts','apps/backend/src/public-venue-read.js','apps/backend/src/public-venue-lean.ts','apps/backend/src/places-list-admission.mjs','apps/backend/src/legacy-facet-helpers.mjs','scripts/lib/prepare-places-r4.mts','scripts/capture-spb-same-snapshot.mts','scripts/lib/catalog-source-scope.mts','scripts/lib/project-tc-direct-media.mts','scripts/lib/review-catalog-media.mts'];
+const sourcePaths=['apps/backend/src/public-catalog.dto.ts','apps/backend/src/public-catalog.mapper.ts','apps/backend/src/catalog-availability.ts','apps/backend/src/catalog-offer-identity.ts','apps/backend/src/public-catalog-grouping.ts','apps/backend/src/public-venue-read.js','apps/backend/src/public-venue-lean.ts','apps/backend/src/places-list-admission.mjs','apps/backend/src/legacy-facet-helpers.mjs','scripts/lib/prepare-places-r4.mts','scripts/capture-spb-same-snapshot.mts','scripts/lib/catalog-source-scope.mts','scripts/lib/project-tc-direct-media.mts','scripts/lib/review-catalog-media.mts','scripts/lib/catalog-qa-lease.mts'];
 async function sourceDigests(){return Object.fromEntries(await Promise.all(sourcePaths.map(async p=>[p,sha(await readFile(path.join(root,p)))] as const)));}
 /** Exact references from the captured DTOs; rights and bytes are not asserted. */
 export function captureMediaReferences(sessions:readonly {id:string;imageUrl?:string|null}[], places:{cities:Record<string,{cards:{row:{id:string;heroImageUrl?:unknown}}[]}>}){
@@ -97,7 +102,7 @@ async function safeOutput(output:string,data:Awaited<ReturnType<typeof runCaptur
   }finally{await rm(tmp,{force:true,recursive:true})}
 }
 type CommercialHoldProof={policy:'MSK_VERIFIED_MISMATCH_IDS';observedAt:number;evidenceSha256:string;excludedEventIds:string[]};
-type CaptureSourceProof={sourceProofs:ExpectedSource[];placesIdentityPolicy?:unknown;sourceScope?:unknown;mediaProjection?:TcMediaProjectionProof;commercialHold?:CommercialHoldProof};
+type CaptureSourceProof={sourceProofs:ExpectedSource[];placesIdentityPolicy?:unknown;sourceScope?:unknown;mediaProjection?:TcMediaProjectionProof;commercialHold?:CommercialHoldProof;qaLeasePolicy?:unknown};
 export function assertCommercialHold(enabled:boolean,proof:CaptureSourceProof|null,sourceScope:CatalogSourceScope,now:number):CommercialHoldProof|undefined{
  if(!enabled)return;
  const hold=proof?.commercialHold;
@@ -118,7 +123,7 @@ async function readExpectedProof(file:string){
     const proof=Buffer.alloc(info.size);let offset=0;
     while(offset<proof.length){const {bytesRead}=await handle.read(proof,offset,proof.length-offset,offset);need(bytesRead>0,'SOURCE_PROOF_CHANGED');offset+=bytesRead;}
     const after=await handle.stat();need(after.size===info.size&&after.mtimeMs===info.mtimeMs,'SOURCE_PROOF_CHANGED');
-    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return {sourceProofs:parsed.sourceProofs as ExpectedSource[],placesIdentityPolicy:parsed.placesIdentityPolicy,sourceScope:parsed.sourceScope,mediaProjection:parsed.mediaProjection,commercialHold:parsed.commercialHold};
+    const parsed=JSON.parse(proof.toString());need(Array.isArray(parsed.sourceProofs),'SOURCE_PROOFS_REQUIRED');return {sourceProofs:parsed.sourceProofs as ExpectedSource[],placesIdentityPolicy:parsed.placesIdentityPolicy,sourceScope:parsed.sourceScope,mediaProjection:parsed.mediaProjection,commercialHold:parsed.commercialHold,qaLeasePolicy:parsed.qaLeasePolicy};
   }finally{await handle.close()}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -142,7 +147,8 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
     const holdRequested=args['--commercial-hold']==='MSK_VERIFIED_MISMATCH_IDS';
     need(!args['--commercial-hold']||holdRequested,'COMMERCIAL_HOLD_POLICY_REQUIRED');
     const commercialHold=assertCommercialHold(holdRequested,proof,sourceScope,Date.now());
-    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts,sourceScope,mediaSource,commercialHold);
+    const qaLease=qaProducerCapture(proof?.qaLeasePolicy,process.env);need(!qaLease||!testObservation,'ISOLATED_QA_CAPTURE_ONLY');
+    const data=await runCapture(args['--scope'],expected,Number(process.env.DAIBILET_COMPLETED_CUT_MAX_SOURCE_AGE_MS),testObservation,quarantineIdentityConflicts,sourceScope,mediaSource,commercialHold,qaLease);
     need(JSON.stringify(sourceSha)===JSON.stringify(await sourceDigests()),'CAPTURE_SOURCE_CHANGED');
     const receipt=await safeOutput(path.resolve(args['--output']),data,sourceSha);console.log(JSON.stringify({ok:true,cutId:receipt.cutId,status:receipt.status,events:receipt.eventsCount,placesCounts:receipt.placesCounts,mediaReferences:receipt.mediaReferencesCount,transaction:receipt.transaction}));
   }catch(error){const code=error instanceof Error&&/^[A-Z][A-Z0-9_]{2,80}$/.test(error.message)?error.message:'CAPTURE_FAILED';console.error(JSON.stringify({ok:false,code}));process.exitCode=1;}

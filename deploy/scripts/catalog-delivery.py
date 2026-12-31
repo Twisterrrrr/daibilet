@@ -45,6 +45,23 @@ def now_ms():
     return time.time_ns() // 1_000_000
 
 
+QA_POLICY = 'SPB_MSK_ISOLATED_900_V1'
+def qa_transport(manifest, operation, state):
+    if manifest.get('qaLeasePolicy') is None:
+        require(not os.environ.get('DAIBILET_CATALOG_QA_LEASE'), 'QA_LEASE_MODE_MISMATCH')
+        return
+    require(os.environ.get('DAIBILET_CATALOG_QA_LEASE') == QA_POLICY, 'QA_LEASE_OPT_IN_REQUIRED')
+    if operation == 'produce':
+        require(state == Path('/var/lib/daibilet-catalog-producer/delivery'), 'QA_PRODUCER_STATE_REQUIRED')
+    elif operation == 'pull':
+        require(state == Path('/var/lib/daibilet-tc-stage-bf645448-root-inbox'), 'QA_RECEIVER_STATE_REQUIRED')
+    else:
+        require(state == Path('/opt/daibilet-staging-releases/tc-only-bf645448f055e32c7737982664a96f317dd51346/stage-inbox'), 'QA_ADMISSION_STATE_REQUIRED')
+        for key in ('DATABASE_URL','DAIBILET_PG_CATALOG_PUBLISHER_URL'):
+            u = urlparse(os.environ.get(key,''))
+            require(u.hostname in ('127.0.0.1','localhost') and u.port == 5438 and u.path == '/daibilet_tc_native_stage_20261231b', 'QA_ADMISSION_DB_REQUIRED')
+
+
 def freshness(manifest):
     require(manifest['builtAt'] <= now_ms() < manifest['expiresAt'], 'LEASE_EXPIRED_OR_CLOCK_SKEW')
 
@@ -61,6 +78,11 @@ def manifest_inventory(raw, media_bytes=None):
         times = [manifest[key] for key in ('builtAt', 'expiresAt', 'staleUntil')]
         require(all(type(value) is int and 0 < value < 2**53 for value in times)
                 and times[0] < times[1] <= times[2], 'INVALID_LEASE')
+        span = times[1]-times[0]
+        if manifest.get('qaLeasePolicy') is None:
+            require(span <= 300000, 'ORDINARY_LEASE_MAX')
+        else:
+            require(manifest.get('qaLeasePolicy') == QA_POLICY and span == 900000, 'QA_LEASE_POLICY')
         cut = digest(manifest['cutDigest'])
         require(cut == manifest['eventsNativeSha256'] == manifest['media']['cutDigest'], 'CUT_MISMATCH')
         require(isinstance(manifest['cutId'], str) and manifest['cutId'], 'CUT_ID')
@@ -237,6 +259,7 @@ def produce(state, cut):
     with read_regular(cut / MANIFEST, MAX_MANIFEST) as source:
         raw = source.read(MAX_MANIFEST + 1)
     manifest, inventory = manifest_inventory(raw)
+    qa_transport(manifest, 'produce', state)
     if MEDIA_INVENTORY in inventory:
         _, limit, exact_size = inventory[MEDIA_INVENTORY]
         with read_regular(cut / MEDIA_INVENTORY, limit) as source:
@@ -266,6 +289,7 @@ def pull(state, approval_path, config):
     with read_regular(approval_path, MAX_MANIFEST) as source:
         approval = source.read(MAX_MANIFEST + 1)
     manifest, _ = manifest_inventory(approval)
+    qa_transport(manifest, 'pull', state)
     freshness(manifest)
 
     def download(target):
@@ -321,6 +345,7 @@ def admit_verified_cut(state, approval_path, app, mode):
         output = Path(directory)
         with read_regular(state / LATEST, MAX_ARCHIVE) as source:
             manifest, checksum = verify(source, approval, output)
+        qa_transport(manifest, 'admit', state)
         freshness(manifest)
         command = [str(app / 'apps/backend/node_modules/.bin/tsx'),
                    str(app / 'scripts/publish-local-catalog-pointer.mjs'),
