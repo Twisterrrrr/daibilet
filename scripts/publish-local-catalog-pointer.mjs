@@ -145,6 +145,10 @@ if (approvedDelivery) {
   }
   approvedDatabase = { db: decodeURIComponent(publisher.pathname.slice(1)), role: decodeURIComponent(publisher.username) };
 }
+// The sidecar imports public-catalog.dto and can initialize the singleton DB pool.
+// Bind the restricted publisher only after distinct-datasource guards, before any
+// combined-cut imports. Preview never connects and keeps the original datasource.
+if (!previewOnly) process.env.DATABASE_URL = publisherUrl;
 if (combinedCut) {
   const { prepareCombinedPublicCut } = await import('./lib/prepare-combined-public-cut.mts');
   const { valueHash, parseDeliveryPlacesScope } = await import('../apps/backend/src/places-list-admission.mjs');
@@ -236,8 +240,11 @@ const nativeV2AccessGuard = nativeV2 ? [
   " OR has_function_privilege(r.oid,to_regprocedure('catalog_pointer.assert_delivery_v2(text)'),'EXECUTE')",
   " OR has_function_privilege(r.oid,to_regprocedure('catalog_pointer.commercial_witness_v2(text)'),'EXECUTE')",
 ].join('') : "";
-process.env.DATABASE_URL = publisherUrl;
-const { prisma, disconnectPrisma } = await import(pathToFileURL(backend.resolve('@daibilet/db')).href);
+const { prisma, disconnectPrisma, databaseUrl } = await import(pathToFileURL(backend.resolve('@daibilet/db')).href);
+if (databaseUrl !== publisherUrl) {
+  await disconnectPrisma();
+  throw new Error('CATALOG_PUBLISHER_DATASOURCE_PREINITIALIZED');
+}
 try {
   const [{ epoch, active }] = await prisma.$transaction(
     async (tx) => {
